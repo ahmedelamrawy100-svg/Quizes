@@ -20,255 +20,31 @@
 <link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
 <link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
 <link rel="stylesheet" href="pwa-native.css">
+<link rel="stylesheet" href="features/wa-chat.css">
 <style>
-  :root { 
-    --bg-color: #000; 
-    --text-color: #fff; 
-    --card-bg: #111; 
-    --border-color: #333; 
-    --accent: #ff0000; 
-  }
-  body.light-mode { 
-    --bg-color: #f4f4f4; 
-    --text-color: #111; 
-    --card-bg: #fff; 
-    --border-color: #ccc; 
-  }
-  
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  
-  body { 
-    background: var(--bg-color); 
-    color: var(--text-color); 
-    font-family: 'Cairo', sans-serif; 
-    height: 100vh; 
-    height: 100dvh; /* عشان مشكلة شريط العنوان في الموبايل */
-    display: flex; 
-    flex-direction: column; 
-    overflow: hidden; 
-    transition: 0.3s; 
-  }
-  
-  /* الزراير العلوية */
-  .top-bar { 
-    position: absolute; 
-    top: 12px; 
-    left: 12px; 
-    display: flex; 
-    gap: 8px; 
-    z-index: 1000; 
-  }
-  
-  .back-btn { 
-    background: rgba(30, 30, 30, 0.9); 
-    color: #fff; 
-    border: 1px solid #555; 
-    padding: 6px 12px; 
-    border-radius: 8px; 
-    text-decoration: none; 
-    font-weight: bold; 
-    transition: 0.3s; 
-    font-size: 13px;
-  }
-  
-  .back-btn:hover { background: #ff0000; border-color: #ff0000; }
-  body.light-mode .back-btn { background: #fff; color: #111; border-color: #aaa; }
-  
-  /* حاوية الشات */
-  .chat-container { 
-    width: 100%; 
-    max-width: 600px; 
-    height: 100%; 
-    background: var(--card-bg); 
-    display: flex; 
-    flex-direction: column; 
-    margin: 0 auto; 
-    position: relative;
-  }
-  
-  /* الهيدر */
-  .chat-header { 
-    background: var(--accent); 
-    color: #fff; 
-    padding: 15px; 
-    padding-top: 55px; /* مساحة عشان الزراير اللي فوق */
-    font-weight: bold; 
-    font-size: 18px; 
-    z-index: 10; 
-    text-align: center; 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-    gap: 10px;
-    flex-shrink: 0;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-  }
-  
-  /* مساحة الرسايل */
-  .chat-messages { 
-    flex: 1; 
-    padding: 15px; 
-    overflow-y: auto; 
-    display: flex; 
-    flex-direction: column; 
-    gap: 10px; 
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-  }
-  
-  .msg { 
-    padding: 10px 15px; 
-    border-radius: 15px; 
-    max-width: 85%; 
-    font-size: 15px; 
-    line-height: 1.5; 
-    word-wrap: break-word; 
-  }
-  
-  .msg.me { 
-    background: var(--accent); 
-    color: #fff; 
-    align-self: flex-end; 
-    border-bottom-left-radius: 2px; 
-  }
-  
-  .msg.them { 
-    background: #333; 
-    color: #fff; 
-    align-self: flex-start; 
-    border-bottom-right-radius: 2px; 
-  }
-  
-  body.light-mode .msg.them { background: #eee; color: #111; }
-  
-  /* حقل الكتابة */
-  .chat-input-container { 
-    display: flex; 
-    padding: 10px 12px; 
-    border-top: 1px solid var(--border-color); 
-    gap: 8px; 
-    background: var(--card-bg); 
-    flex-shrink: 0;
-    padding-bottom: max(10px, env(safe-area-inset-bottom)); /* عشان أزرار الآيفون */
-  }
-  
-  .chat-input-container input { 
-    flex: 1; 
-    padding: 12px 15px; 
-    border-radius: 25px; 
-    border: 1px solid var(--border-color); 
-    background: var(--bg-color); 
-    color: var(--text-color); 
-    font-family: 'Cairo'; 
-    font-size: 15px; 
-    outline: none; 
-  }
-  
-  .chat-input-container button { 
-    padding: 0 20px; 
-    background: var(--accent); 
-    color: #fff; 
-    border: none; 
-    border-radius: 25px; 
-    font-weight: bold; 
-    font-family: 'Cairo'; 
-    cursor: pointer; 
-    font-size: 15px;
-  }
+  html, body { height: 100%; overflow: hidden; background: #0b141a; }
+  body.light-mode { background: #eae6df; }
 </style>
 </head>
 <body>
 
-<div class="top-bar">
-  <a href="inbox.html" class="back-btn" id="backBtn">⬅ رجوع</a>
-  <button class="back-btn" onclick="toggleLanguage()" id="langBtn" style="cursor:pointer; font-family:Cairo;">EN</button>
-</div>
-
-<div class="chat-container">
-  <div class="chat-header" id="chatHeader">💬 جاري التحميل...</div>
-  <div class="chat-messages" id="chatMessages"></div>
-  <div class="chat-input-container">
-    <input type="text" id="msgInput" placeholder="اكتب رسالتك هنا..." onkeypress="if(event.key === 'Enter') sendMessage()">
-    <button onclick="sendMessage()" id="sendBtn">إرسال</button>
-  </div>
-</div>
-
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-
-  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  const app = initializeApp(firebaseConfig); const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.push = push; window.onValue = onValue;
-
-  if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
-
-  const currentUser = localStorage.getItem('loggedInUser');
-  const urlParams = new URLSearchParams(window.location.search);
-  const otherUser = urlParams.get('to');
-
-  if (!currentUser || !otherUser) { window.location.href = 'inbox.html'; }
-
-  let currentLang = localStorage.getItem('lang') || 'ar';
-  const translations = {
-    ar: { back: "⬅ رجوع للرسائل", chatWith: "💬 محادثة مع: ", placeholder: "اكتب رسالتك هنا...", send: "إرسال" },
-    en: { back: "⬅ Back to Inbox", chatWith: "💬 Chat with: ", placeholder: "Type your message...", send: "Send" }
-  };
-
-  function applyLanguage() {
-    const t = translations[currentLang];
-    document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.getElementById('backBtn').innerText = t.back;
-    document.getElementById('chatHeader').innerText = t.chatWith + otherUser;
-    document.getElementById('msgInput').placeholder = t.placeholder;
-    document.getElementById('sendBtn').innerText = t.send;
-    document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-  }
-
-  window.toggleLanguage = function() {
-    currentLang = currentLang === 'ar' ? 'en' : 'ar';
-    localStorage.setItem('lang', currentLang);
-    applyLanguage();
-  }
-
-  // إنشاء كود الغرفة (عشان يبقى ليهم شات خاص بيهم)
-  const roomId = [currentUser.toLowerCase(), otherUser.toLowerCase()].sort().join("_");
-  const chatRef = window.ref(window.db, 'chats/' + roomId);
-
-  window.onValue(chatRef, (snapshot) => {
-    const data = snapshot.val();
-    const container = document.getElementById('chatMessages');
-    container.innerHTML = '';
-    
-    if (data) {
-      const messages = Object.values(data);
-      messages.forEach(msg => {
-        const div = document.createElement('div');
-        div.className = `msg ${msg.sender.toLowerCase() === currentUser.toLowerCase() ? 'me' : 'them'}`;
-        div.innerText = msg.text;
-        container.appendChild(div);
-      });
-      // النزول لآخر رسالة
-      setTimeout(() => { container.scrollTop = container.scrollHeight; }, 100);
-    }
-  });
-
-  window.sendMessage = function() {
-    const input = document.getElementById('msgInput');
-    const text = input.value.trim();
-    if (!text) return;
-
-    window.push(chatRef, {
-      sender: currentUser,
-      text: text,
-      time: Date.now()
-    });
-    
-    input.value = '';
-  };
-
-  applyLanguage();
+<script>
+  // الثيم الفاتح من إعدادات الموقع
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light-mode');
 </script>
+
+<script>
+  const __to = new URLSearchParams(location.search).get('to');
+  window.WA_CONFIG = { preopen: __to ? { type: 'private', other: __to } : null };
+  window.toggleLanguage = function () {
+    const cur = localStorage.getItem('lang') === 'en' ? 'ar' : 'en';
+    localStorage.setItem('lang', cur);
+    location.reload();
+  };
+</script>
+
+<script type="module" src="features/wa-chat.js"></script>
 <script type="module" src="notifications.js"></script>
 <script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
