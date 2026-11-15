@@ -4,7 +4,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getDatabase, ref, onValue, get, set, remove, update, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { getDatabase, ref, onValue, get, set, remove, update, push, onDisconnect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 const FB = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(FB);
@@ -187,35 +187,58 @@ function listenChallenges() {
       }
     }
     if (!mine) { popup.style.display = 'none'; return; }
+    const EN = localStorage.getItem('lang') === 'en';
+    const quizName = mine.quiz || '';
     popup.style.display = 'block';
     popup.innerHTML = `
-      <h3 style="color:#ff0000; margin-bottom:10px;">⚔️ New Challenge!</h3>
+      <h3 style="color:#ff0000; margin-bottom:10px;">${EN ? '⚔️ New Challenge!' : '⚔️ تحدي جديد!'}</h3>
       <p style="margin-bottom:15px; font-size:15px;">
-        <b style="color:#ffd700;">${escapeHtml(mine.challenger)}</b> challenges you in:
-        <br><b style="color:#00bcd4; font-size:17px;">${(mine.quiz||'').toUpperCase()}</b>
+        <b style="color:#ffd700;">${escapeHtml(mine.challenger)}</b> ${EN ? 'challenges you in:' : 'تحداك في:'}
+        <br><b style="color:#00bcd4; font-size:17px;">${EN ? quizName.toUpperCase() : escapeHtml(quizName)}</b>
       </p>
       <div style="display:flex; gap:8px; justify-content:center;">
-        <button onclick="window._acceptChallenge('${escapeHtml(mine.challenger)}','${mine.quiz}','${myKey}','${mine.roomCode}')" style="background:#10b981; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">Accept ✅</button>
-        <button onclick="window._rejectChallenge('${myKey}','${mine.roomCode}')" style="background:#ef4444; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">Reject ❌</button>
+        <button onclick="window._acceptChallenge('${escapeHtml(mine.challenger)}','${escapeHtml(mine.quiz)}','${myKey}','${mine.roomCode}','${escapeHtml(mine.communityId || '')}')" style="background:#10b981; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">${EN ? 'Accept ✅' : 'اقبل ✅'}</button>
+        <button onclick="window._rejectChallenge('${myKey}','${mine.roomCode}')" style="background:#ef4444; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">${EN ? 'Reject ❌' : 'ارفض ❌'}</button>
       </div>`;
   });
 }
 
-window._acceptChallenge = async (challenger, quiz, key, roomCode) => {
+/* خريطة كل كويزات الموقع: quizKey → اسم الملف (بيستخدمها القبول عشان يعرف يوديك فين) */
+const QUIZ_FILE_MAP = {
+  ahmedwaahmed:'Ahmed Wa Ahmed Quiz', akhyfok:'Akhy Fok El Shagara Quiz', annabelle:'Annabelle Quiz',
+  avatar:'Avatar Quiz', avengers:'Avengers Quiz', bahebak:'Bahebak Quiz', barshama:'Barshama Quiz',
+  beitelruby:'Beit El Ruby Quiz', birdsofprey:'Birds of Prey Quiz', conjuring:'Conjuring Quiz',
+  elaref:'El Aref Quiz', eleskandarany:'El Eskandarany Quiz', elharifa:'El Harifa Quiz',
+  elmamar:'El Mamar Quiz', elmashroax:'El Mashroa X Quiz', elserb:'El Serb Quiz', elshater:'El Shater Quiz',
+  fall:'Fall Quiz', fasel:'Fasel Quiz', fnaf:'FNAF Quiz', foolelseen:'Fol El Seen Quiz',
+  knivesout:'Knives Out Quiz', mazerunner:'Maze Runner Quiz', meratywzegty:'Meraty W Zegty Quiz',
+  meratyx:'Meraty X Quiz', misterx:'Mister X Quiz', nadielregal:'Nadi El Regal Quiz', rambo:'Rambo Quiz',
+  restart:'Restart Quiz', rockyelghalaba:'Rocky El Ghalaba Quiz', scream:'Scream Quiz', shako:'Shako Quiz',
+  shalaby:'Shalaby Quiz', sikosiko:'Siko Siko Quiz', spiderman:'Spider-Man Quiz', squidgame:'Squid Game Quiz',
+  tag:'Tag Quiz', blueelephant:'The Blue Elephant Quiz', thenun:'The Nun Quiz', traintobusan:'Train to Busan Quiz',
+  venom:'Venom Quiz', wednesday:'Wednesday Quiz', weshxwesh:'Wesh X Wesh Quiz'
+};
+
+window._acceptChallenge = async (challenger, quiz, key, roomCode, communityId) => {
   try {
     const roomSnap = await get(ref(db, 'rooms/' + roomCode));
     if (!roomSnap.exists()) {
       await remove(ref(db, 'challenges/' + CU + '/' + key));
       document.getElementById('challengePopup').style.display = 'none';
-      return showToast('❌', 'Room was closed', 'error');
+      const EN2 = localStorage.getItem('lang') === 'en';
+      return showToast('❌', EN2 ? 'Room was closed' : 'الغرفة اتقفلت', 'error');
     }
     localStorage.setItem('activeRoomCode', roomCode);
     await update(ref(db, 'rooms/' + roomCode), { status: 'playing', player2_name: CU });
     await remove(ref(db, 'challenges/' + CU + '/' + key));
     document.getElementById('challengePopup').style.display = 'none';
-    const fileMap = { elharifa:'El Harifa Quiz', annabelle:'Annabelle Quiz', scream:'Scream Quiz', knivesout:'Knives Out Quiz', conjuring:'Conjuring Quiz', thenun:'The Nun Quiz', traintobusan:'Train to Busan Quiz', fnaf:'FNAF Quiz', squidgame:'Squid Game Quiz', spiderman:'Spider-Man Quiz', avengers:'Avengers Quiz', avatar:'Avatar Quiz', venom:'Venom Quiz', birdsofprey:'Birds of Prey Quiz', fall:'Fall Quiz', wednesday:'Wednesday Quiz' };
-    const file = fileMap[(quiz||'').toLowerCase()] || fileMap[quiz] || quiz;
-    window.location.href = `${file}.html?room=${roomCode}&role=player2`;
+    if (communityId) {
+      // 🌐 كويز مجتمع — صفحة اللعب الخاصة بيه
+      window.location.href = `play-community-quiz.html?id=${communityId}&room=${roomCode}&role=player2`;
+    } else {
+      const file = QUIZ_FILE_MAP[(quiz || '').toLowerCase()] || QUIZ_FILE_MAP[quiz] || quiz;
+      window.location.href = `${file}.html?room=${roomCode}&role=player2`;
+    }
   } catch(e) { showToast('❌', 'Failed to accept challenge', 'error'); }
 };
 
@@ -293,6 +316,35 @@ window.NFPush = {
   renderPushPermissionBox: renderPushPermissionBox
 };
 
+/* ═══════════════════════════════════════════════════════════════════
+   ─── 0. PRESENCE — أي حد فاتح الموقع يظهر online، أول ما يقفل يبقى offline
+   الملف ده بيتحمّل في كل صفحات الموقع — فالـ presence شغال في كل حتة.
+   ═══════════════════════════════════════════════════════════════════ */
+function setupPresence() {
+  if (!CU || CU === 'unknown' || CU === 'زائر') return;
+  const myRef = ref(db, 'presence/' + CU);
+  const goOnline = () => { try { set(myRef, { status: 'online', last_seen: Date.now() }); } catch (e) { } };
+  const goOffline = () => { try { set(myRef, { status: 'offline', last_seen: Date.now() }); } catch (e) { } };
+
+  goOnline();
+  // ✂️ لو قفل التاب/المتصفح أو قعد الاتصال — السيرفر نفسه يكتب offline
+  try {
+    const disc = onDisconnect(myRef);
+    disc.set({ status: 'offline', last_seen: Date.now() });
+    window.addEventListener('load', () => { try { disc.cancel(); } catch (e) { } }); // رجعنا أونلاين — نلغي الـ offline المعلّق
+  } catch (e) { console.warn('[presence] onDisconnect failed', e); }
+
+  // 💓 نبضة كل دقيقة عشان الـ last_seen يفضل محدّث (وبيصلح الستاتس لو الاتصال قعد ورجع)
+  setInterval(() => { if (!document.hidden) goOnline(); }, 60000);
+
+  // 🔄 لما التاب يرجع visible أو الصفحة تتركّز — online تاني
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) goOnline(); });
+  window.addEventListener('focus', goOnline);
+
+  // 🚪 احتياط: أول ما الصفحة تتركّز في الخلفية أو تتقفل — حاول تكتب offline فورًا
+  window.addEventListener('pagehide', goOffline);
+}
+
 /* ─── 11. INIT ─── */
 if (!window.__nfNotifSetup) {
   window.__nfNotifSetup = true;
@@ -300,6 +352,7 @@ if (!window.__nfNotifSetup) {
     setTimeout(() => {
       listenBanKick();
       if (CU && CU !== 'unknown' && CU !== 'زائر') {
+        setupPresence();
         listenOldNotifications();
         listenUserNotifications();
         listenChallenges();
