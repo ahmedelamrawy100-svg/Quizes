@@ -127,23 +127,37 @@ function openPicker() {
     if (!ov) {
         ov = document.createElement('div');
         ov.id = 'qmOverlay';
-        document.body.appendChild(ov);
+        // نعلّقه على <html> مش <body>: لو الصفحة فيها عنصر بـ transform/filter
+        // كان الـ position:fixed بيتحسب بالنسبة له بدل الشاشة، فالمودال ينزل تحت.
+        (document.documentElement || document.body).appendChild(ov);
     }
-    ov.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:999998; display:flex; align-items:center; justify-content:center; padding:16px; font-family:Cairo; direction:rtl;';
+    ov.style.cssText = 'position:fixed; top:0; right:0; bottom:0; left:0; width:100%; height:100%; margin:0; background:rgba(0,0,0,0.75); z-index:2147483000; display:flex; align-items:center; justify-content:center; padding:16px; overflow-y:auto; overscroll-behavior:contain; font-family:Cairo; direction:rtl;';
     ov.innerHTML = `
-      <div style="background:#151522; border:1px solid rgba(245,158,11,0.4); border-radius:18px; padding:22px; width:min(92vw, 560px); max-height:calc(100vh - 32px); overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,0.7);">
+      <div style="position:relative; margin:auto; background:#151522; border:1px solid rgba(245,158,11,0.4); border-radius:18px; padding:22px; width:min(92vw, 560px); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,0.7);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
           <h3 style="color:#f59e0b; margin:0; font-size:18px;">⚡ ${EN() ? 'Pick a quiz to challenge ' : 'اختار كويز تتحدى بيه '}${escapeHtml(profileUser)}</h3>
           <button id="qmClose" style="background:none; border:none; color:#aaa; font-size:20px; cursor:pointer;">✖</button>
         </div>
         <input id="qmSearch" type="text" placeholder="🔍 ${EN() ? 'Search...' : 'دوّر على كويز...'}" style="padding:10px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.15); background:#0d0d15; color:#fff; font-family:Cairo; margin-bottom:12px; outline:none;">
-        <div id="qmList" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-left:4px; padding-bottom:4px;">
+        <div id="qmList" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-left:4px; padding-bottom:14px;">
           <div style="color:#888; text-align:center; padding:20px;">⏳ جاري تحميل كل الكويزات...</div>
         </div>
+        <div id="qmFade" style="position:absolute; left:0; right:0; bottom:0; height:34px; pointer-events:none; background:linear-gradient(to top, #151522 20%, rgba(21,21,34,0)); border-radius:0 0 18px 18px;"></div>
       </div>`;
     ov.querySelector('#qmClose').onclick = () => { ov.style.display = 'none'; };
     ov.addEventListener('click', (e) => { if (e.target === ov) ov.style.display = 'none'; });
     ov.querySelector('#qmSearch').oninput = (e) => filterList(e.target.value.trim().toLowerCase());
+    const qmListEl = ov.querySelector('#qmList');
+    const qmFadeEl = ov.querySelector('#qmFade');
+    const syncFade = () => {
+        if (!qmFadeEl || !qmListEl) return;
+        const atBottom = qmListEl.scrollTop + qmListEl.clientHeight >= qmListEl.scrollHeight - 4;
+        const noScroll = qmListEl.scrollHeight <= qmListEl.clientHeight + 4;
+        qmFadeEl.style.display = (atBottom || noScroll) ? 'none' : 'block';
+    };
+    qmListEl.addEventListener('scroll', syncFade);
+    setTimeout(syncFade, 60);
+    window.__qmSyncFade = syncFade;
 
     buildList();
 }
@@ -166,6 +180,7 @@ async function buildList() {
     } catch (e) { /* تجاهل */ }
 
     filterList('');
+    if (window.__qmSyncFade) setTimeout(window.__qmSyncFade, 30);
 }
 
 function filterList(q) {
