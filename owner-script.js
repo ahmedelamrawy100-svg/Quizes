@@ -453,7 +453,7 @@ const F=[
 ['system','الإعلانات','📡','بث',0,()=>{const t=ask('Text:');if(t)S('site_settings/broadcast',{text:t,time:Date.now()})}],
 ['system','الإعلانات','🗑️','مسح بث',0,()=>D('site_settings/broadcast')],
 ['system','الأدوات','👀','تصفير الزوار',0,()=>S('site_stats/visitors',0)],
-['system','الأدوات','🧹','مسح الكاش',0,()=>{localStorage.clear();toast('تم المسح')}],
+['system','الأدوات','🧹','مسح الكاش',0,()=>{window.hardClearCache?window.hardClearCache():(localStorage.clear(),location.reload())}],
 ['system','الأدوات','🗑️','مسح السجلات',0,()=>{if(conf('مسح السجلات؟'))D('logs')}],
 ['system','الأدوات','⏰','حذف قديمة',0,()=>{const d1=ask('Days:');if(d1)G('logs').then(x=>{const c=Date.now()-(+d1)*864e5;Object.entries(x.val()||{}).forEach(([id,l])=>{if((l.time||0)<c)D(`logs/${id}`)});toast('تم')})}],
 ['system','الأدوات','🔨','إعادة بناء الفهارس',0,()=>toast('جاري إعادة البناء...')],
@@ -585,7 +585,7 @@ const F=[
 ['developer','الخطير','👥','تصفير اللاعبين',0,()=>{if(conf('تصفير اللاعبين؟')){D('users_data');D('usernames')}}],
 ['developer','الخطير','💬','تصفير المحتوى',0,()=>{if(conf('تصفير المحتوى؟')){D('comments');D('suggestions')}}],
 ['developer','الخطير','💰','تصفير الاقتصاد',0,()=>{if(conf('تصفير الاقتصاد؟')){D('transactions');D('coupons')}}],
-['developer','الخطير','🗑️','مسح الكاش',0,()=>{localStorage.clear();toast('تم المسح')}]
+['developer','الخطير','🗑️','مسح الكاش',0,()=>{window.hardClearCache?window.hardClearCache():(localStorage.clear(),location.reload())}]
 ];
 
 // ═══════════════════════════════════════════════════════════

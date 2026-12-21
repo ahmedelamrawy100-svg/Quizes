@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="hard-cache.js"></script>
+<script src="role-multi.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🚫 المناطق المحظورة - Plot Twist</title>
@@ -138,13 +140,13 @@ async function checkAccess() {
             get(ref(db, `roles/admins/${currentUser}`))
         ]);
         
-        let userRole = roleSnap.exists() ? roleSnap.val().toLowerCase() : '';
+        let userRoles = window.NFRoles.parse(roleSnap.exists() ? roleSnap.val() : '').map(function(r){return r.toLowerCase();});
         let isAdmin = adminSnap.exists();
         
         // الرتب المسموح لها بالدخول للمنطقة دي
         const allowedRoles = ['admin', 'partner', 'manager', 'tester', 'builder', 'owner'];
 
-        if (isAdmin || allowedRoles.includes(userRole)) {
+        if (isAdmin || userRoles.some(function(r){return allowedRoles.indexOf(r) !== -1;})) {
             document.getElementById('mainContent').style.display = 'flex';
             // كارت لوحة المطور هيفضل مخفي عنهم
         } else {

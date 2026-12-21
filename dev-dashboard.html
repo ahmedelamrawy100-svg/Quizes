@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="hard-cache.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🛠️ لوحة المطور - Plot Twist</title>
@@ -246,7 +247,8 @@
         <button class="btn btn-sm" onclick="quickCmd('onlineCount')">🟢 المتصلين</button>
         <button class="btn btn-sm" onclick="quickCmd('attemptsCount')">🎮 عدد المحاولات</button>
         <button class="btn btn-sm" onclick="quickCmd('orphanData')">🧹 كشف الأورفان</button>
-        <button class="btn btn-sm" onclick="quickCmd('clearCache')">🗑️ مسح localStorage</button>
+        <button class="btn btn-sm" onclick="hardClearCache()">🧹 مسح الكاش</button>
+        <button class="btn btn-sm" onclick="hardClearCacheFull()">🗑️ مسح الكاش + البيانات</button>
       </div>
       <div class="list-box" id="quickCmdOutput">
         <div class="list-item" style="color:var(--text-3);">اضغط على زرار عشان تشوف النتيجة</div>
@@ -672,9 +674,8 @@ async function quickCmd(cmd) {
       const all = new Set([...inScores, ...inUserData]);
       result = all.size === 0 ? '✅ <b style="color:var(--success);">الداتابيز نظيفة</b>' : `⚠️ ${all.size} حساب أورفان.`;
     } else if (cmd === 'clearCache') {
-      const keys = Object.keys(localStorage).filter(k => k.startsWith('geo_') || k.startsWith('nf_'));
-      keys.forEach(k => localStorage.removeItem(k));
-      result = `🗑️ تم مسح <b>${keys.length}</b> key`;
+      const msg = window.hardClearCache ? await window.hardClearCache({ silent: true }) : 'hardClearCache غير محمّل';
+      result = `🗑️ ${msg}`;
     }
     box.innerHTML = `<div style="padding:10px;line-height:1.8;">${result}</div>`;
   } catch (e) { box.innerHTML = `<div style="padding:10px;color:var(--danger);">خطأ: ${escapeHtml(e.message)}</div>`; }

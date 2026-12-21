@@ -747,8 +747,15 @@ window.pickPlayerResults = () => withUser('نتائج اللاعب', async u => 
   toast(`👤 ${u}: ${total} نقطة من ${quizzes} كويز`, 'info');
 });
 window.pickAssignRole = () => withUser('تعيين رتبة', async u => {
-  const role = prompt('اكتب الرتبة:', 'Player'); if (!role) return;
-  await set(ref(db, 'roles/users/' + u), role); await logAction('assign_role', u, role); toast(`✅ تم تعيين ${role} لـ ${u}`);
+  const cur = await get(ref(db, 'roles/users/' + u));
+  const current = window.NFRoles ? window.NFRoles.toString(window.NFRoles.parse(cur.val())) : '';
+  const role = prompt(`اكتب الرتبة (أو أكتر من رتبة بفاصلة، لحد ١٠).\nالرتب الحالية: ${current || 'مفيش'}`, current || 'Player');
+  if (!role) return;
+  const list = window.NFRoles ? window.NFRoles.normalize(role.split(',')) : [role];
+  if (!list.length) return;
+  await set(ref(db, 'roles/users/' + u), list.join(','));
+  await logAction('assign_role', u, list.join(','));
+  toast(`✅ تم تعيين ${list.join(' + ')} لـ ${u}`);
 });
 window.pickRemoveRole = () => withUser('إلغاء رتبة', async u => { await remove(ref(db, 'roles/users/' + u)); toast(`✅ تم إلغاء رتبة ${u}`); });
 window.pickAssignBadge = () => withUser('إعطاء بادج', async u => {
@@ -830,8 +837,8 @@ const manageRoleList = async (roleName) => {
   `);
 };
 
-window._addBadgeToUser = (badge) => withUser('إعطاء بادج', async u => { await set(ref(db, 'badges/' + u + '/' + badge), true); toast('✅ تم'); setTimeout(() => location.reload(), 1000); });
-window._removeBadgeFromUser = async (badge, u) => { await remove(ref(db, 'badges/' + u + '/' + badge)); toast('✅ تم'); setTimeout(() => location.reload(), 1000); };
+window._addBadgeToUser = (badge) => withUser('إعطاء بادج', async u => { await set(ref(db, 'badges/' + u + '/' + badge), true); toast('✅ تم'); manageBadgeList(badge); });
+window._removeBadgeFromUser = async (badge, u) => { await remove(ref(db, 'badges/' + u + '/' + badge)); toast('✅ تم'); manageBadgeList(badge); };
 window._deleteBadgeCompletely = async (badge) => {
   if (!confirm(`⚠️ حذف البادج "${badge}" نهائياً من النظام؟`)) return;
   await set(ref(db, 'site_settings/deleted_badges/' + badge), true);
@@ -841,21 +848,36 @@ window._deleteBadgeCompletely = async (badge) => {
   for (const u in users) if (users[u][badge]) await remove(ref(db, `badges/${u}/${badge}`));
 
   toast(`🗑️ تم حذف البادج ${badge} نهائياً`);
-  setTimeout(() => location.reload(), 1000);
+  switchTab('badges');
 };
 
-window._addRoleToUser = (role) => withUser('تعيين رتبة', async u => { await set(ref(db, 'roles/users/' + u), role); toast('✅ تم'); setTimeout(() => location.reload(), 1000); });
-window._removeRoleFromUser = async (role, u) => { await remove(ref(db, 'roles/users/' + u)); toast('✅ تم'); setTimeout(() => location.reload(), 1000); };
+window._addRoleToUser = (role) => withUser('تعيين رتبة', async u => {
+  const cur = await get(ref(db, 'roles/users/' + u));
+  const list = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(cur.val()).concat([role])) : [role];
+  await set(ref(db, 'roles/users/' + u), list.join(','));
+  toast(`✅ تمت إضافة ${role} لـ ${u}`); manageRoleList(role);
+});
+window._removeRoleFromUser = async (role, u) => {
+  const cur = await get(ref(db, 'roles/users/' + u));
+  const list = (window.NFRoles ? window.NFRoles.parse(cur.val()) : []).filter(r => r.toLowerCase() !== String(role).toLowerCase());
+  if (list.length) await set(ref(db, 'roles/users/' + u), list.join(','));
+  else await remove(ref(db, 'roles/users/' + u));
+  toast(`✅ تمت إزالة ${role} من ${u}`); manageRoleList(role);
+};
 window._deleteRoleCompletely = async (role) => {
   if (!confirm(`⚠️ حذف الرتبة "${role}" نهائياً من النظام؟`)) return;
   await set(ref(db, 'site_settings/deleted_roles/' + role), true);
   await remove(ref(db, 'site_settings/custom_roles/' + role));
   
   const users = await all('roles/users');
-  for (const u in users) if (users[u] === role) await remove(ref(db, 'roles/users/' + u));
+  for (const u in users) {
+    const list = (window.NFRoles ? window.NFRoles.parse(users[u]) : [users[u]]).filter(r => String(r).toLowerCase() !== String(role).toLowerCase());
+    if (list.length) await set(ref(db, 'roles/users/' + u), list.join(','));
+    else await remove(ref(db, 'roles/users/' + u));
+  }
 
   toast(`🗑️ تم حذف الرتبة ${role} نهائياً`);
-  setTimeout(() => location.reload(), 1000);
+  switchTab('roles');
 };
 
 /* Overview helpers */
@@ -1030,7 +1052,7 @@ window.createRole = async () => {
   if (!name) return;
   await set(ref(db, 'site_settings/custom_roles/' + name), true);
   toast(`✅ تم إضافة الرتبة ${name}`);
-  setTimeout(() => location.reload(), 1000);
+  switchTab('roles');
 };
 
 window.createBadge = async () => {
@@ -1038,7 +1060,7 @@ window.createBadge = async () => {
   if (!name) return;
   await set(ref(db, 'site_settings/custom_badges/' + name), true);
   toast(`✅ تم إضافة البادج ${name}`);
-  setTimeout(() => location.reload(), 1000);
+  switchTab('badges');
 };
 
 SETTINGS_KEYS.forEach(k => {
@@ -1344,4 +1366,18 @@ window.addQuizManually = async () => {
   toast('✅ تمت إضافة الكويز للقائمة، اضغط تحديث.');
   switchTab('content');
 };
-init();
+init().catch(e => {
+  console.error('owner init failed', e);
+  const l = document.getElementById('loadingScreen');
+  if (l) l.innerHTML = '<h2 style="color:#ff5252;font-weight:900;">حصل خطأ في تحميل اللوحة</h2>'
+    + '<p style="color:#aaa;max-width:420px;text-align:center;">' + ((e && e.message) || '') + '</p>'
+    + '<button onclick="location.reload()" style="margin-top:14px;padding:10px 20px;border-radius:10px;border:none;background:#ff5252;color:#fff;font-weight:bold;cursor:pointer;">حاول تاني</button>';
+});
+setTimeout(() => {
+  const l = document.getElementById('loadingScreen');
+  const panel = document.getElementById('ownerPanel');
+  if (l && l.style.display !== 'none' && panel && !panel.classList.contains('show')) {
+    const h = l.querySelector('h2');
+    if (h) h.innerHTML = 'لسه بيحمل... <a href="javascript:location.reload()" style="color:#ffd700;">اضغط هنا للتحديث</a>';
+  }
+}, 20000);
