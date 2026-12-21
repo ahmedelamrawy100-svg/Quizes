@@ -452,7 +452,7 @@ window.initQuiz = function(config) {
                     clearInterval(currentFreezeTick);
                     currentFreezeTick = null;
                     isFrozen = false;
-                    timerEl.innerText = `⏱️ ${timeLeft}`;
+                    setTimerFace(formatTimerDisplay(timeLeft), timeLeft, isSpeedrun ? 5 : 20);
                     timerEl.style.color = '';
                     if (!answered && timeLeft > 0) timerInterval = setInterval(updateTimer, 1000);
                 }
@@ -461,7 +461,7 @@ window.initQuiz = function(config) {
         
         function addTime(seconds) {
             timeLeft += seconds;
-            document.getElementById('timer').innerText = `⏱️ ${timeLeft}`;
+            setTimerFace(formatTimerDisplay(timeLeft), timeLeft, isSpeedrun ? 5 : 20);
             showToastMessage(`➕ +${seconds} ثانية!`);
         }
         
@@ -469,7 +469,7 @@ window.initQuiz = function(config) {
             if (currentFreezeTick) { clearInterval(currentFreezeTick); currentFreezeTick = null; }
             isFrozen = false;
             clearInterval(timerInterval);
-            document.getElementById('timer').innerText = '🛑 متوقف';
+            setTimerFace('🛑 متوقف');
             showToastMessage('🛑 العداد اتوقف للسؤال ده!');
         }
         
@@ -715,6 +715,7 @@ window.initQuiz = function(config) {
             if (currentFreezeTick) { clearInterval(currentFreezeTick); currentFreezeTick = null; }
             updateBoostIndicator();
             setupHelperUI();
+            mountQuizPresentation();
             if (!inventoryLoaded) loadInventory();
             renderHelperItems();
             
@@ -744,6 +745,136 @@ window.initQuiz = function(config) {
         
         window.startSpeedrun = function() { window.startGame('all'); isSpeedrun = true; startTime = Date.now(); }
 
+        const answerLettersAr = ['أ', 'ب', 'ج', 'د'];
+        const answerLettersEn = ['A', 'B', 'C', 'D'];
+
+        function decorateAnswerOption(element, displayIndex) {
+            element.classList.add('answer-option');
+            element.dataset.answerLetterAr = answerLettersAr[displayIndex] || String(displayIndex + 1);
+            element.dataset.answerLetterEn = answerLettersEn[displayIndex] || String(displayIndex + 1);
+        }
+
+        function renderProgressSteps() {
+            const track = document.querySelector('#playScreen .progress');
+            if (!track || !currentQuestions.length) return;
+            let layer = track.querySelector('.quiz-progress-steps');
+            if (!layer) {
+                layer = document.createElement('div');
+                layer.className = 'quiz-progress-steps';
+                layer.setAttribute('aria-hidden', 'true');
+                track.appendChild(layer);
+            }
+            const total = currentQuestions.length;
+            track.style.setProperty('--quiz-step-count', String(total));
+            track.setAttribute('role', 'progressbar');
+            track.setAttribute('aria-valuemin', '1');
+            track.setAttribute('aria-valuemax', String(total));
+            track.setAttribute('aria-valuenow', String(current + 1));
+            track.setAttribute('aria-label', currentLang === 'en' ? `Question ${current + 1} of ${total}` : `السؤال ${current + 1} من ${total}`);
+            layer.replaceChildren();
+            for (let index = 0; index < total; index++) {
+                const step = document.createElement('span');
+                step.className = 'quiz-progress-step';
+                if (index < current) step.classList.add('is-complete');
+                if (index === current) step.classList.add('is-current');
+                step.textContent = String(index + 1);
+                layer.appendChild(step);
+            }
+        }
+
+        function formatTimerDisplay(seconds) {
+            const safeSeconds = Math.max(0, Number(seconds) || 0);
+            return `00:${String(safeSeconds).padStart(2, '0')}`;
+        }
+
+        function setTimerFace(label, remaining = null, duration = null) {
+            const timerEl = document.getElementById('timer');
+            if (!timerEl) return;
+            timerEl.textContent = label;
+            if (Number.isFinite(remaining) && Number.isFinite(duration) && duration > 0) {
+                const progress = Math.max(0, Math.min(100, (remaining / duration) * 100));
+                timerEl.style.setProperty('--timer-progress', `${progress}%`);
+                timerEl.classList.toggle('is-urgent', remaining <= 5 && !isFrozen);
+            } else {
+                timerEl.classList.remove('is-urgent');
+            }
+        }
+
+        function createQuizInertChip(labelAr, labelEn, iconText, valueAr, valueEn, extraClass) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `quiz-inert-chip ${extraClass || ''}`.trim();
+            button.disabled = true;
+            button.setAttribute('aria-disabled', 'true');
+            button.title = currentLang === 'en' ? 'Preview only, not active' : 'للعرض فقط، غير مفعل';
+            button.setAttribute('aria-label', currentLang === 'en' ? `${labelEn}, ${valueEn}, preview only` : `${labelAr}، ${valueAr}، للعرض فقط`);
+            const icon = document.createElement('span');
+            icon.className = 'inert-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = iconText;
+            const label = document.createElement('span');
+            label.dataset.ar = labelAr;
+            label.dataset.en = labelEn;
+            label.textContent = currentLang === 'en' ? labelEn : labelAr;
+            const value = document.createElement('span');
+            value.className = 'inert-value';
+            value.dataset.ar = valueAr;
+            value.dataset.en = valueEn;
+            value.textContent = currentLang === 'en' ? valueEn : valueAr;
+            button.append(icon, label, value);
+            return button;
+        }
+
+        function mountQuizPresentation() {
+            const playScreen = document.getElementById('playScreen');
+            if (!playScreen) return;
+            let strip = document.getElementById('quizBottomStrip');
+            if (!strip) {
+                strip = document.createElement('div');
+                strip.id = 'quizBottomStrip';
+                strip.className = 'quiz-bottom-strip';
+                strip.setAttribute('role', 'group');
+                strip.setAttribute('aria-label', currentLang === 'en' ? 'Quiz controls and status' : 'حالة وأدوات الكويز');
+                strip.appendChild(createQuizInertChip('تخطي السؤال', 'Skip question', '⏭', '150 عملة', '150 coins', 'quiz-skip-preview'));
+
+                const lives = document.createElement('div');
+                lives.className = 'quiz-lives-preview';
+                lives.title = currentLang === 'en' ? 'Preview only, not active' : 'للعرض فقط، غير مفعل';
+                lives.setAttribute('aria-label', currentLang === 'en' ? '3 lives, preview only' : '3 محاولات، للعرض فقط');
+                const livesLabel = document.createElement('span');
+                livesLabel.dataset.ar = 'محاولات';
+                livesLabel.dataset.en = 'Lives';
+                livesLabel.textContent = currentLang === 'en' ? 'Lives' : 'محاولات';
+                const hearts = document.createElement('span');
+                hearts.className = 'quiz-heart-icons';
+                hearts.setAttribute('aria-hidden', 'true');
+                hearts.textContent = '♥ ♥ ♥';
+                lives.append(livesLabel, hearts);
+                strip.appendChild(lives);
+                strip.appendChild(createQuizInertChip('تعزيز', 'Booster', '⚡', '2×', '2×', 'quiz-boost-preview'));
+
+                const options = document.getElementById('options');
+                if (options && options.parentNode) options.insertAdjacentElement('afterend', strip);
+                else playScreen.appendChild(strip);
+            }
+
+            const scoreEl = document.getElementById('score');
+            if (scoreEl && scoreEl.parentElement !== strip) {
+                scoreEl.classList.add('quiz-score-readout');
+                strip.insertBefore(scoreEl, strip.firstChild);
+            }
+            const helperButton = document.getElementById('quizHelperBtn');
+            const livesEl = strip.querySelector('.quiz-lives-preview');
+            if (helperButton && helperButton.parentElement !== strip) strip.insertBefore(helperButton, livesEl || null);
+            const nextButton = document.getElementById('next');
+            if (nextButton && nextButton.parentElement !== strip) {
+                nextButton.classList.add('quiz-next-action');
+                strip.appendChild(nextButton);
+            }
+            const voiceControls = document.getElementById('voice-controls');
+            if (voiceControls && voiceControls.parentElement !== strip) strip.appendChild(voiceControls);
+        }
+
         function renderQuestionByType(q, qText, container) {
           const type = q.type || 'multiple_choice';
           const activeLang = localStorage.getItem('lang') || 'ar';
@@ -753,9 +884,10 @@ window.initQuiz = function(config) {
             if (!opts) opts = q.options_en || q.options_ar;
             const optsWA = opts.map((opt, i) => ({ text: opt, isCorrect: i === q.answer }));
             optsWA.sort(() => Math.random() - 0.5);
-            optsWA.forEach(o => {
+            optsWA.forEach((o, displayIndex) => {
               const div = document.createElement('div');
-              div.className = 'option';
+              div.className = 'option answer-option';
+              decorateAnswerOption(div, displayIndex);
               div.innerText = o.text;
               div.onclick = () => checkAnswer(o.isCorrect, div);
               container.appendChild(div);
@@ -767,7 +899,8 @@ window.initQuiz = function(config) {
             ['صح ✓', 'غلط ✗'].forEach((label, i) => {
               const isCorrect = (i === 0) === q.answer;
               const div = document.createElement('div');
-              div.className = 'option';
+              div.className = 'option answer-option';
+              decorateAnswerOption(div, i);
               div.innerText = label;
               div.onclick = () => checkAnswer(isCorrect, div);
               container.appendChild(div);
@@ -809,7 +942,8 @@ window.initQuiz = function(config) {
             const selected = new Set();
             q.options_ar.forEach((opt, i) => {
               const div = document.createElement('div');
-              div.className = 'option';
+              div.className = 'option answer-option';
+              decorateAnswerOption(div, i);
               div.style.cssText += '; user-select:none; cursor:pointer;';
               div.innerText = opt;
               div.onclick = () => {
@@ -903,12 +1037,34 @@ window.initQuiz = function(config) {
 
         function showPlotTwist(title, text, ms) {
             injectTwistStyles();
-            const ov = document.createElement('div');
-            ov.className = 'pt-overlay';
-            ov.style.animation = 'ptFlash .35s ease-out';
-            ov.innerHTML = '<div class="pt-sub">PLOT TWIST!</div><h1>' + title + '</h1><p>' + text + '</p>';
-            document.body.appendChild(ov);
-            setTimeout(() => { ov.remove(); }, ms || 2400);
+            const question = document.getElementById('question');
+            if (!question || !question.parentNode) return;
+            const previousBanner = document.getElementById('quizTwistBanner');
+            if (previousBanner) previousBanner.remove();
+
+            const banner = document.createElement('div');
+            banner.id = 'quizTwistBanner';
+            banner.className = 'quiz-twist-banner';
+            banner.setAttribute('role', 'status');
+            const icon = document.createElement('span');
+            icon.className = 'twist-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = '⚠';
+            const copy = document.createElement('span');
+            copy.className = 'twist-copy';
+            const label = document.createElement('span');
+            label.className = 'twist-label';
+            label.textContent = 'PLOT TWIST';
+            const heading = document.createElement('strong');
+            heading.className = 'twist-title';
+            heading.textContent = title;
+            const detail = document.createElement('span');
+            detail.className = 'twist-detail';
+            detail.textContent = text;
+            copy.append(label, heading, detail);
+            banner.append(icon, copy);
+            question.parentNode.insertBefore(banner, question);
+            setTimeout(() => banner.remove(), ms || 2400);
         }
 
         function maybeStartTwist() {
@@ -952,6 +1108,7 @@ window.initQuiz = function(config) {
             
             const optEl = document.getElementById('options'); optEl.innerHTML = ''; 
             renderQuestionByType(q, qText, optEl);
+            renderProgressSteps();
 
             document.dispatchEvent(new CustomEvent('nf:question-loaded', {
                 detail: { question: q, index: current, total: currentQuestions.length }
@@ -965,7 +1122,7 @@ window.initQuiz = function(config) {
             if (activeBoosts.double_lb) scoreText += ' 🏆x2';
             document.getElementById('score').innerText = scoreText; 
             
-            document.getElementById('next').style.display = 'none'; document.getElementById('progress').style.width = ((current) / currentQuestions.length * 100) + '%'; 
+            document.getElementById('next').style.display = 'none'; document.getElementById('progress').style.width = ((current + 1) / currentQuestions.length * 100) + '%';
             
             document.getElementById('question').classList.add('cinematic-entrance');
             document.getElementById('options').classList.add('cinematic-entrance');
@@ -987,7 +1144,8 @@ window.initQuiz = function(config) {
 
         function updateTimer() { 
             if (isFrozen) return;
-            const timerEl = document.getElementById('timer'); timerEl.innerText = `⏱️ ${timeLeft}`; 
+            const timerEl = document.getElementById('timer');
+            setTimerFace(formatTimerDisplay(timeLeft), timeLeft, isSpeedrun ? 5 : 20);
             
             let vignette = document.getElementById('redVignette');
             if (timeLeft <= 5 && !answered) {
@@ -1442,8 +1600,11 @@ window.initQuiz = function(config) {
                 const q = currentQuestions[current]; let qText = activeLang === 'ar' ? q.q_ar : q.q_en; if (!qText) qText = q.q_en; let opts = activeLang === 'ar' ? q.options_ar : q.options_en; if (!opts) opts = q.options_en;
                 document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><p style="font-size:14px; color:#aaa;">${activeLang === 'en' ? 'Ghost Time:' : 'وقت الشبح:'} <span id="ghostTimer" style="color:var(--blue); font-weight:bold;">${currentGhostTime}</span>s</p><h3 style="font-size:22px; margin:10px 0;">${qText}</h3></div>`;
                 const optEl = document.getElementById('options'); optEl.innerHTML = ''; let optionsWithAnswers = opts.map((opt, index) => ({ text: opt, isCorrect: index === q.answer })); optionsWithAnswers.sort(() => Math.random() - 0.5); let answeredGhost = false;
-                optionsWithAnswers.forEach((opt) => {
-                    const div = document.createElement('div'); div.className = 'option'; div.innerText = opt.text;
+                optionsWithAnswers.forEach((opt, displayIndex) => {
+                    const div = document.createElement('div');
+                    div.className = 'option answer-option';
+                    decorateAnswerOption(div, displayIndex);
+                    div.innerText = opt.text;
                     div.onclick = () => {
                         if (answeredGhost) return; answeredGhost = true; clearInterval(ghostInterval);
                         if (opt.isCorrect) { ghostScore++; div.classList.add('correct'); confetti({ particleCount: 20, spread: 50, origin: { y: 0.6 } }); } else { div.classList.add('wrong'); document.getElementById('playScreen').classList.add('screen-glitch'); setTimeout(() => document.getElementById('playScreen').classList.remove('screen-glitch'), 400); }
