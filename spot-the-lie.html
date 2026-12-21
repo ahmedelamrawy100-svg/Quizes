@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🕵️ كويز المحقق — كشف الكذبة</title>
+<title>🕵️ كويز المحقق - كشف الكذبة</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<!-- PWA Meta Tags -->
 <meta name="theme-color" content="#ff0000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,215 +17,128 @@
 <meta name="msapplication-tap-highlight" content="no">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
+<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
+<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
 <link rel="stylesheet" href="pwa-native.css">
 <link rel="stylesheet" href="quiz-style.css">
 <style>
-  #playScreen.play-screen { display: block; }
-  .main-title { font-size: clamp(24px, 7vw, 40px) !important; margin-top: 34px; }
-  .back-btn { top: 12px; left: 12px; padding: 6px 12px; font-size: 13px; }
-  #quiz-title { font-size: 28px; margin-bottom: 18px; color: #00ff00; text-align: center; }
-  .film-name { text-align: center; font-weight: 900; font-size: 22px; color: #fff; margin: 6px 0 4px; }
-  .hint-line { text-align: center; color: #aaa; font-size: 13px; margin-bottom: 14px; }
-  .option.reveal { background: #1a5c2a !important; border-color: #4caf50 !important; color: #fff !important; }
-  .option .opt-num { display: inline-block; width: 22px; color: #ffd700; font-weight: 900; }
-  .pt-msg { text-align: center; font-weight: 900; font-size: 16px; margin: 12px 0 4px; min-height: 22px; }
-  .pt-why { text-align: center; color: #bbb; font-size: 13px; line-height: 1.7; margin-bottom: 10px; min-height: 18px; }
-  .end-box { text-align: center; padding: 20px 0; }
-  .end-box h2 { font-size: 24px; color: #ffd700; margin-bottom: 10px; }
-  .end-box p { color: #bbb; margin-bottom: 16px; }
+  h1.main-title { font-size: clamp(22px, 7vw, 34px); }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
 </head>
 <body>
-<a class="back-btn" href="quizzes.html">← رجوع</a>
-<h1 id="main-title" class="main-title">🕵️ كويز المحقق</h1>
-
-<div id="playScreen" class="play-screen">
-  <h1 id="quiz-title">كشف الكذبة</h1>
-  <div class="progress"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
-  <div class="timer" id="timer">⏱️ 20</div>
-  <div class="film-name" id="filmName"></div>
-  <div class="hint-line">فيه ٤ جمل عن الفيلم — واحدة بس كذب. دوس عليها قبل الوقت يخلص.</div>
-  <div id="options"></div>
-  <div class="pt-msg" id="msg"></div>
-  <div class="pt-why" id="why"></div>
-  <button id="next" style="display:none">الجولة اللي بعدها</button>
-  <div id="score">سؤال 1 من 8 | النقاط: 0</div>
+<div id="stars-bg"></div>
+<div class="top-buttons-container">
+    <a href="index.html" class="back-btn" id="backBtn" data-ar="⬅ رجوع" data-en="⬅ Back">⬅ رجوع</a>
+    <button onclick="toggleTheme()" id="themeBtn">🌙</button>
+    <button onclick="toggleLanguage()" id="langBtn">EN</button>
 </div>
 
-<div id="endScreen" class="play-screen" style="display:none">
-  <div class="end-box">
-    <h2 id="endTitle"></h2>
-    <p id="endText"></p>
-    <button id="againBtn" style="padding:12px;background:#8b0000;color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:Cairo,sans-serif;font-size:16px;font-weight:700;width:100%">العب تاني</button>
+<div id="selectionScreen" style="display: flex; flex-direction: column; align-items: center; width: 100%;">
+  <h1 id="main-title" class="main-title" data-ar="🕵️ كويز المحقق" data-en="🕵️ Detective Quiz">🕵️ كويز المحقق</h1>
+  <p class="subtitle" data-ar="اختر الجزء اللي عايز تلعب فيه" data-en="Choose the part you want to play">اختر الجزء اللي عايز تلعب فيه</p>
+
+  <div class="grid-container">
+    <div class="quiz-card" onclick="startGame('part1')" style="background-image: url('pic/Venom.jpeg');">
+        <h2 class="card-title" data-ar="أفلام أجنبية" data-en="Foreign Movies">أفلام أجنبية</h2>
+    </div>
+    <div class="quiz-card" onclick="startGame('part2')" style="background-image: url('pic/Wednesday.jpg');">
+        <h2 class="card-title" data-ar="مسلسلات" data-en="Series">مسلسلات</h2>
+    </div>
+    <div class="quiz-card" onclick="startGame('part3')" style="background-image: url('pic/Logo.png');">
+        <h2 class="card-title" data-ar="الشامل" data-en="Comprehensive">الشامل</h2>
+    </div>
+  </div>
+
+  <button class="speedrun-btn" onclick="startSpeedrun()" data-ar="⚡ العب في وضع السرعة" data-en="⚡ Play Speedrun">⚡ العب في وضع السرعة</button>
+  <button class="speedrun-btn" style="background: #222; border-color: #ff3333; margin-top: 10px;" onclick="openChallengeModal()" data-ar="⚔️ تحدي صديق" data-en="⚔️ Challenge Friend">⚔️ تحدي صديق</button>
+  <button class="speedrun-btn" style="background: #ff9800; border-color: #ffd700; margin-top: 10px; color: #000;" onclick="startRandomMatch()" data-ar="🎲 تحدي عشوائي" data-en="🎲 Random Match">🎲 تحدي عشوائي</button>
+</div>
+
+<div id="playScreen" class="play-screen">
+  <h1 id="quiz-title" style="font-size: 30px; margin-bottom: 20px; color:#ff3333;" data-ar="🕵️ كشف الكذبة 🕵️" data-en="🕵️ Spot The Lie 🕵️">🕵️ كشف الكذبة 🕵️</h1>
+  <div class="progress"><div class="progress-bar" id="progress"></div></div>
+  <div class="timer" id="timer">⏱️ 20</div>
+  <div id="question" class="question"></div>
+  <div id="options"></div>
+  <div id="score"></div>
+  <button id="next" onclick="nextQuestion()" data-ar="السؤال التالي ←" data-en="Next Question →">السؤال التالي ←</button>
+</div>
+
+<div class="modal-overlay" id="challengeModal">
+  <div class="modal-box">
+    <h2 data-ar="تحدي صديق ⚔️" data-en="Challenge Friend ⚔️">تحدي صديق ⚔️</h2>
+    <div id="roomOptions">
+      <button class="room-btn" onclick="createRoom()" data-ar="إنشاء غرفة جديدة" data-en="Create New Room">إنشاء غرفة جديدة</button>
+      <p style="color:#aaa; margin: 10px 0;" data-ar="أو" data-en="OR">أو</p>
+      <input type="text" id="roomCodeInput" class="room-input" maxlength="6" placeholder="اكتب كود الغرفة هنا" data-ar="اكتب كود الغرفة هنا" data-en="Enter room code here" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #555; background:#222; color:#fff; text-align:center;">
+      <button class="room-btn" onclick="joinRoom()" data-ar="انضمام لغرفة" data-en="Join Room">انضمام لغرفة</button>
+    </div>
+    <div id="waitingRoom" style="display: none;">
+      <p class="status-text" data-ar="ابعت الكود ده لصاحبك:" data-en="Send this code to your friend:">ابعت الكود ده لصاحبك:</p>
+      <div class="room-code-display" id="displayRoomCode" style="font-size:32px; color:#fff; background:#000; padding:15px; border:2px dashed #00ff00;">------</div>
+      <p class="status-text" id="waitingStatus" data-ar="في انتظار انضمام صديقك..." data-en="Waiting for your friend...">في انتظار انضمام صديقك...</p>
+    </div>
+    <button class="room-btn" style="background:#222;" onclick="closeChallengeModal()" data-ar="إغلاق" data-en="Close">إغلاق</button>
   </div>
 </div>
 
+<script src="questions.js"></script>
+<script src="quiz-core.js" type="module"></script>
 <script>
-const ROUNDS = [
-  { film:'Venom (2018)', statements:[
-      'إيدي بروك بيلعب دوره توم هاردي',
-      'السيمبيوت اللي بيلتصق بيه جاي من الفضاء',
-      'ريوت هو الشرير السيمبيوت التاني في الفيلم',
-      'الفيلم من إخراج زاك سنايدر'
-    ], lie:3, why:'مخرج الفيلم هو روبن فليشر، مش زاك سنايدر.' },
-  { film:"Five Nights at Freddy's (2023)", statements:[
-      'مايك شميت هو حارس الليل في المطعم',
-      'الأنيماترونيكس فيهم فريدي وبوني وتشيكا وفوكسي',
-      "المطعم اسمه Freddy Fazbear's Pizza",
-      'فانيسا هي حارسة الليل في المطعم'
-    ], lie:3, why:'فانيسا ضابطة شرطة، مش حارسة ليل — الحارس هو مايك.' },
-  { film:'Squid Game', statements:[
-      'البطل سيونج جي هون ورقمه ٤٥٦',
-      'أول لعبة هي الضوء الأحمر والضوء الأخضر',
-      'الدمية في أول لعبة بنت ضخمة بتراقب اللاعبين',
-      'قناع «الفرونت مان» لونه دهبي'
-    ], lie:3, why:'قناع الفرونت مان أسود. الأقنعة الدهبية بتاعة الـ VIP.' },
-  { film:'Wednesday', statements:[
-      'وينزدي بيلعب دورها جينا أورتيجا',
-      'هي بتدرس في أكاديمية Nevermore',
-      'ثينج هو إيد مقطوعة بتتحرك لوحدها',
-      'Nevermore مدرسة لمصاصي الدماء بس'
-    ], lie:3, why:'Nevermore للـ outcasts بكل أنواعهم، مش لمصاصي الدماء بس.' },
-  { film:'The Conjuring', statements:[
-      'إد ولورين وارن بيلعب دورهم باتريك ويلسون وفيرا فارميجا',
-      'الفيلم بيحكي عن عيلة بيرون اللي سكنت بيت في رود آيلاند سنة ١٩٧١',
-      'عروسة أنابيل بتظهر في الفيلم',
-      'أحداث الفيلم كلها في بيت في تكساس'
-    ], lie:3, why:'البيت في هاريسفيل، رود آيلاند — مش تكساس.' },
-  { film:'Avatar (2009)', statements:[
-      'المخرج جيمس كاميرون',
-      'الكوكب اسمه باندورا',
-      'الكائنات الزرقاء اسمهم النافي',
-      'مدة الفيلم أقل من ساعتين'
-    ], lie:3, why:'مدة الفيلم ساعتين و٤٢ دقيقة تقريباً.' },
-  { film:'Spider-Man: No Way Home', statements:[
-      'توبي ماجواير وأندرو جارفيلد بيظهروا في الفيلم',
-      'دكتور سترينج بيساعد بيتر في أول الفيلم',
-      'الأشرار اللي بيواجههم جايين من أكوان تانية',
-      'بيتر بيتقبل في جامعة MIT'
-    ], lie:3, why:'بيتر وأصحابه بيترفضوا من MIT في أول الفيلم، ودي اللي بتبدأ المشكلة.' },
-  { film:'الفيل الأزرق', statements:[
-      'الفيلم مأخوذ عن رواية لأحمد مراد',
-      'كريم عبد العزيز بيلعب دور طبيب نفسي',
-      'له جزء تاني اسمه الفيل الأزرق ٢',
-      'الأحداث كلها في الإسكندرية'
-    ], lie:3, why:'الأحداث في القاهرة، ومستشفى العباسية تحديداً.' }
-];
+    window.addEventListener('load', () => {
+        if (typeof allQuizzesData === 'undefined') {
+            console.error("خطأ: allQuizzesData غير معرف. تأكد من تحميل ملف questions.js بشكل صحيح.");
+            return;
+        }
 
-const state = { i:0, score:0, best:Number(localStorage.getItem('stl_best')||0), locked:false, timeLeft:0, timer:null };
-const $ = id => document.getElementById(id);
+        const quizKey = 'spotthelie'; 
+        const quizData = allQuizzesData.spotthelie || {};
 
-function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+        const partsList = { 
+            part1: quizData.part1 || [], 
+            part2: quizData.part2 || [], 
+            part3: quizData.part3 || []
+        };
 
-function startRound(){
-  state.locked = false;
-  $('next').style.display = 'none';
-  $('msg').textContent = '';
-  $('why').textContent = '';
-  const r = ROUNDS[state.i];
-  $('filmName').textContent = r.film;
-  $('progressBar').style.width = ((state.i) / ROUNDS.length * 100) + '%';
+        // تحذير لو فيه جزء فاضي
+        Object.keys(partsList).forEach(part => {
+            if (!partsList[part] || partsList[part].length === 0) {
+                console.warn(`⚠️ الجزء "${part}" مفيش فيه أسئلة متسجلة.`);
+            }
+        });
 
-  const order = shuffle([0,1,2,3]);
-  const box = $('options');
-  box.innerHTML = '';
-  order.forEach((orig, pos) => {
-    const d = document.createElement('div');
-    d.className = 'option';
-    d.dataset.orig = orig;
-    d.innerHTML = '<span class="opt-num">' + (pos+1) + '</span>' + r.statements[orig];
-    d.onclick = () => pick(d, orig);
-    box.appendChild(d);
-  });
-
-  state.timeLeft = 20;
-  $('timer').textContent = '⏱️ 20';
-  $('timer').style.color = '';
-  clearInterval(state.timer);
-  state.timer = setInterval(() => {
-    state.timeLeft -= 1;
-    $('timer').textContent = '⏱️ ' + Math.max(0, state.timeLeft);
-    if (state.timeLeft <= 5) $('timer').style.color = '#f44336';
-    if (state.timeLeft <= 0) timeUp();
-  }, 1000);
-  updateScoreLine();
-}
-
-function updateScoreLine(){
-  $('score').textContent = 'سؤال ' + (state.i + 1) + ' من ' + ROUNDS.length + ' | النقاط: ' + state.score + ' | أفضل نتيجة: ' + Math.max(state.best, state.score);
-}
-
-function pick(el, orig){
-  if (state.locked) return;
-  state.locked = true;
-  clearInterval(state.timer);
-  const r = ROUNDS[state.i];
-  document.querySelectorAll('.option').forEach(s => {
-    if (Number(s.dataset.orig) === r.lie) { s.classList.add('reveal'); s.insertAdjacentHTML('beforeend', ' <b style="color:#4caf50">✅ الكذبة</b>'); }
-  });
-  if (orig === r.lie){
-    el.classList.add('correct');
-    const bonus = Math.max(0, state.timeLeft);
-    state.score += 10 + bonus;
-    $('msg').textContent = '✅ صح! +' + (10 + bonus) + ' نقطة';
-    $('msg').style.color = '#4caf50';
-  } else {
-    el.classList.add('wrong');
-    $('msg').textContent = '❌ لأ، دي حقيقة. الكذبة هي اللي بالأخضر.';
-    $('msg').style.color = '#f44336';
-  }
-  $('why').textContent = r.why;
-  updateScoreLine();
-  $('next').style.display = 'block';
-  $('next').textContent = (state.i + 1 < ROUNDS.length) ? 'الجولة اللي بعدها →' : 'شوف نتيجتك →';
-}
-
-function timeUp(){
-  if (state.locked) return;
-  state.locked = true;
-  clearInterval(state.timer);
-  const r = ROUNDS[state.i];
-  document.querySelectorAll('.option').forEach(s => {
-    if (Number(s.dataset.orig) === r.lie) { s.classList.add('reveal'); s.insertAdjacentHTML('beforeend', ' <b style="color:#4caf50">✅ الكذبة</b>'); }
-  });
-  $('msg').textContent = '⏰ الوقت خلص — الكذبة هي اللي بالأخضر.';
-  $('msg').style.color = '#ffd700';
-  $('why').textContent = r.why;
-  updateScoreLine();
-  $('next').style.display = 'block';
-  $('next').textContent = (state.i + 1 < ROUNDS.length) ? 'الجولة اللي بعدها →' : 'شوف نتيجتك →';
-}
-
-$('next').onclick = () => {
-  state.i++;
-  if (state.i >= ROUNDS.length) return finish();
-  startRound();
-};
-
-function finish(){
-  clearInterval(state.timer);
-  $('playScreen').style.display = 'none';
-  $('endScreen').style.display = 'block';
-  const max = ROUNDS.length * 30;
-  if (state.score > state.best){
-    state.best = state.score;
-    localStorage.setItem('stl_best', String(state.best));
-    $('endTitle').textContent = '🏆 رقم قياسي جديد!';
-  } else {
-    $('endTitle').textContent = 'خلصت الـ ' + ROUNDS.length + ' جولات';
-  }
-  $('endText').textContent = 'جمعت ' + state.score + ' من ' + max + ' نقطة، وأفضل نتيجة ليك ' + state.best + '.';
-}
-
-$('againBtn').onclick = () => {
-  state.i = 0; state.score = 0;
-  $('endScreen').style.display = 'none';
-  $('playScreen').style.display = 'block';
-  startRound();
-};
-
-startRound();
+        if (typeof initQuiz === 'function') {
+            initQuiz({ 
+                title: "🕵️ كشف الكذبة 🕵️", 
+                quizKey: quizKey, 
+                quizData: quizData, 
+                hasParts: true, 
+                partsList: partsList, 
+                bgMusic: 'sounds/heartbeat.wav' 
+            }); 
+        } else {
+            setTimeout(() => {
+                if (typeof initQuiz === 'function') {
+                    initQuiz({ 
+                        title: "🕵️ كشف الكذبة 🕵️", 
+                        quizKey: quizKey, 
+                        quizData: quizData, 
+                        hasParts: true, 
+                        partsList: partsList, 
+                        bgMusic: 'sounds/heartbeat.wav' 
+                    }); 
+                } else {
+                    console.error("❌ لم يتم العثور على دالة initQuiz في quiz-core.js");
+                }
+            }, 500);
+        }
+    });
 </script>
+<script type="module" src="notifications.js"></script>
+<script src="room-cleaner.js"></script>
+<script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>
