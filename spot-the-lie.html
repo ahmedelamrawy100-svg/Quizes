@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🕵️ المحقق — كشف الكذبة | Plot Twist</title>
+<link rel="icon" type="image/png" href="pic/Logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pwa-native.css">
+<style>
+  :root{ --bg:#0a0510; --card:rgba(255,255,255,0.05); --border:rgba(255,255,255,0.12); --gold:#ffd700; --red:#ef4444; --green:#22c55e; --txt:#fff8e7; --dim:#a89a7a; }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{min-height:100vh;background:radial-gradient(circle at 50% 0%,#2a0b3d 0%,#0a0510 55%,#000 100%);color:var(--txt);font-family:'Cairo',sans-serif;padding:16px;display:flex;justify-content:center}
+  .wrap{width:100%;max-width:640px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .back{color:var(--dim);text-decoration:none;font-weight:700;font-size:13px;border:1px solid var(--border);padding:7px 12px;border-radius:20px;white-space:nowrap;flex:0 0 auto}
+  .title{font-weight:900;font-size:16px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;flex:1}
+  .hud{display:flex;gap:8px;margin-bottom:12px}
+  .chip{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;text-align:center}
+  .chip b{display:block;font-size:20px;color:var(--gold)}
+  .chip span{font-size:11px;color:var(--dim)}
+  .bar{height:8px;border-radius:6px;background:rgba(255,255,255,0.08);overflow:hidden;margin-bottom:18px}
+  .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#ffd700,#ef4444);transition:width .2s linear}
+  .film{text-align:center;font-weight:900;font-size:22px;margin-bottom:6px}
+  .hint{text-align:center;color:var(--dim);font-size:13px;margin-bottom:16px}
+  .stmt{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px 16px;margin-bottom:10px;font-size:15px;font-weight:700;line-height:1.6;cursor:pointer;transition:.15s;display:flex;gap:10px;align-items:flex-start}
+  .stmt:hover{border-color:var(--gold);transform:translateY(-2px)}
+  .stmt .n{width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:rgba(255,215,0,0.15);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+  .stmt.right{border:2px solid var(--green);background:rgba(34,197,94,0.18)}
+  .stmt.wrong{border:2px solid var(--red);background:rgba(239,68,68,0.18)}
+  .stmt.reveal{border:2px solid var(--green);background:rgba(34,197,94,0.18);box-shadow:0 0 16px rgba(34,197,94,0.35)}
+  .stmt.locked{cursor:default;transform:none}
+  .msg{text-align:center;font-weight:900;margin:14px 0 6px;font-size:16px;min-height:24px}
+  .why{text-align:center;color:var(--dim);font-size:13px;line-height:1.7;margin-bottom:14px;min-height:20px}
+  .btn{display:block;width:100%;padding:14px;border:none;border-radius:14px;font-family:'Cairo',sans-serif;font-weight:900;font-size:16px;color:#1a1a1a;background:linear-gradient(135deg,#ffd700,#ffa000);cursor:pointer;margin-top:6px}
+  .btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--border)}
+  .end{text-align:center;padding:30px 10px}
+  .end h2{font-size:26px;color:var(--gold);margin-bottom:8px}
+  .end p{color:var(--dim);margin-bottom:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="quizzes.html">← رجوع</a>
+    <div class="title">🕵️ المحقق — كشف الكذبة</div>
+    <div style="width:66px;flex:0 0 auto"></div>
+  </div>
+
+  <div id="game">
+    <div class="hud">
+      <div class="chip"><b id="roundNum">1</b><span>جولة</span></div>
+      <div class="chip"><b id="scoreNum">0</b><span>نقطة</span></div>
+      <div class="chip"><b id="bestNum">0</b><span>أفضل نتيجة</span></div>
+    </div>
+    <div class="bar"><i id="timerBar"></i></div>
+    <div class="film" id="filmName"></div>
+    <div class="hint">فيه ٤ جمل عن الفيلم — واحدة بس كذب. دوس عليها قبل الوقت يخلص.</div>
+    <div id="statements"></div>
+    <div class="msg" id="msg"></div>
+    <div class="why" id="why"></div>
+    <button class="btn" id="nextBtn" style="display:none">الجولة اللي بعدها →</button>
+  </div>
+
+  <div id="endScreen" class="end" style="display:none">
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <button class="btn" id="againBtn">العب تاني</button>
+  </div>
+</div>
+
+<script>
+const ROUNDS = [
+  { film:'Venom (2018)', statements:[
+      'إيدي بروك بيلعب دوره توم هاردي',
+      'السيمبيوت اللي بيلتصق بيه جاي من الفضاء',
+      'ريوت هو الشرير السيمبيوت التاني في الفيلم',
+      'الفيلم من إخراج زاك سنايدر'
+    ], lie:3, why:'مخرج الفيلم هو روبن فليشر، مش زاك سنايدر.' },
+  { film:'Five Nights at Freddy\'s (2023)', statements:[
+      'مايك شميت هو حارس الليل في المطعم',
+      'الأنيماترونيكس فيهم فريدي وبوني وتشيكا وفوكسي',
+      'المطعم اسمه Freddy Fazbear\'s Pizza',
+      'فانيسا هي حارسة الليل في المطعم'
+    ], lie:3, why:'فانيسا ضابطة شرطة، مش حارسة ليل — الحارس هو مايك.' },
+  { film:'Squid Game', statements:[
+      'البطل سيونج جي هون ورقمه ٤٥٦',
+      'أول لعبة هي الضوء الأحمر والضوء الأخضر',
+      'الدمية في أول لعبة بنت ضخمة بتراقب اللاعبين',
+      'قناع «الفرونت مان» لونه دهبي'
+    ], lie:3, why:'قناع الفرونت مان أسود. الأقنعة الدهبية بتاعة الـ VIP.' },
+  { film:'Wednesday', statements:[
+      'وينزدي بيلعب دورها جينا أورتيجا',
+      'هي بتدرس في أكاديمية Nevermore',
+      'ثينج هو إيد مقطوعة بتتحرك لوحدها',
+      'Nevermore مدرسة لمصاصي الدماء بس'
+    ], lie:3, why:'Nevermore للـ outcasts بكل أنواعهم، مش لمصاصي الدماء بس.' },
+  { film:'The Conjuring', statements:[
+      'إد ولورين وارن بيلعب دورهم باتريك ويلسون وفيرا فارميجا',
+      'الفيلم بيحكي عن عيلة بيرون اللي سكنت بيت في رود آيلاند سنة ١٩٧١',
+      'عروسة أنابيل بتظهر في الفيلم',
+      'أحداث الفيلم كلها في بيت في تكساس'
+    ], lie:3, why:'البيت في هاريسفيل، رود آيلاند — مش تكساس.' },
+  { film:'Avatar (2009)', statements:[
+      'المخرج جيمس كاميرون',
+      'الكوكب اسمه باندورا',
+      'الكائنات الزرقاء اسمهم النافي',
+      'مدة الفيلم أقل من ساعتين'
+    ], lie:3, why:'مدة الفيلم ساعتين و٤٢ دقيقة تقريباً.' },
+  { film:'Spider-Man: No Way Home', statements:[
+      'توبي ماجواير وأندرو جارفيلد بيظهروا في الفيلم',
+      'دكتور سترينج بيساعد بيتر في أول الفيلم',
+      'الأشرار اللي بيواجههم جايين من أكوان تانية',
+      'بيتر بيتقبل في جامعة MIT'
+    ], lie:3, why:'بيتر وأصحابه بيترفضوا من MIT في أول الفيلم، ودي اللي بتبدأ المشكلة.' },
+  { film:'الفيل الأزرق', statements:[
+      'الفيلم مأخوذ عن رواية لأحمد مراد',
+      'كريم عبد العزيز بيلعب دور طبيب نفسي',
+      'له جزء تاني اسمه الفيل الأزرق ٢',
+      'الأحداث كلها في الإسكندرية'
+    ], lie:3, why:'الأحداث في القاهرة، ومستشفى العباسية تحديداً.' }
+];
+
+const state = { i:0, score:0, best:Number(localStorage.getItem('stl_best')||0), locked:false, timeLeft:0, timer:null, order:[] };
+
+const $ = id => document.getElementById(id);
+$('bestNum').textContent = state.best;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function startRound(){
+  state.locked = false;
+  $('nextBtn').style.display = 'none';
+  $('msg').textContent = '';
+  $('why').textContent = '';
+  const r = ROUNDS[state.i];
+  $('filmName').textContent = r.film;
+  $('roundNum').textContent = state.i + 1;
+
+  const idx = shuffle([0,1,2,3]);
+  state.order = idx;
+  const box = $('statements');
+  box.innerHTML = '';
+  idx.forEach((orig, pos) => {
+    const d = document.createElement('div');
+    d.className = 'stmt';
+    d.dataset.orig = orig;
+    d.innerHTML = '<span class="n">' + (pos+1) + '</span><span>' + r.statements[orig] + '</span>';
+    d.onclick = () => pick(d, orig);
+    box.appendChild(d);
+  });
+
+  state.timeLeft = 20;
+  const bar = $('timerBar');
+  bar.style.width = '100%';
+  clearInterval(state.timer);
+  state.timer = setInterval(() => {
+    state.timeLeft -= 0.1;
+    bar.style.width = Math.max(0, (state.timeLeft/20)*100) + '%';
+    if (state.timeLeft <= 0) timeUp();
+  }, 100);
+}
+
+function pick(el, orig){
+  if (state.locked) return;
+  state.locked = true;
+  clearInterval(state.timer);
+  const r = ROUNDS[state.i];
+  const correct = orig === r.lie;
+  document.querySelectorAll('.stmt').forEach(s => {
+    s.classList.add('locked');
+    if (Number(s.dataset.orig) === r.lie) { s.classList.add('reveal'); s.insertAdjacentHTML('beforeend', '<span style="margin-inline-start:auto;font-size:12px;color:#22c55e;font-weight:900;white-space:nowrap">✅ الكذبة</span>'); }
+  });
+  if (correct){
+    el.classList.add('right');
+    const bonus = Math.round(state.timeLeft);
+    state.score += 10 + bonus;
+    $('msg').textContent = '✅ صح! +' + (10 + bonus) + ' نقطة';
+    $('msg').style.color = '#22c55e';
+  } else {
+    el.classList.add('wrong');
+    $('msg').textContent = '❌ لأ، دي حقيقة. الكذبة هي اللي متحددة بالأخضر.';
+    $('msg').style.color = '#ef4444';
+  }
+  $('scoreNum').textContent = state.score;
+  $('why').textContent = r.why;
+  $('nextBtn').style.display = 'block';
+  $('nextBtn').textContent = (state.i + 1 < ROUNDS.length) ? 'الجولة اللي بعدها →' : 'شوف نتيجتك →';
+}
+
+function timeUp(){
+  if (state.locked) return;
+  state.locked = true;
+  clearInterval(state.timer);
+  const r = ROUNDS[state.i];
+  document.querySelectorAll('.stmt').forEach(s => {
+    s.classList.add('locked');
+    if (Number(s.dataset.orig) === r.lie) { s.classList.add('reveal'); s.insertAdjacentHTML('beforeend', '<span style="margin-inline-start:auto;font-size:12px;color:#22c55e;font-weight:900;white-space:nowrap">✅ الكذبة</span>'); }
+  });
+  $('msg').textContent = '⏰ الوقت خلص — الكذبة هي اللي متحددة بالأخضر.';
+  $('msg').style.color = '#ffd700';
+  $('why').textContent = r.why;
+  $('nextBtn').style.display = 'block';
+  $('nextBtn').textContent = (state.i + 1 < ROUNDS.length) ? 'الجولة اللي بعدها →' : 'شوف نتيجتك →';
+}
+
+$('nextBtn').onclick = () => {
+  state.i++;
+  if (state.i >= ROUNDS.length) return finish();
+  startRound();
+};
+
+function finish(){
+  clearInterval(state.timer);
+  $('game').style.display = 'none';
+  $('endScreen').style.display = 'block';
+  const max = ROUNDS.length * 30;
+  if (state.score > state.best){
+    state.best = state.score;
+    localStorage.setItem('stl_best', String(state.best));
+    $('endTitle').textContent = '🏆 رقم قياسي جديد!';
+  } else {
+    $('endTitle').textContent = 'خلصت الـ ' + ROUNDS.length + ' جولات';
+  }
+  $('endText').textContent = 'جمعت ' + state.score + ' من ' + max + ' نقطة، وأفضل نتيجة ليك ' + state.best + '.';
+}
+
+$('againBtn').onclick = () => {
+  state.i = 0; state.score = 0;
+  $('scoreNum').textContent = '0';
+  $('endScreen').style.display = 'none';
+  $('game').style.display = 'block';
+  startRound();
+};
+
+startRound();
+if (location.search.indexOf('test=1') > -1) {
+  setTimeout(function(){ var el = document.querySelector('.stmt'); if (el) el.click(); }, 400);
+}
+</script>
+<script src="pwa-manager.js" defer></script>
+</body>
+</html>
