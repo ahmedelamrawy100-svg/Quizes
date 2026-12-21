@@ -1214,12 +1214,18 @@ window.initQuiz = function(config) {
                             <button class="share-btn share-tw" onclick="shareResult('twitter')">🐦 Twitter</button>
                         </div>
                     </div>
-                    <button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background:#8b0000; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px; width:100%; max-width:250px; display:block; margin-left:auto; margin-right:auto;">${activeLang === 'en' ? 'Play Again' : 'العب تاني'}</button>
+                                        <div class="share-container" style="margin-top:10px;">
+                        <div class="share-title">${activeLang === 'en' ? 'Challenge a friend with this score!' : 'تحدى صاحبك بالنتيجة دي!'}</div>
+                        <button onclick="window.NFChallengeLink && window.NFChallengeLink.share()" style="width:100%; max-width:340px; padding:14px; background:#ff9800; color:#000; border:none; border-radius:10px; font-family:Cairo,sans-serif; font-weight:bold; font-size:17px; cursor:pointer;">⚔️ ${activeLang === 'en' ? 'Challenge a friend' : 'تحدي صاحبك'}</button>
+                        <div id="nfChallengeResult" style="margin-top:12px;"></div>
+                    </div>
+<button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background:#8b0000; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px; width:100%; max-width:250px; display:block; margin-left:auto; margin-right:auto;">${activeLang === 'en' ? 'Play Again' : 'العب تاني'}</button>
                 </div>`;
                 
                 document.getElementById('options').innerHTML = ''; document.getElementById('timer').style.display = 'none';
                 document.getElementById('score').innerText = ''; document.getElementById('next').style.display = 'none';
-                const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.style.display = 'flex'; 
+                const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.style.display = 'flex';
+                if (window.NFChallengeLink) window.NFChallengeLink.onResult(score, currentQuestions.length); 
 
                 if (window.NFGhostV2) {
                     window.NFGhostV2.updateGhostLeaderboard(quizKey, score, avgTime);
@@ -1439,3 +1445,95 @@ window.initQuiz = function(config) {
         alert("حدث خطأ في تحميل الكويز: " + e.message);
     }
 }
+
+/* ================= NF Challenge Link (async 1v1 by score) ================= */
+;(function () {
+    try {
+        document.documentElement.setAttribute('data-nfcl','1');
+        const params = new URLSearchParams(location.search);
+        const chName = (params.get('ch') || '').trim().slice(0, 24);
+        const chScore = parseInt(params.get('sc'), 10);
+        const chTotal = parseInt(params.get('t'), 10);
+        const hasChallenge = !!(chName && !isNaN(chScore));
+        const isEN = (localStorage.getItem('lang') || 'ar') === 'en';
+
+        function myName() {
+            let n = '';
+            try { n = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {}
+            return n || (isEN ? 'Player' : 'لاعب');
+        }
+
+        function quizPageUrl(name, score, total) {
+            const u = new URL(location.href);
+            u.search = '';
+            u.hash = '';
+            u.searchParams.set('ch', name);
+            u.searchParams.set('sc', String(score));
+            if (total) u.searchParams.set('t', String(total));
+            return u.toString();
+        }
+
+        let lastScore = 0, lastTotal = 0;
+
+        window.NFChallengeLink = {
+            hasChallenge: hasChallenge,
+            challenger: chName,
+            score: chScore,
+            total: chTotal,
+
+            share: function (score, total) {
+                const s = (typeof score === 'number') ? score : lastScore;
+                const t = (typeof total === 'number') ? total : lastTotal;
+                const url = quizPageUrl(myName(), s, t);
+                const ok = function () {
+                    try { showToastMessage(isEN ? '⚔️ Challenge link copied! Send it to your friend.' : '⚔️ لينك التحدي اتكوبى! ابعته لصاحبك'); }
+                    catch (e) { alert(url); }
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(ok).catch(function () { prompt(isEN ? 'Copy this link:' : 'انسخ اللينك ده:', url); });
+                } else {
+                    prompt(isEN ? 'Copy this link:' : 'انسخ اللينك ده:', url);
+                }
+            },
+
+            onResult: function (score, total) {
+                lastScore = score; lastTotal = total;
+                if (!hasChallenge) return;
+                const box = document.getElementById('nfChallengeResult');
+                if (!box) return;
+                const diff = Math.abs(score - chScore);
+                let msg, color;
+                if (score > chScore) { msg = isEN ? '\uD83C\uDF89 You beat ' + chName + ' by ' + diff + '!' : '\uD83C\uDF89 كسبت ' + chName + ' بفارق ' + diff + ' نقطة!'; color = '#4caf50'; }
+                else if (score < chScore) { msg = isEN ? '\uD83D\uDE22 You lost to ' + chName + ' by ' + diff : '\uD83D\uDE22 خسرت من ' + chName + ' بفارق ' + diff + ' نقطة'; color = '#ff5252'; }
+                else { msg = isEN ? '\uD83E\uDD1D You drew with ' + chName : '\uD83E\uDD1D تعادلت مع ' + chName; color = '#ffd700'; }
+                box.innerHTML = '<div style="padding:14px;border-radius:12px;border:2px solid ' + color + ';background:rgba(255,255,255,0.06);">'
+                    + '<p style="color:' + color + ';font-size:18px;font-weight:bold;margin:0 0 10px;">' + msg + '</p>'
+                    + '<p style="color:#aaa;font-size:14px;margin:0 0 12px;">' + chName + ': ' + chScore + (chTotal ? ' / ' + chTotal : '') + ' — ' + (isEN ? 'You' : 'انت') + ': ' + score + (total ? ' / ' + total : '') + '</p>'
+                    + '<button onclick="window.NFChallengeLink.share()" style="width:100%;padding:14px;background:#ff9800;color:#000;border:none;border-radius:10px;font-family:Cairo,sans-serif;font-weight:bold;font-size:16px;cursor:pointer;">\u2694\ufe0f ' + (isEN ? 'Send your challenge back' : 'رد التحدي عليه') + '</button>'
+                    + '</div>';
+                try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+            }
+        };
+
+        function showBanner() {
+            if (!hasChallenge) return;
+            if (document.getElementById('nfChallengeBanner')) return;
+            const bar = document.createElement('div');
+            bar.id = 'nfChallengeBanner';
+            bar.dir = 'rtl';
+            bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:linear-gradient(90deg,#ff9800,#ffd700);color:#111;padding:12px 46px 12px 14px;font-family:Cairo,sans-serif;font-weight:bold;font-size:15px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.45);line-height:1.5;';
+            bar.innerHTML = (isEN
+                ? '\uD83D\uDD25 ' + chName + ' challenges you! They scored ' + chScore + (chTotal ? ' / ' + chTotal : '') + '. Can you beat it?'
+                : '\uD83D\uDD25 ' + chName + ' بيتحداك! جاب ' + chScore + (chTotal ? ' من ' + chTotal : '') + ' نقطة. تقدر تكسر رقمه؟')
+                + '<button id="nfChallengeClose" aria-label="close" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.25);border:none;color:#111;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:bold;cursor:pointer;line-height:1;">\u00d7</button>';
+            document.body.appendChild(bar);
+            const c = document.getElementById('nfChallengeClose');
+            if (c) c.onclick = function () { bar.remove(); };
+            const pad = parseInt(getComputedStyle(document.body).paddingTop) || 0;
+            document.body.style.paddingTop = (pad + 58) + 'px';
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showBanner);
+        else showBanner();
+    } catch (e) { console.error('NFChallengeLink init failed', e); }
+})();
