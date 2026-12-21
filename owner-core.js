@@ -630,42 +630,56 @@ async function renderTab(tabKey) {
   let dynamicSectionHTML = '';
   if (tabKey === 'content') {
     toast('⏳ جاري جلب الكويزات...', 'info');
-    
+
     const scores = await all('scores');
-    const manualQuizzes = await all('site_settings/manual_quizzes');
-    const uniqueQuizzes = new Set(Object.keys(manualQuizzes));
-    
+
+    // عدد المحاولات لكل كويز. الكويزات اللي متلعبتش خالص مش بتظهر هنا.
+    const played = {};
     for (const user in scores) {
-      for (const quizKey in scores[user]) {
-        if (quizKey !== 'system_sync') uniqueQuizzes.add(quizKey);
+      const byQuiz = scores[user] || {};
+      for (const quizKey in byQuiz) {
+        if (quizKey === 'system_sync') continue;
+        played[quizKey] = (played[quizKey] || 0) + Object.keys(byQuiz[quizKey] || {}).length;
       }
     }
-    
-    if (uniqueQuizzes.size === 0) uniqueQuizzes.add('general_quiz');
-    
-    const quizItems = [];
-    let quizId = 200;
-    
-    Array.from(uniqueQuizzes).forEach(k => {
-      const L = QUIZ_LABELS[k] || k;
-      quizItems.push(F(quizId++,'📊',`${L} — إحصائيات`,['quizStats', k]));
-      quizItems.push(F(quizId++,'📤',`${L} — تصدير`,['quizExport', k]));
-      quizItems.push(F(quizId++,'0️⃣',`${L} — تصفير`,['quizReset', k],'danger'));
-      quizItems.push(F(quizId++,'🗑️',`${L} — حذف`,['quizDelete', k],'danger'));
-    });
+    const quizKeys = Object.keys(played).sort((a, b) => played[b] - played[a]);
 
-    dynamicSectionHTML = `
-      <div class="features-section">
-        <div class="features-section-title"><span>📊 كويزات موجودة في الداتابيز (${uniqueQuizzes.size})</span></div>
-        <div class="features-grid">
-          ${quizItems.map(f => `
-            <button class="feature-btn ${f.style || ''}" onclick='window._runFeature(${JSON.stringify(tabKey)}, -1, -1, ${JSON.stringify(f)})'>
-              <span class="icon">${f.icon}</span><span class="label">${escapeHtml(f.label)}</span>
-            </button>
-          `).join('')}
-        </div>
-      </div>
-    `;
+    if (!quizKeys.length) {
+      dynamicSectionHTML = `
+        <div class="features-section">
+          <div class="features-section-title"><span>📁 كويزات اتلعبت</span></div>
+          <div style="padding:16px; color:var(--text-3);">مفيش أي كويز اتلعب لحد الآن.</div>
+        </div>`;
+    } else {
+      dynamicSectionHTML = `
+        <div class="features-section">
+          <div class="features-section-title"><span>📁 كويزات اتلعبت (${quizKeys.length})</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            ${quizKeys.map((k, i) => {
+              const L = QUIZ_LABELS[k] || k;
+              const acts = [
+                F(0, '📊', 'إحصائيات', ['quizStats', k]),
+                F(0, '📤', 'تصدير', ['quizExport', k]),
+                F(0, '0️⃣', 'تصفير', ['quizReset', k], 'danger'),
+                F(0, '🗑️', 'حذف', ['quizDelete', k], 'danger')
+              ];
+              return `
+                <details style="background:var(--surface, rgba(255,215,0,0.04)); border:1px solid var(--border); border-radius:12px; overflow:hidden;" ${i === 0 ? 'open' : ''}>
+                  <summary style="cursor:pointer; padding:12px 14px; font-weight:800; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <span>📁 ${escapeHtml(L)}</span>
+                    <span style="font-size:12px; color:var(--text-3);">${played[k]} محاولة</span>
+                  </summary>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; padding:0 12px 12px;">
+                    ${acts.map(f => `
+                      <button class="feature-btn ${f.style || ''}" onclick='window._runFeature(${JSON.stringify(tabKey)}, -1, -1, ${JSON.stringify(f)})'>
+                        <span class="icon">${f.icon}</span><span class="label">${escapeHtml(f.label)}</span>
+                      </button>`).join('')}
+                  </div>
+                </details>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
   }
 
   pane.innerHTML += dynamicSectionHTML;
