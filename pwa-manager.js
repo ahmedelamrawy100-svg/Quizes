@@ -614,6 +614,10 @@
     } catch (e) {}
   }
 
+  // رقم النسخة اللي الملف ده اتبني بيها. بيتغير مع كل رفعة، وبيتقارن
+  // بـ version.json: لو مختلف يبقى الصفحة اللي مفتوحة قديمة → نطلع الباند.
+  const SITE_BUILD = '2026-12-22T00:34';
+
   async function check() {
     try {
       const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -621,12 +625,9 @@
       const data = await res.json();
       const v = data && data.v;
       if (!v) return;
-      let seen = null;
-      try { seen = localStorage.getItem(KEY); } catch (e) {}
-      if (!seen) { try { localStorage.setItem(KEY, v); } catch (e) {} return; }
       let dismissed = null;
       try { dismissed = sessionStorage.getItem('site_build_dismissed'); } catch (e) {}
-      if (seen !== v && dismissed !== v) showBar(v);
+      if (v !== SITE_BUILD && dismissed !== v) showBar(v);
     } catch (e) {}
   }
 
