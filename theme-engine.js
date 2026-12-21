@@ -43,9 +43,12 @@ if (CU) {
 
     // هنا التعديل: استخدمنا background بدل background-color عشان نمسح الـ gradient الفاتح
     styleEl.innerHTML = `
-      body { background: ${bgColor} !important; background-image: none !important; overflow-x: hidden !important; }
-      #app-bg { position: fixed; inset: 0; z-index: -3; background-image: ${bgImage}; background-size: cover; background-position: center; transition: opacity 0.5s; animation: smoothZoom 20s infinite alternate ease-in-out; }
-      #app-overlay { position: fixed; inset: 0; z-index: -2; background: ${overlayColor}; }
+      html { position: relative; min-height: 100%; background: ${bgColor} !important; }
+      body { background: transparent !important; background-image: none !important; background-attachment: scroll !important; overflow-x: hidden !important; }
+      #app-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: -3; background-image: ${bgImage}; background-size: cover; background-position: center; transition: opacity 0.5s; animation: smoothZoom 20s infinite alternate ease-in-out; }
+      /* الخلفية بتغطي الصفحة كلها وبنسدّ آخرها بتدرّج غامق، عشان صورة الثيم ما تطلعش لوحدها كبلوك تحت المحتوى */
+      #app-bg::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(5,5,16,0) 45%, rgba(5,5,16,0.75) 85%, ${bgColor} 100%); pointer-events: none; }
+      #app-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: -2; background: ${overlayColor}; }
       :root, body { --accent: ${color} !important; --primary: ${color} !important; --gold: ${color} !important; }
       
       @keyframes smoothZoom { 0% { transform: scale(1); } 100% { transform: scale(1.15); } }
