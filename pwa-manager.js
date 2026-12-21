@@ -530,6 +530,114 @@
   // ═══════════════════════════════════════════════════════════════════
   // INIT
   // ═══════════════════════════════════════════════════════════════════
+
+/* ═══════════════════════════════════════════════════════════════════
+   تنبيه التحديث — أي تعديل على الموقع يطلع باند فوق: "فيه تحديث"
+   بيقارن رقم النسخة اللي في version.json بالنسخة اللي المستخدم فاتحها.
+   ═══════════════════════════════════════════════════════════════════ */
+(function () {
+  const KEY = 'site_build_seen';
+  let showing = false;
+
+  function showBar(v) {
+    if (showing || document.getElementById('siteUpdateBar')) return;
+    showing = true;
+    const bar = document.createElement('div');
+    bar.id = 'siteUpdateBar';
+    bar.style.cssText = 'position:fixed; top:0; left:0; right:0; z-index:2147483647; display:flex; align-items:center; justify-content:center; gap:12px; padding:10px 14px; font-family:Cairo,sans-serif; font-weight:900; font-size:14px; color:#fff; background:linear-gradient(135deg,#f59e0b,#ef4444); box-shadow:0 4px 20px rgba(0,0,0,0.45); direction:rtl;';
+    const txt = document.createElement('span');
+    txt.textContent = 'فيه تحديث جديد للموقع';
+    bar.appendChild(txt);
+    const later = document.createElement('button');
+    later.textContent = 'لاحقاً';
+    later.style.cssText = 'border:none; border-radius:20px; padding:7px 16px; font-family:Cairo,sans-serif; font-weight:900; font-size:13px; color:#fff; background:rgba(0,0,0,0.28); cursor:pointer;';
+    later.onclick = function () {
+      bar.remove();
+      showing = false;
+      try { sessionStorage.setItem('site_build_dismissed', v); } catch (e) {}
+    };
+    bar.appendChild(later);
+    const btn = document.createElement('button');
+    btn.textContent = 'تحديث دلوقتي';
+    btn.style.cssText = 'border:none; border-radius:20px; padding:7px 18px; font-family:Cairo,sans-serif; font-weight:900; font-size:13px; color:#1a1a1a; background:#fff; cursor:pointer;';
+    btn.onclick = async function () {
+      btn.textContent = 'بيحدّث...';
+      try { localStorage.setItem(KEY, v); } catch (e) {}
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function (r) { return r.unregister(); }));
+        }
+      } catch (e) {}
+      location.reload();
+    };
+    bar.appendChild(btn);
+
+    // إشعار حقيقي على الجهاز (ويندوز/أندرويد) لو المستخدم سمح
+    if ('Notification' in window && Notification.permission === 'default') {
+      const bell = document.createElement('button');
+      bell.textContent = '🔔 فعّل الإشعارات';
+      bell.style.cssText = 'border:none; border-radius:20px; padding:7px 14px; font-family:Cairo,sans-serif; font-weight:900; font-size:12px; color:#fff; background:rgba(0,0,0,0.25); cursor:pointer;';
+      bell.onclick = async function () {
+        try {
+          const p = await Notification.requestPermission();
+          if (p === 'granted') { bell.remove(); notifyUpdate(); }
+        } catch (e) {}
+      };
+      bar.appendChild(bell);
+    }
+
+    document.body.appendChild(bar);
+    document.documentElement.style.scrollPaddingTop = '56px';
+    notifyUpdate();
+  }
+
+  async function notifyUpdate() {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const opts = {
+        body: 'اضغط عشان تحدّث الموقع',
+        icon: 'pic/Logo.png',
+        badge: 'pic/Logo.png',
+        tag: 'site-update',
+        renotify: true
+      };
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && reg.showNotification) { await reg.showNotification('فيه تحديث جديد على Plot Twist', opts); return; }
+      }
+      new Notification('فيه تحديث جديد على Plot Twist', opts);
+    } catch (e) {}
+  }
+
+  async function check() {
+    try {
+      const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const v = data && data.v;
+      if (!v) return;
+      let seen = null;
+      try { seen = localStorage.getItem(KEY); } catch (e) {}
+      if (!seen) { try { localStorage.setItem(KEY, v); } catch (e) {} return; }
+      let dismissed = null;
+      try { dismissed = sessionStorage.getItem('site_build_dismissed'); } catch (e) {}
+      if (seen !== v && dismissed !== v) showBar(v);
+    } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { check(); });
+  } else { check(); }
+  setInterval(check, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  window.__checkSiteUpdate = check;
+})();
+
   console.log('[PWA] ✅ Manager loaded');
   updateOnlineStatus();
   
