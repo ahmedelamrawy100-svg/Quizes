@@ -553,6 +553,7 @@
     later.style.cssText = 'border:none; border-radius:20px; padding:7px 16px; font-family:Cairo,sans-serif; font-weight:900; font-size:13px; color:#fff; background:rgba(0,0,0,0.28); cursor:pointer;';
     later.onclick = function () {
       bar.remove();
+      document.body.style.paddingTop = '';
       showing = false;
       try { sessionStorage.setItem('site_build_dismissed', v); } catch (e) {}
     };
@@ -593,6 +594,8 @@
 
     document.body.appendChild(bar);
     document.documentElement.style.scrollPaddingTop = '56px';
+    const barH = bar.offsetHeight || 52;
+    document.body.style.paddingTop = (parseFloat(getComputedStyle(document.body).paddingTop) || 0) + barH + 'px';
     notifyUpdate();
   }
 
@@ -616,7 +619,7 @@
 
   // رقم النسخة اللي الملف ده اتبني بيها. بيتغير مع كل رفعة، وبيتقارن
   // بـ version.json: لو مختلف يبقى الصفحة اللي مفتوحة قديمة → نطلع الباند.
-  const SITE_BUILD = '2026-12-22T00:34';
+  const SITE_BUILD = '2026-12-22T01:05';
 
   async function check() {
     try {

@@ -93,6 +93,7 @@ window.initQuiz = function(config) {
         let highestScore = 0; 
         let currentSaveKey = quizKey;
         let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
+        let twistType = null, twistsUsed = 0, allInStake = 0;
         let isChallengeMode = false; let isSpeedrun = false; let myRoomCode = null; let myRole = null;
         let ghostTimes = []; let playerAnswers = [];
         
@@ -883,8 +884,59 @@ window.initQuiz = function(config) {
           }
         }
 
+        /* ===== Plot Twist ===== */
+        function injectTwistStyles() {
+            if (document.getElementById('plotTwistStyles')) return;
+            const st = document.createElement('style');
+            st.id = 'plotTwistStyles';
+            st.textContent = `
+              @keyframes ptFlash { 0%{opacity:0;transform:scale(.75)} 25%{opacity:1;transform:scale(1.05)} 85%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(1.08)} }
+              @keyframes ptShake { 0%,100%{transform:translate(0,0) rotate(0)} 20%{transform:translate(-9px,5px) rotate(-1.5deg)} 40%{transform:translate(8px,-6px) rotate(1.5deg)} 60%{transform:translate(-7px,-4px) rotate(-1deg)} 80%{transform:translate(6px,5px) rotate(1deg)} }
+              .pt-glitch { animation: ptShake .45s linear infinite !important; }
+              .pt-overlay { position:fixed; inset:0; z-index:2147483000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; background: radial-gradient(circle at 50% 40%, #4a0000 0%, #12000a 55%, #000000 100%); direction:rtl; font-family:Cairo,sans-serif; }
+              .pt-overlay .pt-sub { color:#ff0000; font-weight:900; letter-spacing:2px; font-size:13px; }
+              .pt-overlay h1 { font-size:clamp(26px,7vw,44px); font-weight:900; color:#ffd700; text-shadow:0 0 26px rgba(239,68,68,.95); margin:0; }
+              .pt-overlay p { font-size:clamp(14px,4vw,19px); font-weight:700; color:#fff; max-width:520px; line-height:1.7; margin:0; }
+            `;
+            document.head.appendChild(st);
+        }
+
+        function showPlotTwist(title, text, ms) {
+            injectTwistStyles();
+            const ov = document.createElement('div');
+            ov.className = 'pt-overlay';
+            ov.style.animation = 'ptFlash .35s ease-out';
+            ov.innerHTML = '<div class="pt-sub">PLOT TWIST!</div><h1>' + title + '</h1><p>' + text + '</p>';
+            document.body.appendChild(ov);
+            setTimeout(() => { ov.remove(); }, ms || 2400);
+        }
+
+        function maybeStartTwist() {
+            twistType = null; allInStake = 0;
+            if (isSpeedrun || current === 0 || twistsUsed >= 2) return false;
+            const isLast = current === currentQuestions.length - 1;
+            if (isLast) {
+                if (score < 4 || Math.random() > 0.45) return false;
+                twistType = 'allin';
+                allInStake = Math.floor(score / 2);
+                showPlotTwist('كل نقطك على الطاولة!', 'السؤال الأخير: جاوب صح وهتكسب ' + allInStake + ' نقطة زيادة. تغلط، والموقع يبلعهم.', 2600);
+            } else {
+                if (Math.random() > 0.22) return false;
+                if (Math.random() < 0.5) {
+                    twistType = 'reverse';
+                    showPlotTwist('المنطق اتقلب!', 'السؤال ده معكوس: الإجابة الغلط هي اللي بتكسب، والصح هيخسرك نقطة.', 2600);
+                } else {
+                    twistType = 'glitch';
+                    showPlotTwist('الزلزال البصري!', 'الشاشة هتتشقلب ٦ ثواني. اقرأ وانت ثابت لو قدرت.', 1800);
+                }
+            }
+            twistsUsed++;
+            return true;
+        }
+
         function loadQuestion() { 
             if (!currentQuestions || currentQuestions.length === 0) return;
+            if (current === 0) { twistsUsed = 0; twistType = null; allInStake = 0; }
             answered = false; timeLeft = isSpeedrun ? 5 : 20; 
             isFrozen = false;
             if (currentFreezeTick) { clearInterval(currentFreezeTick); currentFreezeTick = null; }
@@ -918,8 +970,17 @@ window.initQuiz = function(config) {
             document.getElementById('question').classList.add('cinematic-entrance');
             document.getElementById('options').classList.add('cinematic-entrance');
 
-            clearInterval(timerInterval); timerInterval = setInterval(updateTimer, 1000); updateTimer(); 
-            
+            const startTimer = () => { clearInterval(timerInterval); timerInterval = setInterval(updateTimer, 1000); updateTimer(); };
+            let twistStarted = false;
+            try { twistStarted = maybeStartTwist(); } catch (e) { console.warn('twist', e); }
+            if (twistStarted) {
+                setTimeout(startTimer, 2450);
+                if (twistType === 'glitch') {
+                    const ps = document.getElementById('playScreen');
+                    if (ps) { ps.classList.add('pt-glitch'); setTimeout(() => ps.classList.remove('pt-glitch'), 6000); }
+                }
+            } else { startTimer(); }
+
             const panel = document.getElementById('quizHelperPanel');
             if (panel && panel.style.display === 'block') renderHelperItems();
         }
@@ -943,6 +1004,14 @@ window.initQuiz = function(config) {
                     document.getElementById('next').style.display = 'inline-block'; 
                     if (!isChallengeMode && !isSpeedrun) { ghostTimes.push(20); }
                     playerAnswers.push(20); 
+                    try {
+                        if (twistType === 'allin' && allInStake > 0) {
+                            score = Math.max(0, score - allInStake);
+                            showToastMessage('💸 الوقت خلص وخسرت الرهان: -' + allInStake + ' نقطة');
+                            let tl2 = localStorage.getItem('lang') === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
+                            document.getElementById('score').innerText = tl2;
+                        }
+                    } catch (e) { console.warn('twist-timeout', e); }
                 } 
             } timeLeft--; 
         }
@@ -1002,8 +1071,18 @@ window.initQuiz = function(config) {
                 try { window.NFDailyQuests.trackProgress('fast_answers', 1); } catch(e) {}
             }
 
+            try {
+            if (twistType === 'reverse') {
+                if (isCorrect) { score = Math.max(0, score - 1); showToastMessage('⚠️ التويست: الإجابة الصح خسرتك نقطة!'); }
+                else { score += 2; showToastMessage('🔥 التويست في صفك: +2 نقطة!'); }
+            } else if (twistType === 'allin') {
+                if (isCorrect) { score += allInStake; showToastMessage('💰 كسبت الرهان: +' + allInStake + ' نقطة!'); }
+                else { score = Math.max(0, score - allInStake); showToastMessage('💸 خسرت الرهان: -' + allInStake + ' نقطة'); }
+            }
+            } catch (e) { console.warn('twist-score', e); }
+
             if (isCorrect) { 
-                score += isSpeedrun ? 2 : 1; playSound(sndCorrect);
+                if (twistType !== 'reverse' && twistType !== 'allin') score += isSpeedrun ? 2 : 1; playSound(sndCorrect);
                 const rect = el.getBoundingClientRect(); const x = (rect.left + rect.width / 2) / window.innerWidth; const y = (rect.top + rect.height / 2) / window.innerHeight;
                 confetti({ particleCount: 30, spread: 60, origin: { x: x, y: y }, colors: ['#ffd700', '#ff3333', '#ffffff'], ticks: 100, gravity: 0.8, scalar: 0.8 });
             } else { 
