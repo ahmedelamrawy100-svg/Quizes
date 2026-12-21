@@ -421,6 +421,96 @@ async function checkAccess() {
   initAll();
 }
 
+/* ============================================================
+   SETTINGS TAB (site_settings editor) — كان ناقص فالصفحة كانت بتفضل Loading
+============================================================ */
+async function loadSettings() {
+  const box = document.getElementById('settingsForm');
+  if (!box) return;
+  box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const snap = await get(ref(db, 'site_settings'));
+    const data = snap.exists() ? snap.val() : {};
+    const keys = Object.keys(data).sort();
+    if (!keys.length) {
+      box.innerHTML = '<div style="padding:10px;color:var(--text-3);">مفيش إعدادات محفوظة</div>';
+      return;
+    }
+    box.innerHTML = keys.map(function (k) {
+      const v = data[k];
+      const isObj = (typeof v === 'object' && v !== null);
+      const val = isObj ? JSON.stringify(v) : String(v);
+      const kk = escapeHtml(k);
+      return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">'
+        + '<span class="field field-mono" style="flex:0 0 190px;overflow:auto;">' + kk + '</span>'
+        + '<input class="field field-mono" style="flex:1;min-width:160px;" value="' + escapeHtml(val) + '" data-setting-key="' + kk + '"' + (isObj ? ' disabled title="قيمة مركبة — عدّلها من Explorer"' : '') + '>'
+        + (isObj ? '' : '<button class="btn btn-sm btn-primary" onclick="saveSetting(this.previousElementSibling)">\uD83D\uDCBE</button>')
+        + '</div>';
+    }).join('');
+  } catch (e) {
+    box.innerHTML = '<div style="padding:10px;color:var(--danger);">خطأ: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+async function saveSetting(input) {
+  if (!input) return;
+  const key = input.getAttribute('data-setting-key');
+  if (!key) return;
+  let val = input.value.trim();
+  if (val === 'true') val = true;
+  else if (val === 'false') val = false;
+  else if (/^-?\d+(\.\d+)?$/.test(val)) val = Number(val);
+  try {
+    await set(ref(db, 'site_settings/' + key), val);
+    if (typeof logAction === 'function') await logAction('dev_set_setting', key, String(val));
+    toast('✅ تم الحفظ');
+  } catch (e) { toast('خطأ: ' + e.message, 'error'); }
+}
+
+async function addSetting() {
+  const kEl = document.getElementById('newSettingKey');
+  const vEl = document.getElementById('newSettingValue');
+  const k = kEl.value.trim();
+  let v = vEl.value.trim();
+  if (!k) return toast('اكتب اسم الإعداد', 'error');
+  if (v === 'true') v = true;
+  else if (v === 'false') v = false;
+  else if (/^-?\d+(\.\d+)?$/.test(v)) v = Number(v);
+  try {
+    await set(ref(db, 'site_settings/' + k), v);
+    if (typeof logAction === 'function') await logAction('dev_add_setting', k, String(v));
+    kEl.value = ''; vEl.value = '';
+    toast('✅ تمت الإضافة');
+    loadSettings();
+  } catch (e) { toast('خطأ: ' + e.message, 'error'); }
+}
+
+/* حفظ كل الحقول الظاهرة مرة واحدة */
+async function saveSettings() {
+  const box = document.getElementById('settingsForm');
+  if (!box) return;
+  const inputs = Array.from(box.querySelectorAll('input[data-setting-key]')).filter(i => !i.disabled);
+  if (!inputs.length) return toast('مفيش إعدادات قابلة للحفظ', 'error');
+  let done = 0, failed = 0;
+  for (const input of inputs) {
+    const key = input.getAttribute('data-setting-key');
+    let val = input.value.trim();
+    if (val === 'true') val = true;
+    else if (val === 'false') val = false;
+    else if (/^-?\d+(\.\d+)?$/.test(val)) val = Number(val);
+    try { await set(ref(db, 'site_settings/' + key), val); done++; }
+    catch (e) { failed++; }
+  }
+  if (typeof logAction === 'function') { try { await logAction('dev_save_settings', 'site_settings', done + ' saved'); } catch (e) {} }
+  toast(failed ? ('✅ ' + done + ' — ❌ ' + failed) : ('✅ تم حفظ ' + done + ' إعداد'), failed ? 'error' : 'success');
+}
+
+/* الدوال دي بتتنادى من onclick في الـ HTML، فلازم تكون على window */
+window.loadSettings = loadSettings;
+window.saveSetting = saveSetting;
+window.saveSettings = saveSettings;
+window.addSetting = addSetting;
+
 /* TABS SWITCHING */
 document.querySelectorAll('.dev-tab').forEach(btn => {
   btn.onclick = () => {
