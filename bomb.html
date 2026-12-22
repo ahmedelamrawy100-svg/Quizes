@@ -167,6 +167,11 @@
   .nf-toast.info { background: linear-gradient(135deg,#38BDF8,#0369A1); }
   .nf-toast.warn { background: linear-gradient(135deg,#FBBF24,#B45309); color: #241500; }
 
+  .share-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -6px 0 14px; }
+  .share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 14px; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .12s; background: rgba(124,58,237,.18); color: #C4B5FD; border: 1px solid rgba(124,58,237,.45); }
+  .share-btn.wa { background: rgba(34,197,94,.18); color: #86EFAC; border: 1px solid rgba(34,197,94,.45); }
+  .share-btn:active { transform: scale(.97); }
+
   @media (max-width: 768px) {
     body.pt-section-page { padding: 10px 12px 30px; }
     .room-head h1 { font-size: 20px; }
@@ -201,6 +206,62 @@
     };
     new MutationObserver(paint).observe(el, { childList: true, characterData: true, subtree: true });
     paint();
+  });
+
+  // Copy the room code and share a direct room link on WhatsApp, and accept
+  // bomb.html?code=XXXXXX so a shared link lands straight in the room.
+  document.addEventListener('DOMContentLoaded', function () {
+    const copyBtn = document.getElementById('copyCodeBtn');
+    const waBtn = document.getElementById('waShareBtn');
+    const codeEl = document.getElementById('roomCodeBig');
+    if (!copyBtn || !waBtn || !codeEl) return;
+    const code = () => (codeEl.textContent || '').trim().toUpperCase();
+    const valid = (c) => !!c && c.indexOf('-') < 0;
+    const link = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'bomb.html?code=' + encodeURIComponent(code());
+    const toast = (msg) => {
+      let box = document.getElementById('nf-toast-container');
+      if (!box) { box = document.createElement('div'); box.id = 'nf-toast-container'; box.className = 'nf-toast-container'; document.body.appendChild(box); }
+      const t = document.createElement('div');
+      t.className = 'nf-toast';
+      t.textContent = msg;
+      box.appendChild(t);
+      setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 1800);
+      setTimeout(() => t.remove(), 2200);
+    };
+    const paintShare = () => {
+      const c = code();
+      if (!valid(c)) return;
+      const text = '💣 تعال العب معايا القنبلة الموقوتة على Plot Twist!\n🔑 كود الغرفة: *' + c + '*\n🔗 ادخل من هنا: ' + link();
+      waBtn.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+    };
+    copyBtn.addEventListener('click', async () => {
+      const c = code();
+      if (!valid(c)) return;
+      try { await navigator.clipboard.writeText(c); }
+      catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = c; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+      }
+      toast('تم نسخ الكود ✅');
+    });
+    waBtn.addEventListener('click', paintShare);
+    new MutationObserver(paintShare).observe(codeEl, { childList: true, characterData: true, subtree: true });
+    paintShare();
+
+    const shared = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
+    if (!shared) return;
+    const joinInput = document.getElementById('joinCode');
+    if (joinInput) joinInput.value = shared;
+    let tries = 0;
+    const t = setInterval(() => {
+      tries++;
+      if (typeof window._joinBombRoom === 'function' && (document.getElementById('playerName') || {}).value) {
+        clearInterval(t);
+        window._joinBombRoom();
+      } else if (tries > 40) { clearInterval(t); }
+    }, 250);
   });
 </script>
 </head>
@@ -241,6 +302,10 @@
   <h2 data-ar="⏳ انتظار اللاعبين..." data-en="⏳ Waiting for players...">⏳ انتظار اللاعبين...</h2>
   <div class="status-text"><span data-ar="كود الغرفة:" data-en="Room code:">كود الغرفة:</span> <span id="roomCodeDisplay" style="color:var(--bomb-gold);"></span></div>
   <div class="code-display" id="roomCodeBig">------</div>
+  <div class="share-row">
+    <button class="share-btn" type="button" id="copyCodeBtn">نسخ الكود</button>
+    <a class="share-btn wa" id="waShareBtn" href="#" target="_blank" rel="noopener">دعوة على واتساب</a>
+  </div>
   <div class="status-text" data-ar="اللاعبون:" data-en="Players:">اللاعبون:</div>
   <div class="players-list" id="playersList"></div>
   <button class="btn btn-secondary" id="addBotBtn" onclick="window._addBombBot()" style="display:none;" data-ar="🤖 إضافة بوت" data-en="🤖 Add Bot">🤖 إضافة بوت</button>
