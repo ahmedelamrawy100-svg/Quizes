@@ -2,7 +2,7 @@
    QUIZ HUB — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v4.3.36'; // Victory summary end screen + brand icons
+const CACHE_VERSION = 'v4.3.37'; // Network-first JS/CSS + victory summary
 const STATIC_CACHE = `quizhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `quizhub-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `quizhub-images-${CACHE_VERSION}`;
@@ -158,24 +158,23 @@ self.addEventListener('fetch', event => {
     return;
   }
   
-  // JS / CSS / Fonts / CDNs (Stale While Revalidate)
-  if (url.pathname.endsWith('.js') || 
+  // JS / CSS (Network First) — a deploy must show up on the very next load.
+  // Stale-while-revalidate used to serve the previous build once after every push,
+  // which is exactly what made a shipped change look like it never landed.
+  if (url.pathname.endsWith('.js') ||
       url.pathname.endsWith('.css') ||
       url.hostname.includes('fonts.googleapis') ||
       url.hostname.includes('fonts.gstatic') ||
       url.hostname.includes('cdn.jsdelivr') ||
       url.hostname.includes('gstatic')) {
     event.respondWith(
-      caches.match(req).then(cached => {
-        const fetchPromise = fetch(req).then(res => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(RUNTIME_CACHE).then(c => c.put(req, clone));
-          }
-          return res;
-        }).catch(() => cached);
-        return cached || fetchPromise;
-      })
+      fetch(req).then(res => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(RUNTIME_CACHE).then(c => c.put(req, clone));
+        }
+        return res;
+      }).catch(() => caches.match(req).then(cached => cached || Response.error()))
     );
     return;
   }
