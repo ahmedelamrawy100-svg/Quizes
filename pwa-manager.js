@@ -95,24 +95,23 @@
     btn.onclick = promptInstall;
     btn.style.cssText = `
       position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 99998;
-      padding: 14px 24px;
-      background: linear-gradient(135deg, #ff0000, #8b0000);
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      right: 14px;
+      z-index: 9990;
+      padding: 11px 18px;
+      background: linear-gradient(135deg, #7C3AED, #5B21B6);
       color: #fff;
-      border: 2px solid #fff;
-      border-radius: 50px;
+      border: 1px solid rgba(167, 139, 250, 0.55);
+      border-radius: 999px;
       font-family: 'Cairo', sans-serif;
       font-weight: 900;
-      font-size: 15px;
+      font-size: 13.5px;
       cursor: pointer;
-      box-shadow: 0 8px 25px rgba(255, 0, 0, 0.5);
-      transition: all 0.3s;
-      display: flex;
+      box-shadow: 0 10px 26px rgba(91, 33, 182, 0.42);
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      animation: pwaPulse 2s infinite;
+      animation: pwaPulse 2.6s infinite;
     `;
     
     // إضافة الأنيميشن
@@ -121,11 +120,17 @@
       style.id = 'pwa-style';
       style.textContent = `
         @keyframes pwaPulse {
-          0%, 100% { transform: scale(1); box-shadow: 0 8px 25px rgba(255, 0, 0, 0.5); }
-          50% { transform: scale(1.05); box-shadow: 0 12px 35px rgba(255, 0, 0, 0.8); }
+          0%, 100% { transform: scale(1); box-shadow: 0 10px 26px rgba(91, 33, 182, 0.42); }
+          50% { transform: scale(1.04); box-shadow: 0 14px 34px rgba(124, 58, 237, 0.6); }
         }
         #pwa-install-btn:hover {
-          transform: scale(1.1) !important;
+          transform: scale(1.06) !important;
+        }
+        @media (min-width: 769px) {
+          #pwa-install-btn { bottom: 20px; right: 24px; }
+        }
+        @media (max-width: 768px) {
+          #pwa-install-btn { max-width: calc(100vw - 28px); }
         }
         #pwa-install-btn.dismissed {
           display: none !important;

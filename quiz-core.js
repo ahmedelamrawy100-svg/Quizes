@@ -1792,15 +1792,32 @@ window.initQuiz = function(config) {
           }
 
           if (!prog) return;
+          document.querySelectorAll('.resume-notice, .resume-box').forEach(b => b.remove());
           const box = document.createElement('div');
-          box.className = 'resume-box';
-          box.style.cssText = 'position:fixed;bottom:20px;left:20px;right:20px;max-width:400px;margin:0 auto;background:#111;border:2px solid #ffd700;border-radius:12px;padding:15px;z-index:9999;text-align:center; box-shadow: 0 0 20px rgba(255,215,0,0.3);';
+          box.className = 'resume-notice';
+          box.setAttribute('role', 'status');
           box.innerHTML = `
-            <p style="color:#ffd700;font-weight:bold;margin-bottom:10px;">💾 عندك تقدم محفوظ (سؤال ${prog.current + 1})</p>
-            <button onclick="window._resumeQuiz()" style="padding:10px 20px;background:#4caf50;color:#fff;border:none;border-radius:8px;font-family:Cairo;font-weight:bold;cursor:pointer;margin:0 5px;">▶️ كمل</button>
-            <button onclick="this.parentElement.remove();localStorage.removeItem('${PROGRESS_KEY}'); window.remove(window.ref(window.db, 'users_data/${currentUser}/progress/${quizKey}'))" style="padding:10px 20px;background:#666;color:#fff;border:none;border-radius:8px;font-family:Cairo;font-weight:bold;cursor:pointer;margin:0 5px;">🔄 جديد</button>
-          `;
-          document.body.appendChild(box);
+            <span class="resume-notice-icon" aria-hidden="true">\u{1F4BE}</span>
+            <span class="resume-notice-text">\u0639\u0646\u062f\u0643 \u062a\u0642\u062f\u0645 \u0645\u062d\u0641\u0648\u0638 (\u0633\u0624\u0627\u0644 ${prog.current + 1})</span>
+            <span class="resume-notice-actions">
+              <button type="button" class="resume-notice-btn resume-notice-primary" onclick="window._resumeQuiz()">\u25B6\uFE0F \u0643\u0645\u0644</button>
+              <button type="button" class="resume-notice-btn resume-notice-ghost" onclick="window._discardSavedProgress(this)">\u{1F504} \u062c\u062f\u064a\u062f</button>
+            </span>`;
+          const anchor = document.getElementById('main-title') || document.querySelector('#selectionScreen h1');
+          if (anchor && anchor.parentElement) anchor.insertAdjacentElement('afterend', box);
+          else {
+            const screen = document.getElementById('selectionScreen');
+            if (screen) screen.prepend(box); else document.body.prepend(box);
+          }
+        }
+
+        window._discardSavedProgress = function (btn) {
+          const notice = btn && btn.closest ? btn.closest('.resume-notice') : null;
+          if (notice) notice.remove();
+          try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
+          if (window.remove && window.ref && window.db) {
+            try { window.remove(window.ref(window.db, 'users_data/' + currentUser + '/progress/' + quizKey)); } catch (e) {}
+          }
         }
 
         function getQuestionsForSavedProgress(prog) {
@@ -1846,7 +1863,7 @@ window.initQuiz = function(config) {
           currentQuestions = restoredQuestions;
           current = prog.current;
           score = prog.score || 0;
-          document.querySelectorAll('.resume-box').forEach(b => b.remove());
+          document.querySelectorAll('.resume-notice, .resume-box').forEach(b => b.remove());
           document.getElementById('selectionScreen').style.display = 'none';
           document.getElementById('playScreen').style.display = 'block';
           mountQuizPresentation();
