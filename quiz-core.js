@@ -154,6 +154,7 @@ window.initQuiz = function(config) {
           const prog = {
             current, score,
             questionsHash: currentQuestions.map(q => (q.q_ar || q.q_en || '').substring(0, 20)).join('|').substring(0, 200),
+            questions: currentQuestions,
             savedAt: Date.now(),
             currentSaveKey
           };
@@ -169,7 +170,10 @@ window.initQuiz = function(config) {
             if (!raw) return null;
             const p = JSON.parse(raw);
             if (Date.now() - p.savedAt > 24 * 3600 * 1000) { clearProgress(); return null; }
-            if (p.currentSaveKey !== currentSaveKey) return null;
+            const savedKey = typeof p.currentSaveKey === 'string' ? p.currentSaveKey : String(quizKey);
+            const baseKey = String(quizKey).toLowerCase();
+            const normalizedSavedKey = savedKey.toLowerCase();
+            if (normalizedSavedKey !== baseKey && !normalizedSavedKey.startsWith(`${baseKey}_`)) return null;
             return p;
           } catch { return null; }
         }
@@ -1768,11 +1772,49 @@ window.initQuiz = function(config) {
           document.body.appendChild(box);
         }
 
+        function getQuestionsForSavedProgress(prog) {
+          if (Array.isArray(prog.questions) && prog.questions.length) return [...prog.questions];
+
+          const savedKey = typeof prog.currentSaveKey === 'string' ? prog.currentSaveKey : String(quizKey);
+          const baseKey = String(quizKey);
+          const normalizedSavedKey = savedKey.toLowerCase();
+          const normalizedBaseKey = baseKey.toLowerCase();
+          let sourceQuestions = [];
+          if (normalizedSavedKey === normalizedBaseKey) {
+            sourceQuestions = quizData.part1 || quizData.comprehensive || quizData.all || [];
+          } else if (normalizedSavedKey.startsWith(`${normalizedBaseKey}_`)) {
+            const part = savedKey.slice(baseKey.length + 1);
+            if (part === 'all') sourceQuestions = quizData.comprehensive || quizData.all || quizData.part1 || [];
+            else if (partsList && partsList[part]) sourceQuestions = partsList[part];
+          }
+
+          const questions = [...sourceQuestions];
+          const fragments = typeof prog.questionsHash === 'string' ? prog.questionsHash.split('|').filter(Boolean) : [];
+          const used = new Set();
+          const ordered = [];
+          fragments.forEach((fragment, fragmentIndex) => {
+            const matchIndex = questions.findIndex((question, index) => {
+              if (used.has(index)) return false;
+              const text = (question.q_ar || question.q_en || '').substring(0, 20);
+              return text === fragment || (fragmentIndex === fragments.length - 1 && fragment.length < 20 && text.startsWith(fragment));
+            });
+            if (matchIndex >= 0) {
+              used.add(matchIndex);
+              ordered.push(questions[matchIndex]);
+            }
+          });
+          return ordered.concat(questions.filter((_, index) => !used.has(index)));
+        }
+
         window._resumeQuiz = () => {
           const prog = loadProgress();
           if (!prog) return;
+          const restoredQuestions = getQuestionsForSavedProgress(prog);
+          if (!restoredQuestions.length) return;
+          currentSaveKey = typeof prog.currentSaveKey === 'string' ? prog.currentSaveKey : quizKey;
+          currentQuestions = restoredQuestions;
           current = prog.current;
-          score = prog.score;
+          score = prog.score || 0;
           document.querySelectorAll('.resume-box').forEach(b => b.remove());
           document.getElementById('selectionScreen').style.display = 'none';
           document.getElementById('playScreen').style.display = 'block';
