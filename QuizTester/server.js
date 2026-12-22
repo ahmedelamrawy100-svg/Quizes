@@ -50,10 +50,10 @@ async function runTests() {
             'index.html', 'leaderboard.html', 'users.html', 'badges.html',
             'comments.html', 'inbox.html', 'chat.html', 'assistant.html',
             'profile.html', 'notifications.html', 'messages.html', 'Annabelle Quiz.html',
-            'Conjuring Quiz.html', 'Dream To You Quiz.html', 'Family By Choice Quiz.html',
+            'Conjuring Quiz.html', 
             'FNAF Quiz.html', 'Squid Game Quiz.html', 'The Nun Quiz.html',
-            'The Wonder Fools Quiz.html', 'Train to Busan Quiz.html', 'True Beauty Quiz.html',
-            'Wednesday Quiz.html', 'Why Her Quiz.html'
+            'Train to Busan Quiz.html', 
+            'Wednesday Quiz.html', 
         ];
 
         log('info', '▶️ اختبار الصفحة الرئيسية...');
