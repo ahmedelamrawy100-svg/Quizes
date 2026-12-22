@@ -27,19 +27,33 @@ function setupStars() {
     for (let i = 0; i < 20; i++) { let star = document.createElement('div'); star.className = 'falling-star'; star.style.left = Math.random() * 100 + '%'; star.style.top = '-10px'; let duration = Math.random() * 10 + 5; star.style.animationDuration = duration + 's'; star.style.animationDelay = Math.random() * 5 + 's'; container.appendChild(star); }
 }
 
+function nfToastIsEnglish() {
+    try {
+        var l = document.documentElement.getAttribute('lang') || localStorage.getItem('lang') || 'ar';
+        return String(l).toLowerCase().indexOf('en') === 0;
+    } catch (e) { return false; }
+}
+
+// One toast at a time: a new message replaces the one on screen instead of stacking.
 function showToastMessage(msg) {
     let container = document.getElementById('custom-toast-container');
     if (!container) {
         container = document.createElement('div');
         container.id = 'custom-toast-container';
-        container.style.cssText = 'position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:10px;';
+        container.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; display:flex; flex-direction:column; align-items:center; pointer-events:none;';
         document.body.appendChild(container);
     }
+    container.innerHTML = '';
     let toast = document.createElement('div');
-    toast.style.cssText = 'background:#111; border-right:5px solid #ff3333; color:#fff; padding:15px 20px; border-radius:8px; box-shadow:0 5px 15px rgba(0,0,0,0.5); font-weight:bold; font-family:Cairo, sans-serif; display:flex; align-items:center; gap:8px; animation: slideIn 0.3s forwards; direction: rtl;';
+    const en = nfToastIsEnglish();
+    toast.style.cssText = 'max-width:min(92vw, 420px); background:#111; border-inline-start:5px solid #ff3333; color:#fff; padding:14px 18px; border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,0.5); font-weight:700; font-family:Cairo, sans-serif; display:flex; align-items:center; gap:8px; direction:' + (en ? 'ltr' : 'rtl') + '; text-align:start; opacity:0; transform:translateY(-8px); transition:opacity .2s ease, transform .2s ease;';
     toast.innerHTML = msg;
     container.appendChild(toast);
-    setTimeout(() => toast.remove(), 4000);
+    requestAnimationFrame(function () { toast.style.opacity = '1'; toast.style.transform = 'translateY(0)'; });
+    setTimeout(function () {
+        toast.style.opacity = '0'; toast.style.transform = 'translateY(-8px)';
+        setTimeout(function () { if (toast.parentNode) toast.remove(); }, 220);
+    }, 2400);
 }
 
 function speakText(text, lang) {
@@ -1247,6 +1261,7 @@ window.initQuiz = function(config) {
 
         function loadQuestion() { 
             if (!currentQuestions || currentQuestions.length === 0) return;
+            try { document.body.classList.remove('ptv-active'); } catch (e) {}
             if (current === 0) { twistsUsed = 0; twistType = null; allInStake = 0; }
             answered = false; timeLeft = isSpeedrun ? 5 : 20; 
             isFrozen = false;
@@ -1697,6 +1712,7 @@ window.initQuiz = function(config) {
                 </div>`;
                 
                 document.getElementById('options').innerHTML = ''; document.getElementById('timer').style.display = 'none';
+                try { document.body.classList.add('ptv-active'); } catch (e) {}
                 document.getElementById('score').innerText = ''; document.getElementById('next').style.display = 'none';
                 const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.style.display = 'flex';
                 if (window.NFChallengeLink) window.NFChallengeLink.onResult(score, currentQuestions.length);
@@ -2025,7 +2041,7 @@ window.initQuiz = function(config) {
                 const t = (typeof total === 'number') ? total : lastTotal;
                 const url = quizPageUrl(myName(), s, t);
                 const ok = function () {
-                    try { showToastMessage(isEN ? 'Challenge link copied! Send it to your friend.' : 'لينك التحدي اتكوبى! ابعته لصاحبك'); }
+                    try { showToastMessage(nfToastIsEnglish() ? 'Challenge link copied. Send it to your friend.' : 'لينك التحدي اتكوبى، ابعته لصاحبك'); }
                     catch (e) { alert(url); }
                 };
                 if (navigator.clipboard && navigator.clipboard.writeText) {
