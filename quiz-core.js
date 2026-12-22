@@ -1697,11 +1697,15 @@ window.initQuiz = function(config) {
                 </div>`;
                 
                 document.getElementById('options').innerHTML = ''; document.getElementById('timer').style.display = 'none';
-                // the summary is tall: always start it from its top
-                try { window.scrollTo(0, 0); const qEl = document.getElementById('question'); if (qEl && qEl.scrollIntoView) qEl.scrollIntoView({ block: 'start' }); } catch (e) {}
                 document.getElementById('score').innerText = ''; document.getElementById('next').style.display = 'none';
                 const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.style.display = 'flex';
-                if (window.NFChallengeLink) window.NFChallengeLink.onResult(score, currentQuestions.length); 
+                if (window.NFChallengeLink) window.NFChallengeLink.onResult(score, currentQuestions.length);
+                // the summary is tall and the challenge box used to yank the page to its own middle:
+                // land on the top of the summary once, after the box has been written
+                try {
+                    const goTop = () => { const w = document.querySelector('.ptv-wrap'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'start', behavior: 'auto' }); else window.scrollTo(0, 0); };
+                    goTop(); setTimeout(goTop, 60); setTimeout(goTop, 260);
+                } catch (e) {}
 
                 if (window.NFGhostV2) {
                     window.NFGhostV2.updateGhostLeaderboard(quizKey, score, avgTime);
