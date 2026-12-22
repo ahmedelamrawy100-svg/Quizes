@@ -100,6 +100,26 @@
   .home-hero-carousel.boss-solo > #worldBossWidget { flex: none; width: 100%; min-height: 250px; }
 </style>
 
-<script type="module" src="world_boss.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+
+  const app = initializeApp(firebaseConfig);
+  window.db = getDatabase(app);
+  window.auth = getAuth(app);
+
+  // Wait for the stored session so the boss node is read with the player's auth,
+  // then start the widget listener.
+  await new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    try { onAuthStateChanged(window.auth, () => finish()); } catch (e) {}
+    setTimeout(finish, 4000);
+  });
+  await import('./world_boss.js');
+</script>
 </body>
 </html>
