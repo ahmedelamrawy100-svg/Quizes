@@ -1,1283 +1,750 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎯 المهام اليومية - Plot Twist</title>
+<title>المهام اليومية - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
+<script>
+  /* الاتجاه بيتحدد من لغة الصفحة */
+  (function () {
+    var lang = 'ar';
+    try { lang = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  })();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
+<link rel="stylesheet" href="subpages.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
 <style>
-  :root {
-    --bg: #080810;
-    --bg-2: #0f0f1a;
-    --card: #12121e;
-    --card-2: #1a1a28;
-    --border: #2a2a3f;
-    --gold: #ffd700;
-    --gold-dark: #b8860b;
-    --text: #fff;
-    --text-2: #aaa;
-    --text-3: #666;
-    --accent: #ff0000;
-    --success: #10b981;
-    --warning: #f59e0b;
-    --danger: #ef4444;
-    --purple: #a855f7;
-    --easy: #10b981;
-    --medium: #f59e0b;
-    --hard: #ef4444;
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .pt-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  [dir="rtl"] .i-back { transform: scaleX(-1); }
+  .pt-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pt-brand, .pt-back, .pt-coin { white-space: nowrap; }
+
+  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .dq-head-actions { display: flex; gap: 7px; flex: 0 0 auto; }
+  .pt-lang {
+    display: inline-grid; place-items: center; min-width: 38px; height: 34px; padding: 0 11px;
+    border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04); color: var(--pt-muted);
+    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
   }
-  body.light-mode {
-    --bg: #f5f7fa;
-    --bg-2: #eaeef3;
-    --card: #ffffff;
-    --card-2: #f0f2f5;
-    --border: #dde3eb;
-    --text: #1a1a2e;
-    --text-2: #555;
-    --text-3: #888;
-    --gold: #b8860b;
+  .pt-lang:hover { color: var(--pt-text); border-color: rgba(167, 139, 250, 0.55); }
+  .pt-lang.spinning .pt-i { animation: dqSpin 0.8s linear infinite; }
+  @keyframes dqSpin { to { transform: rotate(360deg); } }
+
+  .dq-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 15px; margin: 0 0 12px; }
+  .dq-streak { display: flex; align-items: center; gap: 11px; flex: 1 1 150px; }
+  .dq-streak-ico {
+    display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 auto;
+    border-radius: 13px; border: 1px solid rgba(255, 157, 92, 0.45);
+    background: rgba(255, 140, 60, 0.12); color: #FFB86B;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: radial-gradient(circle at 50% 0%, #1a0a2e 0%, var(--bg) 60%);
-    background-color: var(--bg);
-    color: var(--text);
-    font-family: 'Cairo', sans-serif;
-    min-height: 100vh;
-    padding: 16px 14px 80px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    transition: background 0.3s, color 0.3s;
+  .dq-streak-ico .pt-i { width: 22px; height: 22px; }
+  .dq-streak-val { font-size: 20px; font-weight: 900; color: #fff; }
+  .dq-streak-val b { color: #FFB86B; direction: ltr; }
+  .dq-streak-lbl { color: var(--pt-muted); font-size: 11px; font-weight: 800; }
+
+  .dq-timers { display: flex; gap: 9px; flex: 1 1 200px; }
+  .dq-timer {
+    flex: 1 1 0; min-width: 0; padding: 9px 10px; border-radius: 11px;
+    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.5);
   }
-  body.light-mode {
-    background: radial-gradient(circle at 50% 0%, #dde3eb 0%, var(--bg) 60%);
+  .dq-timer-lbl { color: var(--pt-muted); font-size: 10px; font-weight: 800; line-height: 1.5; }
+  .dq-timer-val { margin-top: 3px; color: #fff; font-size: 14px; font-weight: 900; direction: ltr; }
+
+  .dq-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 0 0 14px; }
+  .dq-stat { padding: 10px 6px; text-align: center; }
+  .dq-stat-ico { display: grid; place-items: center; color: #C4B5FD; margin-bottom: 5px; }
+  .dq-stat-ico .pt-i { width: 15px; height: 15px; }
+  .dq-stat b { display: block; font-size: 15px; font-weight: 900; color: #fff; direction: ltr; }
+  .dq-stat small { display: block; margin-top: 2px; color: var(--pt-muted); font-size: 10px; font-weight: 800; }
+
+  .dq-bonus {
+    display: none; align-items: center; gap: 10px; margin: 0 0 14px; padding: 13px 15px;
+    border-color: rgba(255, 209, 102, 0.45);
+    background: linear-gradient(150deg, rgba(255, 209, 102, 0.12), rgba(16, 19, 30, 0.95));
+  }
+  .dq-bonus.show { display: flex; }
+  .dq-bonus-ico { color: var(--pt-gold); flex: 0 0 auto; }
+  .dq-bonus-ico .pt-i { width: 22px; height: 22px; }
+  .dq-bonus h3 { margin: 0 0 2px; color: #FFE3A3; font-size: 13px; font-weight: 900; }
+  .dq-bonus p { margin: 0; color: var(--pt-muted); font-size: 11.5px; line-height: 1.6; }
+
+  .dq-section { margin: 0 0 16px; }
+  .dq-section-head { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; flex-wrap: wrap; }
+  .dq-section-head .pt-i { color: #C4B5FD; width: 17px; height: 17px; }
+  .dq-section-head h2 { margin: 0; font-size: 14.5px; font-weight: 900; color: #fff; }
+  .dq-count {
+    padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+    border: 1px solid rgba(167, 139, 250, 0.4); background: rgba(124, 58, 237, 0.14); color: #D8CCFF;
+    direction: ltr;
+  }
+  .dq-mini { flex: 1 1 90px; min-width: 70px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .dq-mini i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #7C3AED, #A78BFA); transition: width 0.4s ease; }
+
+  .dq-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+  .dq-card { display: flex; flex-direction: column; gap: 9px; padding: 13px; }
+  .dq-card.claimed { opacity: 0.78; }
+  .dq-card-top { display: flex; gap: 9px; align-items: flex-start; }
+  .dq-ico {
+    display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto;
+    border-radius: 11px; border: 1px solid rgba(167, 139, 250, 0.3);
+    background: rgba(124, 58, 237, 0.15); color: #C4B5FD;
+  }
+  .dq-ico .pt-i { width: 18px; height: 18px; }
+  .dq-card.complete .dq-ico { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.14); color: #6EE7B7; }
+  .dq-card-info { min-width: 0; }
+  .dq-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+  .dq-diff, .dq-tag { padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 900; border: 1px solid var(--pt-line-strong); color: var(--pt-muted); }
+  .dq-diff.easy { border-color: rgba(52, 211, 153, 0.4); color: #6EE7B7; background: rgba(52, 211, 153, 0.1); }
+  .dq-diff.medium { border-color: rgba(255, 209, 102, 0.4); color: #FFE3A3; background: rgba(255, 209, 102, 0.1); }
+  .dq-diff.hard { border-color: rgba(255, 61, 94, 0.4); color: #FF9BAE; background: rgba(255, 61, 94, 0.1); }
+  .dq-card-title { font-size: 12.5px; font-weight: 900; color: #fff; line-height: 1.45; }
+  .dq-reward { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--pt-muted); font-size: 11px; font-weight: 800; }
+  .dq-reward .pt-i { width: 12px; height: 12px; }
+  .dq-reward b { color: var(--pt-gold); direction: ltr; }
+  .dq-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--pt-muted); font-size: 10.5px; font-weight: 800; }
+  .dq-progress-count { direction: ltr; color: var(--pt-text); }
+  .dq-bar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .dq-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #7C3AED, #A78BFA); transition: width 0.4s ease; }
+  .dq-card.complete .dq-bar i { background: linear-gradient(90deg, #059669, #34D399); }
+  .dq-claim {
+    margin-top: auto; padding: 9px 10px; border: 0; border-radius: 10px;
+    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .dq-claim.ready { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .dq-claim.locked { background: rgba(255, 255, 255, 0.05); color: var(--pt-muted); box-shadow: inset 0 0 0 1px var(--pt-line-strong); cursor: not-allowed; }
+  .dq-claim.claimed { background: rgba(52, 211, 153, 0.14); color: #6EE7B7; box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.4); cursor: default; }
+  .dq-claim .pt-i { width: 13px; height: 13px; }
+
+  .dq-state { padding: 26px 16px; text-align: center; color: var(--pt-muted); font-size: 12.5px; }
+  .dq-state .pt-i { width: 22px; height: 22px; margin-bottom: 8px; color: #C4B5FD; }
+  .dq-state a { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 10px; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; font-size: 12px; font-weight: 900; text-decoration: none; }
+
+  .dq-block { padding: 15px; margin: 0 0 14px; }
+  .dq-block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; color: #C4B5FD; flex-wrap: wrap; }
+  .dq-block-head h2 { margin: 0; color: #fff; font-size: 14.5px; font-weight: 900; }
+  .dq-block-head small { margin-inline-start: auto; color: var(--pt-muted); font-size: 10.5px; font-weight: 800; }
+
+  .dq-track { position: relative; padding-top: 4px; }
+  .dq-track-line { position: absolute; top: 22px; inset-inline: 24px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+  .dq-track-line i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #7C3AED, #FFD166); transition: width 0.5s ease; }
+  .dq-nodes { position: relative; display: flex; justify-content: space-between; gap: 4px; }
+  .dq-ms { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 19%; text-align: center; }
+  .dq-ms-dot {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--pt-line-strong); background: #131724; color: var(--pt-muted);
+  }
+  .dq-ms-dot .pt-i { width: 16px; height: 16px; }
+  .dq-ms.reached .dq-ms-dot { border-color: rgba(255, 209, 102, 0.6); background: rgba(255, 209, 102, 0.14); color: var(--pt-gold); }
+  .dq-ms.next .dq-ms-dot { border-color: rgba(167, 139, 250, 0.75); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18); color: #C4B5FD; }
+  .dq-ms-lbl { font-size: 10.5px; font-weight: 900; color: var(--pt-muted); }
+  .dq-ms.reached .dq-ms-lbl { color: var(--pt-text); }
+  .dq-ms-reward { font-size: 9.5px; font-weight: 800; color: var(--pt-muted); direction: ltr; }
+
+  .dq-tips { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .dq-tips li { display: flex; gap: 8px; color: var(--pt-muted); font-size: 12px; line-height: 1.7; }
+  .dq-tips li::before { content: ''; flex: 0 0 auto; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: rgba(167, 139, 250, 0.75); }
+
+  .dq-toast { position: fixed; inset-inline: 0; bottom: 22px; z-index: 999; display: flex; justify-content: center; pointer-events: none; }
+  .dq-toast span {
+    padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(167, 139, 250, 0.4);
+    background: rgba(19, 23, 36, 0.97); color: var(--pt-text); font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   }
 
-  /* ================= TOP BAR ================= */
-  .top-bar {
-    width: 100%;
-    max-width: 900px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    gap: 10px;
+  @media (max-width: 900px) {
+    .dq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  .back-btn, .lang-btn, .theme-btn, .refresh-btn {
-    background: var(--card);
-    color: var(--text);
-    border: 2px solid var(--border);
-    padding: 9px 16px;
-    border-radius: 10px;
-    text-decoration: none;
-    font-weight: bold;
-    font-family: 'Cairo';
-    cursor: pointer;
-    transition: 0.25s;
-    font-size: 14px;
-  }
-  .back-btn:hover, .lang-btn:hover, .theme-btn:hover, .refresh-btn:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-    transform: translateY(-2px);
-  }
-  .refresh-btn.spinning { animation: spin 0.8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ================= HERO ================= */
-  .hero {
-    width: 100%;
-    max-width: 900px;
-    background: linear-gradient(135deg, rgba(255,215,0,.14), rgba(255,140,0,.04));
-    border: 2px solid var(--gold);
-    border-radius: 22px;
-    padding: 26px 22px;
-    text-align: center;
-    margin-bottom: 18px;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 0 40px rgba(255,215,0,.15);
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: -50%;
-    background: conic-gradient(from 0deg, transparent, rgba(255,215,0,.08), transparent 30%);
-    animation: rotate 8s linear infinite;
-    z-index: 0;
-  }
-  @keyframes rotate { to { transform: rotate(360deg); } }
-  .hero > * { position: relative; z-index: 1; }
-  .hero h1 {
-    color: var(--gold);
-    font-size: 30px;
-    margin-bottom: 6px;
-    text-shadow: 0 0 20px rgba(255,215,0,.5);
-  }
-  .hero p { color: var(--text-2); font-size: 14px; }
-  .streak-box {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 14px;
-    padding: 10px 24px;
-    background: linear-gradient(135deg, #ff4500, #ff8c00);
-    border-radius: 50px;
-    font-weight: 900;
-    font-size: 16px;
-    box-shadow: 0 5px 25px rgba(255,69,0,.5);
-    color: #fff;
-  }
-  .streak-fire { font-size: 22px; animation: pulse 1.2s infinite; }
-  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
-
-  /* ================= TIMERS ================= */
-  .timers-row {
-    width: 100%;
-    max-width: 900px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-  .timer-box {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    text-align: center;
-  }
-  .timer-box .label { font-size: 11px; color: var(--text-2); font-weight: 700; }
-  .timer-box .time { font-size: 18px; font-weight: 900; }
-  .timer-box.daily .time { color: var(--gold); }
-  .timer-box.weekly .time { color: var(--purple); }
-
-  /* ================= STATS ROW ================= */
-  .stats-row {
-    width: 100%;
-    max-width: 900px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin-bottom: 22px;
-  }
-  .stat-box {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 6px;
-    text-align: center;
-    transition: 0.25s;
-  }
-  .stat-box:hover { transform: translateY(-3px); border-color: var(--gold); }
-  .stat-box .icon { font-size: 22px; margin-bottom: 4px; }
-  .stat-box .val { font-size: 18px; font-weight: 900; color: var(--gold); }
-  .stat-box .lbl { font-size: 10px; color: var(--text-2); font-weight: 700; margin-top: 2px; }
-
-  /* ================= BONUS BANNER ================= */
-  .bonus-banner {
-    width: 100%;
-    max-width: 900px;
-    background: linear-gradient(135deg, rgba(16,185,129,.15), rgba(5,150,105,.05));
-    border: 2px solid var(--success);
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 20px;
-    display: none;
-    text-align: center;
-    animation: bonusPulse 2s infinite;
-  }
-  @keyframes bonusPulse {
-    0%,100% { box-shadow: 0 0 20px rgba(16,185,129,.3); }
-    50% { box-shadow: 0 0 40px rgba(16,185,129,.6); }
-  }
-  .bonus-banner.show { display: block; }
-  .bonus-banner h3 { color: var(--success); font-size: 18px; margin-bottom: 5px; }
-  .bonus-banner p { color: var(--text-2); font-size: 13px; }
-
-  /* ================= SECTION TITLE ================= */
-  .section-title {
-    width: 100%;
-    max-width: 900px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .section-title .title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .section-title h2 {
-    color: var(--gold);
-    font-size: 19px;
-    font-weight: 900;
-  }
-  .section-title .count-badge {
-    background: rgba(255,215,0,.15);
-    color: var(--gold);
-    padding: 3px 12px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 900;
-  }
-  .section-title .progress-mini {
-    flex: 1;
-    max-width: 220px;
-    height: 8px;
-    background: var(--card-2);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-  .section-title .progress-mini-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--gold), #ff8c00);
-    border-radius: 4px;
-    transition: width 0.5s;
-  }
-
-  /* ================= QUEST CARDS ================= */
-  .quests-grid {
-    width: 100%;
-    max-width: 900px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 30px;
-  }
-  .quest-card {
-    background: linear-gradient(135deg, var(--card), var(--bg-2));
-    border: 2px solid var(--border);
-    border-radius: 16px;
-    padding: 16px 18px;
-    transition: 0.3s;
-    position: relative;
-    overflow: hidden;
-  }
-  .quest-card:hover { border-color: var(--gold); transform: translateX(-3px); }
-  .quest-card.complete {
-    border-color: var(--success);
-    background: linear-gradient(135deg, rgba(16,185,129,.1), rgba(16,185,129,.02));
-  }
-  .quest-card.claimed {
-    border-color: var(--border);
-    opacity: 0.6;
-  }
-  .quest-card.claimed::after {
-    content: '✓';
-    position: absolute;
-    top: 12px;
-    left: 14px;
-    color: var(--success);
-    font-size: 26px;
-    font-weight: 900;
-  }
-
-  .quest-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 10px;
-  }
-  .quest-icon {
-    width: 50px;
-    height: 50px;
-    border-radius: 12px;
-    background: rgba(255,215,0,.1);
-    border: 2px solid var(--gold);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-    flex-shrink: 0;
-  }
-  .quest-info { flex: 1; min-width: 0; }
-  .quest-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 4px;
-    flex-wrap: wrap;
-  }
-  .diff-badge {
-    font-size: 10px;
-    font-weight: 900;
-    padding: 2px 8px;
-    border-radius: 8px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .diff-easy { color: var(--easy); background: rgba(16,185,129,.15); }
-  .diff-medium { color: var(--medium); background: rgba(245,158,11,.15); }
-  .diff-hard { color: var(--hard); background: rgba(239,68,68,.15); }
-  .quest-type-tag { font-size: 10px; color: var(--text-3); font-weight: 700; }
-
-  .quest-title { font-size: 15px; font-weight: 900; margin-bottom: 4px; }
-  .quest-reward { font-size: 12px; color: var(--gold); font-weight: bold; }
-
-  .progress-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    color: var(--text-2);
-    font-weight: 700;
-    margin-bottom: 6px;
-  }
-  .progress-count { color: var(--gold); font-size: 13px; font-weight: 900; }
-  .progress-bar {
-    width: 100%;
-    height: 10px;
-    background: var(--card-2);
-    border-radius: 5px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    margin-bottom: 12px;
-  }
-  .progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--gold), #ff8c00);
-    border-radius: 5px;
-    transition: width 0.5s ease;
-    box-shadow: 0 0 10px rgba(255,215,0,.4);
-  }
-  .quest-card.complete .progress-fill {
-    background: linear-gradient(90deg, var(--success), #059669);
-    box-shadow: 0 0 10px rgba(16,185,129,.5);
-  }
-
-  .claim-btn {
-    width: 100%;
-    padding: 12px;
-    border: none;
-    border-radius: 10px;
-    font-family: 'Cairo';
-    font-size: 14px;
-    font-weight: 900;
-    cursor: pointer;
-    transition: 0.3s;
-  }
-  .claim-btn.ready {
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #fff;
-    box-shadow: 0 5px 20px rgba(16,185,129,.4);
-    animation: glowClaim 1.5s infinite;
-  }
-  .claim-btn.ready:hover { transform: translateY(-2px) scale(1.02); }
-  .claim-btn.locked {
-    background: var(--card-2);
-    color: var(--text-3);
-    cursor: not-allowed;
-  }
-  .claim-btn.claimed {
-    background: rgba(16,185,129,.15);
-    color: var(--success);
-    cursor: default;
-  }
-  @keyframes glowClaim {
-    0%,100% { box-shadow: 0 5px 20px rgba(16,185,129,.4); }
-    50% { box-shadow: 0 5px 35px rgba(16,185,129,.8); }
-  }
-
-  /* ================= STREAK MILESTONES ================= */
-  .milestones-wrap {
-    width: 100%;
-    max-width: 900px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 24px 18px 20px;
-    margin-bottom: 24px;
-    position: relative;
-  }
-  .milestones-title {
-    color: var(--gold);
-    font-size: 15px;
-    font-weight: 900;
-    margin-bottom: 30px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .milestones-track {
-    position: relative;
-    width: 100%;
-    padding: 0 10px;
-  }
-  /* الخط الخلفي */
-  .milestones-line-bg {
-    position: absolute;
-    top: 24px;
-    left: 40px;
-    right: 40px;
-    height: 4px;
-    background: var(--card-2);
-    border-radius: 2px;
-    z-index: 0;
-  }
-  /* الخط الملون (التقدم) */
-  .milestones-line-fill {
-    position: absolute;
-    top: 24px;
-    right: 40px; /* RTL */
-    height: 4px;
-    background: linear-gradient(90deg, var(--success), var(--gold));
-    border-radius: 2px;
-    z-index: 0;
-    transition: width 1s ease-in-out;
-    box-shadow: 0 0 10px rgba(255,215,0,0.5);
-  }
-  [dir="ltr"] .milestones-line-fill {
-    right: auto;
-    left: 40px;
-  }
-  
-  .milestones-nodes {
-    display: flex;
-    justify-content: space-between;
-    position: relative;
-    z-index: 1;
-  }
-  .milestone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    flex: 1;
-  }
-  .milestone-circle {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: var(--card-2);
-    border: 3px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-    transition: 0.3s;
-    color: var(--text-3);
-  }
-  .milestone.reached .milestone-circle {
-    background: linear-gradient(135deg, #ff4500, #ff8c00);
-    border-color: #fff;
-    box-shadow: 0 0 20px rgba(255,69,0,.6);
-    color: #fff;
-  }
-  .milestone.next-target .milestone-circle {
-    border-color: var(--gold);
-    box-shadow: 0 0 15px rgba(255,215,0,.4);
-    animation: pulse 1.5s infinite;
-  }
-  .milestone-label {
-    font-size: 11px;
-    font-weight: 900;
-    color: var(--text-3);
-    text-align: center;
-    margin-top: 4px;
-  }
-  .milestone.reached .milestone-label,
-  .milestone.next-target .milestone-label { 
-    color: var(--text); 
-  }
-  .milestone-reward {
-    font-size: 10px;
-    font-weight: 800;
-    color: var(--gold);
-    background: rgba(255,215,0,.1);
-    padding: 2px 8px;
-    border-radius: 10px;
-    white-space: nowrap;
-  }
-  .milestone:not(.reached):not(.next-target) .milestone-reward {
-    opacity: 0.5;
-    color: var(--text-3);
-    background: transparent;
-  }
-
-  /* ================= EMPTY / LOADING ================= */
-  .state-box {
-    width: 100%;
-    max-width: 900px;
-    background: var(--card);
-    border: 2px dashed var(--border);
-    border-radius: 16px;
-    padding: 50px 20px;
-    text-align: center;
-    color: var(--text-2);
-    font-size: 15px;
-    margin-bottom: 20px;
-  }
-  .state-box .state-icon { font-size: 54px; margin-bottom: 12px; opacity: 0.6; }
-  .state-box h3 { color: var(--text); font-size: 17px; margin-bottom: 8px; }
-  .state-box a {
-    display: inline-block;
-    margin-top: 14px;
-    padding: 10px 24px;
-    background: var(--gold);
-    color: #000;
-    text-decoration: none;
-    border-radius: 10px;
-    font-weight: 900;
-  }
-  .state-box a:hover { background: #ffcc00; transform: translateY(-2px); }
-
-  /* ================= TIPS ================= */
-  .tips-box {
-    width: 100%;
-    max-width: 900px;
-    background: linear-gradient(135deg, rgba(168,85,247,.08), rgba(168,85,247,.02));
-    border: 1px solid rgba(168,85,247,.3);
-    border-radius: 14px;
-    padding: 16px 18px;
-    margin-bottom: 24px;
-  }
-  .tips-box h4 {
-    color: var(--purple);
-    font-size: 14px;
-    font-weight: 900;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .tips-box ul {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .tips-box li {
-    font-size: 12px;
-    color: var(--text-2);
-    padding-right: 20px;
-    position: relative;
-    line-height: 1.6;
-  }
-  .tips-box li::before {
-    content: '💡';
-    position: absolute;
-    right: 0;
-  }
-
-  /* ================= TOAST ================= */
-  #nf-toast-container {
-    position: fixed;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 999999;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    pointer-events: none;
-  }
-  .nf-toast {
-    background: var(--success);
-    color: #fff;
-    padding: 12px 22px;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 14px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.4);
-    animation: toastIn 0.3s;
-    font-family: 'Cairo';
-    max-width: 400px;
-    text-align: center;
-  }
-  .nf-toast.gold { background: var(--gold); color: #000; }
-  .nf-toast.error { background: var(--danger); }
-  .nf-toast.info { background: #3b82f6; }
-  @keyframes toastIn {
-    from { transform: translateY(-20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-  }
-
-  /* ================= MOBILE ================= */
-  @media (max-width: 640px) {
-    body { padding: 12px 10px 60px; }
-    .hero h1 { font-size: 22px; }
-    .hero p { font-size: 12px; }
-    .stats-row { grid-template-columns: repeat(2, 1fr); }
-    .timers-row { grid-template-columns: 1fr; }
-    .quest-card { padding: 12px 14px; }
-    .quest-icon { width: 42px; height: 42px; font-size: 20px; }
-    .quest-title { font-size: 13px; }
-    .quest-reward { font-size: 11px; }
-    .section-title { flex-direction: column; align-items: flex-start; }
-    .section-title .progress-mini { max-width: 100%; width: 100%; }
-    
-    .milestones-line-bg, .milestones-line-fill { left: 20px; right: 20px; }
-    .milestone-circle { width: 42px; height: 42px; font-size: 18px; }
-    .milestone-label { font-size: 9px; }
-    .milestone-reward { font-size: 8px; padding: 1px 4px; }
-    
-    .streak-box { font-size: 14px; padding: 8px 18px; }
+  @media (max-width: 768px) {
+    .dq-hero { padding: 13px; }
+    .dq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dq-grid { grid-template-columns: 1fr; }
+    .dq-block { padding: 13px; }
+    .dq-ms { width: auto; }
+    .dq-ms-lbl, .dq-ms-reward { font-size: 9px; }
   }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="pt-ico-arrow" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+<symbol id="pt-ico-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+<symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+<symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+<symbol id="pt-ico-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+<symbol id="pt-ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="pt-ico-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="pt-ico-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+<symbol id="pt-ico-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+<symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="m12 2.5 3.09 6.26L22 9.77l-5 4.87 1.18 6.86L12 18.35 5.82 21.5 7 14.64l-5-4.87 6.91-1.01z"/></symbol>
+<symbol id="pt-ico-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="pt-ico-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="pt-ico-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></symbol>
+<symbol id="pt-ico-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/></symbol>
+<symbol id="pt-ico-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+<symbol id="pt-ico-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="pt-ico-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+<symbol id="pt-ico-drama" viewBox="0 0 24 24"><path d="M10 11h.01"/><path d="M14 6h.01"/><path d="M18 6h.01"/><path d="M6.5 13.1h.01"/><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3"/><path d="M17.4 9.9c-.8.8-2 .8-2.8 0"/><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7"/><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4"/></symbol>
+<symbol id="pt-ico-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
+<symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="pt-ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+<symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
+<symbol id="pt-ico-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="pt-ico-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+<symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="pt-ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="pt-ico-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="pt-ico-ghost" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v12l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2V9a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r=".6"/><circle cx="14.5" cy="10" r=".6"/><path d="M9.5 14h5"/></symbol>
+<symbol id="pt-ico-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+<symbol id="pt-ico-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+</svg>
 
-<!-- ========== TOP BAR ========== -->
-<div class="top-bar">
-  <a href="index.html" class="back-btn" id="backBtn">⬅ رجوع</a>
-  <div style="display:flex; gap:8px; flex-wrap:wrap;">
-    <button class="refresh-btn" onclick="refreshAll()" id="refreshBtn" title="تحديث">🔄</button>
-    <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" title="ثيم">🌙</button>
-    <button class="lang-btn" onclick="toggleLang()" id="langBtn">EN</button>
-  </div>
-</div>
-
-<!-- ========== HERO ========== -->
-<div class="hero">
-  <h1 id="heroTitle">🎯 المهام اليومية</h1>
-  <p id="heroDesc">كمّل مهامك واكسب كوينز و XP + ستريك يزيد كل يوم</p>
-  <div class="streak-box">
-    <span class="streak-fire">🔥</span>
-    <span id="streakLabel">ستريك: <span id="streakCount">0</span> أيام</span>
-  </div>
-</div>
-
-<!-- ========== TIMERS ========== -->
-<div class="timers-row">
-  <div class="timer-box daily">
-    <div class="label" id="dailyResetLabel">⏳ مهام اليوم الجديدة بعد:</div>
-    <div class="time" id="dailyResetTimer">--:--:--</div>
-  </div>
-  <div class="timer-box weekly">
-    <div class="label" id="weeklyResetLabel">🗓️ مهام الأسبوع الجديدة بعد:</div>
-    <div class="time" id="weeklyResetTimer">--:--:--</div>
-  </div>
-</div>
-
-<!-- ========== STATS ========== -->
-<div class="stats-row">
-  <div class="stat-box">
-    <div class="icon">🎯</div>
-    <div class="val" id="statClaimedToday">0</div>
-    <div class="lbl" id="statClaimedTodayLbl">تم استلامها اليوم</div>
-  </div>
-  <div class="stat-box">
-    <div class="icon">🪙</div>
-    <div class="val" id="statTotalCoins">0</div>
-    <div class="lbl" id="statTotalCoinsLbl">كوين متاح</div>
-  </div>
-  <div class="stat-box">
-    <div class="icon">✨</div>
-    <div class="val" id="statTotalXP">0</div>
-    <div class="lbl" id="statTotalXPLbl">XP متاح</div>
-  </div>
-  <div class="stat-box">
-    <div class="icon">🔥</div>
-    <div class="val" id="statStreakBest">0</div>
-    <div class="lbl" id="statStreakBestLbl">أفضل ستريك</div>
-  </div>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html"><svg class="pt-i i-back" aria-hidden="true"><use href="#pt-ico-arrow"></use></svg><span id="backBtn">رجوع للرئيسية</span></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<!-- ========== BONUS BANNER ========== -->
-<div class="bonus-banner" id="bonusBanner">
-  <h3 id="bonusTitle">🎉 مبروك! كمّلت كل مهام اليوم</h3>
-  <p id="bonusDesc">خدت البونص، استنى مهام بكرة عشان تزود الستريك!</p>
-</div>
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <div class="pt-head-row">
+      <div>
+        <h1 id="heroTitle">المهام اليومية</h1>
+        <p id="heroDesc">كمّل مهامك واكسب كوينز و XP، والستريك يزيد كل يوم.</p>
+      </div>
+      <div class="dq-head-actions">
+        <button class="pt-lang" type="button" id="refreshBtn" title="تحديث"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-refresh"></use></svg></button>
+        <button class="pt-lang" type="button" id="langBtn">EN</button>
+      </div>
+    </div>
+  </div>
 
-<!-- ========== DAILY QUESTS ========== -->
-<div class="section-title">
-  <div class="title-wrap">
-    <h2 id="dailyTitle">📋 مهام اليوم</h2>
-    <span class="count-badge" id="dailyCount">0/3</span>
-  </div>
-  <div class="progress-mini">
-    <div class="progress-mini-fill" id="dailyProgressMini" style="width:0%"></div>
-  </div>
-</div>
-<div class="quests-grid" id="dailyGrid">
-  <div class="state-box">
-    <div class="state-icon">⏳</div>
-    <h3>جاري تحميل المهام...</h3>
-  </div>
-</div>
+  <section class="feature-card dq-hero">
+    <div class="dq-streak">
+      <span class="dq-streak-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-flame"></use></svg></span>
+      <div>
+        <div class="dq-streak-val"><b id="streakCount">0</b> <span id="daysLbl">أيام</span></div>
+        <div class="dq-streak-lbl" id="streakLabel">ستريك متواصل</div>
+      </div>
+    </div>
+    <div class="dq-timers">
+      <div class="dq-timer">
+        <div class="dq-timer-lbl" id="dailyResetLabel">مهام اليوم الجديدة بعد</div>
+        <div class="dq-timer-val" id="dailyResetTimer">--:--:--</div>
+      </div>
+      <div class="dq-timer">
+        <div class="dq-timer-lbl" id="weeklyResetLabel">مهام الأسبوع الجديدة بعد</div>
+        <div class="dq-timer-val" id="weeklyResetTimer">--:--:--</div>
+      </div>
+    </div>
+  </section>
 
-<!-- ========== WEEKLY QUESTS ========== -->
-<div class="section-title">
-  <div class="title-wrap">
-    <h2 id="weeklyTitle">🗓️ مهام الأسبوع</h2>
-    <span class="count-badge" id="weeklyCount">0/3</span>
+  <div class="dq-stats">
+    <div class="feature-card dq-stat">
+      <div class="dq-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-check"></use></svg></div>
+      <b id="statClaimedToday">0</b><small id="statClaimedTodayLbl">تم استلامها اليوم</small>
+    </div>
+    <div class="feature-card dq-stat">
+      <div class="dq-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"></use></svg></div>
+      <b id="statTotalCoins">0</b><small id="statTotalCoinsLbl">كوين متاح</small>
+    </div>
+    <div class="feature-card dq-stat">
+      <div class="dq-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-sparkles"></use></svg></div>
+      <b id="statTotalXP">0</b><small id="statTotalXPLbl">XP متاح</small>
+    </div>
+    <div class="feature-card dq-stat">
+      <div class="dq-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-flame"></use></svg></div>
+      <b id="statStreakBest">0</b><small id="statStreakBestLbl">أفضل ستريك</small>
+    </div>
   </div>
-  <div class="progress-mini">
-    <div class="progress-mini-fill" id="weeklyProgressMini" style="width:0%"></div>
-  </div>
-</div>
-<div class="quests-grid" id="weeklyGrid">
-  <div class="state-box">
-    <div class="state-icon">⏳</div>
-    <h3>جاري تحميل المهام...</h3>
-  </div>
-</div>
 
-<!-- ========== STREAK MILESTONES ========== -->
-<div class="milestones-wrap">
-  <div class="milestones-title">
-    <span>🔥</span>
-    <span id="milestonesTitle">محطات الستريك</span>
-    <span style="margin-right:auto; color:var(--text-2); font-size:11px; font-weight:normal;" id="milestonesHint">كمّل مهامك كل يوم عشان تفتح الجايزة</span>
+  <div class="feature-card dq-bonus" id="bonusBanner">
+    <span class="dq-bonus-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-trophy"></use></svg></span>
+    <div>
+      <h3 id="bonusTitle">مبروك، خلصت كل مهام اليوم</h3>
+      <p id="bonusDesc">خدت البونص، استنى مهام بكرة عشان تزوّد الستريك.</p>
+    </div>
   </div>
-  <div class="milestones-track" id="milestonesTrack">
-    <!-- JS will render this -->
-  </div>
-</div>
 
-<!-- ========== TIPS ========== -->
-<div class="tips-box">
-  <h4 id="tipsTitle">💡 نصائح سريعة</h4>
-  <ul id="tipsList"></ul>
-</div>
+  <section class="dq-section">
+    <div class="dq-section-head">
+      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-target"></use></svg>
+      <h2 id="dailyTitle">مهام اليوم</h2>
+      <span class="dq-count" id="dailyCount">0/3</span>
+      <span class="dq-mini"><i id="dailyProgressMini"></i></span>
+    </div>
+    <div class="dq-grid" id="dailyGrid">
+      <div class="feature-card dq-state" style="grid-column:1/-1">
+        <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>
+        <div>جاري تحميل المهام...</div>
+      </div>
+    </div>
+  </section>
 
-<!-- ========== SCRIPTS ========== -->
+  <section class="dq-section">
+    <div class="dq-section-head">
+      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-calendar"></use></svg>
+      <h2 id="weeklyTitle">مهام الأسبوع</h2>
+      <span class="dq-count" id="weeklyCount">0/3</span>
+      <span class="dq-mini"><i id="weeklyProgressMini"></i></span>
+    </div>
+    <div class="dq-grid" id="weeklyGrid">
+      <div class="feature-card dq-state" style="grid-column:1/-1">
+        <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>
+        <div>جاري تحميل المهام...</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature-card dq-block">
+    <div class="dq-block-head">
+      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-flame"></use></svg>
+      <h2 id="milestonesTitle">محطات الستريك</h2>
+      <small id="milestonesHint">كمّل مهامك كل يوم عشان تفتح الجايزة</small>
+    </div>
+    <div class="dq-track">
+      <div class="dq-track-line"><i id="msFill"></i></div>
+      <div class="dq-nodes" id="milestonesTrack"></div>
+    </div>
+  </section>
+
+  <section class="feature-card dq-block">
+    <div class="dq-block-head">
+      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-info"></use></svg>
+      <h2 id="tipsTitle">نصائح سريعة</h2>
+    </div>
+    <ul class="dq-tips" id="tipsList"></ul>
+  </section>
+</main>
+
 <script type="module">
-import { currentUser, isLoggedIn } from './firebase-shared.js';
-import './features/daily-quests.js';
+  import { currentUser, isLoggedIn, db, ref, get } from './firebase-shared.js';
+  import './features/daily-quests.js';
 
-// ═══════════════════════════════════════════
-// STATE
-// ═══════════════════════════════════════════
-let currentLang = localStorage.getItem('lang') || 'ar';
-let currentDaily = {};
-let currentWeekly = {};
-let currentStreak = 0;
-let currentBestStreak = 0;
+  let currentLang = (function () { try { return localStorage.getItem('lang') || 'ar'; } catch (e) { return 'ar'; } })();
+  let currentDaily = {};
+  let currentWeekly = {};
+  let currentStreak = 0;
+  let currentBestStreak = 0;
 
-// Milestones (Max 30 days)
-const MILESTONES = [
-  { days: 1,   icon: '🌱', label: 'يوم',    labelEn: '1 Day',   reward: '50 🪙',   rewardEn: '50 🪙' },
-  { days: 3,   icon: '🔥', label: '3 أيام',  labelEn: '3 Days',  reward: '100 🪙',  rewardEn: '100 🪙' },
-  { days: 7,   icon: '🔥🔥', label: 'أسبوع',  labelEn: '1 Week',  reward: '200 🪙',  rewardEn: '200 🪙' },
-  { days: 14,  icon: '💥', label: 'أسبوعين', labelEn: '2 Weeks', reward: '350 🪙',  rewardEn: '350 🪙' },
-  { days: 30,  icon: '👑', label: 'شهر',    labelEn: '1 Month', reward: '500 🪙',  rewardEn: '500 🪙' }
-];
+  const MILESTONES = [
+    { days: 1, ar: 'يوم', en: '1 Day', reward: 50 },
+    { days: 3, ar: '3 أيام', en: '3 Days', reward: 100 },
+    { days: 7, ar: 'أسبوع', en: '1 Week', reward: 200 },
+    { days: 14, ar: 'أسبوعين', en: '2 Weeks', reward: 350 },
+    { days: 30, ar: 'شهر', en: '1 Month', reward: 500 }
+  ];
 
-// ═══════════════════════════════════════════
-// TRANSLATIONS
-// ═══════════════════════════════════════════
-const T = {
-  ar: {
-    back: '⬅ رجوع', heroTitle: '🎯 المهام اليومية',
-    heroDesc: 'كمّل مهامك واكسب كوينز و XP + ستريك يزيد كل يوم',
-    streakLabel: 'ستريك: ', days: 'أيام',
-    dailyResetLabel: '⏳ مهام اليوم الجديدة بعد:',
-    weeklyResetLabel: '🗓️ مهام الأسبوع الجديدة بعد:',
-    statClaimedToday: 'تم استلامها اليوم',
-    statTotalCoins: 'كوين متاح',
-    statTotalXP: 'XP متاح',
-    statStreakBest: 'أفضل ستريك',
-    bonusTitle: '🎉 مبروك! كمّلت كل مهام اليوم',
-    bonusDesc: 'خدت البونص، استنى مهام بكرة عشان تزود الستريك!',
-    dailyTitle: '📋 مهام اليوم',
-    weeklyTitle: '🗓️ مهام الأسبوع',
-    claim: '🎁 استلم الجايزة', locked: 'مقفولة', claimed: '✓ تم الاستلام',
-    progress: 'التقدم', complete: '✅ مكتملة!',
-    coins: 'كوين', xp: 'XP', weeklyTag: '🗓️ Weekly', dailyTag: '📅 Daily',
-    easy: 'سهل', medium: 'متوسط', hard: 'صعب',
-    noLogin: '⚠️ سجل دخول عشان تشوف مهامك',
-    noLoginLink: '🏠 رجوع للرئيسية',
-    loading: 'جاري التحميل...',
-    milestonesTitle: 'محطات الستريك',
-    milestonesHint: 'كمّل مهامك كل يوم عشان تفتح الجايزة',
-    tipsTitle: '💡 نصائح سريعة',
-    tips: [
-      'المهام اليومية تتغير كل يوم الساعة 12 بالليل',
-      'المهام الأسبوعية أصعب بس جايزتها أكبر',
-      'كل ما الستريك يزيد، البونص اليومي يكبر',
-      'استخدم المساعدات عشان تخلص المهام الأصعب',
-      'كمّل الـ 3 مهام كل يوم عشان تحافظ على الستريك'
-    ],
-    refreshDone: '✅ تم التحديث'
-  },
-  en: {
-    back: '⬅ Back', heroTitle: '🎯 Daily Quests',
-    heroDesc: 'Complete your quests to earn coins, XP + streak grows daily',
-    streakLabel: 'Streak: ', days: 'days',
-    dailyResetLabel: '⏳ New daily quests in:',
-    weeklyResetLabel: '🗓️ New weekly quests in:',
-    statClaimedToday: 'Claimed today',
-    statTotalCoins: 'Coins available',
-    statTotalXP: 'XP available',
-    statStreakBest: 'Best streak',
-    bonusTitle: '🎉 Congrats! All quests completed',
-    bonusDesc: 'You got the bonus! Wait for tomorrow to grow your streak',
-    dailyTitle: '📋 Today\'s Quests',
-    weeklyTitle: '🗓️ Weekly Quests',
-    claim: '🎁 Claim Reward', locked: 'Locked', claimed: '✓ Claimed',
-    progress: 'Progress', complete: '✅ Complete!',
-    coins: 'coins', xp: 'XP', weeklyTag: '🗓️ Weekly', dailyTag: '📅 Daily',
-    easy: 'Easy', medium: 'Medium', hard: 'Hard',
-    noLogin: '⚠️ Login to see your quests',
-    noLoginLink: '🏠 Back to Home',
-    loading: 'Loading...',
-    milestonesTitle: 'Streak Milestones',
-    milestonesHint: 'Complete daily quests to unlock rewards',
-    tipsTitle: '💡 Quick Tips',
-    tips: [
-      'Daily quests reset every day at midnight',
-      'Weekly quests are harder but rewards are bigger',
-      'Higher streak = bigger daily bonus',
-      'Use assistants to finish hard quests',
-      'Complete all 3 daily quests to keep your streak'
-    ],
-    refreshDone: '✅ Refreshed'
-  }
-};
-const t = () => T[currentLang];
+  const T = {
+    ar: {
+      back: 'رجوع للرئيسية', heroTitle: 'المهام اليومية',
+      heroDesc: 'كمّل مهامك واكسب كوينز و XP، والستريك يزيد كل يوم.',
+      streakLabel: 'ستريك متواصل', days: 'أيام',
+      dailyResetLabel: 'مهام اليوم الجديدة بعد', weeklyResetLabel: 'مهام الأسبوع الجديدة بعد',
+      statClaimedToday: 'تم استلامها اليوم', statTotalCoins: 'كوين متاح',
+      statTotalXP: 'XP متاح', statStreakBest: 'أفضل ستريك',
+      bonusTitle: 'مبروك، خلصت كل مهام اليوم', bonusDesc: 'خدت البونص، استنى مهام بكرة عشان تزوّد الستريك.',
+      dailyTitle: 'مهام اليوم', weeklyTitle: 'مهام الأسبوع',
+      claim: 'استلم الجايزة', locked: 'لسه ما خلصتش', claimed: 'تم الاستلام',
+      progress: 'التقدم', complete: 'خلصت',
+      coins: 'كوين', xp: 'XP', weeklyTag: 'أسبوعي', dailyTag: 'يومي',
+      easy: 'سهل', medium: 'متوسط', hard: 'صعب',
+      noLogin: 'سجل دخولك عشان تشوف مهامك.', noLoginLink: 'روح للرئيسية',
+      loading: 'جاري تحميل المهام...', refreshDone: 'تم التحديث',
+      milestonesTitle: 'محطات الستريك', milestonesHint: 'كمّل مهامك كل يوم عشان تفتح الجايزة',
+      tipsTitle: 'نصائح سريعة',
+      tips: [
+        'المهام اليومية بتتغير كل يوم الساعة 12 بالليل',
+        'المهام الأسبوعية أصعب بس جايزتها أكبر',
+        'كل ما الستريك يزيد، البونص اليومي يكبر',
+        'استخدم المساعدات عشان تخلص المهام الأصعب',
+        'كمّل الـ 3 مهام كل يوم عشان تحافظ على الستريك'
+      ]
+    },
+    en: {
+      back: 'Back to home', heroTitle: 'Daily Quests',
+      heroDesc: 'Finish your quests to earn coins and XP, and grow your streak every day.',
+      streakLabel: 'Day streak', days: 'days',
+      dailyResetLabel: 'New daily quests in', weeklyResetLabel: 'New weekly quests in',
+      statClaimedToday: 'Claimed today', statTotalCoins: 'Coins available',
+      statTotalXP: 'XP available', statStreakBest: 'Best streak',
+      bonusTitle: 'All quests done today', bonusDesc: 'You got the bonus. Come back tomorrow to grow your streak.',
+      dailyTitle: "Today's quests", weeklyTitle: 'Weekly quests',
+      claim: 'Claim reward', locked: 'Not done yet', claimed: 'Claimed',
+      progress: 'Progress', complete: 'Done',
+      coins: 'coins', xp: 'XP', weeklyTag: 'Weekly', dailyTag: 'Daily',
+      easy: 'Easy', medium: 'Medium', hard: 'Hard',
+      noLogin: 'Log in to see your quests.', noLoginLink: 'Go to home',
+      loading: 'Loading quests...', refreshDone: 'Refreshed',
+      milestonesTitle: 'Streak milestones', milestonesHint: 'Finish your quests every day to unlock the reward',
+      tipsTitle: 'Quick tips',
+      tips: [
+        'Daily quests reset every day at midnight',
+        'Weekly quests are harder but pay more',
+        'A longer streak means a bigger daily bonus',
+        'Use power-ups to finish the hard quests',
+        'Finish all 3 daily quests to keep your streak'
+      ]
+    }
+  };
+  const t = () => T[currentLang] || T.ar;
 
-// ═══════════════════════════════════════════
-// LANGUAGE
-// ═══════════════════════════════════════════
-function applyLang() {
-  const tr = t();
-  document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-  document.getElementById('backBtn').innerText = tr.back;
-  document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-  document.getElementById('themeBtn').innerText = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
-  document.getElementById('heroTitle').innerText = tr.heroTitle;
-  document.getElementById('heroDesc').innerText = tr.heroDesc;
-  document.getElementById('streakLabel').innerHTML = tr.streakLabel + '<span id="streakCount">' + currentStreak + '</span> ' + tr.days;
-  document.getElementById('dailyResetLabel').innerText = tr.dailyResetLabel;
-  document.getElementById('weeklyResetLabel').innerText = tr.weeklyResetLabel;
-  document.getElementById('statClaimedTodayLbl').innerText = tr.statClaimedToday;
-  document.getElementById('statTotalCoinsLbl').innerText = tr.statTotalCoins;
-  document.getElementById('statTotalXPLbl').innerText = tr.statTotalXP;
-  document.getElementById('statStreakBestLbl').innerText = tr.statStreakBest;
-  document.getElementById('bonusTitle').innerText = tr.bonusTitle;
-  document.getElementById('bonusDesc').innerText = tr.bonusDesc;
-  document.getElementById('dailyTitle').innerText = tr.dailyTitle;
-  document.getElementById('weeklyTitle').innerText = tr.weeklyTitle;
-  document.getElementById('milestonesTitle').innerText = tr.milestonesTitle;
-  document.getElementById('milestonesHint').innerText = tr.milestonesHint;
-  document.getElementById('tipsTitle').innerText = tr.tipsTitle;
-  document.getElementById('tipsList').innerHTML = tr.tips.map(tip => `<li>${tip}</li>`).join('');
-  
-  renderDaily();
-  renderWeekly();
-  renderMilestones();
-}
+  /* أيقونة لكل مهمة بدل الإيموجي اللي جاي من ملف المهام */
+  const QUEST_ICONS = {
+    play_3: 'pt-ico-gamepad', unique_quizzes_3: 'pt-ico-layers', speedrun_2: 'pt-ico-zap',
+    play_5: 'pt-ico-gamepad', coins_earned_100: 'pt-ico-coin', fast_answers_10: 'pt-ico-zap',
+    correct_20: 'pt-ico-check', perfect_1: 'pt-ico-target', challenge_win_1: 'pt-ico-swords',
+    correct_50: 'pt-ico-check', w_perfect_3: 'pt-ico-gem', w_play_20: 'pt-ico-trophy',
+    w_correct_200: 'pt-ico-star'
+  };
 
-window.toggleLang = () => {
-  currentLang = currentLang === 'ar' ? 'en' : 'ar';
-  localStorage.setItem('lang', currentLang);
-  applyLang();
-};
+  const el = (id) => document.getElementById(id);
 
-// ═══════════════════════════════════════════
-// THEME
-// ═══════════════════════════════════════════
-window.toggleTheme = () => {
-  const isLight = document.body.classList.toggle('light-mode');
-  localStorage.setItem('theme', isLight ? 'light' : 'dark');
-  document.getElementById('themeBtn').innerText = isLight ? '☀️' : '🌙';
-};
-
-// ═══════════════════════════════════════════
-// RENDER DAILY
-// ═══════════════════════════════════════════
-function renderDaily() {
-  const grid = document.getElementById('dailyGrid');
-  const entries = Object.entries(currentDaily);
-
-  if (!isLoggedIn()) {
-    grid.innerHTML = `<div class="state-box">
-      <div class="state-icon">🔒</div>
-      <h3>${t().noLogin}</h3>
-      <a href="index.html">${t().noLoginLink}</a>
-    </div>`;
-    document.getElementById('dailyCount').innerText = '0/0';
-    document.getElementById('dailyProgressMini').style.width = '0%';
-    return;
+  function toast(msg) {
+    let host = el('dqToastHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'dqToastHost';
+      host.className = 'dq-toast';
+      document.body.appendChild(host);
+    }
+    host.innerHTML = '';
+    const s = document.createElement('span');
+    s.textContent = msg;
+    host.appendChild(s);
+    clearTimeout(window._dqToastTimer);
+    window._dqToastTimer = setTimeout(function () { host.remove(); }, 2600);
   }
 
-  if (entries.length === 0) {
-    grid.innerHTML = `<div class="state-box">
-      <div class="state-icon">⏳</div>
-      <h3>${t().loading}</h3>
-    </div>`;
-    return;
+  function stateBox(icon, text, link) {
+    return '<div class="feature-card dq-state" style="grid-column:1/-1">' +
+      '<svg class="pt-i" aria-hidden="true"><use href="#' + icon + '"></use></svg>' +
+      '<div>' + text + '</div>' +
+      (link ? '<a href="index.html">' + t().noLoginLink + '</a>' : '') +
+      '</div>';
   }
 
-  let doneCount = 0;
-  entries.forEach(([, q]) => { if (q.claimed) doneCount++; });
-  document.getElementById('dailyCount').innerText = `${doneCount}/${entries.length}`;
-  document.getElementById('dailyProgressMini').style.width = `${(doneCount / entries.length) * 100}%`;
+  function renderQuestCard(q, type) {
+    const defs = type === 'daily' ? window.NFDailyQuests.DAILY_QUESTS : window.NFDailyQuests.WEEKLY_QUESTS;
+    const def = defs.find(function (d) { return d.id === q.id; });
+    if (!def) return '';
 
-  // Bonus banner
-  const bonusBanner = document.getElementById('bonusBanner');
-  if (doneCount === entries.length && entries.length > 0) {
-    bonusBanner.classList.add('show');
-  } else {
-    bonusBanner.classList.remove('show');
+    const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+    const isComplete = q.progress >= q.target;
+    const isClaimed = q.claimed;
+    const title = currentLang === 'ar' ? def.title : def.titleEn;
+    const diff = def.difficulty || 'medium';
+    const diffLabel = t()[diff] || diff;
+    const tag = type === 'daily' ? t().dailyTag : t().weeklyTag;
+    const icon = QUEST_ICONS[def.id] || 'pt-ico-target';
+
+    let btnClass, btnText, disabled, btnIcon;
+    if (isClaimed) {
+      btnClass = 'claimed'; btnText = t().claimed; disabled = true; btnIcon = 'pt-ico-check';
+    } else if (isComplete) {
+      btnClass = 'ready'; btnText = t().claim; disabled = false; btnIcon = 'pt-ico-gift';
+    } else {
+      btnClass = 'locked'; btnText = t().locked; disabled = true; btnIcon = 'pt-ico-lock';
+    }
+
+    const claimFn = type === 'daily' ? '_claimDaily' : '_claimWeekly';
+
+    return '<div class="feature-card dq-card' + (isComplete ? ' complete' : '') + (isClaimed ? ' claimed' : '') + '">' +
+      '<div class="dq-card-top">' +
+        '<span class="dq-ico"><svg class="pt-i" aria-hidden="true"><use href="#' + icon + '"></use></svg></span>' +
+        '<div class="dq-card-info">' +
+          '<div class="dq-tags"><span class="dq-diff ' + diff + '">' + diffLabel + '</span><span class="dq-tag">' + tag + '</span></div>' +
+          '<div class="dq-card-title">' + title + '</div>' +
+          '<div class="dq-reward">' +
+            '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><b>' + def.reward.coins + '</b> ' + t().coins +
+            '<svg class="pt-i" aria-hidden="true" style="margin-inline-start:4px"><use href="#pt-ico-sparkles"></use></svg><b>' + def.reward.xp + '</b> ' + t().xp +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dq-progress-row"><span>' + (isComplete ? t().complete : t().progress) + '</span><span class="dq-progress-count">' + q.progress + ' / ' + q.target + '</span></div>' +
+      '<div class="dq-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<button class="dq-claim ' + btnClass + '" type="button"' + (disabled ? ' disabled' : '') + ' onclick="window.' + claimFn + "('" + q.id + "')\">" +
+        '<svg class="pt-i" aria-hidden="true"><use href="#' + btnIcon + '"></use></svg>' + btnText +
+      '</button>' +
+    '</div>';
   }
 
-  // Sorted quests
-  const sorted = window.NFDailyQuests.sortQuestsByDifficulty(currentDaily);
-  grid.innerHTML = sorted.map(q => renderQuestCard(q, 'daily')).join('');
-}
+  function renderDaily() {
+    const grid = el('dailyGrid');
+    const entries = Object.entries(currentDaily);
 
-// ═══════════════════════════════════════════
-// RENDER WEEKLY
-// ═══════════════════════════════════════════
-function renderWeekly() {
-  const grid = document.getElementById('weeklyGrid');
-  const entries = Object.entries(currentWeekly);
+    if (!isLoggedIn()) {
+      grid.innerHTML = stateBox('pt-ico-lock', t().noLogin, true);
+      el('dailyCount').textContent = '0/0';
+      el('dailyProgressMini').style.width = '0%';
+      return;
+    }
 
-  if (!isLoggedIn()) {
-    grid.innerHTML = `<div class="state-box">
-      <div class="state-icon">🔒</div>
-      <h3>${t().noLogin}</h3>
-      <a href="index.html">${t().noLoginLink}</a>
-    </div>`;
-    document.getElementById('weeklyCount').innerText = '0/0';
-    document.getElementById('weeklyProgressMini').style.width = '0%';
-    return;
+    if (entries.length === 0) {
+      grid.innerHTML = stateBox('pt-ico-clock', t().loading);
+      return;
+    }
+
+    let doneCount = 0;
+    entries.forEach(function (pair) { if (pair[1].claimed) doneCount++; });
+    el('dailyCount').textContent = doneCount + '/' + entries.length;
+    el('dailyProgressMini').style.width = ((doneCount / entries.length) * 100) + '%';
+    el('bonusBanner').classList.toggle('show', doneCount === entries.length && entries.length > 0);
+
+    const sorted = window.NFDailyQuests.sortQuestsByDifficulty(currentDaily);
+    grid.innerHTML = sorted.map(function (q) { return renderQuestCard(q, 'daily'); }).join('');
   }
 
-  if (entries.length === 0) {
-    grid.innerHTML = `<div class="state-box">
-      <div class="state-icon">⏳</div>
-      <h3>${t().loading}</h3>
-    </div>`;
-    return;
+  function renderWeekly() {
+    const grid = el('weeklyGrid');
+    const entries = Object.entries(currentWeekly);
+
+    if (!isLoggedIn()) {
+      grid.innerHTML = stateBox('pt-ico-lock', t().noLogin, true);
+      el('weeklyCount').textContent = '0/0';
+      el('weeklyProgressMini').style.width = '0%';
+      return;
+    }
+
+    if (entries.length === 0) {
+      grid.innerHTML = stateBox('pt-ico-clock', t().loading);
+      return;
+    }
+
+    let doneCount = 0;
+    entries.forEach(function (pair) { if (pair[1].claimed) doneCount++; });
+    el('weeklyCount').textContent = doneCount + '/' + entries.length;
+    el('weeklyProgressMini').style.width = ((doneCount / entries.length) * 100) + '%';
+
+    const sorted = window.NFDailyQuests.sortQuestsByDifficulty(currentWeekly);
+    grid.innerHTML = sorted.map(function (q) { return renderQuestCard(q, 'weekly'); }).join('');
   }
 
-  let doneCount = 0;
-  entries.forEach(([, q]) => { if (q.claimed) doneCount++; });
-  document.getElementById('weeklyCount').innerText = `${doneCount}/${entries.length}`;
-  document.getElementById('weeklyProgressMini').style.width = `${(doneCount / entries.length) * 100}%`;
+  function renderMilestones() {
+    let fillPercent = 0;
+    if (currentStreak >= 30) fillPercent = 100;
+    else if (currentStreak >= 14) fillPercent = 75 + ((currentStreak - 14) / 16) * 25;
+    else if (currentStreak >= 7) fillPercent = 50 + ((currentStreak - 7) / 7) * 25;
+    else if (currentStreak >= 3) fillPercent = 25 + ((currentStreak - 3) / 4) * 25;
+    else if (currentStreak >= 1) fillPercent = ((currentStreak - 1) / 2) * 25;
+    fillPercent = Math.max(0, Math.min(100, fillPercent));
 
-  const sorted = window.NFDailyQuests.sortQuestsByDifficulty(currentWeekly);
-  grid.innerHTML = sorted.map(q => renderQuestCard(q, 'weekly')).join('');
-}
-
-// ═══════════════════════════════════════════
-// RENDER QUEST CARD
-// ═══════════════════════════════════════════
-function renderQuestCard(q, type) {
-  const defs = type === 'daily' ? window.NFDailyQuests.DAILY_QUESTS : window.NFDailyQuests.WEEKLY_QUESTS;
-  const def = defs.find(d => d.id === q.id);
-  if (!def) return '';
-
-  const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
-  const isComplete = q.progress >= q.target;
-  const isClaimed = q.claimed;
-  const title = currentLang === 'ar' ? def.title : def.titleEn;
-  const diffLabel = t()[def.difficulty] || def.difficulty;
-  const diffClass = `diff-${def.difficulty}`;
-  const tag = type === 'daily' ? t().dailyTag : t().weeklyTag;
-
-  let btnClass, btnText, disabled;
-  if (isClaimed) {
-    btnClass = 'claimed'; btnText = t().claimed; disabled = true;
-  } else if (isComplete) {
-    btnClass = 'ready'; btnText = t().claim; disabled = false;
-  } else {
-    btnClass = 'locked'; btnText = t().locked; disabled = true;
+    el('msFill').style.width = fillPercent + '%';
+    el('milestonesTrack').innerHTML = MILESTONES.map(function (m, i) {
+      const reached = currentStreak >= m.days;
+      const isNext = !reached && (i === 0 || currentStreak >= MILESTONES[i - 1].days);
+      const label = currentLang === 'ar' ? m.ar : m.en;
+      return '<div class="dq-ms' + (reached ? ' reached' : '') + (isNext ? ' next' : '') + '">' +
+        '<span class="dq-ms-dot"><svg class="pt-i" aria-hidden="true"><use href="#' + (reached ? 'pt-ico-check' : 'pt-ico-lock') + '"></use></svg></span>' +
+        '<span class="dq-ms-lbl">' + label + '</span>' +
+        '<span class="dq-ms-reward">' + m.reward + ' ' + t().coins + '</span>' +
+        '</div>';
+    }).join('');
   }
 
-  const claimFn = type === 'daily' ? '_claimDaily' : '_claimWeekly';
+  function updateStats() {
+    let claimed = 0, coins = 0, xp = 0;
 
-  return `<div class="quest-card ${isComplete ? 'complete' : ''} ${isClaimed ? 'claimed' : ''}">
-    <div class="quest-header">
-      <div class="quest-icon">${def.icon}</div>
-      <div class="quest-info">
-        <div class="quest-meta">
-          <span class="diff-badge ${diffClass}">${diffLabel}</span>
-          <span class="quest-type-tag">${tag}</span>
-        </div>
-        <div class="quest-title">${title}</div>
-        <div class="quest-reward">🪙 ${def.reward.coins} ${t().coins} • ✨ ${def.reward.xp} ${t().xp}</div>
-      </div>
-    </div>
-    <div class="progress-row">
-      <span>${isComplete ? t().complete : t().progress}</span>
-      <span class="progress-count">${q.progress} / ${q.target}</span>
-    </div>
-    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-    <button class="claim-btn ${btnClass}" ${disabled ? 'disabled' : ''} onclick="window.${claimFn}('${q.id}')">${btnText}</button>
-  </div>`;
-}
+    Object.entries(currentDaily).forEach(function (pair) {
+      const def = window.NFDailyQuests.DAILY_QUESTS.find(function (d) { return d.id === pair[0]; });
+      if (!def) return;
+      if (pair[1].claimed) claimed++;
+      coins += def.reward.coins;
+      xp += def.reward.xp;
+    });
 
-// ═══════════════════════════════════════════
-// CLAIM HANDLERS
-// ═══════════════════════════════════════════
-window._claimDaily = async (questId) => {
-  const res = await window.NFDailyQuests.claimQuestReward(questId);
-  if (res.error) {
-    if (res.error === 'already_claimed') return;
-    if (res.error === 'not_complete') return;
-    return;
+    Object.entries(currentWeekly).forEach(function (pair) {
+      const def = window.NFDailyQuests.WEEKLY_QUESTS.find(function (d) { return d.id === pair[0]; });
+      if (!def) return;
+      coins += def.reward.coins;
+      xp += def.reward.xp;
+    });
+
+    el('statClaimedToday').textContent = claimed;
+    el('statTotalCoins').textContent = coins.toLocaleString('en-US');
+    el('statTotalXP').textContent = xp.toLocaleString('en-US');
+    el('statStreakBest').textContent = currentBestStreak || currentStreak;
   }
-  playClaimSound();
-  if (window.confetti) window.confetti({ particleCount: 100, spread: 80, origin: { y: 0.7 } });
-  await reloadDaily();
-  await reloadStats();
-};
 
-window._claimWeekly = async (questId) => {
-  const res = await window.NFDailyQuests.claimWeeklyReward(questId);
-  if (res.error) {
-    if (res.error === 'already_claimed') return;
-    if (res.error === 'not_complete') return;
-    return;
+  function formatTime(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (days > 0) return days + 'd ' + pad(hours) + ':' + pad(mins);
+    return pad(hours) + ':' + pad(mins) + ':' + pad(secs);
   }
-  playClaimSound();
-  if (window.confetti) window.confetti({ particleCount: 120, spread: 90, origin: { y: 0.7 } });
-  await reloadWeekly();
-  await reloadStats();
-};
 
-function playClaimSound() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.1);
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.3);
-  } catch(e) { /* ignore */ }
-}
-
-// ═══════════════════════════════════════════
-// MILESTONES RENDER
-// ═══════════════════════════════════════════
-function renderMilestones() {
-  const track = document.getElementById('milestonesTrack');
-  
-  // حساب نسبة تقدم الخط الملون (بناءً على الـ Index)
-  // 5 محطات: 0% , 25% , 50% , 75% , 100%
-  let fillPercent = 0;
-  if (currentStreak >= 30) fillPercent = 100;
-  else if (currentStreak >= 14) {
-    // بين 14 و 30 (بين المحطة الـ 4 والـ 5)
-    fillPercent = 75 + ((currentStreak - 14) / (30 - 14)) * 25;
-  } else if (currentStreak >= 7) {
-    // بين 7 و 14 (بين المحطة الـ 3 والـ 4)
-    fillPercent = 50 + ((currentStreak - 7) / (14 - 7)) * 25;
-  } else if (currentStreak >= 3) {
-    // بين 3 و 7 (بين المحطة الـ 2 والـ 3)
-    fillPercent = 25 + ((currentStreak - 3) / (7 - 3)) * 25;
-  } else if (currentStreak >= 1) {
-    // بين 1 و 3 (بين المحطة الـ 1 والـ 2)
-    fillPercent = 0 + ((currentStreak - 1) / (3 - 1)) * 25;
+  function updateTimers() {
+    if (!window.NFDailyQuests) return;
+    el('dailyResetTimer').textContent = formatTime(window.NFDailyQuests.getTimeUntilReset());
+    el('weeklyResetTimer').textContent = formatTime(window.NFDailyQuests.getTimeUntilWeekReset());
   }
-  
-  // ضمان إن النسبة بين 0 و 100
-  fillPercent = Math.max(0, Math.min(100, fillPercent));
 
-  const milestonesHTML = MILESTONES.map((m, i) => {
-    const reached = currentStreak >= m.days;
-    // المحطة الجاية (أول محطة لسه موصلناهاش)
-    const isNext = !reached && (i === 0 || currentStreak >= MILESTONES[i - 1].days);
-    
-    return `<div class="milestone ${reached ? 'reached' : ''} ${isNext ? 'next-target' : ''}">
-      <div class="milestone-circle">
-        ${reached ? m.icon : '🔒'}
-      </div>
-      <div class="milestone-label">${currentLang === 'ar' ? m.label : m.labelEn}</div>
-      <div class="milestone-reward">${currentLang === 'ar' ? m.reward : m.rewardEn}</div>
-    </div>`;
-  }).join('');
-
-  track.innerHTML = `
-    <div class="milestones-line-bg"></div>
-    <div class="milestones-line-fill" style="width: ${fillPercent}%;"></div>
-    <div class="milestones-nodes">${milestonesHTML}</div>
-  `;
-}
-
-// ═══════════════════════════════════════════
-// STATS
-// ═══════════════════════════════════════════
-function updateStats() {
-  let claimed = 0;
-  let coins = 0;
-  let xp = 0;
-
-  Object.entries(currentDaily).forEach(([id, q]) => {
-    const def = window.NFDailyQuests.DAILY_QUESTS.find(d => d.id === id);
-    if (!def) return;
-    if (q.claimed) claimed++;
-    coins += def.reward.coins;
-    xp += def.reward.xp;
-  });
-
-  Object.entries(currentWeekly).forEach(([id, q]) => {
-    const def = window.NFDailyQuests.WEEKLY_QUESTS.find(d => d.id === id);
-    if (!def) return;
-    coins += def.reward.coins;
-    xp += def.reward.xp;
-  });
-
-  document.getElementById('statClaimedToday').innerText = claimed;
-  document.getElementById('statTotalCoins').innerText = coins;
-  document.getElementById('statTotalXP').innerText = xp;
-  document.getElementById('statStreakBest').innerText = currentBestStreak || currentStreak;
-}
-
-async function reloadStats() {
-  updateStats();
-}
-
-// ═══════════════════════════════════════════
-// TIMERS
-// ═══════════════════════════════════════════
-function updateTimers() {
-  if (!window.NFDailyQuests) return;
-  const dailyMs = window.NFDailyQuests.getTimeUntilReset();
-  const weeklyMs = window.NFDailyQuests.getTimeUntilWeekReset();
-
-  document.getElementById('dailyResetTimer').innerText = formatTime(dailyMs);
-  document.getElementById('weeklyResetTimer').innerText = formatTime(weeklyMs);
-}
-
-function formatTime(ms) {
-  const totalSec = Math.floor(ms / 1000);
-  const days = Math.floor(totalSec / 86400);
-  const hours = Math.floor((totalSec % 86400) / 3600);
-  const mins = Math.floor((totalSec % 3600) / 60);
-  const secs = totalSec % 60;
-
-  if (days > 0) return `${days}d ${String(hours).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
-  return `${String(hours).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
-}
-
-// ═══════════════════════════════════════════
-// DATA LOADERS
-// ═══════════════════════════════════════════
-async function reloadDaily() {
-  if (!isLoggedIn()) return;
-  try {
-    const res = await window.NFDailyQuests.getTodayQuests();
-    if (res.error) return;
-    currentDaily = res.quests || {};
-    currentStreak = res.streak || 0;
-    if (currentStreak > currentBestStreak) currentBestStreak = currentStreak;
-    document.getElementById('streakCount').innerText = currentStreak;
+  function applyLang() {
+    const tr = t();
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+    el('backBtn').textContent = tr.back;
+    el('langBtn').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+    el('heroTitle').textContent = tr.heroTitle;
+    el('heroDesc').textContent = tr.heroDesc;
+    el('streakLabel').textContent = tr.streakLabel;
+    el('daysLbl').textContent = tr.days;
+    el('dailyResetLabel').textContent = tr.dailyResetLabel;
+    el('weeklyResetLabel').textContent = tr.weeklyResetLabel;
+    el('statClaimedTodayLbl').textContent = tr.statClaimedToday;
+    el('statTotalCoinsLbl').textContent = tr.statTotalCoins;
+    el('statTotalXPLbl').textContent = tr.statTotalXP;
+    el('statStreakBestLbl').textContent = tr.statStreakBest;
+    el('bonusTitle').textContent = tr.bonusTitle;
+    el('bonusDesc').textContent = tr.bonusDesc;
+    el('dailyTitle').textContent = tr.dailyTitle;
+    el('weeklyTitle').textContent = tr.weeklyTitle;
+    el('milestonesTitle').textContent = tr.milestonesTitle;
+    el('milestonesHint').textContent = tr.milestonesHint;
+    el('tipsTitle').textContent = tr.tipsTitle;
+    el('tipsList').innerHTML = tr.tips.map(function (tip) { return '<li>' + tip + '</li>'; }).join('');
+    el('refreshBtn').title = tr.refreshDone;
+    el('streakCount').textContent = currentStreak;
     renderDaily();
+    renderWeekly();
     renderMilestones();
     updateStats();
-  } catch(e) { console.warn('reloadDaily:', e); }
-}
+  }
 
-async function reloadWeekly() {
-  if (!isLoggedIn()) return;
-  try {
-    const res = await window.NFDailyQuests.getThisWeekQuests();
-    if (res.error) return;
-    currentWeekly = res.quests || {};
-    renderWeekly();
+  el('langBtn').addEventListener('click', function () {
+    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem('lang', currentLang); } catch (e) {}
+    applyLang();
+  });
+
+  function playClaimSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.3);
+    } catch (e) {}
+  }
+
+  window._claimDaily = async function (questId) {
+    const res = await window.NFDailyQuests.claimQuestReward(questId);
+    if (res && res.error) return;
+    playClaimSound();
+    if (window.confetti) window.confetti({ particleCount: 100, spread: 80, origin: { y: 0.7 } });
+    await reloadDaily();
     updateStats();
-  } catch(e) { console.warn('reloadWeekly:', e); }
-}
+  };
 
-async function loadAll() {
-  applyLang();
+  window._claimWeekly = async function (questId) {
+    const res = await window.NFDailyQuests.claimWeeklyReward(questId);
+    if (res && res.error) return;
+    playClaimSound();
+    if (window.confetti) window.confetti({ particleCount: 120, spread: 90, origin: { y: 0.7 } });
+    await reloadWeekly();
+    updateStats();
+  };
 
-  if (!isLoggedIn()) return;
-
-  try {
-    const { get, ref, db } = await import('./firebase-shared.js');
-    const snap = await get(ref(db, `users_data/${currentUser}/streak`));
-    currentBestStreak = snap.val() || 0;
-  } catch(e) {}
-
-  await reloadDaily();
-  await reloadWeekly();
-  updateTimers();
-
-  window.NFDailyQuests.listenQuests(data => {
-    if (data.quests) {
-      currentDaily = data.quests;
-      currentStreak = data.streak || 0;
+  async function reloadDaily() {
+    if (!isLoggedIn()) return;
+    try {
+      const res = await window.NFDailyQuests.getTodayQuests();
+      if (res.error) return;
+      currentDaily = res.quests || {};
+      currentStreak = res.streak || 0;
       if (currentStreak > currentBestStreak) currentBestStreak = currentStreak;
-      document.getElementById('streakCount').innerText = currentStreak;
+      el('streakCount').textContent = currentStreak;
       renderDaily();
       renderMilestones();
       updateStats();
-    }
-  });
-  window.NFDailyQuests.listenWeeklyQuests(data => {
-    if (data.quests) {
-      currentWeekly = data.quests;
+    } catch (e) { console.warn('reloadDaily', e); }
+  }
+
+  async function reloadWeekly() {
+    if (!isLoggedIn()) return;
+    try {
+      const res = await window.NFDailyQuests.getThisWeekQuests();
+      if (res.error) return;
+      currentWeekly = res.quests || {};
       renderWeekly();
       updateStats();
-    }
-  });
-}
-
-// ═══════════════════════════════════════════
-// REFRESH
-// ═══════════════════════════════════════════
-window.refreshAll = async () => {
-  const btn = document.getElementById('refreshBtn');
-  btn.classList.add('spinning');
-  await loadAll();
-  setTimeout(() => {
-    btn.classList.remove('spinning');
-    const container = document.getElementById('nf-toast-container') || (() => {
-      const c = document.createElement('div');
-      c.id = 'nf-toast-container';
-      document.body.appendChild(c);
-      return c;
-    })();
-    const toast = document.createElement('div');
-    toast.className = 'nf-toast';
-    toast.textContent = t().refreshDone;
-    container.appendChild(toast);
-    setTimeout(() => toast.remove(), 2500);
-  }, 400);
-};
-
-// ═══════════════════════════════════════════
-// INIT
-// ═══════════════════════════════════════════
-function init() {
-  if (localStorage.getItem('theme') === 'light') {
-    document.body.classList.add('light-mode');
+    } catch (e) { console.warn('reloadWeekly', e); }
   }
+
+  async function loadAll() {
+    applyLang();
+    if (!isLoggedIn()) return;
+
+    try {
+      const snap = await get(ref(db, 'users_data/' + currentUser + '/streak'));
+      currentBestStreak = snap.val() || 0;
+    } catch (e) {}
+
+    await reloadDaily();
+    await reloadWeekly();
+    updateTimers();
+
+    window.NFDailyQuests.listenQuests(function (data) {
+      if (data.quests) {
+        currentDaily = data.quests;
+        currentStreak = data.streak || 0;
+        if (currentStreak > currentBestStreak) currentBestStreak = currentStreak;
+        el('streakCount').textContent = currentStreak;
+        renderDaily();
+        renderMilestones();
+        updateStats();
+      }
+    });
+    window.NFDailyQuests.listenWeeklyQuests(function (data) {
+      if (data.quests) {
+        currentWeekly = data.quests;
+        renderWeekly();
+        updateStats();
+      }
+    });
+  }
+
+  el('refreshBtn').addEventListener('click', async function () {
+    const btn = el('refreshBtn');
+    btn.classList.add('spinning');
+    await loadAll();
+    setTimeout(function () {
+      btn.classList.remove('spinning');
+      toast(t().refreshDone);
+    }, 400);
+  });
 
   applyLang();
   loadAll();
-
   setInterval(updateTimers, 1000);
   updateTimers();
-}
-
-init();
 </script>
-
-<!-- Existing scripts -->
 <script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
-
 </body>
 </html>

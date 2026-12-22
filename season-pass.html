@@ -1,303 +1,443 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎟️ Season Pass - Plot Twist</title>
+<title>تذكرة الموسم - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
+<script>
+  /* الاتجاه بيتحدد من لغة الصفحة */
+  (function () {
+    var lang = 'ar';
+    try { lang = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  })();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#ff0000">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="pwa-native.css">
+<link rel="apple-touch-icon" href="pic/Logo.png">
+<link rel="stylesheet" href="subpages.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <style>
-  :root { --bg:#050510; --card:#111; --border:#2a2a3f; --gold:#ffd700; --text:#fff; --text-2:#aaa; --accent:#ff0000; --purple:#a855f7; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--text); font-family:'Cairo',sans-serif; min-height:100vh; padding:20px 10px 60px; display:flex; flex-direction:column; align-items:center; }
-  
-  .top-bar { width:100%; max-width:1000px; display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
-  .back-btn { background:#222; color:#fff; border:2px solid #555; padding:8px 15px; border-radius:8px; text-decoration:none; font-weight:bold; font-size:14px; }
-  .lang-btn { background:#222; color:#fff; border:2px solid #555; padding:8px 15px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:14px; }
-  
-  .header-box { width:100%; max-width:1000px; background:linear-gradient(135deg, rgba(168,85,247,.2), rgba(255,215,0,.1)); border:2px solid var(--purple); border-radius:20px; padding:25px; text-align:center; margin-bottom:20px; position:relative; overflow:hidden; }
-  .header-box h1 { color:var(--gold); font-size:28px; margin-bottom:10px; text-shadow:0 0 15px rgba(255,215,0,0.5); }
-  .header-box p { color:var(--text-2); font-size:14px; }
-  
-  .vip-btn { background:linear-gradient(135deg, #ffd700, #ff8c00); color:#000; border:none; padding:12px 30px; border-radius:25px; font-family:'Cairo'; font-weight:900; font-size:16px; cursor:pointer; margin-top:15px; transition:0.3s; box-shadow:0 5px 20px rgba(255,215,0,0.4); }
-  .vip-btn:hover { transform:scale(1.05); }
-  .vip-active { background:rgba(255,255,255,0.1); color:var(--gold); border:2px solid var(--gold); cursor:default; box-shadow:none; }
-  
-  .progress-container { width:100%; max-width:1000px; background:var(--card); border:1px solid var(--border); border-radius:15px; padding:20px; margin-bottom:30px; }
-  .progress-info { display:flex; justify-content:space-between; margin-bottom:10px; font-size:14px; font-weight:bold; }
-  .progress-bar-bg { width:100%; height:20px; background:#000; border-radius:10px; overflow:hidden; border:1px solid #333; }
-  .progress-bar-fill { height:100%; background:linear-gradient(90deg, var(--purple), var(--gold)); border-radius:10px; transition:width 0.5s ease; box-shadow:0 0 15px rgba(168,85,247,0.5); }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .pt-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  [dir="rtl"] .i-back { transform: scaleX(-1); }
+  .pt-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pt-brand, .pt-back, .pt-coin { white-space: nowrap; }
 
-  .tiers-grid { width:100%; max-width:1000px; display:flex; flex-direction:column; gap:15px; }
-  .tier-row { display:flex; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:15px; padding:15px; gap:15px; transition:0.3s; }
-  .tier-row.unlocked { border-color:var(--gold); background:rgba(255,215,0,0.05); }
-  
-  .tier-level { width:60px; height:60px; border-radius:50%; background:#222; display:flex; justify-content:center; align-items:center; font-weight:900; font-size:20px; border:3px solid #444; flex-shrink:0; }
-  .tier-row.unlocked .tier-level { border-color:var(--gold); color:var(--gold); box-shadow:0 0 15px rgba(255,215,0,0.3); }
-  
-  .reward-box { flex:1; background:rgba(0,0,0,0.4); border:1px solid #333; border-radius:12px; padding:12px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:5px; position:relative; }
-  .reward-box .icon { font-size:28px; }
-  .reward-box .name { font-size:12px; font-weight:bold; color:#ddd; }
-  .reward-box .claim-btn { background:var(--gold); color:#000; border:none; padding:5px 15px; border-radius:10px; font-family:'Cairo'; font-weight:900; font-size:11px; cursor:pointer; margin-top:5px; transition:0.2s; width:100%; }
-  .reward-box .claim-btn:hover { background:#ffcc00; }
-  .reward-box .claim-btn.claimed { background:#333; color:#888; cursor:default; }
-  .reward-box .claim-btn.locked { background:#222; color:#666; cursor:not-allowed; }
-  
-  .premium-box { border-color:rgba(255,215,0,0.4); }
-  .premium-box::before { content:'👑 VIP'; position:absolute; top:-10px; right:10px; background:var(--gold); color:#000; font-size:10px; font-weight:900; padding:2px 8px; border-radius:10px; }
+  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .pt-lang {
+    display: inline-grid; place-items: center; min-width: 38px; height: 34px; padding: 0 11px;
+    border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04); color: var(--pt-muted);
+    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
+  }
+  .pt-lang:hover { color: var(--pt-text); border-color: rgba(167, 139, 250, 0.55); }
 
-  .no-season { text-align:center; padding:50px; color:var(--text-2); font-size:18px; }
+  .sp-hero { padding: 16px; margin: 0 0 14px; }
+  .sp-hero-top { display: flex; align-items: flex-start; gap: 11px; flex-wrap: wrap; }
+  .sp-hero-ico {
+    display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto;
+    border-radius: 13px; border: 1px solid rgba(255, 209, 102, 0.45);
+    background: rgba(255, 209, 102, 0.12); color: var(--pt-gold);
+  }
+  .sp-hero-ico .pt-i { width: 21px; height: 21px; }
+  .sp-hero-text { flex: 1 1 150px; min-width: 0; }
+  .sp-season-name { font-size: 17px; font-weight: 900; color: #fff; }
+  .sp-season-sub { margin-top: 3px; color: var(--pt-muted); font-size: 11.5px; line-height: 1.6; }
+  .sp-vip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; border-radius: 11px; border: 0; cursor: pointer;
+    font-family: inherit; font-size: 12px; font-weight: 900;
+    background: linear-gradient(135deg, #FFD166, #FFA800); color: #2A1B00;
+  }
+  .sp-vip.on { background: rgba(255, 209, 102, 0.12); color: var(--pt-gold); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.5); cursor: default; }
+  .sp-vip .pt-i { width: 14px; height: 14px; }
 
-  @media (max-width:768px) {
-    .tier-row { flex-wrap:wrap; justify-content:center; }
-    .reward-box { width:45%; }
+  .sp-progress { margin-top: 14px; }
+  .sp-progress-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+  .sp-tier-lbl { display: inline-flex; align-items: center; gap: 6px; color: #C4B5FD; font-size: 12px; font-weight: 900; }
+  .sp-tier-lbl b { color: #fff; direction: ltr; }
+  .sp-xp-lbl { color: var(--pt-muted); font-size: 11.5px; font-weight: 800; direction: ltr; }
+  .sp-bar { height: 11px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(167, 139, 250, 0.28); overflow: hidden; }
+  .sp-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #5B21B6, #A78BFA); transition: width 0.5s ease; }
+
+  .sp-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .sp-legend span {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 999px; border: 1px solid var(--pt-line-strong);
+    background: rgba(255, 255, 255, 0.03); color: var(--pt-muted); font-size: 10.5px; font-weight: 900;
+  }
+  .sp-legend i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+
+  .sp-tiers { display: flex; flex-direction: column; gap: 9px; }
+  .sp-tier { display: flex; align-items: stretch; gap: 10px; padding: 11px; }
+  .sp-tier.unlocked { border-color: rgba(255, 209, 102, 0.42); }
+  .sp-level {
+    display: grid; place-items: center; width: 42px; flex: 0 0 auto;
+    border-radius: 11px; border: 1px solid var(--pt-line-strong);
+    background: rgba(11, 13, 20, 0.6); color: var(--pt-muted);
+    font-size: 14px; font-weight: 900; direction: ltr;
+  }
+  .sp-tier.unlocked .sp-level { border-color: rgba(255, 209, 102, 0.55); background: rgba(255, 209, 102, 0.1); color: var(--pt-gold); }
+  .sp-rewards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 1 1 auto; min-width: 0; }
+  .sp-reward {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+    padding: 8px 9px; border-radius: 11px;
+    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.5);
+  }
+  .sp-reward.premium { border-color: rgba(255, 209, 102, 0.32); background: rgba(255, 209, 102, 0.06); }
+  .sp-reward-ico { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 9px; background: rgba(255, 255, 255, 0.05); color: #C4B5FD; }
+  .sp-reward.premium .sp-reward-ico { color: var(--pt-gold); background: rgba(255, 209, 102, 0.1); }
+  .sp-reward-ico .pt-i { width: 15px; height: 15px; }
+  .sp-reward-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+  .sp-reward-name { color: #fff; font-size: 11.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sp-reward-tag { color: var(--pt-muted); font-size: 9.5px; font-weight: 800; }
+  .sp-claim {
+    flex: 0 0 auto; padding: 7px 9px; border: 0; border-radius: 9px;
+    font-family: inherit; font-size: 10.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+  }
+  .sp-claim.ready { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .sp-claim.done { background: rgba(52, 211, 153, 0.14); color: #6EE7B7; box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.4); cursor: default; }
+  .sp-claim.locked { background: rgba(255, 255, 255, 0.05); color: var(--pt-muted); box-shadow: inset 0 0 0 1px var(--pt-line-strong); cursor: not-allowed; }
+  .sp-claim.viponly { background: rgba(255, 209, 102, 0.12); color: var(--pt-gold); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.4); cursor: not-allowed; }
+
+  .sp-state { padding: 26px 16px; text-align: center; color: var(--pt-muted); font-size: 12.5px; }
+  .sp-state .pt-i { width: 22px; height: 22px; margin-bottom: 8px; color: #C4B5FD; }
+  .sp-state a { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 10px; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; font-size: 12px; font-weight: 900; text-decoration: none; }
+
+  .sp-toast { position: fixed; inset-inline: 0; bottom: 22px; z-index: 999; display: flex; justify-content: center; pointer-events: none; }
+  .sp-toast span {
+    padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(167, 139, 250, 0.4);
+    background: rgba(19, 23, 36, 0.97); color: var(--pt-text); font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  @media (max-width: 768px) {
+    .sp-hero { padding: 13px; }
+    .sp-tier { padding: 9px; gap: 8px; }
+    .sp-level { width: 34px; font-size: 12.5px; }
+    .sp-rewards { grid-template-columns: 1fr; gap: 6px; }
+    .sp-reward { padding: 7px 8px; }
+    .sp-reward-name { font-size: 11px; }
+    .sp-claim { font-size: 10px; padding: 6px 8px; }
   }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="pt-ico-arrow" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+<symbol id="pt-ico-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+<symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+<symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+<symbol id="pt-ico-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+<symbol id="pt-ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="pt-ico-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="pt-ico-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+<symbol id="pt-ico-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+<symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="m12 2.5 3.09 6.26L22 9.77l-5 4.87 1.18 6.86L12 18.35 5.82 21.5 7 14.64l-5-4.87 6.91-1.01z"/></symbol>
+<symbol id="pt-ico-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="pt-ico-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="pt-ico-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></symbol>
+<symbol id="pt-ico-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/></symbol>
+<symbol id="pt-ico-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+<symbol id="pt-ico-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="pt-ico-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+<symbol id="pt-ico-drama" viewBox="0 0 24 24"><path d="M10 11h.01"/><path d="M14 6h.01"/><path d="M18 6h.01"/><path d="M6.5 13.1h.01"/><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3"/><path d="M17.4 9.9c-.8.8-2 .8-2.8 0"/><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7"/><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4"/></symbol>
+<symbol id="pt-ico-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
+<symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="pt-ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+<symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
+<symbol id="pt-ico-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="pt-ico-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+<symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="pt-ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="pt-ico-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="pt-ico-ghost" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v12l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2V9a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r=".6"/><circle cx="14.5" cy="10" r=".6"/><path d="M9.5 14h5"/></symbol>
+<symbol id="pt-ico-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+<symbol id="pt-ico-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+</svg>
 
-<div class="top-bar">
-  <a href="index.html" class="back-btn" id="backBtn">⬅ رجوع</a>
-  <button class="lang-btn" onclick="toggleLang()" id="langBtn">EN</button>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html"><svg class="pt-i i-back" aria-hidden="true"><use href="#pt-ico-arrow"></use></svg><span id="backBtn">رجوع للرئيسية</span></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div id="seasonContent" style="width:100%; display:flex; flex-direction:column; align-items:center;">
-  <div class="no-season" id="loadingText">جاري تحميل الموسم...</div>
-</div>
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <div class="pt-head-row">
+      <div>
+        <h1 id="pageTitle">تذكرة الموسم</h1>
+        <p id="pageSub">اجمع XP من الكويزات والمهام، وافتح جوائز كل مستوى.</p>
+      </div>
+      <button class="pt-lang" type="button" id="langBtn">EN</button>
+    </div>
+  </div>
+
+  <div id="seasonContent">
+    <div class="feature-card sp-state" id="loadingText">
+      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>
+      <div>جاري تحميل الموسم...</div>
+    </div>
+  </div>
+</main>
 
 <script type="module">
-import { currentUser, isLoggedIn } from './firebase-shared.js';
-import './features/season-pass.js';
+  import { isLoggedIn } from './firebase-shared.js';
+  import './features/season-pass.js';
 
-let currentLang = localStorage.getItem('lang') || 'ar';
-let currentSeason = null;
-let userProgress = { xp: 0, isVip: false, claimedFree: {}, claimedPremium: {} };
+  let currentLang = (function () { try { return localStorage.getItem('lang') || 'ar'; } catch (e) { return 'ar'; } })();
+  let currentSeason = null;
+  let userProgress = { xp: 0, isVip: false, claimedFree: {}, claimedPremium: {} };
 
-const T = {
+  const T = {
     ar: {
-        back: '⬅ رجوع',
-        loading: 'جاري تحميل الموسم...',
-        noLogin: 'سجل دخول الأول عشان تشوف الموسم.',
-        noSeason: 'لا يوجد موسم نشط حالياً. استنى الإدارة!',
-        heroSub: 'اجمع النقاط من الكويزات والمهام وافتح الهدايا!',
-        vipActive: '👑 أنت VIP',
-        vipBuy: '👑 ترقية لـ VIP',
-        tierLevel: 'المستوى',
-        claim: 'استلام',
-        claimed: 'تم الاستلام ✓',
-        locked: 'مقفول 🔒',
-        vipOnly: 'VIP فقط 👑',
-        coins: 'كوينز',
-        xp: 'XP',
-        item: 'مساعد',
-        theme: 'ثيم',
-        gift: 'هدية'
+      back: 'رجوع للرئيسية', pageTitle: 'تذكرة الموسم',
+      pageSub: 'اجمع XP من الكويزات والمهام، وافتح جوائز كل مستوى.',
+      heroSub: 'المسار المجاني مفتوح للكل، ومسار VIP بيفتح جوائز زيادة.',
+      vipActive: 'أنت VIP', vipBuy: 'ترقية لـ VIP',
+      tier: 'المستوى', claim: 'استلام', claimed: 'تم', locked: 'مقفول', vipOnly: 'VIP',
+      coins: 'كوين', xp: 'XP', item: 'مساعد', theme: 'ثيم', gift: 'هدية',
+      free: 'مجاني', premium: 'VIP',
+      loading: 'جاري تحميل الموسم...', noLogin: 'سجل دخولك عشان تشوف الموسم.',
+      noSeason: 'مفيش موسم شغال دلوقتي. استنى الإدارة تعلن الموسم الجديد.',
+      login: 'روح للرئيسية',
+      vipBought: 'مبروك، بقيت VIP. استلم جوائزك.',
+      buyConfirm: 'تشتري VIP بـ ', buyConfirmEnd: ' كوين؟',
+      noCoins: 'كوينزك مش كفاية.', endsIn: 'بينتهي في'
     },
     en: {
-        back: '⬅ Back',
-        loading: 'Loading Season...',
-        noLogin: 'Log in first to see the season.',
-        noSeason: 'No active season currently. Wait for admin!',
-        heroSub: 'Collect points from quizzes & quests to unlock rewards!',
-        vipActive: '👑 You are VIP',
-        vipBuy: '👑 Upgrade to VIP',
-        tierLevel: 'Level',
-        claim: 'Claim',
-        claimed: 'Claimed ✓',
-        locked: 'Locked 🔒',
-        vipOnly: 'VIP Only 👑',
-        coins: 'Coins',
-        xp: 'XP',
-        item: 'Item',
-        theme: 'Theme',
-        gift: 'Gift'
+      back: 'Back to home', pageTitle: 'Season Pass',
+      pageSub: 'Collect XP from quizzes and quests, and unlock every tier reward.',
+      heroSub: 'The free track is open to everyone, the VIP track adds extra rewards.',
+      vipActive: 'You are VIP', vipBuy: 'Upgrade to VIP',
+      tier: 'Tier', claim: 'Claim', claimed: 'Claimed', locked: 'Locked', vipOnly: 'VIP',
+      coins: 'coins', xp: 'XP', item: 'Power-up', theme: 'Theme', gift: 'Gift',
+      free: 'Free', premium: 'VIP',
+      loading: 'Loading season...', noLogin: 'Log in to see the season.',
+      noSeason: 'No season is running right now. Wait for the next one.',
+      login: 'Go to home',
+      vipBought: 'You are VIP now. Go claim your rewards.',
+      buyConfirm: 'Buy VIP for ', buyConfirmEnd: ' coins?',
+      noCoins: 'Not enough coins.', endsIn: 'Ends'
     }
-};
-const t = () => T[currentLang];
+  };
+  const t = () => T[currentLang] || T.ar;
 
-window.toggleLang = () => {
-    currentLang = currentLang === 'ar' ? 'en' : 'ar';
-    localStorage.setItem('lang', currentLang);
-    applyLang();
-};
+  const el = (id) => document.getElementById(id);
 
-function applyLang() {
-    document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.getElementById('backBtn').innerText = t().back;
-    document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-    
-    if (currentSeason) {
-        renderHeader();
-        renderTiers();
-    } else {
-        document.getElementById('loadingText').innerText = t().loading;
+  const REWARD_ICONS = { coins: 'pt-ico-coin', xp: 'pt-ico-sparkles', item: 'pt-ico-box', theme: 'pt-ico-palette', gift: 'pt-ico-gift' };
+
+  function toast(msg) {
+    let host = el('spToastHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'spToastHost';
+      host.className = 'sp-toast';
+      document.body.appendChild(host);
     }
-}
+    host.innerHTML = '';
+    const s = document.createElement('span');
+    s.textContent = msg;
+    host.appendChild(s);
+    clearTimeout(window._spToastTimer);
+    window._spToastTimer = setTimeout(function () { host.remove(); }, 2800);
+  }
 
-function init() {
-    if (!isLoggedIn()) {
-        document.getElementById('seasonContent').innerHTML = `<div class="no-season">${t().noLogin}</div>`;
-        return;
-    }
+  function rewardInfo(reward) {
+    const type = (reward && reward.type) || 'gift';
+    const amount = reward && reward.amount ? reward.amount : 0;
+    let name = t().gift;
+    if (type === 'coins') name = amount.toLocaleString('en-US') + ' ' + t().coins;
+    else if (type === 'xp') name = amount.toLocaleString('en-US') + ' ' + t().xp;
+    else if (type === 'item') name = t().item;
+    else if (type === 'theme') name = t().theme;
+    return { icon: REWARD_ICONS[type] || 'pt-ico-gift', name: name };
+  }
 
-    window.NFSeasonPass.listenCurrentSeason(season => {
-        if (!season) {
-            document.getElementById('seasonContent').innerHTML = `<div class="no-season">${t().noSeason}</div>`;
-            return;
-        }
-        currentSeason = season;
-        renderHeader();
-        
-        window.NFSeasonPass.listenUserProgress(season.id, prog => {
-            userProgress = prog;
-            renderHeader();
-            renderTiers();
-        });
-    });
-}
-
-function getRewardHTML(reward) {
-    if (reward.type === 'coins') return { icon: '🪙', name: `${reward.amount} ${t().coins}` };
-    if (reward.type === 'xp') return { icon: '✨', name: `${reward.amount} ${t().xp}` };
-    if (reward.type === 'item') return { icon: '🎁', name: t().item };
-    if (reward.type === 'theme') return { icon: '🎨', name: t().theme };
-    return { icon: '🎁', name: t().gift };
-}
-
-function renderHeader() {
-    if (!currentSeason) return;
-    const content = document.getElementById('seasonContent');
-    
-    let headerHTML = `
-    <div class="header-box">
-        <h1>🎟️ ${currentSeason.name}</h1>
-        <p>${t().heroSub}</p>
-    `;
-
-    if (userProgress.isVip) {
-        headerHTML += `<button class="vip-btn vip-active">${t().vipActive}</button>`;
-    } else {
-        headerHTML += `<button class="vip-btn" onclick="buyVip()">${t().vipBuy} (${currentSeason.vipPrice} 🪙)</button>`;
-    }
-    headerHTML += `</div>`;
-
-    // 🟢 إصلاح الـ undefined
-    const currentXP = userProgress.xp || 0;
-    
-    let currentTier = 1;
+  function currentTier(xp, tiers) {
+    let tier = 1;
     for (let i = 1; i <= 30; i++) {
-        if (currentXP >= currentSeason.tiers[i].xpNeeded) {
-            currentTier = i + 1;
-        }
+      if (tiers[i] && xp >= tiers[i].xpNeeded) tier = i + 1;
     }
-    if (currentTier > 30) currentTier = 30;
-    
-    let prevXP = currentTier > 1 ? currentSeason.tiers[currentTier - 1].xpNeeded : 0;
-    let targetXP = currentSeason.tiers[currentTier] ? currentSeason.tiers[currentTier].xpNeeded : prevXP;
-    let progressPercent = targetXP > prevXP ? ((currentXP - prevXP) / (targetXP - prevXP)) * 100 : 100;
-    if(progressPercent > 100) progressPercent = 100;
-    if(progressPercent < 0) progressPercent = 0;
+    return Math.min(tier, 30);
+  }
 
-    headerHTML += `
-    <div class="progress-container">
-        <div class="progress-info">
-            <span>${t().tierLevel} ${currentTier}</span>
-            <span>${currentXP} / ${targetXP} XP</span>
-        </div>
-        <div class="progress-bar-bg">
-            <div class="progress-bar-fill" style="width:${progressPercent}%"></div>
-        </div>
-    </div>
-    <div class="tiers-grid" id="tiersGrid"></div>
-    `;
-
-    content.innerHTML = headerHTML;
-}
-
-function renderTiers() {
+  function renderHeader() {
     if (!currentSeason) return;
-    const grid = document.getElementById('tiersGrid');
-    if(!grid) return;
-    
+    const content = el('seasonContent');
+    const tiers = currentSeason.tiers || {};
+    const xp = Number(userProgress.xp || 0);
+    const tier = currentTier(xp, tiers);
+
+    const prevXP = tier > 1 && tiers[tier - 1] ? tiers[tier - 1].xpNeeded : 0;
+    const targetXP = tiers[tier] ? tiers[tier].xpNeeded : prevXP;
+    let pct = targetXP > prevXP ? ((xp - prevXP) / (targetXP - prevXP)) * 100 : 100;
+    pct = Math.max(0, Math.min(100, pct));
+
+    let endsLine = '';
+    if (currentSeason.endTime) {
+      try {
+        const d = new Date(currentSeason.endTime).toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+        endsLine = '<div class="sp-season-sub">' + t().endsIn + ' ' + d + '</div>';
+      } catch (e) {}
+    }
+
+    const vipBtn = userProgress.isVip
+      ? '<button class="sp-vip on" type="button" disabled><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-crown"></use></svg>' + t().vipActive + '</button>'
+      : '<button class="sp-vip" type="button" id="vipBtn"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-crown"></use></svg>' + t().vipBuy + ' - ' + Number(currentSeason.vipPrice || 0).toLocaleString('en-US') + ' ' + t().coins + '</button>';
+
+    content.innerHTML =
+      '<section class="feature-card sp-hero">' +
+        '<div class="sp-hero-top">' +
+          '<span class="sp-hero-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-ticket"></use></svg></span>' +
+          '<div class="sp-hero-text">' +
+            '<div class="sp-season-name">' + (currentSeason.name || t().pageTitle) + '</div>' +
+            '<div class="sp-season-sub">' + t().heroSub + '</div>' +
+            endsLine +
+          '</div>' +
+          vipBtn +
+        '</div>' +
+        '<div class="sp-progress">' +
+          '<div class="sp-progress-top">' +
+            '<span class="sp-tier-lbl"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-layers"></use></svg>' + t().tier + ' <b>' + tier + '</b></span>' +
+            '<span class="sp-xp-lbl">' + xp.toLocaleString('en-US') + ' / ' + Number(targetXP || 0).toLocaleString('en-US') + ' XP</span>' +
+          '</div>' +
+          '<div class="sp-bar"><i style="width:' + pct + '%"></i></div>' +
+        '</div>' +
+      '</section>' +
+      '<div class="sp-legend">' +
+        '<span><i style="background:#A78BFA"></i>' + t().free + '</span>' +
+        '<span><i style="background:#FFD166"></i>' + t().premium + '</span>' +
+      '</div>' +
+      '<div class="sp-tiers" id="tiersGrid"></div>';
+
+    const vip = el('vipBtn');
+    if (vip) vip.addEventListener('click', buyVip);
+    renderTiers();
+  }
+
+  function renderTiers() {
+    const grid = el('tiersGrid');
+    if (!grid || !currentSeason) return;
+    const tiers = currentSeason.tiers || {};
+    const xp = Number(userProgress.xp || 0);
+
     let html = '';
-    const currentXP = userProgress.xp || 0;
-
     for (let i = 1; i <= 30; i++) {
-        const tier = currentSeason.tiers[i];
-        const unlocked = currentXP >= tier.xpNeeded;
-        
-        const freeReward = getRewardHTML(tier.free);
-        const premiumReward = getRewardHTML(tier.premium);
+      const tier = tiers[i];
+      if (!tier) continue;
+      const unlocked = xp >= tier.xpNeeded;
+      const free = rewardInfo(tier.free);
+      const prem = rewardInfo(tier.premium);
+      const freeClaimed = userProgress.claimedFree && userProgress.claimedFree[i];
+      const premClaimed = userProgress.claimedPremium && userProgress.claimedPremium[i];
 
-        const freeClaimed = userProgress.claimedFree && userProgress.claimedFree[i];
-        const premClaimed = userProgress.claimedPremium && userProgress.claimedPremium[i];
+      let freeBtn;
+      if (freeClaimed) freeBtn = '<button class="sp-claim done" type="button" disabled>' + t().claimed + '</button>';
+      else if (unlocked) freeBtn = '<button class="sp-claim ready" type="button" data-claim="' + i + '" data-premium="0">' + t().claim + '</button>';
+      else freeBtn = '<button class="sp-claim locked" type="button" disabled>' + t().locked + '</button>';
 
-        let freeBtn = freeClaimed 
-            ? `<button class="claim-btn claimed">${t().claimed}</button>`
-            : (unlocked ? `<button class="claim-btn" onclick="claim(${i}, false)">${t().claim}</button>` : `<button class="claim-btn locked">${t().locked}</button>`);
+      let premBtn;
+      if (!userProgress.isVip) premBtn = '<button class="sp-claim viponly" type="button" disabled>' + t().vipOnly + '</button>';
+      else if (premClaimed) premBtn = '<button class="sp-claim done" type="button" disabled>' + t().claimed + '</button>';
+      else if (unlocked) premBtn = '<button class="sp-claim ready" type="button" data-claim="' + i + '" data-premium="1">' + t().claim + '</button>';
+      else premBtn = '<button class="sp-claim locked" type="button" disabled>' + t().locked + '</button>';
 
-        let premBtn;
-        if (!userProgress.isVip) {
-            premBtn = `<button class="claim-btn locked">${t().vipOnly}</button>`;
-        } else if (premClaimed) {
-            premBtn = `<button class="claim-btn claimed">${t().claimed}</button>`;
-        } else if (unlocked) {
-            premBtn = `<button class="claim-btn" onclick="claim(${i}, true)">${t().claim}</button>`;
-        } else {
-            premBtn = `<button class="claim-btn locked">${t().locked}</button>`;
-        }
-
-        html += `
-        <div class="tier-row ${unlocked ? 'unlocked' : ''}">
-            <div class="tier-level">${i}</div>
-            
-            <div class="reward-box">
-                <div class="icon">${freeReward.icon}</div>
-                <div class="name">${freeReward.name}</div>
-                ${freeBtn}
-            </div>
-
-            <div class="reward-box premium-box">
-                <div class="icon">${premiumReward.icon}</div>
-                <div class="name">${premiumReward.name}</div>
-                ${premBtn}
-            </div>
-        </div>
-        `;
+      html += '<div class="feature-card sp-tier' + (unlocked ? ' unlocked' : '') + '">' +
+        '<div class="sp-level">' + i + '</div>' +
+        '<div class="sp-rewards">' +
+          '<div class="sp-reward">' +
+            '<span class="sp-reward-ico"><svg class="pt-i" aria-hidden="true"><use href="#' + free.icon + '"></use></svg></span>' +
+            '<span class="sp-reward-body"><span class="sp-reward-name">' + free.name + '</span><span class="sp-reward-tag">' + t().free + '</span></span>' +
+            freeBtn +
+          '</div>' +
+          '<div class="sp-reward premium">' +
+            '<span class="sp-reward-ico"><svg class="pt-i" aria-hidden="true"><use href="#' + prem.icon + '"></use></svg></span>' +
+            '<span class="sp-reward-body"><span class="sp-reward-name">' + prem.name + '</span><span class="sp-reward-tag">' + t().premium + '</span></span>' +
+            premBtn +
+          '</div>' +
+        '</div>' +
+      '</div>';
     }
-    
     grid.innerHTML = html;
-}
+  }
 
-window.claim = async (tierId, isPremium) => {
+  document.addEventListener('click', async function (e) {
+    const btn = e.target.closest('[data-claim]');
+    if (!btn || btn.disabled) return;
+    const tierId = Number(btn.getAttribute('data-claim'));
+    const isPremium = btn.getAttribute('data-premium') === '1';
+    btn.disabled = true;
     const res = await window.NFSeasonPass.claimSeasonReward(tierId, isPremium);
-    if (res.error) {
-        alert(res.error);
-        return;
+    if (res && res.error) {
+      btn.disabled = false;
+      toast(res.error);
+      return;
     }
     if (window.confetti) window.confetti({ particleCount: 80, spread: 60 });
-};
+  });
 
-window.buyVip = async () => {
-    if (!confirm(`هل أنت متأكد من شراء الـ VIP بـ ${currentSeason.vipPrice} كوينز؟`)) return;
+  async function buyVip() {
+    if (!currentSeason) return;
+    if (!confirm(t().buyConfirm + Number(currentSeason.vipPrice || 0).toLocaleString('en-US') + t().buyConfirmEnd)) return;
     const res = await window.NFSeasonPass.buyVipPass();
-    if (res.error) {
-        alert(res.error);
-        return;
-    }
-    alert('🎉 مبروك! أنت الآن VIP، استلم جوايزك المميزة.');
+    if (res && res.error) { toast(res.error); return; }
+    toast(t().vipBought);
     if (window.confetti) window.confetti({ particleCount: 150, spread: 100 });
-};
+  }
 
-applyLang();
-init();
+  function applyLang() {
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+    el('backBtn').textContent = t().back;
+    el('pageTitle').textContent = t().pageTitle;
+    el('pageSub').textContent = t().pageSub;
+    el('langBtn').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+    if (currentSeason) renderHeader();
+    else if (!isLoggedIn()) el('seasonContent').innerHTML = '<div class="feature-card sp-state"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-lock"></use></svg><div>' + t().noLogin + '</div><a href="index.html">' + t().login + '</a></div>';
+    else el('seasonContent').innerHTML = '<div class="feature-card sp-state"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg><div>' + t().loading + '</div></div>';
+  }
+
+  el('langBtn').addEventListener('click', function () {
+    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem('lang', currentLang); } catch (e) {}
+    applyLang();
+  });
+
+  function init() {
+    if (!isLoggedIn()) {
+      el('seasonContent').innerHTML = '<div class="feature-card sp-state"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-lock"></use></svg><div>' + t().noLogin + '</div><a href="index.html">' + t().login + '</a></div>';
+      return;
+    }
+
+    window.NFSeasonPass.listenCurrentSeason(function (season) {
+      if (!season) {
+        el('seasonContent').innerHTML = '<div class="feature-card sp-state"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-ticket"></use></svg><div>' + t().noSeason + '</div></div>';
+        return;
+      }
+      currentSeason = season;
+      renderHeader();
+      window.NFSeasonPass.listenUserProgress(season.id, function (prog) {
+        userProgress = prog;
+        renderHeader();
+      });
+    });
+  }
+
+  applyLang();
+  init();
 </script>
-  <script type="module" src="notifications.js"></script>
-  <script type="module" src="theme-engine.js"></script>
-  <script src="pwa-manager.js" defer></script>
+<script type="module" src="notifications.js"></script>
+<script src="pwa-manager.js" defer></script>
 </body>
 </html>

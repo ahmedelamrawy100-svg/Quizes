@@ -1,347 +1,480 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>💬 المجتمع - Plot Twist</title>
+<title>المجتمع - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
-<meta name="msapplication-tap-highlight" content="no">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
+<script>try{var L=localStorage.getItem('lang')==='en'?'en':'ar';document.documentElement.lang=L;document.documentElement.dir=L==='en'?'ltr':'rtl';}catch(e){}</script>
+<link rel="stylesheet" href="subpages.css?v=3">
 <style>
-  :root { --bg-color: #000; --bg-gradient: radial-gradient(circle at center, #1a1015 0%, #000 100%); --text-color: #fff; --subtitle-color: #aaa; --card-bg: #111; --card-border: #333; --gold: #ffd700; }
-  body.light-mode { --bg-color: #f4f4f4; --bg-gradient: radial-gradient(circle at center, #ffffff 0%, #e0e0e0 100%); --text-color: #111; --subtitle-color: #555; --card-bg: #fff; --card-border: #ccc; --gold: #b8860b; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg-gradient); background-color: var(--bg-color); color: var(--text-color); font-family: 'Cairo', sans-serif; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-  
-  .back-btn { position: fixed; top: 20px; left: 20px; background: rgba(30, 30, 30, 0.9); color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-family: 'Cairo', sans-serif; font-weight: bold; text-decoration: none; z-index: 999; display: flex; align-items: center; gap: 8px; transition: 0.3s; }
-  .back-btn:hover { background: #ff0000; border-color: #ff0000; }
-  body.light-mode .back-btn { background: #fff; color: #111; border-color: #aaa; }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .i { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pt-back .i { width: 15px; height: 15px; }
+  html[dir="ltr"] .pt-back .i { transform: scaleX(-1); }
 
-  .top-bar { width: 100%; max-width: 800px; display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 20px; }
-  .ctrl-btn { background: #333; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; transition: 0.3s; }
-  .ctrl-btn:hover { background: #ff0000; border-color: #ff0000; }
-  body.light-mode .ctrl-btn { background: #fff; color: #111; border-color: #aaa; }
+  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .pt-head-row > div:first-child { flex: 1; min-width: 0; }
+  .pt-head-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .pt-tool {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 33px; min-width: 33px; padding: 0 11px;
+    border: 1px solid var(--pt-line-strong); border-radius: 11px;
+    background: rgba(255,255,255,0.04); color: var(--pt-text);
+    font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  }
+  .pt-tool:hover { border-color: rgba(167,139,250,0.6); }
+  .pt-tool .i { width: 15px; height: 15px; }
 
-  .community-container { width: 100%; max-width: 800px; }
-  .header-title { text-align: center; color: var(--gold); font-size: 36px; margin-bottom: 10px; text-shadow: 0 0 15px rgba(255,215,0,0.5); }
-  .header-subtitle { text-align: center; color: var(--subtitle-color); margin-bottom: 30px; }
+  .pt-tabs { margin: 0 0 14px; }
+  @media (max-width: 768px) { .pt-tabs { flex-wrap: wrap; overflow: visible; } }
 
-  .tabs { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;}
-  .tab-btn { background: transparent; color: var(--text-color); border: 2px solid var(--card-border); border-radius: 25px; padding: 10px 30px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; font-size: 18px; transition: 0.3s; }
-  .tab-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
-  .tab-btn:hover:not(.active) { background: rgba(255, 215, 0, 0.1); border-color: var(--gold); }
+  .pt-composer { padding: 13px 14px; margin: 0 0 16px; }
+  .pt-composer textarea {
+    width: 100%; min-height: 78px; padding: 11px 13px; resize: vertical;
+    border: 1px solid var(--pt-line-strong); border-radius: 11px;
+    background: rgba(11,13,20,0.8); color: var(--pt-text);
+    font-family: inherit; font-size: 13px; line-height: 1.7; outline: none;
+  }
+  .pt-composer textarea:focus { border-color: rgba(167,139,250,0.7); }
+  .pt-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .pt-composer-hint { font-size: 11px; color: var(--pt-muted); }
 
-  .input-area { background: var(--card-bg); border: 2px solid var(--gold); border-radius: 15px; padding: 20px; margin-bottom: 30px; display: flex; flex-direction: column; gap: 10px; }
-  .input-area textarea { width: 100%; padding: 15px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--bg-color); color: var(--text-color); font-family: 'Cairo'; font-size: 16px; resize: vertical; min-height: 100px; outline: none; }
-  .input-area textarea:focus { border-color: var(--gold); }
-  .input-area button { align-self: flex-end; padding: 10px 30px; background: var(--gold); color: #000; border: none; border-radius: 8px; font-weight: bold; font-family: 'Cairo'; font-size: 16px; cursor: pointer; transition: 0.3s; }
-  .input-area button:hover { background: #ffcc00; }
+  .pt-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 15px; border: 0; border-radius: 11px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+    font-family: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .pt-btn .i { width: 15px; height: 15px; }
+  .pt-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .pt-btn.small { padding: 7px 12px; font-size: 11.5px; border-radius: 10px; }
+  .pt-btn.small .i { width: 13px; height: 13px; }
 
-  .posts-list { display: flex; flex-direction: column; gap: 15px; }
-  .post-item { background: var(--card-bg); border: 2px solid var(--card-border); border-radius: 15px; padding: 15px 20px; border-right: 5px solid var(--gold); }
-  .post-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .post-user { font-weight: bold; color: var(--gold); font-size: 16px; display: flex; align-items: center; gap: 5px;}
-  .post-time { font-size: 12px; color: var(--subtitle-color); }
-  .post-text { font-size: 16px; line-height: 1.6; margin-bottom: 10px; }
-  
-  .post-footer { display: flex; justify-content: flex-start; align-items: center; gap: 15px; }
-  .like-btn { background: transparent; border: none; color: var(--subtitle-color); cursor: pointer; font-family: 'Cairo'; font-size: 16px; display: flex; align-items: center; gap: 5px; transition: 0.3s; padding: 5px 10px; border-radius: 8px;}
-  .like-btn:hover { background: rgba(255, 0, 0, 0.1); }
-  .like-btn.liked { color: #ff0000; font-weight: bold; }
+  .pt-list { display: flex; flex-direction: column; gap: 12px; }
+  .pt-post {
+    padding: 14px;
+    border: 1px solid var(--pt-line); border-radius: 16px;
+    background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
+  }
+  .pt-post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .pt-ava {
+    display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: 0 0 auto;
+    border: 1px solid rgba(167,139,250,0.42);
+    background: linear-gradient(135deg, #7C3AED, #4C1D95);
+    color: #fff; font-size: 14px; font-weight: 900;
+  }
+  .pt-post-who { flex: 1; min-width: 0; }
+  .pt-post-name { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 900; color: #fff; }
+  .pt-post-name .i { width: 14px; height: 14px; color: #7DD3FC; }
+  .pt-post-time { margin-top: 2px; font-size: 10.5px; color: var(--pt-muted); direction: ltr; unicode-bidi: isolate; }
+  .pt-owner-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+    border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.13);
+    color: #FFE3A3; font-size: 9.5px; font-weight: 900;
+  }
+  .pt-owner-chip .i { width: 10px; height: 10px; color: #FFD166; }
+  .pt-post-text { font-size: 13.5px; line-height: 1.75; color: var(--pt-text); white-space: pre-wrap; word-break: break-word; }
+  .pt-post-foot { display: flex; align-items: center; gap: 8px; margin-top: 11px; }
+  .pt-act {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
+    background: rgba(255,255,255,0.03); color: var(--pt-muted);
+    font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  }
+  .pt-act:hover { border-color: rgba(167,139,250,0.55); color: var(--pt-text); }
+  .pt-act.liked { border-color: rgba(255,61,94,0.5); background: rgba(255,61,94,0.12); color: #FF8FA3; }
+  .pt-act.liked .i { fill: currentColor; }
+  .pt-act .i { width: 14px; height: 14px; }
 
-  .verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; background: #1DA1F2; color: #fff; border-radius: 50%; font-size: 9px; font-weight: bold; margin-right: 4px; vertical-align: middle; }
+  .pt-replies { margin-top: 11px; padding-inline-start: 12px; border-inline-start: 2px solid rgba(167,139,250,0.28); display: flex; flex-direction: column; gap: 8px; }
+  .pt-reply { padding: 9px 11px; border: 1px solid var(--pt-line); border-radius: 11px; background: rgba(11,13,20,0.55); }
+  .pt-reply-name { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 900; color: #C4B5FD; margin-bottom: 3px; }
+  .pt-reply-name .i { width: 12px; height: 12px; color: #7DD3FC; }
+  .pt-reply-text { font-size: 12.5px; line-height: 1.7; color: var(--pt-text); white-space: pre-wrap; word-break: break-word; }
+  .pt-reply-form { display: none; gap: 8px; margin-top: 9px; }
+  .pt-reply-form.on { display: flex; }
+  .pt-input {
+    flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--pt-line-strong); background: rgba(11,13,20,0.8);
+    color: var(--pt-text); font-family: inherit; font-size: 12.5px; outline: none;
+  }
+  .pt-input:focus { border-color: rgba(167,139,250,0.7); }
 
-  .replies-container { margin-top: 15px; padding-right: 20px; border-right: 2px solid var(--card-border); display: flex; flex-direction: column; gap: 10px; }
-  .reply-item { background: var(--bg-color); padding: 10px 15px; border-radius: 10px; border: 1px solid var(--card-border); }
-  .reply-user { font-weight: bold; color: var(--gold); font-size: 14px; margin-bottom: 5px; }
-  .reply-text { font-size: 14px; }
-  .reply-input-box { display: flex; gap: 10px; margin-top: 10px; }
-  .reply-input-box input { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--bg-color); color: var(--text-color); font-family: 'Cairo'; outline: none; }
-  .reply-input-box button { padding: 6px 12px; background: #ffd700; color: #000; border: none; border-radius: 8px; font-weight: bold; font-family: 'Cairo'; cursor: pointer; }
-  .reply-btn-toggle { background: transparent; border: none; color: var(--subtitle-color); cursor: pointer; font-family: 'Cairo'; font-size: 14px; display: flex; align-items: center; gap: 5px; }
-  .reply-btn-toggle:hover { color: var(--text-color); }
+  .pt-panel { display: none; }
+  .pt-panel.on { display: block; }
 
-  .no-data { text-align: center; color: var(--subtitle-color); padding: 30px; background: var(--card-bg); border-radius: 15px; }
+  .pt-toast { position: fixed; inset-inline: 12px; bottom: 16px; z-index: 900; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+  .pt-toast > div {
+    max-width: 420px; padding: 11px 16px; border-radius: 12px;
+    border: 1px solid rgba(167,139,250,0.45); background: rgba(19,23,36,0.97);
+    color: var(--pt-text); font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+  .pt-toast > div.err { border-color: rgba(255,61,94,0.5); color: #FFB3C0; }
+
+
+  /* تقييم الموقع: features/ratings.js بيستخدم ألوانه القديمة — بنلفّه هنا ونظبطه من غير ما نلمس الملف المشترك */
+  .pt-rating-head { margin: 0 0 12px; }
+  .pt-rating-head h2 { margin: 0 0 3px; font-size: 17px; font-weight: 900; color: #fff; }
+  .pt-rating-head p { margin: 0; font-size: 12px; color: var(--pt-muted); }
+  .pt-rating .rating-container { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  .pt-rating .rating-container > div:first-child { display: none !important; }
+  .pt-rating .rating-summary { background: rgba(11,13,20,0.62) !important; border: 1px solid var(--pt-line-strong) !important; border-radius: 14px !important; }
+  .pt-rating .rating-average { color: var(--pt-gold) !important; font-size: 38px !important; }
+  .pt-rating .rating-star { font-size: 34px !important; color: #3A4159 !important; }
+  .pt-rating .rating-star.active { color: var(--pt-gold) !important; }
+  .pt-rating .rating-comment-input { background: rgba(11,13,20,0.8) !important; border: 1px solid var(--pt-line-strong) !important; border-radius: 11px !important; font-family: 'Cairo', sans-serif !important; font-size: 13px !important; }
+  .pt-rating .rating-submit { background: linear-gradient(135deg, #7C3AED, #5B21B6) !important; color: #fff !important; border-radius: 11px !important; box-shadow: none !important; font-family: 'Cairo', sans-serif !important; font-size: 13.5px !important; font-weight: 900 !important; }
+  .pt-rating .rating-comment-item { background: rgba(19,23,36,0.72) !important; border: 1px solid var(--pt-line) !important; border-radius: 12px !important; }
+  .pt-rating .rating-comment-user { color: #C4B5FD !important; font-size: 12.5px !important; }
+  .pt-rating .rating-comment-stars { color: var(--pt-gold) !important; font-size: 12.5px !important; }
+  .pt-rating h4 { color: #fff !important; font-size: 13px !important; border-bottom: 1px solid var(--pt-line) !important; }
+
+  .pt-spinner {
+    width: 30px; height: 30px; margin: 0 auto 10px; border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,0.12); border-top-color: #A78BFA;
+    animation: ptspin 0.9s linear infinite;
+  }
+  @keyframes ptspin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 768px) {
+    .pt-post { padding: 12px; }
+    .pt-post-text { font-size: 13px; }
+    .pt-composer-hint { display: none; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol><symbol id="pt-ico-message-square" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></symbol><symbol id="pt-ico-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/> <path d="M9 18h6"/> <path d="M10 22h4"/></symbol><symbol id="pt-ico-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956" /> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> <path d="m6.18 5.276 3.1 3.899" /></symbol><symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol><symbol id="pt-ico-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol><symbol id="pt-ico-reply" viewBox="0 0 24 24"><polyline points="9 17 4 12 9 7"/> <path d="M20 18v-2a4 4 0 0 0-4-4H4"/></symbol><symbol id="pt-ico-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/> <path d="m21.854 2.147-10.94 10.939"/></symbol><symbol id="pt-ico-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/> <path d="m9 12 2 2 4-4"/></symbol><symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /> <path d="M5 21h14" /></symbol><symbol id="pt-ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol></svg>
 
-<a href="index.html" class="back-btn" id="backBtn">⬅ رجوع</a>
-
-<div class="top-bar">
-  <button class="ctrl-btn" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
-  <button class="ctrl-btn" onclick="toggleLanguage()" id="langBtn">EN</button>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html" id="backBtn"><svg class="i" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg><span id="backLabel">رجوع للرئيسية</span></a>
+  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div class="community-container">
-  <h1 class="header-title" id="mainTitle">💬 مجتمع Plot Twist</h1>
-  <p class="header-subtitle" id="mainSubtitle">شاركنا رأيك واقتراحاتك لتطوير المنصة!</p>
-
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('comments')" id="tabComments">💬 تعليقات</button>
-    <button class="tab-btn" onclick="switchTab('suggestions')" id="tabSuggestions">💡 اقتراحات</button>
-    <button class="tab-btn" onclick="switchTab('requests')" id="tabRequests">🎬 اقترح كويز</button>
-    <!-- تاب التقييم الجديد -->
-    <button class="tab-btn" onclick="switchTab('rating')" id="tabRating" style="border-color: var(--gold);">⭐ تقييم الموقع</button>
+<main class="pt-wrap">
+  <div class="pt-page-head pt-head-row">
+    <div>
+      <h1 id="pageTitle">المجتمع</h1>
+      <p id="pageSub">اكتب تعليقك، ابعت اقتراح، أو اطلب كويز لفيلم بتحبه.</p>
+    </div>
+    <div class="pt-head-actions">
+      <button class="pt-tool" type="button" id="langBtn">EN</button>
+    </div>
   </div>
 
-  <div class="input-area" id="postInputArea">
-    <textarea id="postInput" placeholder="اكتب رسالتك هنا..."></textarea>
-    <button onclick="submitPost()" id="postBtn">نشر</button>
+  <div class="lib-chips pt-tabs" id="tabs">
+    <button class="lib-chip active" type="button" data-tab="comments" id="tabComments"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-message-square"></use></svg><span class="lbl">تعليقات</span></button>
+    <button class="lib-chip" type="button" data-tab="suggestions" id="tabSuggestions"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-lightbulb"></use></svg><span class="lbl">اقتراحات</span></button>
+    <button class="lib-chip" type="button" data-tab="requests" id="tabRequests"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-clapperboard"></use></svg><span class="lbl">اطلب كويز</span></button>
+    <button class="lib-chip" type="button" data-tab="rating" id="tabRating"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-star"></use></svg><span class="lbl">قيّم الموقع</span></button>
   </div>
 
-  <!-- قسم التقييم الشامل للموقع -->
-  <div id="tab-rating" class="tab-content" style="display: none;">
-    <div id="websiteRatingContainer"></div>
+  <div class="feature-card pt-composer" id="composer">
+    <textarea id="postInput" maxlength="1000" placeholder="اكتب رسالتك هنا..."></textarea>
+    <div class="pt-composer-foot">
+      <span class="pt-composer-hint" id="composerHint">اكتب بالعربي أو بالإنجليزي، عادي.</span>
+      <button class="pt-btn" type="button" id="postBtn"><svg class="i" aria-hidden="true"><use href="#pt-ico-send"></use></svg><span id="postLabel">نشر</span></button>
+    </div>
   </div>
 
-  <!-- قسم التعليقات والاقتراحات -->
-  <div class="posts-list" id="postsList">
-    <div class="no-data">جاري التحميل...</div>
-  </div>
-</div>
+  <section class="pt-panel on" id="panel-posts">
+    <div class="pt-list" id="postsList">
+      <div class="pt-empty"><div class="pt-spinner"></div><span id="loadingText">جاري التحميل...</span></div>
+    </div>
+  </section>
+
+  <section class="pt-panel" id="panel-rating">
+    <div class="pt-rating-head">
+      <h2 id="ratingTitle">قيّم الموقع</h2>
+      <p id="ratingSub">قيّم Plot Twist من 1 لـ 5، واكتب رأيك لو حابب.</p>
+    </div>
+    <div class="feature-card" style="padding:15px"><div id="ratingBox" class="pt-rating"></div></div>
+  </section>
+</main>
+
+<div class="pt-toast" id="toast"></div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getDatabase, ref, push, onValue, set, remove, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-  import './features/ratings.js'; // استدعاء ملف التقييمات
+  import './features/ratings.js';
 
-  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  const app = initializeApp(firebaseConfig); const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.push = push; window.onValue = onValue; window.set = set; window.remove = remove; window.get = get;
+  const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+  const app = getApps().length ? getApp() : initializeApp(cfg);
+  const db = getDatabase(app);
+  window.db = db; window.ref = ref; window.push = push; window.onValue = onValue;
+  window.set = set; window.remove = remove; window.get = get;
 </script>
 
 <script>
-  if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
+(function () {
+  var currentUser = localStorage.getItem('loggedInUser') || '';
+  var lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+  var tab = 'comments';
+  var unsub = null;
+  var verified = {};
 
-  let currentUser = localStorage.getItem('loggedInUser') || 'زائر';
-  let currentLang = localStorage.getItem('lang') || 'ar';
-  let currentTab = 'comments'; 
-  let unsubscribe = null;
-  let verifiedUsers = {}; 
-
-  const translations = {
-    ar: { back: "⬅ رجوع", mainTitle: "💬 مجتمع Quiz Hub", mainSubtitle: "شاركنا رأيك واقتراحاتك لتطوير المنصة!", tabComments: "💬 تعليقات", tabSuggestions: "💡 اقتراحات", tabRequests: "🎬 اقترح كويز", tabRating: "⭐ تقييم الموقع", placeholderComment: "اكتب تعليقك هنا...", placeholderSuggestion: "اكتب اقتراحك هنا...", placeholderRequest: "اكتب اسم فيلم أو مسلسل عايز كويز ليه...", btnPost: "نشر", noData: "لا يوجد مشاركات بعد. كن الأول!", loading: "جاري التحميل...", guest: "زائر", reply: "رد", send: "إرسال" },
-    en: { back: "⬅ Back", mainTitle: "💬 Quiz Hub Community", mainSubtitle: "Share your thoughts and suggestions to improve the platform!", tabComments: "💬 Comments", tabSuggestions: "💡 Suggestions", tabRequests: "🎬 Request Quiz", tabRating: "⭐ Rate Website", placeholderComment: "Write your comment here...", placeholderSuggestion: "Write your suggestion here...", placeholderRequest: "Write a movie or series name to request a quiz...", btnPost: "Post", noData: "No posts yet. Be the first!", loading: "Loading...", guest: "Guest", reply: "Reply", send: "Send" }
+  var T = {
+    ar: {
+      back: 'رجوع للرئيسية', title: 'المجتمع',
+      sub: 'اكتب تعليقك، ابعت اقتراح، أو اطلب كويز لفيلم بتحبه.',
+      tabComments: 'تعليقات', tabSuggestions: 'اقتراحات', tabRequests: 'اطلب كويز', tabRating: 'قيّم الموقع',
+      phComment: 'اكتب تعليقك هنا...', phSuggestion: 'اكتب اقتراحك هنا...', phRequest: 'اسم فيلم أو مسلسل تحب نعمل له كويز...',
+      post: 'نشر', hint: 'اكتب بالعربي أو بالإنجليزي، عادي.',
+      loading: 'جاري التحميل...', none: 'مفيش مشاركات لسه. كن أول واحد يكتب.',
+      guest: 'زائر', owner: 'الأونر', reply: 'رد', send: 'إرسال', replyPh: 'اكتب ردك...',
+      loginFirst: 'لازم تسجل دخول الأول.', posted: 'تم النشر.', replySent: 'تم إرسال الرد.', error: 'حصل خطأ، جرّب تاني.',
+      ratingTitle: 'قيّم الموقع', ratingSub: 'قيّم Plot Twist من 1 لـ 5، واكتب رأيك لو حابب.'
+    },
+    en: {
+      back: 'Back to home', title: 'Community',
+      sub: 'Leave a comment, send a suggestion, or ask for a quiz on a film you love.',
+      tabComments: 'Comments', tabSuggestions: 'Suggestions', tabRequests: 'Request a quiz', tabRating: 'Rate the site',
+      phComment: 'Write your comment here...', phSuggestion: 'Write your suggestion here...', phRequest: 'Name a film or series you want a quiz for...',
+      post: 'Post', hint: 'Arabic or English, either is fine.',
+      loading: 'Loading...', none: 'No posts yet. Be the first to write.',
+      guest: 'Guest', owner: 'Owner', reply: 'Reply', send: 'Send', replyPh: 'Write your reply...',
+      loginFirst: 'You need to log in first.', posted: 'Posted.', replySent: 'Reply sent.', error: 'Something went wrong, try again.',
+      ratingTitle: 'Rate the site', ratingSub: 'Rate Plot Twist from 1 to 5, and leave a comment if you like.'
+    }
   };
+  function t() { return T[lang]; }
+  function $(id) { return document.getElementById(id); }
+  function setTxt(id, v) { var el = $(id); if (el) el.textContent = v; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function initial(name) { return String(name || '?').trim().charAt(0).toUpperCase() || '?'; }
+  function toast(msg, isErr) {
+    var d = document.createElement('div');
+    if (isErr) d.className = 'err';
+    d.textContent = msg;
+    $('toast').appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+  function isGuest() { return !currentUser || currentUser === 'زائر'; }
+  function nodeFor() { return tab === 'comments' ? 'comments' : tab === 'suggestions' ? 'suggestions' : 'quiz_requests'; }
 
   function applyLanguage() {
-    const t = translations[currentLang];
-    document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.getElementById('backBtn').innerText = t.back;
-    document.getElementById('mainTitle').innerText = t.mainTitle;
-    document.getElementById('mainSubtitle').innerText = t.mainSubtitle;
-    document.getElementById('tabComments').innerText = t.tabComments;
-    document.getElementById('tabSuggestions').innerText = t.tabSuggestions;
-    document.getElementById('tabRequests').innerText = t.tabRequests;
-    document.getElementById('tabRating').innerText = t.tabRating;
-    document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-    
-    if(currentTab === 'comments') document.getElementById('postInput').placeholder = t.placeholderComment;
-    else if(currentTab === 'suggestions') document.getElementById('postInput').placeholder = t.placeholderSuggestion;
-    else if(currentTab === 'requests') document.getElementById('postInput').placeholder = t.placeholderRequest;
-    
-    document.getElementById('postBtn').innerText = t.btnPost;
-    if (localStorage.getItem('theme') === 'light') document.getElementById('themeBtn').innerText = '🌙 Dark';
-
-    // تحديث التقييم لو احنا فيه حالياً
-    if (currentTab === 'rating' && window.NFRatings) {
-        window.NFRatings.initRatings('website_overall', document.getElementById('websiteRatingContainer'));
-    }
-  }
-
-  function toggleLanguage() { 
-      currentLang = currentLang === 'ar' ? 'en' : 'ar'; 
-      localStorage.setItem('lang', currentLang); 
-      applyLanguage(); 
-      if(currentTab !== 'rating') loadPosts(); 
-  }
-  
-  function toggleTheme() { 
-      const body = document.body; 
-      const btn = document.getElementById('themeBtn'); 
-      body.classList.toggle('light-mode'); 
-      if (body.classList.contains('light-mode')) { btn.innerText = '🌙 Dark'; localStorage.setItem('theme', 'light'); } 
-      else { btn.innerText = '☀️ Light'; localStorage.setItem('theme', 'dark'); } 
-  }
-
-  function switchTab(tab) {
-    currentTab = tab;
-    
-    // إخفاء كل التابات
-    document.getElementById('tabComments').classList.remove('active');
-    document.getElementById('tabSuggestions').classList.remove('active');
-    document.getElementById('tabRequests').classList.remove('active');
-    document.getElementById('tabRating').classList.remove('active');
-    
-    // إخفاء قسم التعليقات وقسم التقييم
-    document.getElementById('postsList').style.display = 'none';
-    document.getElementById('tab-rating').style.display = 'none';
-    document.getElementById('postInputArea').style.display = 'none';
-
-    // إظهار التاب المطلوب
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    setTxt('backLabel', t().back);
+    setTxt('pageTitle', t().title);
+    setTxt('pageSub', t().sub);
+    setTxt('langBtn', lang === 'ar' ? 'EN' : 'AR');
+    $('tabComments').querySelector('.lbl').textContent = t().tabComments;
+    $('tabSuggestions').querySelector('.lbl').textContent = t().tabSuggestions;
+    $('tabRequests').querySelector('.lbl').textContent = t().tabRequests;
+    $('tabRating').querySelector('.lbl').textContent = t().tabRating;
+    setTxt('postLabel', t().post);
+    setTxt('composerHint', t().hint);
+    setTxt('loadingText', t().loading);
+    setTxt('ratingTitle', t().ratingTitle);
+    setTxt('ratingSub', t().ratingSub);
+    $('postInput').placeholder = tab === 'suggestions' ? t().phSuggestion : tab === 'requests' ? t().phRequest : t().phComment;
     if (tab === 'rating') {
-        document.getElementById('tabRating').classList.add('active');
-        document.getElementById('tab-rating').style.display = 'block';
-        // استدعاء التقييم الشامل
-        if (window.NFRatings) {
-            window.NFRatings.initRatings('website_overall', document.getElementById('websiteRatingContainer'));
-        }
+      if (window.NFRatings) window.NFRatings.initRatings('website_overall', $('ratingBox'));
+      setTimeout(cleanRating, 900);
     } else {
-        if(tab === 'comments') document.getElementById('tabComments').classList.add('active');
-        if(tab === 'suggestions') document.getElementById('tabSuggestions').classList.add('active');
-        if(tab === 'requests') document.getElementById('tabRequests').classList.add('active');
-        
-        document.getElementById('postsList').style.display = 'flex';
-        document.getElementById('postInputArea').style.display = 'flex';
-
-        const t = translations[currentLang];
-        if(tab === 'comments') document.getElementById('postInput').placeholder = t.placeholderComment;
-        else if(tab === 'suggestions') document.getElementById('postInput').placeholder = t.placeholderSuggestion;
-        else if(tab === 'requests') document.getElementById('postInput').placeholder = t.placeholderRequest;
-        
-        loadPosts();
+      loadPosts();
     }
   }
 
-  window.onValue(window.ref(window.db, 'verified_users'), (snap) => {
-      verifiedUsers = snap.val() || {};
-      if(currentTab !== 'rating') loadPosts();
+  $('langBtn').addEventListener('click', function () {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('lang', lang);
+    applyLanguage();
+  });
+
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.lib-chip');
+    if (!b) return;
+    tab = b.getAttribute('data-tab');
+    Array.prototype.forEach.call($('tabs').querySelectorAll('.lib-chip'), function (c) { c.classList.remove('active'); });
+    b.classList.add('active');
+    $('panel-posts').classList.toggle('on', tab !== 'rating');
+    $('panel-rating').classList.toggle('on', tab === 'rating');
+    $('composer').style.display = tab === 'rating' ? 'none' : '';
+    $('postInput').placeholder = tab === 'suggestions' ? t().phSuggestion : tab === 'requests' ? t().phRequest : t().phComment;
+    if (tab === 'rating') {
+      if (window.NFRatings) window.NFRatings.initRatings('website_overall', $('ratingBox'));
+      setTimeout(cleanRating, 900);
+    } else {
+      loadPosts();
+    }
   });
 
   function checkVerified(user) {
-      for(let v in verifiedUsers) { if(v.toLowerCase() === user.toLowerCase()) return true; }
-      return false;
-  }
-
-  function submitPost() {
-    const input = document.getElementById('postInput');
-    const text = input.value.trim();
-    if (!text) return;
-    if (!window.db) { alert("مشكلة في الاتصال بقاعدة البيانات!"); return; }
-
-    const dbNode = currentTab === 'comments' ? 'comments' : currentTab === 'suggestions' ? 'suggestions' : 'quiz_requests';
-    const displayUser = currentUser === 'زائر' ? translations[currentLang].guest : currentUser;
-
-    try {
-      window.push(window.ref(window.db, dbNode), { user: displayUser, originalUser: currentUser, text: text, time: new Date().toLocaleString(currentLang === 'en' ? 'en-US' : 'ar-EG') });
-      input.value = '';
-    } catch (e) { alert("Error: " + e.message); }
-  }
-
-  window.toggleLike = function(node, postKey) {
-      if (!currentUser || currentUser === 'زائر') { alert(currentLang === 'en' ? 'You must log in first to like!' : 'لازم تسجل دخول الأول عشان تضيف قلب!'); return; }
-      const likeRef = window.ref(window.db, node + '/' + postKey + '/likes/' + currentUser);
-      window.get(likeRef).then((snapshot) => {
-          if (snapshot.exists()) window.remove(likeRef);
-          else window.set(likeRef, true);
-      });
-  }
-
-  window.submitReply = function(node, postKey) {
-    const input = document.getElementById(`replyInput-${postKey}`);
-    const text = input.value.trim();
-    if (!text) return;
-    if (!currentUser || currentUser === 'زائر') { alert(currentLang === 'en' ? 'You must log in first to reply!' : 'لازم تسجل دخول الأول عشان ترد!'); return; }
-    
-    window.push(window.ref(window.db, node + '/' + postKey + '/replies'), { user: currentUser, text: text, time: Date.now() }).then(() => { input.value = ''; });
-  }
-
-  window.toggleReplyBox = function(postKey) {
-      const box = document.getElementById(`replyBox-${postKey}`);
-      if (box) box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+    var low = String(user || '').toLowerCase();
+    for (var v in verified) { if (String(v).toLowerCase() === low) return true; }
+    return false;
   }
 
   function loadPosts() {
-    if (currentTab === 'rating') return; 
-
-    const list = document.getElementById('postsList');
-    const t = translations[currentLang];
-    list.innerHTML = `<div class="no-data">${t.loading}</div>`;
-
-    if (!window.db || !window.onValue) { list.innerHTML = `<div class="no-data" style="color:red;">خطأ في الاتصال بقاعدة البيانات.</div>`; return; }
-
-    const dbNode = currentTab === 'comments' ? 'comments' : currentTab === 'suggestions' ? 'suggestions' : 'quiz_requests';
-    if (unsubscribe) unsubscribe();
-
-    unsubscribe = window.onValue(window.ref(window.db, dbNode), (snapshot) => {
-      const data = snapshot.val();
-      list.innerHTML = '';
-      if (!data) { list.innerHTML = `<div class="no-data">${t.noData}</div>`; return; }
-      
-      const posts = Object.keys(data).reverse(); 
-      posts.forEach(postKey => {
-        const post = data[postKey];
-        const div = document.createElement('div');
-        div.className = 'post-item';
-        
-        let displayName = post.user;
-        
-        let isVerified = false;
-        if (post.originalUser) isVerified = checkVerified(post.originalUser);
-        let badge = isVerified ? ' <span class="verified-badge">✓</span>' : '';
-
-        if (post.originalUser && post.originalUser.toLowerCase() === 'ahmed') {
-            displayName += ` <span style="color: #ffd700; font-size: 12px; background: #333; padding: 2px 6px; border-radius: 10px;">👑 Owner</span>`;
+    if (tab === 'rating') return;
+    if (!window.db || !window.onValue) { setTimeout(loadPosts, 150); return; }
+    var list = $('postsList');
+    list.innerHTML = '<div class="pt-empty"><div class="pt-spinner"></div><span>' + esc(t().loading) + '</span></div>';
+    if (unsub) { unsub(); unsub = null; }
+    unsub = window.onValue(window.ref(window.db, nodeFor()), function (snap) {
+      var data = snap.val();
+      if (!data) {
+        list.innerHTML = '<div class="pt-empty">' +
+          '<svg class="i" aria-hidden="true" style="width:28px;height:28px;opacity:.5;margin-bottom:8px"><use href="#pt-ico-inbox"></use></svg>' +
+          '<div>' + esc(t().none) + '</div></div>';
+        return;
+      }
+      var html = Object.keys(data).reverse().map(function (key) {
+        var post = data[key] || {};
+        var name = post.user || t().guest;
+        var badges = '';
+        if (checkVerified(post.originalUser)) {
+          badges += '<svg class="i" aria-hidden="true" title="verified"><use href="#pt-ico-badge-check"></use></svg>';
         }
+        var ownerChip = (post.originalUser && String(post.originalUser).toLowerCase() === 'ahmed')
+          ? '<span class="pt-owner-chip"><svg class="i" aria-hidden="true"><use href="#pt-ico-crown"></use></svg>' + esc(t().owner) + '</span>' : '';
 
-        let likesCount = 0, isLiked = false;
-        if (post.likes) { likesCount = Object.keys(post.likes).length; if (post.likes[currentUser]) isLiked = true; }
+        var likes = post.likes || {};
+        var likesCount = Object.keys(likes).length;
+        var liked = !!likes[currentUser];
 
-        let repliesHTML = '';
+        var repliesHtml = '';
         if (post.replies) {
-            for (let replyKey in post.replies) {
-                const reply = post.replies[replyKey];
-                let rVerified = checkVerified(reply.user);
-                let rBadge = rVerified ? ' <span class="verified-badge">✓</span>' : '';
-                repliesHTML += `
-                  <div class="reply-item">
-                    <div class="reply-user">👤 ${reply.user}${rBadge}</div>
-                    <div class="reply-text">${reply.text}</div>
-                  </div>
-                `;
-            }
+          repliesHtml = Object.keys(post.replies).map(function (rk) {
+            var rep = post.replies[rk] || {};
+            var rb = checkVerified(rep.user) ? '<svg class="i" aria-hidden="true"><use href="#pt-ico-badge-check"></use></svg>' : '';
+            return '<div class="pt-reply"><div class="pt-reply-name">' + esc(rep.user || t().guest) + rb + '</div>' +
+              '<div class="pt-reply-text">' + esc(rep.text || '') + '</div></div>';
+          }).join('');
         }
 
-        div.innerHTML = `
-          <div class="post-header">
-            <span class="post-user">👤 ${displayName}${badge}</span>
-            <span class="post-time">${post.time}</span>
-          </div>
-          <div class="post-text">${post.text}</div>
-          <div class="post-footer">
-             <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${dbNode}', '${postKey}')">${isLiked ? '❤️' : '🤍'} ${likesCount}</button>
-             <button class="reply-btn-toggle" onclick="toggleReplyBox('${postKey}')">↩ ${t.reply}</button>
-          </div>
-          <div class="replies-container">
-             ${repliesHTML}
-             <div class="reply-input-box" id="replyBox-${postKey}" style="display: none;">
-               <input type="text" id="replyInput-${postKey}" placeholder="${t.reply}...">
-               <button onclick="submitReply('${dbNode}', '${postKey}')">${t.send}</button>
-             </div>
-          </div>
-        `;
-        list.appendChild(div);
-      });
+        return '<article class="pt-post">' +
+          '<div class="pt-post-head">' +
+            '<span class="pt-ava">' + esc(initial(name)) + '</span>' +
+            '<div class="pt-post-who"><div class="pt-post-name">' + esc(name) + badges + ownerChip + '</div>' +
+            '<div class="pt-post-time">' + esc(post.time || '') + '</div></div>' +
+          '</div>' +
+          '<div class="pt-post-text">' + esc(post.text || '') + '</div>' +
+          '<div class="pt-post-foot">' +
+            '<button class="pt-act ' + (liked ? 'liked' : '') + '" type="button" data-like="' + esc(key) + '">' +
+              '<svg class="i" aria-hidden="true"><use href="#pt-ico-heart"></use></svg>' + likesCount + '</button>' +
+            '<button class="pt-act" type="button" data-reply-toggle="' + esc(key) + '">' +
+              '<svg class="i" aria-hidden="true"><use href="#pt-ico-reply"></use></svg>' + esc(t().reply) + '</button>' +
+          '</div>' +
+          (repliesHtml ? '<div class="pt-replies">' + repliesHtml + '</div>' : '') +
+          '<div class="pt-reply-form" id="replyForm-' + esc(key) + '">' +
+            '<input class="pt-input" type="text" id="replyInput-' + esc(key) + '" maxlength="500" placeholder="' + esc(t().replyPh) + '">' +
+            '<button class="pt-btn small" type="button" data-reply-send="' + esc(key) + '">' + esc(t().send) + '</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+      list.innerHTML = html;
     });
   }
 
-  window.onload = () => { applyLanguage(); loadPosts(); };
+  $('postsList').addEventListener('click', function (e) {
+    var likeBtn = e.target.closest('[data-like]');
+    if (likeBtn) {
+      if (isGuest()) { toast(t().loginFirst, true); return; }
+      var key = likeBtn.getAttribute('data-like');
+      var likeRef = window.ref(window.db, nodeFor() + '/' + key + '/likes/' + currentUser);
+      window.get(likeRef).then(function (snap) {
+        if (snap.exists()) return window.remove(likeRef);
+        return window.set(likeRef, true);
+      });
+      return;
+    }
+    var toggle = e.target.closest('[data-reply-toggle]');
+    if (toggle) {
+      var form = $('replyForm-' + toggle.getAttribute('data-reply-toggle'));
+      if (form) form.classList.toggle('on');
+      return;
+    }
+    var send = e.target.closest('[data-reply-send]');
+    if (send) {
+      if (isGuest()) { toast(t().loginFirst, true); return; }
+      var k = send.getAttribute('data-reply-send');
+      var input = $('replyInput-' + k);
+      var text = (input.value || '').trim();
+      if (!text) return;
+      window.push(window.ref(window.db, nodeFor() + '/' + k + '/replies'), { user: currentUser, text: text, time: Date.now() })
+        .then(function () { input.value = ''; toast(t().replySent); })
+        .catch(function () { toast(t().error, true); });
+    }
+  });
+
+  function submitPost() {
+    var input = $('postInput');
+    var text = (input.value || '').trim();
+    if (!text) return;
+    if (!window.db) { toast(t().error, true); return; }
+    var display = isGuest() ? t().guest : currentUser;
+    var btn = $('postBtn');
+    btn.disabled = true;
+    window.push(window.ref(window.db, nodeFor()), {
+      user: display, originalUser: currentUser, text: text,
+      time: new Date().toLocaleString(lang === 'en' ? 'en-US' : 'ar-EG')
+    }).then(function () {
+      input.value = '';
+      toast(t().posted);
+    }).catch(function () {
+      toast(t().error, true);
+    }).then(function () { btn.disabled = false; });
+  }
+  $('postBtn').addEventListener('click', submitPost);
+
+  function cleanRating() {
+    var box = $('ratingBox');
+    if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('.rating-comment-user, .rating-container h3, .rating-submit'), function (el) {
+      var txt = el.textContent.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s{2,}/g, ' ').trim();
+      if (txt !== el.textContent) el.textContent = txt;
+    });
+  }
+
+  function watchVerified() {
+    if (!window.onValue) { setTimeout(watchVerified, 150); return; }
+    window.onValue(window.ref(window.db, 'verified_users'), function (snap) {
+      verified = snap.val() || {};
+      if (tab !== 'rating') loadPosts();
+    });
+  }
+
+  applyLanguage();
+  if (document.readyState === 'complete') watchVerified();
+  else window.addEventListener('load', watchVerified);
+})();
 </script>
-<script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
+
+<script type="module">
+  var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  if (u) {
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.textContent = [
+      "import { db, ref, onValue } from './firebase-shared.js';",
+      "var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();",
+      "if (u) { onValue(ref(db, 'users_data/' + u + '/coins'), function (snap) {",
+      "  var n = Number(snap.val()) || 0;",
+      "  var el = document.getElementById('navCoinValue');",
+      "  if (el) el.textContent = (n >= 1e12 ? (n / 1e12).toFixed(0) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(0) + 'B' : n >= 1e4 ? (n / 1e3).toFixed(0) + 'K' : n.toLocaleString('en-US'));",
+      "  var pill = document.getElementById('navCoinDisplay');",
+      "  if (pill) pill.title = n.toLocaleString('en-US') + ' coins';",
+      "}); }"
+    ].join('\n');
+    document.body.appendChild(s);
+  }
+</script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>

@@ -1,328 +1,400 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🔔 Notifications - Plot Twist</title>
+<title>الإشعارات - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#ff0000">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="pwa-native.css">
+<link rel="apple-touch-icon" href="pic/Logo.png">
+<script>try{var L=localStorage.getItem('lang')==='en'?'en':'ar';document.documentElement.lang=L;document.documentElement.dir=L==='en'?'ltr':'rtl';}catch(e){}</script>
+<link rel="stylesheet" href="subpages.css?v=3">
 <style>
-  :root { --bg:#080510; --card:#131320; --border:#2a2a3f; --text:#fff; --text-2:#aaa; --gold:#ffd700; --green:#10b981; --red:#ef4444; --blue:#00bcd4; --orange:#ff9800; }
-  body.light-mode { --bg:#f4f4f4; --card:#fff; --border:#ddd; --text:#111; --text-2:#555; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--text); font-family:'Cairo',sans-serif; min-height:100vh; padding:20px; display:flex; flex-direction:column; align-items:center; }
-  .top-bar { width:100%; max-width:700px; display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; gap:10px; flex-wrap:wrap; }
-  .btn { padding:10px 18px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-family:'Cairo'; font-weight:700; font-size:14px; cursor:pointer; text-decoration:none; transition:0.2s; display:inline-flex; align-items:center; gap:6px; }
-  .btn:hover { background:var(--gold); color:#000; border-color:var(--gold); }
-  .btn-danger { background:rgba(239,68,68,0.1); color:var(--red); border-color:var(--red); }
-  .btn-danger:hover { background:var(--red); color:#fff; }
-  
-  .container { width:100%; max-width:700px; }
-  .header-title { text-align:center; color:var(--gold); font-size:32px; margin-bottom:8px; font-weight:900; }
-  .header-sub { text-align:center; color:var(--text-2); font-size:14px; margin-bottom:20px; }
-  
-  .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:20px; }
-  .stat-mini { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; text-align:center; }
-  .stat-mini .v { font-size:24px; font-weight:900; color:var(--gold); }
-  .stat-mini .l { font-size:11px; color:var(--text-2); margin-top:4px; font-weight:700; }
-  
-  .filters { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
-  .filter-btn { padding:8px 16px; border-radius:20px; border:1px solid var(--border); background:transparent; color:var(--text-2); font-family:'Cairo'; font-weight:700; font-size:13px; cursor:pointer; transition:0.2s; }
-  .filter-btn:hover { color:var(--text); border-color:var(--gold); }
-  .filter-btn.active { background:var(--gold); color:#000; border-color:var(--gold); }
-  
-  .notif-list { display:flex; flex-direction:column; gap:10px; }
-  .notif-item { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:15px; display:flex; gap:14px; align-items:flex-start; transition:0.2s; }
-  .notif-item:hover { border-color:var(--gold); transform:translateX(-3px); }
-  .notif-item.unread { border-right:4px solid var(--gold); background:rgba(255,215,0,0.04); }
-  .notif-icon { font-size:26px; flex-shrink:0; }
-  .notif-content { flex:1; min-width:0; }
-  .notif-title { font-weight:900; font-size:15px; margin-bottom:4px; }
-  .notif-body { font-size:13px; color:var(--text-2); line-height:1.5; word-wrap:break-word; }
-  .notif-time { font-size:11px; color:var(--text-2); opacity:0.7; margin-top:6px; }
-  .notif-link { display:inline-block; margin-top:8px; padding:6px 12px; background:var(--gold); color:#000; text-decoration:none; border-radius:6px; font-size:12px; font-weight:900; }
-  .notif-link:hover { background:#ffcc00; }
-  
-  .empty { text-align:center; padding:60px 20px; color:var(--text-2); }
-  .empty-icon { font-size:60px; opacity:0.4; margin-bottom:15px; }
-  
-  .loading { text-align:center; padding:60px 20px; color:var(--text-2); }
-  .spinner { width:40px; height:40px; border:3px solid #333; border-top-color:var(--gold); border-radius:50%; margin:0 auto 15px; animation:spin 0.9s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .i { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pt-back .i { width: 15px; height: 15px; }
+  html[dir="ltr"] .pt-back .i { transform: scaleX(-1); }
+
+  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .pt-head-row > div:first-child { flex: 1; min-width: 0; }
+  .pt-head-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .pt-tool {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 33px; min-width: 33px; padding: 0 11px;
+    border: 1px solid var(--pt-line-strong); border-radius: 11px;
+    background: rgba(255,255,255,0.04); color: var(--pt-text);
+    font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  }
+  .pt-tool:hover { border-color: rgba(167,139,250,0.6); }
+  .pt-tool .i { width: 15px; height: 15px; }
+  .pt-tool.danger { border-color: rgba(255,61,94,0.42); color: #FF8FA3; }
+  .pt-tool.danger:hover { border-color: rgba(255,61,94,0.75); }
+
+  .pt-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 0 0 14px; }
+  .pt-stat {
+    padding: 13px 10px; text-align: center;
+    border: 1px solid var(--pt-line); border-radius: 14px;
+    background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
+  }
+  .pt-stat b { display: block; font-size: 22px; font-weight: 900; color: var(--pt-gold); direction: ltr; line-height: 1.2; }
+  .pt-stat span { display: block; margin-top: 3px; font-size: 11px; font-weight: 800; color: var(--pt-muted); }
+
+  .pt-tabs { margin: 0 0 14px; }
+  @media (max-width: 768px) { .pt-tabs { flex-wrap: wrap; overflow: visible; } }
+
+  .pt-list { display: flex; flex-direction: column; gap: 10px; }
+  .pt-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 13px 14px;
+    border: 1px solid var(--pt-line); border-radius: 14px;
+    background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
+  }
+  .pt-row.unread { border-color: rgba(167,139,250,0.45); box-shadow: inset 3px 0 0 rgba(167,139,250,0.75); }
+  html[dir="ltr"] .pt-row.unread { box-shadow: inset -3px 0 0 rgba(167,139,250,0.75); }
+  .pt-row-main { flex: 1; min-width: 0; }
+  .pt-row-title { font-size: 13.5px; font-weight: 900; color: #fff; }
+  .pt-row-sub { margin-top: 3px; font-size: 12px; line-height: 1.65; color: var(--pt-muted); word-break: break-word; }
+  .pt-row-time { display: flex; align-items: center; gap: 5px; margin-top: 7px; font-size: 11px; font-weight: 800; color: var(--pt-muted); opacity: 0.9; }
+  .pt-row-time .i { width: 12px; height: 12px; }
+  .pt-ico-tile {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto;
+    border: 1px solid rgba(167,139,250,0.32); background: rgba(124,58,237,0.16); color: #C4B5FD;
+  }
+  .pt-ico-tile.success { border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.14); color: #6EE7B7; }
+  .pt-ico-tile.warning { border-color: rgba(255,209,102,0.42); background: rgba(255,209,102,0.13); color: #FFE3A3; }
+  .pt-ico-tile.error { border-color: rgba(255,61,94,0.42); background: rgba(255,61,94,0.13); color: #FF8FA3; }
+
+  .pt-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 7px 12px; border: 0; border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+    font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .pt-btn .i { width: 13px; height: 13px; }
+  html[dir="rtl"] .pt-btn .i { transform: scaleX(-1); }
+
+  .pt-toast { position: fixed; inset-inline: 12px; bottom: 16px; z-index: 900; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+  .pt-toast > div {
+    max-width: 420px; padding: 11px 16px; border-radius: 12px;
+    border: 1px solid rgba(167,139,250,0.45); background: rgba(19,23,36,0.97);
+    color: var(--pt-text); font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+  .pt-toast > div.err { border-color: rgba(255,61,94,0.5); color: #FFB3C0; }
+
+  .pt-spinner {
+    width: 30px; height: 30px; margin: 0 auto 10px; border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,0.12); border-top-color: #A78BFA;
+    animation: ptspin 0.9s linear infinite;
+  }
+  @keyframes ptspin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 768px) {
+    .pt-row { padding: 11px 12px; gap: 10px; }
+    .pt-stat b { font-size: 19px; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol><symbol id="pt-ico-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="pt-ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol><symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="pt-ico-gavel" viewBox="0 0 24 24"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" /> <path d="m16 16 6-6" /> <path d="m21.5 10.5-8-8" /> <path d="m8 8 6-6" /> <path d="m8.5 7.5 8 8" /></symbol><symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <polyline points="12 6 12 12 16 14"/></symbol><symbol id="pt-ico-trash" viewBox="0 0 24 24"><path d="M3 6h18"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/> <line x1="10" x2="10" y1="11" y2="17"/> <line x1="14" x2="14" y1="11" y2="17"/></symbol><symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="pt-ico-user-plus" viewBox="0 0 24 24"><path d="M2 21a8 8 0 0 1 13.292-6"/> <circle cx="10" cy="8" r="5"/> <path d="M19 16v6"/> <path d="M22 19h-6"/></symbol><symbol id="pt-ico-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol></svg>
 
-<div class="top-bar">
-  <a href="index.html" class="btn" id="backBtn">⬅ Back</a>
-  <div style="display:flex; gap:8px;">
-    <button class="btn" onclick="window.toggleLang()" id="langBtn">AR</button>
-    <button class="btn btn-danger" onclick="window.clearAll()" id="clearBtn">🗑️ Clear All</button>
-  </div>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html" id="backBtn"><svg class="i" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg><span id="backLabel">رجوع للرئيسية</span></a>
+  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div class="container">
-  <h1 class="header-title" id="pageTitle">🔔 Notification Center</h1>
-  <p class="header-sub" id="pageSub">All your notifications in one place</p>
-  
-  <div class="stats-row">
-    <div class="stat-mini"><div class="v" id="statTotal">0</div><div class="l" id="lblTotal">Total</div></div>
-    <div class="stat-mini"><div class="v" id="statUnread">0</div><div class="l" id="lblUnread">Unread</div></div>
-    <div class="stat-mini"><div class="v" id="statToday">0</div><div class="l" id="lblToday">Today</div></div>
+<main class="pt-wrap">
+  <div class="pt-page-head pt-head-row">
+    <div>
+      <h1 id="pageTitle">مركز الإشعارات</h1>
+      <p id="pageSub">كل إشعاراتك في مكان واحد: النظام، المجتمع، والإدارة.</p>
+    </div>
+    <div class="pt-head-actions">
+      <button class="pt-tool" type="button" id="langBtn">EN</button>
+      <button class="pt-tool danger" type="button" id="clearBtn"><svg class="i" aria-hidden="true"><use href="#pt-ico-trash"></use></svg><span id="clearLabel">مسح الكل</span></button>
+    </div>
   </div>
-  
-  <div class="filters">
-    <button class="filter-btn active" data-filter="all" onclick="window.setFilter('all', this)" id="fAll">🔔 All</button>
-    <button class="filter-btn" data-filter="unread" onclick="window.setFilter('unread', this)" id="fUnread">📩 Unread</button>
-    <button class="filter-btn" data-filter="system" onclick="window.setFilter('system', this)" id="fSystem">🔔 System</button>
-    <button class="filter-btn" data-filter="social" onclick="window.setFilter('social', this)" id="fSocial">👥 Social</button>
-    <button class="filter-btn" data-filter="admin" onclick="window.setFilter('admin', this)" id="fAdmin">⚠️ Admin</button>
+
+  <div class="pt-stats">
+    <div class="pt-stat"><b id="statTotal">0</b><span id="lblTotal">إجمالي</span></div>
+    <div class="pt-stat"><b id="statUnread">0</b><span id="lblUnread">غير مقروء</span></div>
+    <div class="pt-stat"><b id="statToday">0</b><span id="lblToday">اليوم</span></div>
   </div>
-  
-  <div class="notif-list" id="notifList">
-    <div class="loading"><div class="spinner"></div><span id="loadingText">Loading...</span></div>
+
+  <div class="lib-chips pt-tabs" id="filters">
+    <button class="lib-chip active" type="button" data-filter="all" id="fAll"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-bell"></use></svg><span class="lbl">الكل</span></button>
+    <button class="lib-chip" type="button" data-filter="unread" id="fUnread"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-inbox"></use></svg><span class="lbl">غير مقروء</span></button>
+    <button class="lib-chip" type="button" data-filter="system" id="fSystem"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-bell"></use></svg><span class="lbl">النظام</span></button>
+    <button class="lib-chip" type="button" data-filter="social" id="fSocial"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-users"></use></svg><span class="lbl">المجتمع</span></button>
+    <button class="lib-chip" type="button" data-filter="admin" id="fAdmin"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-gavel"></use></svg><span class="lbl">الإدارة</span></button>
   </div>
-</div>
+
+  <div class="pt-list" id="notifList">
+    <div class="pt-empty"><div class="pt-spinner"></div><span id="loadingText">جاري التحميل...</span></div>
+  </div>
+</main>
+
+<div class="pt-toast" id="toast"></div>
 
 <script type="module">
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getDatabase, ref, get, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getDatabase(app);
-
-const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-if (!CU) window.location.href = 'index.html';
-
-let currentLang = localStorage.getItem('lang') || 'ar';
-let currentFilter = 'all';
-let allNotifications = [];
-
-const T = {
-  en: {
-    back: '⬅ Back', title: '🔔 Notification Center', sub: 'All your notifications in one place',
-    total: 'Total', unread: 'Unread', today: 'Today',
-    fAll: '🔔 All', fUnread: '📩 Unread', fSystem: '🔔 System', fSocial: '👥 Social', fAdmin: '⚠️ Admin',
-    clearBtn: '🗑️ Clear All', loading: 'Loading...',
-    empty: 'No notifications yet', emptySub: 'You\'ll see everything important here',
-    view: 'View', clearAllConfirm: 'Are you sure you want to clear all?',
-    todayTime: 'Today', yesterdayTime: 'Yesterday', dayAgo: '2 days ago'
-  },
-  ar: {
-    back: '⬅ رجوع', title: '🔔 مركز الإشعارات', sub: 'كل إشعاراتك في مكان واحد',
-    total: 'إجمالي', unread: 'غير مقروء', today: 'اليوم',
-    fAll: '🔔 الكل', fUnread: '📩 غير مقروء', fSystem: '🔔 نظام', fSocial: '👥 اجتماعي', fAdmin: '⚠️ إدارة',
-    clearBtn: '🗑️ مسح الكل', loading: 'جاري التحميل...',
-    empty: 'مفيش إشعارات لحد دلوقتي', emptySub: 'هتلاقي هنا كل حاجة مهمة تحصل',
-    view: 'عرض', clearAllConfirm: 'متأكد إنك عايز تمسح كل الإشعارات؟',
-    todayTime: 'النهاردة', yesterdayTime: 'امبارح', dayAgo: 'من يومين'
-  }
-};
-const t = () => T[currentLang];
-
-function applyLang() {
-  document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-  document.getElementById('backBtn').innerText = t().back;
-  document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-  document.getElementById('pageTitle').innerText = t().title;
-  document.getElementById('pageSub').innerText = t().sub;
-  document.getElementById('lblTotal').innerText = t().total;
-  document.getElementById('lblUnread').innerText = t().unread;
-  document.getElementById('lblToday').innerText = t().today;
-  document.getElementById('fAll').innerText = t().fAll;
-  document.getElementById('fUnread').innerText = t().fUnread;
-  document.getElementById('fSystem').innerText = t().fSystem;
-  document.getElementById('fSocial').innerText = t().fSocial;
-  document.getElementById('fAdmin').innerText = t().fAdmin;
-  document.getElementById('clearBtn').innerText = t().clearBtn;
-  document.getElementById('loadingText').innerText = t().loading;
-  renderList();
-}
-
-window.toggleLang = () => {
-  currentLang = currentLang === 'ar' ? 'en' : 'ar';
-  localStorage.setItem('lang', currentLang);
-  applyLang();
-};
-
-window.setFilter = (filter, btn) => {
-  currentFilter = filter;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderList();
-};
-
-async function loadAll() {
-  const list = document.getElementById('notifList');
-  list.innerHTML = `<div class="loading"><div class="spinner"></div><span>${t().loading}</span></div>`;
-  
-  try {
-    const [userNotifsSnap, reqSnap, warnSnap, msgSnap] = await Promise.all([
-      get(ref(db, `user_notifications/${CU}`)),
-      get(ref(db, `friend_requests/${CU}`)),
-      get(ref(db, `warnings/${CU}`)),
-      get(ref(db, `messages/${CU}`))
-    ]);
-
-    allNotifications = [];
-
-    // 1. user_notifications (new system)
-    const userNotifs = userNotifsSnap.val() || {};
-    Object.entries(userNotifs).forEach(([id, n]) => {
-      allNotifications.push({
-        id, source: 'user_notifications',
-        type: n.type || 'info', icon: getIconForType(n.type),
-        title: n.title || '🔔 Notification',
-        body: n.message || '',
-        time: n.time || 0, read: !!n.read,
-        category: 'system'
-      });
-    });
-
-    // 2. Friend requests
-    const reqs = reqSnap.val() || {};
-    Object.entries(reqs).forEach(([sender, val]) => {
-      allNotifications.push({
-        id: `req_${sender}`, source: 'friend_request',
-        type: 'warning', icon: '👤',
-        title: `Friend request from ${sender}`,
-        body: 'Click to see friend requests',
-        time: val?.time || Date.now(), read: false,
-        link: 'inbox.html', category: 'social'
-      });
-    });
-
-    // 3. Warnings
-    const warn = warnSnap.val();
-    if (warn && warn.text) {
-      allNotifications.push({
-        id: 'warning', source: 'warning',
-        type: 'error', icon: '⚠️',
-        title: 'Warning from Admin',
-        body: warn.text,
-        time: warn.time || 0, read: false,
-        category: 'admin'
-      });
-    }
-
-    // 4. Messages (latest 10)
-    const msgs = msgSnap.val() || {};
-    Object.entries(msgs).sort((a,b) => (b[1].time||0) - (a[1].time||0)).slice(0, 10).forEach(([id, m]) => {
-      allNotifications.push({
-        id: `msg_${id}`, source: 'message',
-        type: 'info', icon: '📩',
-        title: `Message from ${m.from || 'Unknown'}`,
-        body: m.text || '',
-        time: m.time || 0, read: true,
-        link: 'inbox.html', category: 'social'
-      });
-    });
-
-    allNotifications.sort((a, b) => (b.time || 0) - (a.time || 0));
-    
-    updateStats();
-    renderList();
-    
-  } catch(e) {
-    console.error(e);
-    list.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div>${e.message}</div></div>`;
-  }
-}
-
-function getIconForType(type) {
-  return { success: '✅', error: '❌', warning: '⚠️', info: '🔔', gold: '🌟' }[type] || '🔔';
-}
-
-function updateStats() {
-  document.getElementById('statTotal').innerText = allNotifications.length;
-  document.getElementById('statUnread').innerText = allNotifications.filter(n => !n.read).length;
-  const todayStart = new Date().setHours(0,0,0,0);
-  document.getElementById('statToday').innerText = allNotifications.filter(n => n.time >= todayStart).length;
-}
-
-function renderList() {
-  const list = document.getElementById('notifList');
-  let filtered = [...allNotifications];
-  
-  if (currentFilter === 'unread') filtered = filtered.filter(n => !n.read);
-  else if (currentFilter === 'system') filtered = filtered.filter(n => n.category === 'system');
-  else if (currentFilter === 'social') filtered = filtered.filter(n => n.category === 'social');
-  else if (currentFilter === 'admin') filtered = filtered.filter(n => n.category === 'admin');
-  
-  if (filtered.length === 0) {
-    list.innerHTML = `<div class="empty"><div class="empty-icon">🔔</div><div style="font-size:16px; font-weight:bold; margin-bottom:8px;">${t().empty}</div><div style="font-size:13px;">${t().emptySub}</div></div>`;
-    return;
-  }
-  
-  list.innerHTML = filtered.map(n => {
-    const timeStr = formatTime(n.time);
-    return `
-      <div class="notif-item ${!n.read ? 'unread' : ''}">
-        <div class="notif-icon">${n.icon}</div>
-        <div class="notif-content">
-          <div class="notif-title">${escapeHtml(n.title)}</div>
-          ${n.body ? `<div class="notif-body">${escapeHtml(n.body)}</div>` : ''}
-          <div class="notif-time">🕒 ${timeStr}</div>
-          ${n.link ? `<a href="${n.link}" class="notif-link">${t().view} ←</a>` : ''}
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function formatTime(time) {
-  if (!time) return '';
-  const now = Date.now();
-  const diff = now - time;
-  const date = new Date(time);
-  
-  if (diff < 60000) return currentLang === 'ar' ? 'دلوقتي' : 'Just now';
-  if (diff < 3600000) return Math.floor(diff / 60000) + (currentLang === 'ar' ? ' دقيقة' : 'm');
-  if (diff < 86400000) return Math.floor(diff / 3600000) + (currentLang === 'ar' ? ' ساعة' : 'h');
-  
-  const today = new Date().setHours(0,0,0,0);
-  const yesterday = today - 86400000;
-  if (time >= today) return t().todayTime + ' ' + date.toLocaleTimeString(currentLang === 'ar' ? 'ar-EG' : 'en-US', {hour:'2-digit',minute:'2-digit'});
-  if (time >= yesterday) return t().yesterdayTime;
-  
-  return date.toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', { day:'numeric', month:'short' });
-}
-
-function escapeHtml(s) {
-  return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-}
-
-window.clearAll = async () => {
-  if (!confirm(t().clearAllConfirm)) return;
-  try {
-    const updates = {};
-    allNotifications.forEach(n => {
-      if (n.source === 'user_notifications') {
-        updates[`user_notifications/${CU}/${n.id}`] = null;
-      }
-    });
-    if (Object.keys(updates).length > 0) {
-      const { update } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js");
-      await update(ref(db), updates);
-    }
-    allNotifications = [];
-    updateStats();
-    renderList();
-  } catch(e) { alert('Error: ' + e.message); }
-};
-
-window.onload = () => {
-  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light-mode');
-  applyLang();
-  loadAll();
-};
+  const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+  const app = getApps().length ? getApp() : initializeApp(cfg);
+  const db = getDatabase(app);
+  window.db = db; window.ref = ref; window.get = get; window.update = update;
 </script>
-<script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
+
+<script>
+(function () {
+  var CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  if (!CU) { location.replace('index.html'); return; }
+
+  var lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+  var filter = 'all';
+  var items = [];
+
+  var T = {
+    ar: {
+      back: 'رجوع للرئيسية', title: 'مركز الإشعارات',
+      sub: 'كل إشعاراتك في مكان واحد: النظام، المجتمع، والإدارة.',
+      total: 'إجمالي', unread: 'غير مقروء', today: 'اليوم',
+      fAll: 'الكل', fUnread: 'غير مقروء', fSystem: 'النظام', fSocial: 'المجتمع', fAdmin: 'الإدارة',
+      clear: 'مسح الكل', clearAsk: 'متأكد إنك عايز تمسح كل الإشعارات؟', cleared: 'تم مسح الإشعارات.',
+      loading: 'جاري التحميل...', empty: 'مفيش إشعارات لحد دلوقتي', emptySub: 'أي حاجة مهمة هتظهر هنا.',
+      view: 'عرض', notif: 'إشعار',
+      friendReq: 'طلب صداقة من', friendBody: 'افتح الصندوق عشان تقبله أو ترفضه.',
+      warnTitle: 'تحذير من الإدارة', msgFrom: 'رسالة من', now: 'دلوقتي',
+      minAgo: 'دقيقة', hourAgo: 'ساعة', dayAgo: 'يوم', yesterday: 'امبارح', error: 'حصل خطأ في التحميل.'
+    },
+    en: {
+      back: 'Back to home', title: 'Notifications',
+      sub: 'Everything in one place: system, community, and admin updates.',
+      total: 'Total', unread: 'Unread', today: 'Today',
+      fAll: 'All', fUnread: 'Unread', fSystem: 'System', fSocial: 'Community', fAdmin: 'Admin',
+      clear: 'Clear all', clearAsk: 'Clear all notifications?', cleared: 'Notifications cleared.',
+      loading: 'Loading...', empty: 'No notifications yet', emptySub: 'Anything important shows up here.',
+      view: 'Open', notif: 'Notification',
+      friendReq: 'Friend request from', friendBody: 'Open your inbox to accept or reject it.',
+      warnTitle: 'Warning from admin', msgFrom: 'Message from', now: 'Just now',
+      minAgo: 'min ago', hourAgo: 'h ago', dayAgo: 'd ago', yesterday: 'Yesterday', error: 'Could not load notifications.'
+    }
+  };
+  function t() { return T[lang]; }
+  function $(id) { return document.getElementById(id); }
+  function setTxt(id, v) { var el = $(id); if (el) el.textContent = v; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function toast(msg, isErr) {
+    var d = document.createElement('div');
+    if (isErr) d.className = 'err';
+    d.textContent = msg;
+    $('toast').appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+
+  function clean(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu, '')
+      .replace(/\s{2,}/g, ' ').trim();
+  }
+  var ICONS = { success: 'pt-ico-check', error: 'pt-ico-x', warning: 'pt-ico-bell', info: 'pt-ico-bell', gold: 'pt-ico-sparkles' };
+
+  function fmtTime(time) {
+    if (!time) return '';
+    var diff = Date.now() - time;
+    var d = new Date(time);
+    if (diff < 60000) return t().now;
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' ' + t().minAgo;
+    if (diff < 86400000) return Math.floor(diff / 3600000) + ' ' + t().hourAgo;
+    var today = new Date().setHours(0, 0, 0, 0);
+    var yest = today - 86400000;
+    var loc = lang === 'ar' ? 'ar-EG' : 'en-US';
+    if (time >= today) return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+    if (time >= yest) return t().yesterday;
+    return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+  }
+
+  function render() {
+    var list = $('notifList');
+    var shown = items.filter(function (n) {
+      if (filter === 'unread') return !n.read;
+      if (filter === 'all') return true;
+      return n.category === filter;
+    });
+
+    setTxt('statTotal', items.length);
+    setTxt('statUnread', items.filter(function (n) { return !n.read; }).length);
+    var todayStart = new Date().setHours(0, 0, 0, 0);
+    setTxt('statToday', items.filter(function (n) { return n.time >= todayStart; }).length);
+
+    if (!shown.length) {
+      list.innerHTML = '<div class="pt-empty">' +
+        '<svg class="i" aria-hidden="true" style="width:28px;height:28px;opacity:.5;margin-bottom:8px"><use href="#pt-ico-bell"></use></svg>' +
+        '<div style="font-size:13.5px;font-weight:900;color:#fff">' + esc(t().empty) + '</div>' +
+        '<div style="margin-top:4px;font-size:12px">' + esc(t().emptySub) + '</div></div>';
+      return;
+    }
+
+    list.innerHTML = shown.map(function (n) {
+      var tile = ICONS[n.type] || 'pt-ico-bell';
+      var cls = ICONS[n.type] ? n.type : 'info';
+      return '<div class="pt-row' + (n.read ? '' : ' unread') + '">' +
+        '<span class="pt-ico-tile ' + cls + '"><svg class="i" aria-hidden="true"><use href="#' + tile + '"></use></svg></span>' +
+        '<div class="pt-row-main">' +
+          '<div class="pt-row-title">' + esc(clean(n.title)) + '</div>' +
+          (n.body ? '<div class="pt-row-sub">' + esc(clean(n.body)) + '</div>' : '') +
+          '<div class="pt-row-time"><svg class="i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>' + esc(fmtTime(n.time)) + '</div>' +
+        '</div>' +
+        (n.link ? '<a class="pt-btn" href="' + esc(n.link) + '">' + esc(t().view) + '<svg class="i" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg></a>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    setTxt('backLabel', t().back);
+    setTxt('pageTitle', t().title);
+    setTxt('pageSub', t().sub);
+    setTxt('langBtn', lang === 'ar' ? 'EN' : 'AR');
+    setTxt('clearLabel', t().clear);
+    setTxt('lblTotal', t().total);
+    setTxt('lblUnread', t().unread);
+    setTxt('lblToday', t().today);
+    setTxt('loadingText', t().loading);
+    ['All', 'Unread', 'System', 'Social', 'Admin'].forEach(function (k) {
+      var el = $('f' + k);
+      if (el) el.querySelector('.lbl').textContent = t()['f' + k];
+    });
+    if (items.length) render();
+  }
+
+  $('langBtn').addEventListener('click', function () {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('lang', lang);
+    applyLanguage();
+  });
+
+  $('filters').addEventListener('click', function (e) {
+    var b = e.target.closest('.lib-chip');
+    if (!b) return;
+    filter = b.getAttribute('data-filter');
+    Array.prototype.forEach.call($('filters').querySelectorAll('.lib-chip'), function (c) { c.classList.remove('active'); });
+    b.classList.add('active');
+    render();
+  });
+
+  function load() {
+    var g = window.get, r = window.ref, db = window.db;
+    if (!g || !r || !db) { setTimeout(load, 150); return; }
+
+    Promise.all([
+      g(r(db, 'user_notifications/' + CU)),
+      g(r(db, 'friend_requests/' + CU)),
+      g(r(db, 'warnings/' + CU)),
+      g(r(db, 'messages/' + CU))
+    ]).then(function (res) {
+      var out = [];
+
+      var notifs = (res[0] && res[0].val()) || {};
+      Object.keys(notifs).forEach(function (id) {
+        var n = notifs[id] || {};
+        out.push({
+          id: id, source: 'user_notifications', type: n.type || 'info',
+          title: n.title || t().notif, body: n.message || '',
+          time: n.time || 0, read: !!n.read, category: 'system'
+        });
+      });
+
+      var reqs = (res[1] && res[1].val()) || {};
+      Object.keys(reqs).forEach(function (sender) {
+        var v = reqs[sender] || {};
+        out.push({
+          id: 'req_' + sender, source: 'friend_request', type: 'warning',
+          title: t().friendReq + ' ' + sender, body: t().friendBody,
+          time: v.time || Date.now(), read: false, link: 'inbox.html', category: 'social'
+        });
+      });
+
+      var warn = res[2] && res[2].val();
+      if (warn && warn.text) {
+        out.push({
+          id: 'warning', source: 'warning', type: 'error',
+          title: t().warnTitle, body: warn.text,
+          time: warn.time || 0, read: false, category: 'admin'
+        });
+      }
+
+      var msgs = (res[3] && res[3].val()) || {};
+      Object.keys(msgs)
+        .sort(function (a, b) { return ((msgs[b] || {}).time || 0) - ((msgs[a] || {}).time || 0); })
+        .slice(0, 10)
+        .forEach(function (id) {
+          var m = msgs[id] || {};
+          out.push({
+            id: 'msg_' + id, source: 'message', type: 'info',
+            title: t().msgFrom + ' ' + (m.from || '—'), body: m.text || '',
+            time: m.time || 0, read: true, link: 'inbox.html', category: 'social'
+          });
+        });
+
+      out.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+      items = out;
+      render();
+    }).catch(function (e) {
+      $('notifList').innerHTML = '<div class="pt-empty">' + esc(t().error) + '</div>';
+    });
+  }
+
+  $('clearBtn').addEventListener('click', function () {
+    if (!items.length) { toast(t().cleared); return; }
+    if (!confirm(t().clearAsk)) return;
+    var upd = {};
+    items.forEach(function (n) {
+      if (n.source === 'user_notifications') upd['user_notifications/' + CU + '/' + n.id] = null;
+    });
+    if (!Object.keys(upd).length) { toast(t().cleared); return; }
+    window.update(window.ref(window.db), upd).then(function () {
+      items = items.filter(function (n) { return n.source !== 'user_notifications'; });
+      render();
+      toast(t().cleared);
+    }).catch(function () { toast(t().error, true); });
+  });
+
+  applyLanguage();
+  if (document.readyState === 'complete') load();
+  else window.addEventListener('load', load);
+})();
+</script>
+
+<script type="module">
+  var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  if (u) {
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.textContent = [
+      "import { db, ref, onValue } from './firebase-shared.js';",
+      "var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();",
+      "if (u) { onValue(ref(db, 'users_data/' + u + '/coins'), function (snap) {",
+      "  var n = Number(snap.val()) || 0;",
+      "  var el = document.getElementById('navCoinValue');",
+      "  if (el) el.textContent = (n >= 1e12 ? (n / 1e12).toFixed(0) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(0) + 'B' : n >= 1e4 ? (n / 1e3).toFixed(0) + 'K' : n.toLocaleString('en-US'));",
+      "  var pill = document.getElementById('navCoinDisplay');",
+      "  if (pill) pill.title = n.toLocaleString('en-US') + ' coins';",
+      "}); }"
+    ].join('\n');
+    document.body.appendChild(s);
+  }
+</script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>

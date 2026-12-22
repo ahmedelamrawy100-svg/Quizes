@@ -1,55 +1,122 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎡 عجلة الحظ - Quiz Hub</title>
+<title>عجلة الحظ - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0B0D14">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="pic/Logo.png">
+<link rel="stylesheet" href="subpages.css?v=3">
+<script>
+  /* Direction follows the page language saved for the player - no hardcoded rtl. */
+  (function () {
+    var saved = 'ar';
+    try { saved = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    if (saved !== 'en' && saved !== 'ar') saved = 'ar';
+    document.documentElement.lang = saved;
+    document.documentElement.dir = saved === 'en' ? 'ltr' : 'rtl';
+  })();
+</script>
 <style>
-  :root { --bg: #080808; --text: #fff; --gold: #ffd700; --green: #4caf50; --accent: #ff3333; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
-  
-  .top-controls { position: fixed; top: 20px; left: 20px; display: flex; gap: 10px; z-index: 999; }
-  .back-btn { background: #222; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
-  .lang-btn { background: #333; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: 'Cairo'; font-size: 14px; }
-  
-  .header-title { color: var(--gold); font-size: 40px; margin-bottom: 10px; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
-  .user-balance { font-size: 20px; font-weight: bold; color: var(--green); margin-bottom: 20px; background: rgba(76,175,80,0.1); padding: 8px 25px; border-radius: 20px; border: 1px solid var(--green); }
-  
-  .wheel-container { position: relative; width: 350px; height: 350px; margin-bottom: 40px; }
-  .pointer { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid var(--gold); z-index: 20; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); }
-  
-  #wheelCanvas { width: 100%; height: 100%; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 30px rgba(255,215,0,0.3); transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99); background: #111; }
-  
-  .center-circle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 50px; height: 50px; background: #111; border: 4px solid var(--gold); border-radius: 50%; z-index: 10; display: flex; justify-content: center; align-items: center; font-size: 20px; box-shadow: 0 0 15px rgba(0,0,0,0.8); }
-  
-  .spin-btn { padding: 15px 50px; background: var(--accent); color: #fff; border: 2px solid #fff; border-radius: 50px; font-family: 'Cairo'; font-size: 22px; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 0 20px var(--accent); }
-  .spin-btn:hover:not(:disabled) { background: #fff; color: var(--accent); transform: scale(1.05); }
-  .spin-btn:disabled { background: #444; border-color: #666; box-shadow: none; cursor: not-allowed; color: #888; }
-  
-  #resultMsg { margin-top: 25px; font-size: 24px; font-weight: 900; color: var(--gold); text-align: center; height: 35px; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+  body.pt-section-page { padding: 14px 16px 48px; }
+  .pt-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(19, 23, 36, 0.96); }
+  .pt-ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  [dir="ltr"] .pt-back .pt-ico { transform: rotate(180deg); }
+  .pt-lang {
+    padding: 7px 11px; border: 1px solid var(--pt-line-strong); border-radius: 11px;
+    background: rgba(255, 255, 255, 0.04); color: var(--pt-text);
+    font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer; letter-spacing: 0.5px;
+  }
+  .pt-lang:hover { border-color: rgba(167, 139, 250, 0.6); }
+
+  .wh-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 16px 24px; }
+  .wh-balance {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 16px; border-radius: 999px;
+    border: 1px solid rgba(255, 209, 102, 0.42); background: rgba(255, 209, 102, 0.1);
+    color: var(--pt-gold); font-size: 13px; font-weight: 900;
+  }
+  .wh-balance .pt-ico { width: 14px; height: 14px; color: var(--pt-gold); }
+  .wh-balance b { direction: ltr; }
+
+  .wheel-container { position: relative; width: min(350px, 82vw); aspect-ratio: 1 / 1; margin: 4px 0 2px; }
+  .pointer {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; z-index: 20;
+    border-left: 11px solid transparent; border-right: 11px solid transparent;
+    border-top: 22px solid var(--pt-gold);
+  }
+  #wheelCanvas {
+    width: 100%; height: 100%; border-radius: 50%;
+    border: 5px solid rgba(255, 209, 102, 0.85);
+    background: #10131E;
+    box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.28), 0 18px 40px rgba(0, 0, 0, 0.45);
+    transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+  }
+  .center-circle {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    display: grid; place-items: center; width: 48px; height: 48px; z-index: 10;
+    border: 3px solid rgba(255, 209, 102, 0.9); border-radius: 50%;
+    background: #0B0D14; color: var(--pt-gold);
+  }
+  .center-circle .pt-ico { width: 20px; height: 20px; }
+
+  .spin-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-width: 190px; padding: 14px 30px; border: 0; border-radius: 999px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+    font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .spin-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(124, 58, 237, 0.42); }
+  .spin-btn:disabled { border: 1px solid var(--pt-line-strong); background: rgba(255, 255, 255, 0.05); color: var(--pt-muted); box-shadow: none; cursor: not-allowed; }
+
+  #resultMsg { min-height: 22px; font-size: 14px; font-weight: 900; color: var(--pt-gold); text-align: center; }
+  .wh-note { margin: 2px 0 0; max-width: 320px; color: var(--pt-muted); font-size: 11.5px; line-height: 1.7; text-align: center; }
+
+  @media (max-width: 768px) {
+    body.pt-section-page { padding: 10px 12px 40px; }
+    .wh-stage { padding: 16px 12px 20px; gap: 12px; }
+    #resultMsg { font-size: 13px; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/><path d="m5.6 5.6 12.8 12.8"/><path d="m18.4 5.6-12.8 12.8"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 2.8a1 1 0 0 1 2 0l1 5.6a2 2 0 0 0 1.6 1.6l5.6 1a1 1 0 0 1 0 2l-5.6 1a2 2 0 0 0-1.6 1.6l-1 5.6a1 1 0 0 1-2 0l-1-5.6a2 2 0 0 0-1.6-1.6l-5.6-1a1 1 0 0 1 0-2l5.6-1A2 2 0 0 0 10 8.4z"/></symbol>
+</svg>
 
-<div class="top-controls">
-  <a href="index.html" class="back-btn" id="backBtn">⬅ رجوع</a>
-  <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">EN</button>
+<div class="pt-topbar">
+  <a href="index.html" class="pt-back" id="backBtn"><svg class="pt-ico" aria-hidden="true"><use href="#i-chev"/></svg><span>رجوع</span></a>
+  <button class="pt-lang" type="button" onclick="toggleLanguage()" id="langBtn">EN</button>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<h1 class="header-title" id="mainTitle">🎡 عجلة الحظ</h1>
-<div class="user-balance" id="userXPText">✨ جاري التحميل...</div>
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <h1 id="mainTitle">عجلة الحظ</h1>
+    <p id="whSub">لفة واحدة كل 24 ساعة. الجايزة بتتضاف على حسابك على طول.</p>
+  </div>
 
-<div class="wheel-container">
-  <div class="pointer"></div>
-  <div class="center-circle">🎰</div>
-  <canvas id="wheelCanvas" width="350" height="350"></canvas>
-</div>
+  <div class="wh-stage feature-card">
+    <div class="wh-balance" id="userXPText"><svg class="pt-ico" aria-hidden="true"><use href="#i-spark"/></svg><span>جاري التحميل...</span></div>
 
-<button class="spin-btn" id="spinBtn" onclick="spinTheWheel()">لف العجلة</button>
-<div id="resultMsg"></div>
+    <div class="wheel-container">
+      <div class="pointer"></div>
+      <div class="center-circle"><svg class="pt-ico" aria-hidden="true"><use href="#i-wheel"/></svg></div>
+      <canvas id="wheelCanvas" width="350" height="350"></canvas>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" type="button" onclick="spinTheWheel()">لف العجلة</button>
+    <div id="resultMsg"></div>
+    <p class="wh-note" id="whNote">الجايزة ممكن تكون XP أو إطار أو صورة أفاتار، وبتتحفظ في حسابك فوراً.</p>
+  </div>
+</main>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -62,10 +129,10 @@
 
 <script>
   let currentLang = localStorage.getItem('lang') || 'ar';
-  
+
   const translations = {
-    ar: { back: "⬅ رجوع", title: "🎡 عجلة الحظ", balance: "✨ رصيدك:", spin: "لف العجلة", spinning: "بتلف... 🎰", won: "🎉 مبروك! كسبت:", wait: "ارجع تاني بعد", hours: "ساعة", noLuck: "حظ أوفر", loading: "جاري التحميل..." },
-    en: { back: "⬅ Back", title: "🎡 Lucky Wheel", balance: "✨ Your Balance:", spin: "Spin Wheel", spinning: "Spinning... 🎰", won: "🎉 Congrats! You won:", wait: "Come back after", hours: "hours", noLuck: "No Luck", loading: "Loading..." }
+    ar: { back: "رجوع", title: "عجلة الحظ", balance: "رصيدك:", spin: "لف العجلة", spinning: "بتلف...", won: "مبروك! كسبت:", wait: "ارجع تاني بعد", hours: "ساعة", noLuck: "حظ أوفر", loading: "جاري التحميل...", sub: "لفة واحدة كل 24 ساعة. الجايزة بتتضاف على حسابك على طول.", note: "الجايزة ممكن تكون XP أو إطار أو صورة أفاتار، وبتتحفظ في حسابك فوراً." },
+    en: { back: "Back", title: "Lucky Wheel", balance: "Your Balance:", spin: "Spin Wheel", spinning: "Spinning...", won: "Congrats! You won:", wait: "Come back after", hours: "hours", noLuck: "No Luck", loading: "Loading...", sub: "One spin every 24 hours. The prize lands in your account right away.", note: "The prize can be XP, a frame or an avatar picture, and it is saved to your account instantly." }
   };
 
   const prizes = [
@@ -90,13 +157,17 @@
 
   function applyLanguage() {
     const t = translations[currentLang];
-    document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.getElementById('backBtn').innerText = t.back;
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+    const backLabel = document.querySelector('#backBtn span');
+    if (backLabel) backLabel.innerText = t.back;
     document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
     document.getElementById('mainTitle').innerText = t.title;
+    document.getElementById('whSub').innerText = t.sub;
+    document.getElementById('whNote').innerText = t.note;
     document.getElementById('spinBtn').innerText = t.spin;
-    document.getElementById('userXPText').innerText = `${t.balance} ${userXP} XP`;
-    
+    document.getElementById('userXPText').querySelector('span').innerText = `${t.balance} ${userXP} XP`;
+
     drawWheel();
   }
 
@@ -108,7 +179,7 @@
 
   function drawWheel() {
     const canvas = document.getElementById('wheelCanvas');
-    if(!canvas) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const sliceAngle = (2 * Math.PI) / prizes.length;
     const centerX = canvas.width / 2;
@@ -118,13 +189,13 @@
     prizes.forEach((prize, i) => {
       const startAngle = i * sliceAngle;
       const endAngle = startAngle + sliceAngle;
-      
+
       ctx.beginPath();
       ctx.moveTo(centerX, centerY);
       ctx.arc(centerX, centerY, radius, startAngle, endAngle);
       ctx.fillStyle = prize.color;
       ctx.fill();
-      ctx.strokeStyle = "#111";
+      ctx.strokeStyle = "#0B0D14";
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -134,7 +205,7 @@
       ctx.textAlign = "right";
       ctx.fillStyle = "#fff";
       ctx.font = "bold 14px Cairo";
-      
+
       let text = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
       ctx.fillText(text, radius - 20, 5);
       ctx.restore();
@@ -142,68 +213,68 @@
   }
 
   window.spinTheWheel = function() {
-      if (!canSpin) return;
-      document.getElementById('spinBtn').disabled = true;
-      document.getElementById('resultMsg').innerText = translations[currentLang].spinning;
-      
-      const winningIndex = Math.floor(Math.random() * prizes.length);
-      const prize = prizes[winningIndex];
+    if (!canSpin) return;
+    document.getElementById('spinBtn').disabled = true;
+    document.getElementById('resultMsg').innerText = translations[currentLang].spinning;
 
-      const targetDeg = (360 - (winningIndex * (360 / prizes.length))) - (180 / prizes.length);
-      const extraRounds = 360 * 5; 
-      
-      currentRotation += extraRounds + targetDeg;
-      
-      document.getElementById('wheelCanvas').style.transform = `rotate(${currentRotation}deg)`;
+    const winningIndex = Math.floor(Math.random() * prizes.length);
+    const prize = prizes[winningIndex];
 
-      setTimeout(async () => {
-          let prizeName = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
-          document.getElementById('resultMsg').innerText = `${translations[currentLang].won} ${prizeName}`;
-          
-          if (window.db && currentUser) {
-              const updates = {};
-              updates['users_data/' + currentUser + '/lastSpin'] = Date.now();
-              if (prize.xp > 0) updates['users_data/' + currentUser + '/xp'] = userXP + prize.xp;
-              if (prize.item) updates['users_data/' + currentUser + '/inventory/' + prize.item] = true;
-              
-              await window.update(window.ref(window.db), updates);
-          }
-          
-          setTimeout(() => { location.reload(); }, 3000);
-      }, 5000); 
+    const targetDeg = (360 - (winningIndex * (360 / prizes.length))) - (180 / prizes.length);
+    const extraRounds = 360 * 5;
+
+    currentRotation += extraRounds + targetDeg;
+
+    document.getElementById('wheelCanvas').style.transform = `rotate(${currentRotation}deg)`;
+
+    setTimeout(async () => {
+      let prizeName = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
+      document.getElementById('resultMsg').innerText = `${translations[currentLang].won} ${prizeName}`;
+
+      if (window.db && currentUser) {
+        const updates = {};
+        updates['users_data/' + currentUser + '/lastSpin'] = Date.now();
+        if (prize.xp > 0) updates['users_data/' + currentUser + '/xp'] = userXP + prize.xp;
+        if (prize.item) updates['users_data/' + currentUser + '/inventory/' + prize.item] = true;
+
+        await window.update(window.ref(window.db), updates);
+      }
+
+      setTimeout(() => { location.reload(); }, 3000);
+    }, 5000);
   }
 
   window.addEventListener('load', () => {
+    applyLanguage();
+
+    if (!currentUser) { window.location.href = 'index.html'; return; }
+
+    // بنجيب الرصيد الحقيقي من الفايربيز
+    window.get(window.ref(window.db, 'users_data/' + currentUser)).then(snap => {
+      const data = snap.val() || {};
+      userXP = data.xp || 0;
+
       applyLanguage();
 
-      if (!currentUser) { window.location.href = 'index.html'; return; }
+      const lastSpin = data.lastSpin || 0;
+      const now = Date.now();
+      const oneDay = 24 * 60 * 60 * 1000;
 
-      // بنجيب الرصيد الحقيقي من الفايربيز
-      window.get(window.ref(window.db, 'users_data/' + currentUser)).then(snap => {
-          const data = snap.val() || {};
-          userXP = data.xp || 0;
-          
-          applyLanguage();
-
-          const lastSpin = data.lastSpin || 0;
-          const now = Date.now();
-          const oneDay = 24 * 60 * 60 * 1000;
-
-          if (now - lastSpin > oneDay) {
-              canSpin = true;
-              document.getElementById('spinBtn').disabled = false;
-          } else {
-              canSpin = false;
-              document.getElementById('spinBtn').disabled = true;
-              const remaining = Math.ceil((oneDay - (now - lastSpin)) / (1000 * 60 * 60));
-              document.getElementById('resultMsg').innerText = `${translations[currentLang].wait} ${remaining} ${translations[currentLang].hours} ⏳`;
-          }
-      }).catch((e) => {
-          canSpin = true;
-          document.getElementById('spinBtn').disabled = false;
-      });
+      if (now - lastSpin > oneDay) {
+        canSpin = true;
+        document.getElementById('spinBtn').disabled = false;
+      } else {
+        canSpin = false;
+        document.getElementById('spinBtn').disabled = true;
+        const remaining = Math.ceil((oneDay - (now - lastSpin)) / (1000 * 60 * 60));
+        document.getElementById('resultMsg').innerText = `${translations[currentLang].wait} ${remaining} ${translations[currentLang].hours}`;
+      }
+    }).catch((e) => {
+      canSpin = true;
+      document.getElementById('spinBtn').disabled = false;
+    });
   });
 </script>
-  <script src="pwa-manager.js" defer></script>
+<script src="pwa-manager.js" defer></script>
 </body>
 </html>

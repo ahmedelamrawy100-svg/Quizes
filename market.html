@@ -3,126 +3,234 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>💼 السوق - Plot Twist</title>
+<title>سوق المبادلة - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
-<meta name="msapplication-tap-highlight" content="no">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
-<link rel="stylesheet" href="features/new-features.css">
+<link rel="stylesheet" href="subpages.css?v=3">
 <style>
-  :root { --bg:#080808; --text:#fff; --card:#111; --border:#333; --gold:#ffd700; --green:#4caf50; }
-  body { background:var(--bg); color:var(--text); font-family:'Cairo',sans-serif; padding:20px; min-height:100vh; }
-  .container { max-width:1100px; margin:0 auto; }
-  h1 { text-align:center; color:var(--gold); font-size:32px; margin-bottom:20px; }
-  .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
-  .back-btn { background:#222; color:#fff; border:2px solid #555; padding:8px 15px; border-radius:8px; text-decoration:none; font-weight:bold; }
-  .tabs { display:flex; gap:10px; margin-bottom:20px; }
-  .tab { padding:12px 25px; background:var(--card); border:2px solid var(--border); border-radius:10px; cursor:pointer; font-family:Cairo; font-weight:bold; color:#fff; }
-  .tab.active { background:var(--gold); color:#000; border-color:var(--gold); }
-  .listing { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:15px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-  .listing-info { flex:1; min-width:150px; }
-  .listing-title { font-weight:bold; font-size:15px; color:var(--gold); }
-  .listing-seller { font-size:12px; color:#aaa; margin-top:3px; }
-  .listing-price { font-size:18px; font-weight:bold; color:var(--green); }
-  .btn-buy { padding:10px 20px; background:var(--green); color:#fff; border:none; border-radius:8px; font-family:Cairo; font-weight:bold; cursor:pointer; }
-  .btn-cancel { padding:10px 20px; background:#dc3545; color:#fff; border:none; border-radius:8px; font-family:Cairo; font-weight:bold; cursor:pointer; }
-  .create-box { background:var(--card); border:2px dashed var(--gold); border-radius:12px; padding:20px; margin-bottom:20px; }
-  .create-box input, .create-box select { padding:10px; border-radius:8px; border:1px solid var(--border); background:#000; color:#fff; font-family:Cairo; margin:5px; width:150px; }
-  .empty { text-align:center; padding:40px; color:#aaa; }
-  /* ═══ تبادل البطاقات والأصول — ستايل زي الألعاب ═══ */
-  #tradesContainer { display:none; }
-  .trade-cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width: 700px) { .trade-cols { grid-template-columns:1fr; } }
-  .trade-panel { background:linear-gradient(180deg,#16233f,#0d1626); border:3px solid #3b82f6; border-radius:18px; padding:14px; box-shadow:0 8px 30px rgba(0,0,0,0.5); }
-  .trade-panel-title { font-size:20px; font-weight:900; color:#fff; text-align:center; margin-bottom:12px; text-shadow:0 2px 0 #000; }
-  .trade-tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; max-height:340px; overflow-y:auto; padding:2px; }
-  .trade-tile { position:relative; background:linear-gradient(180deg,#243356,#16223d); border:3px solid #4a6fa5; border-radius:14px; cursor:pointer; overflow:hidden; transition:0.15s; min-height:92px; display:flex; flex-direction:column; }
-  .trade-tile img { width:100%; height:62px; object-fit:cover; display:block; }
-  .trade-tile .tq { position:absolute; top:4px; left:7px; font-weight:900; font-size:15px; color:#fff; text-shadow:0 2px 2px #000, 0 0 4px #000; z-index:2; }
-  .trade-tile .tname { font-size:11px; font-weight:bold; text-align:center; padding:4px 3px; color:#dbeafe; background:#000a; flex:1; display:flex; align-items:center; justify-content:center; }
-  .trade-tile .tq-sel { position:absolute; top:4px; right:7px; background:#a855f7; color:#fff; font-weight:900; font-size:12px; padding:1px 8px; border-radius:10px; z-index:2; }
-  .trade-tile.selected { border-color:#a855f7; box-shadow:0 0 12px rgba(168,85,247,0.7); }
-  .trade-tile.plus { align-items:center; justify-content:center; font-size:44px; color:#ffd700; background:linear-gradient(180deg,#6d5200,#3d2d00); border-color:#ffd700; font-weight:900; }
-  .trade-tile.plus:hover { transform:scale(1.05); }
-  .trade-status { text-align:center; font-weight:900; font-size:15px; padding:12px; border-radius:14px; margin-top:12px; font-family:Cairo; }
-  .trade-status.wait { background:rgba(59,130,246,0.15); color:#93c5fd; border:2px solid #3b82f6; }
-  .trade-status.ready { background:rgba(34,197,94,0.15); color:#86efac; border:2px solid #22c55e; }
-  .trade-status.fire { background:rgba(249,115,22,0.2); color:#fdba74; border:2px solid #f97316; font-size:18px; }
-  .trade-status.done { background:rgba(250,204,21,0.15); color:#fde047; border:2px solid #eab308; }
-  .trade-status.dead { background:rgba(239,68,68,0.15); color:#fca5a5; border:2px solid #ef4444; }
-  .trade-sec-label { display:block; font-size:14px; font-weight:900; color:var(--gold); margin:6px 0; }
-  .trade-stamp { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-12deg); background:rgba(6,78,59,0.85); color:#4ade80; border:4px solid #22c55e; border-radius:16px; font-weight:900; font-size:26px; padding:10px 26px; pointer-events:none; box-shadow:0 0 30px rgba(34,197,94,0.6); z-index:5; animation:stampPop 0.4s ease; }
-  @keyframes stampPop { 0% { transform:translate(-50%,-50%) rotate(-12deg) scale(2); opacity:0; } 100% { transform:translate(-50%,-50%) rotate(-12deg) scale(1); opacity:1; } }
-  .trade-tile .tq-req { position:absolute; bottom:24px; right:5px; background:#22c55e; color:#fff; font-weight:900; font-size:10px; padding:1px 7px; border-radius:10px; z-index:2; box-shadow:0 1px 4px #000a; }
-  .trade-ask-list { display:flex; flex-wrap:wrap; gap:6px; }
-  .trade-ask-item { background:rgba(168,85,247,0.15); border:1px solid #a855f7; color:#e9d5ff; font-size:12px; font-weight:bold; padding:4px 10px; border-radius:14px; }
-  .trade-tile.asset { align-items:center; justify-content:center; font-size:14px; font-weight:900; color:#fff; text-align:center; padding:8px 4px; gap:4px; }
-  .trade-tile.asset .ticon { font-size:26px; }
-  .trade-coins-bar { display:flex; align-items:center; gap:8px; background:#0a1120; border:3px solid #4a6fa5; border-radius:14px; padding:8px 12px; margin-top:10px; }
-  .trade-coins-bar .cicon { font-size:22px; }
-  .trade-coins-bar input { flex:1; background:transparent; border:none; outline:none; color:#fff; font-family:Cairo; font-weight:900; font-size:16px; min-width:60px; }
-  .trade-actions { display:flex; gap:12px; justify-content:center; margin-top:18px; flex-wrap:wrap; }
-  .btn-accept { padding:14px 40px; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; border:3px solid #064e3b; border-radius:14px; font-family:Cairo; font-weight:900; font-size:18px; cursor:pointer; box-shadow:0 4px 0 #064e3b; }
-  .btn-accept:hover { transform:translateY(-2px); }
-  .btn-accept.gold { background:linear-gradient(180deg,#facc15,#b45309); border-color:#713f12; box-shadow:0 4px 0 #713f12; color:#000; }
-  .btn-deny { padding:14px 40px; background:linear-gradient(180deg,#ef4444,#991b1b); color:#fff; border:3px solid #7f1d1d; border-radius:14px; font-family:Cairo; font-weight:900; font-size:18px; cursor:pointer; box-shadow:0 4px 0 #7f1d1d; }
-  .btn-deny:hover { transform:translateY(-2px); }
-  .trade-qty-row { display:flex; align-items:center; justify-content:center; gap:10px; margin:10px 0; }
-  .trade-qty-row button { width:44px; height:44px; border-radius:10px; border:2px solid #555; background:#222; color:#fff; font-size:22px; font-weight:900; cursor:pointer; }
-  .trade-qty-row input { width:90px; padding:10px; text-align:center; border-radius:10px; border:2px solid var(--gold); background:#000; color:#fff; font-family:Cairo; font-size:18px; font-weight:900; }
+  /* ── market page kit ───────────────────────────────────────────── */
+  .pt-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .pt-ico.sm { width: 15px; height: 15px; }
 
+  .pt-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 10px 16px; border: 1px solid var(--pt-line-strong); border-radius: 12px;
+    background: rgba(255,255,255,0.04); color: var(--pt-text);
+    font-family: inherit; font-size: 12.5px; font-weight: 900; text-decoration: none; cursor: pointer;
+  }
+  .pt-btn:hover { border-color: rgba(167,139,250,0.55); }
+  .pt-btn-primary { border-color: transparent; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .pt-btn-gold { border-color: rgba(255,209,102,0.5); background: linear-gradient(135deg, rgba(255,209,102,0.22), rgba(255,168,0,0.16)); color: var(--pt-gold); }
+  .pt-btn-green { border-color: transparent; background: linear-gradient(135deg, #34D399, #059669); color: #04231A; }
+  .pt-btn-danger { border-color: rgba(255,61,94,0.5); background: rgba(255,61,94,0.14); color: #FF8FA3; }
+  .pt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .pt-input, .pt-select {
+    width: 100%; padding: 11px 13px; border: 1px solid var(--pt-line-strong); border-radius: 11px;
+    background: rgba(11,13,20,0.85); color: var(--pt-text); font-family: inherit; font-size: 13px;
+  }
+  .pt-select { appearance: none; padding-inline-end: 30px; }
+  .pt-input:focus, .pt-select:focus { outline: none; border-color: rgba(167,139,250,0.65); }
+  .pt-label { display: block; margin: 0 0 6px; color: var(--pt-muted); font-size: 11.5px; font-weight: 800; }
+  .pt-h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #fff; font-size: 14px; font-weight: 900; }
+  .pt-muted { margin: 0; color: var(--pt-muted); font-size: 11.5px; line-height: 1.6; }
+
+  /* ── create listing ───────────────────────────────────────────── */
+  .mk-create { margin: 0 0 14px; padding: 14px; border-style: dashed; border-color: rgba(255,209,102,0.4); }
+  .mk-form { display: grid; grid-template-columns: 1.5fr 0.7fr 0.7fr auto; gap: 10px; align-items: end; }
+  .mk-form .mk-submit { height: 42px; }
+  .mk-create .pt-muted { margin-top: 10px; }
+
+  /* ── tabs ─────────────────────────────────────────────────────── */
+  .tabs { display: flex; gap: 8px; margin: 0 0 14px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 15px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
+    background: rgba(255,255,255,0.03); color: var(--pt-muted);
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .tab.active { border-color: rgba(167,139,250,0.7); background: linear-gradient(135deg, rgba(124,58,237,0.9), rgba(91,33,182,0.9)); color: #fff; }
+
+  /* ── listings ─────────────────────────────────────────────────── */
+  .listing {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px; padding: 12px 14px;
+    border: 1px solid var(--pt-line); border-radius: 14px;
+    background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
+  }
+  .listing-info { flex: 1; min-width: 0; }
+  .listing-title { color: #fff; font-size: 13.5px; font-weight: 900; }
+  .listing-seller { margin-top: 2px; color: var(--pt-muted); font-size: 11.5px; }
+  .listing-price { display: inline-flex; align-items: center; gap: 5px; color: var(--pt-gold); font-size: 14px; font-weight: 900; direction: ltr; white-space: nowrap; }
+  .listing .btn-buy, .listing .btn-cancel {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border: 1px solid transparent; border-radius: 11px;
+    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
+  }
+  .listing .btn-buy { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .listing .btn-cancel { background: rgba(255,61,94,0.14); border-color: rgba(255,61,94,0.45); color: #FF8FA3; }
+  .empty { padding: 36px 16px; color: var(--pt-muted); font-size: 12.5px; text-align: center; }
+
+  /* ── trades (markup comes from features/card-trading.js) ──────── */
+  #tradesContainer { display: none; }
+  .trade-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .trade-panel {
+    padding: 14px; border: 1px solid var(--pt-line); border-radius: 16px;
+    background: linear-gradient(160deg, rgba(30,36,54,0.95), rgba(14,17,27,0.98));
+  }
+  .trade-panel-title { margin-bottom: 10px; color: #fff; font-size: 13.5px; font-weight: 900; text-align: center; }
+  .trade-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 330px; overflow-y: auto; padding: 2px; }
+  .trade-tile {
+    position: relative; display: flex; flex-direction: column; min-height: 86px;
+    overflow: hidden; border: 1px solid var(--pt-line-strong); border-radius: 12px;
+    background: rgba(19,23,36,0.92); cursor: pointer;
+  }
+  .trade-tile.selected { border-color: rgba(167,139,250,0.85); box-shadow: 0 0 0 1px rgba(167,139,250,0.45); }
+  .trade-tile img { display: block; width: 100%; height: 58px; object-fit: cover; }
+  .trade-tile .tq { position: absolute; top: 4px; left: 7px; z-index: 2; color: #fff; font-size: 13px; font-weight: 900; text-shadow: 0 1px 3px #000; }
+  .trade-tile .tq-sel { position: absolute; top: 4px; right: 6px; z-index: 2; padding: 1px 7px; border-radius: 9px; background: var(--pt-purple); color: #fff; font-size: 11px; font-weight: 900; }
+  .trade-tile .tq-req { position: absolute; bottom: 24px; right: 5px; z-index: 2; padding: 1px 6px; border-radius: 9px; background: rgba(52,211,153,0.9); color: #04231A; font-size: 10px; font-weight: 900; }
+  .trade-tile .tname {
+    display: flex; flex: 1; align-items: center; justify-content: center;
+    padding: 4px 3px; background: rgba(5,6,10,0.8); color: #D8CCFF;
+    font-size: 10.5px; font-weight: 800; text-align: center;
+  }
+  .trade-tile.plus {
+    align-items: center; justify-content: center; border-style: dashed;
+    border-color: rgba(255,209,102,0.5); color: var(--pt-gold); font-size: 26px; font-weight: 900;
+  }
+  .trade-tile.asset { align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; color: #fff; font-size: 11.5px; font-weight: 900; text-align: center; }
+  .trade-tile.asset .ticon { font-size: 18px; }
+  .trade-sec-label { display: block; margin: 8px 0 6px; color: var(--pt-gold); font-size: 12px; font-weight: 900; }
+  .trade-coins-bar {
+    display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px;
+    border: 1px solid var(--pt-line-strong); border-radius: 12px; background: rgba(11,13,20,0.85);
+  }
+  .trade-coins-bar .cicon { display: inline-flex; color: var(--pt-gold); }
+  .trade-coins-bar input { flex: 1; min-width: 60px; border: 0; outline: none; background: transparent; color: #fff; font-family: inherit; font-size: 15px; font-weight: 900; }
+  .trade-status { margin-top: 12px; padding: 12px; border-radius: 14px; font-size: 13px; font-weight: 900; text-align: center; }
+  .trade-status.wait { border: 1px solid rgba(167,139,250,0.5); background: rgba(124,58,237,0.14); color: #D8CCFF; }
+  .trade-status.ready { border: 1px solid rgba(52,211,153,0.5); background: rgba(52,211,153,0.13); color: #6EE7B7; }
+  .trade-status.fire { border: 1px solid rgba(255,209,102,0.55); background: rgba(255,209,102,0.14); color: var(--pt-gold); font-size: 14px; }
+  .trade-status.done { border: 1px solid rgba(52,211,153,0.5); background: rgba(52,211,153,0.13); color: #6EE7B7; }
+  .trade-status.dead { border: 1px solid rgba(255,61,94,0.5); background: rgba(255,61,94,0.13); color: #FF8FA3; }
+  .trade-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+  .btn-accept, .btn-deny {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 12px 26px; border: 1px solid transparent; border-radius: 12px;
+    font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+  }
+  .btn-accept { background: linear-gradient(135deg, #34D399, #059669); color: #04231A; }
+  .btn-accept.gold { background: linear-gradient(135deg, #FFD166, #D97706); color: #2A1A00; }
+  .btn-deny { background: rgba(255,61,94,0.14); border-color: rgba(255,61,94,0.45); color: #FF8FA3; }
+  .trade-qty-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; }
+  .trade-qty-row button {
+    width: 40px; height: 40px; border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: rgba(255,255,255,0.04); color: #fff; font-family: inherit; font-size: 18px; font-weight: 900; cursor: pointer;
+  }
+  .trade-qty-row input {
+    width: 84px; padding: 9px; border: 1px solid rgba(255,209,102,0.5); border-radius: 10px;
+    background: rgba(11,13,20,0.85); color: #fff; font-family: inherit; font-size: 15px; font-weight: 900; text-align: center;
+  }
+  .trade-stamp {
+    position: absolute; top: 50%; left: 50%; z-index: 5; pointer-events: none;
+    transform: translate(-50%,-50%) rotate(-12deg);
+    padding: 9px 22px; border: 3px solid var(--pt-green); border-radius: 14px;
+    background: rgba(6,78,59,0.85); color: #6EE7B7; font-size: 22px; font-weight: 900;
+  }
+  .trade-ask-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .trade-ask-item { padding: 4px 10px; border: 1px solid rgba(167,139,250,0.5); border-radius: 12px; background: rgba(124,58,237,0.14); color: #D8CCFF; font-size: 11.5px; font-weight: 800; }
+
+  /* shared sheets keep their blur; this page does not pay for it */
+  .fav-btn, .nf-modal { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+  @media (max-width: 900px) {
+    .mk-form { grid-template-columns: 1fr 1fr; }
+    .mk-form .mk-submit { grid-column: 1 / -1; }
+  }
+  @media (max-width: 768px) {
+    .mk-create { padding: 12px; }
+    .listing { flex-wrap: wrap; gap: 10px; padding: 11px 12px; }
+    .listing-info { flex: 1 1 100%; }
+    .listing-price { margin-inline-end: auto; }
+    .listing .btn-buy, .listing .btn-cancel { padding: 8px 12px; font-size: 11.5px; }
+    .trade-tiles { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .trade-tile { min-height: 78px; }
+    .trade-tile img { height: 50px; }
+    .btn-accept, .btn-deny { flex: 1 1 auto; padding: 11px 16px; font-size: 12px; }
+  }
 </style>
 </head>
-<body>
-<div class="container">
-  <div class="top-bar">
-    <a href="index.html" class="back-btn" data-ar="⬅ رجوع" data-en="⬅ Back">⬅ رجوع</a>
-    <div style="color:var(--gold);font-weight:bold;">🪙 <span id="myCoins">0</span></div>
-  </div>
-  <h1 data-ar="💼 سوق المبادلة" data-en="💼 Trading Market">💼 سوق المبادلة</h1>
-  
-  <div class="create-box">
-    <h3 style="color:var(--gold);margin-bottom:10px;" data-ar="➕ اعرض حاجة للبيع" data-en="➕ List an item for sale">➕ اعرض حاجة للبيع</h3>
-    <select id="listItemId"></select>
-    <input type="number" id="listQty" placeholder="الكمية" value="1" min="1" data-ar="الكمية" data-en="Qty">
-    <input type="number" id="listPrice" placeholder="السعر" value="100" min="10" data-ar="السعر" data-en="Price">
-    <button class="btn-buy" onclick="window._createListing()" data-ar="📤 اعرض" data-en="📤 List">📤 اعرض</button>
-    <div style="font-size:12px;color:#aaa;margin-top:10px;" data-ar="⚠️ 5% عمولة للمنصة" data-en="⚠️ 5% platform commission">⚠️ 5% عمولة للمنصة</div>
-  </div>
-  
-  <div class="tabs" id="marketTabs">
-    <button class="tab active" onclick="window._switchMarketTab('all',this)" data-ar="🌐 الكل" data-en="🌐 All">🌐 الكل</button>
-    <button class="tab" onclick="window._switchMarketTab('mine',this)" data-ar="📦 إعلاناتي" data-en="📦 My listings">📦 إعلاناتي</button>
-    <button class="tab" onclick="window._switchTradesTab(this)" data-ar="🔄 تبادل مع الأصدقاء" data-en="🔄 Trade with friends">🔄 تبادل مع الأصدقاء</button>
-  </div>
-  
-  <div id="listingsContainer"></div>
+<body class="pt-section-page">
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 18V6" /></symbol>
+  <symbol id="pt-ico-plus" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="M5 12h14" /></symbol>
+  <symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></symbol>
+  <symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
+  <symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol>
+  <symbol id="pt-ico-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol>
+  <symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+</svg>
 
-  <!-- 🔄 تبادل البطاقات/الأصول -->
-  <div id="tradesContainer">
-    <div class="create-box">
-      <h3 style="color:var(--gold);margin-bottom:10px;" data-ar="🔄 ابدأ تبادل مع صاحبك" data-en="🔄 Start a trade with a friend">🔄 ابدأ تبادل مع صاحبك</h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input type="text" id="tradeFriendInput" placeholder="مثال: ahmed1" data-ar="مثال: ahmed1" data-en="e.g. ahmed1" style="flex:1; min-width:180px; padding:10px; border-radius:8px; border:1px solid var(--border); background:#000; color:#fff; font-family:Cairo;">
-        <button class="btn-buy" onclick="window._startTrade()" data-ar="🚀 ابدأ" data-en="🚀 Start">🚀 ابدأ</button>
-      </div>
-    </div>
-    <div id="tradeBuilder"></div>
-    <div id="tradesList" style="margin-top:15px;"></div>
-  </div>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html"><span data-ar="رجوع للرئيسية" data-en="Back to home">رجوع للرئيسية</span></a>
+  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><b id="myCoins">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
+
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <h1 data-ar="سوق المبادلة" data-en="Trading Market">سوق المبادلة</h1>
+    <p data-ar="بيع واشتري أدوات الكويز، وبدّل بطاقاتك وأصولك مع أصحابك. عمولة المنصة 5% على كل بيعة." data-en="Sell and buy quiz tools, and swap cards and assets with your friends. The platform takes 5% on every sale.">بيع واشتري أدوات الكويز، وبدّل بطاقاتك وأصولك مع أصحابك. عمولة المنصة 5% على كل بيعة.</p>
+  </div>
+
+  <section class="feature-card mk-create">
+    <h2 class="pt-h2"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-plus"></use></svg><span data-ar="اعرض حاجة للبيع" data-en="List an item for sale">اعرض حاجة للبيع</span></h2>
+    <div class="mk-form">
+      <label class="mk-field">
+        <span class="pt-label" data-ar="الأداة" data-en="Item">الأداة</span>
+        <select id="listItemId" class="pt-select"><option value="">اختار أداة من مخزونك</option></select>
+      </label>
+      <label class="mk-field">
+        <span class="pt-label" data-ar="الكمية" data-en="Quantity">الكمية</span>
+        <input type="number" id="listQty" class="pt-input" value="1" min="1" data-ar="الكمية" data-en="Quantity">
+      </label>
+      <label class="mk-field">
+        <span class="pt-label" data-ar="السعر (كوين)" data-en="Price (coins)">السعر (كوين)</span>
+        <input type="number" id="listPrice" class="pt-input" value="100" min="10" data-ar="السعر" data-en="Price">
+      </label>
+      <button class="pt-btn pt-btn-gold mk-submit" onclick="window._createListing()"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-shopping-cart"></use></svg><span data-ar="اعرض" data-en="List">اعرض</span></button>
+    </div>
+    <p class="pt-muted" data-ar="السعر بالكوينز، والمنصة بتاخد 5% من كل بيعة." data-en="Prices are in coins, and the platform takes 5% of every sale.">السعر بالكوينز، والمنصة بتاخد 5% من كل بيعة.</p>
+  </section>
+
+  <div class="tabs" id="marketTabs">
+    <button class="tab active" onclick="window._switchMarketTab('all',this)"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-globe"></use></svg><span data-ar="الكل" data-en="All">الكل</span></button>
+    <button class="tab" onclick="window._switchMarketTab('mine',this)"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-layers"></use></svg><span data-ar="إعلاناتي" data-en="My listings">إعلاناتي</span></button>
+    <button class="tab" onclick="window._switchTradesTab(this)"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-users"></use></svg><span data-ar="تبادل مع الأصدقاء" data-en="Trade with friends">تبادل مع الأصدقاء</span></button>
+  </div>
+
+  <div id="listingsContainer"><div class="empty">مفيش إعلانات في السوق دلوقتي. أول ما حد يعرض حاجة هتلاقيها هنا.</div></div>
+
+  <div id="tradesContainer">
+    <section class="feature-card mk-create">
+      <h2 class="pt-h2"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-users"></use></svg><span data-ar="ابدأ تبادل مع صاحبك" data-en="Start a trade with a friend">ابدأ تبادل مع صاحبك</span></h2>
+      <div class="mk-form" style="grid-template-columns:1fr auto;">
+        <label class="mk-field">
+          <span class="pt-label" data-ar="اسم اللاعب" data-en="Player name">اسم اللاعب</span>
+          <input type="text" id="tradeFriendInput" class="pt-input" placeholder="مثال: ahmed1" data-ar="مثال: ahmed1" data-en="e.g. ahmed1">
+        </label>
+        <button class="pt-btn pt-btn-primary mk-submit" onclick="window._startTrade()"><span data-ar="ابدأ التبادل" data-en="Start trade">ابدأ التبادل</span></button>
+      </div>
+    </section>
+    <div id="tradeBuilder"></div>
+    <div id="tradesList" style="margin-top:14px;"></div>
+  </div>
+</main>
 
 <script type="module">
 import './features/trading-market.js';
@@ -132,7 +240,7 @@ import { db, ref, get, onValue, currentUser, showToast } from './firebase-shared
 let currentFilter = 'all';
 let allListings = [];
 
-/* 🌐 اللغة + نصوص مترجمة */
+/* اللغة + نصوص مترجمة */
 const L = () => localStorage.getItem('lang') || 'ar';
 const SHOP_ITEMS = [
   { id: 'fifty', ar: '50/50', en: '50/50' }, { id: 'shield', ar: 'درع', en: 'Shield' },
@@ -141,8 +249,8 @@ const SHOP_ITEMS = [
 ];
 const itemName = (id) => { const i = SHOP_ITEMS.find(x => x.id === id); return i ? i[L()] : id; };
 const S = {
-  ar: { noItems: 'مفيش أدوات', noListings: 'مفيش إعلانات', seller: 'البائع:', cancel: '❌ إلغاء', buy: '🛒 شراء', pickItem: 'اختار أداة', listed: '✅ الإعلان اتعمل', bought: '🎉 اشتريت!', cancelled: '✅ اتلغى' },
-  en: { noItems: 'No items', noListings: 'No listings', seller: 'Seller:', cancel: '❌ Cancel', buy: '🛒 Buy', pickItem: 'Pick an item', listed: '✅ Listing created', bought: '🎉 Purchased!', cancelled: '✅ Cancelled' }
+  ar: { noItems: 'مفيش أدوات', noListings: 'مفيش إعلانات', seller: 'البائع:', cancel: 'إلغاء', buy: 'شراء', pickItem: 'اختار أداة', listed: 'الإعلان اتعمل', bought: 'اشتريت!', cancelled: 'اتلغى' },
+  en: { noItems: 'No items', noListings: 'No listings', seller: 'Seller:', cancel: 'Cancel', buy: 'Buy', pickItem: 'Pick an item', listed: 'Listing created', bought: 'Purchased!', cancelled: 'Cancelled' }
 };
 const s = () => S[L()] || S.ar;
 
@@ -188,16 +296,16 @@ function renderMarket() {
           <div class="listing-title">${item} ×${l.qty}</div>
           <div class="listing-seller">${s().seller} ${l.seller}</div>
         </div>
-        <div class="listing-price">🪙 ${l.price}</div>
+        <div class="listing-price"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-coin"></use></svg>${l.price}</div>
         ${isMine 
-          ? `<button class="btn-cancel" onclick="window._cancelListing('${id}')">${s().cancel}</button>`
-          : `<button class="btn-buy" onclick="window._buyListing('${id}')">${s().buy}</button>`}
+          ? `<button class="btn-cancel" onclick="window._cancelListing('${id}')"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-x"></use></svg>${s().cancel}</button>`
+          : `<button class="btn-buy" onclick="window._buyListing('${id}')"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-shopping-cart"></use></svg>${s().buy}</button>`}
       </div>
     `;
   }).join('');
 }
 
-/* 🌐 الترجمة (data-ar/data-en) — زي باقي الصفحات */
+/* الترجمة (data-ar/data-en) — زي باقي الصفحات */
 function applyMarketLang() {
   const L = localStorage.getItem('lang') || 'ar';
   document.querySelectorAll('[data-ar]').forEach(el => {
@@ -217,7 +325,7 @@ window._switchMarketTab = (filter, btn) => {
   renderMarket();
 };
 
-/* 🔄 تاب التبادل */
+/* تاب التبادل */
 window._switchTradesTab = (btn) => {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
@@ -249,7 +357,6 @@ window._cancelListing = async (id) => {
 };
 </script>
 <script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>

@@ -1,252 +1,344 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🧬 الحمض النووي للاعب - Plot Twist</title>
+<title>الحمض النووي للاعب - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
+<script>
+  /* الاتجاه بيتحدد من لغة الصفحة */
+  (function () {
+    var lang = 'ar';
+    try { lang = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  })();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
-<meta name="msapplication-tap-highlight" content="no">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
+<link rel="stylesheet" href="subpages.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-  :root { --bg: #050510; --card: #111; --border: #333; --text: #fff; --accent: #00bcd4; --gold: #ffd700; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: radial-gradient(circle at center, #1a0a2e 0%, #050510 100%); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-  
-  .top-bar { width: 100%; max-width: 800px; display: flex; justify-content: space-between; margin-bottom: 20px; }
-  .back-btn { background: #222; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .pt-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  [dir="rtl"] .i-back { transform: scaleX(-1); }
+  .pt-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pt-brand, .pt-back, .pt-coin { white-space: nowrap; }
 
-  .dna-container { width: 100%; max-width: 800px; background: rgba(20,20,35,0.8); backdrop-filter: blur(15px); border: 2px solid var(--border); border-radius: 20px; padding: 30px; box-shadow: 0 0 40px rgba(0,188,212,0.15); position: relative; overflow: hidden; text-align: center; }
-  .dna-container::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(from 0deg, transparent, rgba(0,188,212,0.1), transparent 30%); animation: rotate 10s linear infinite; z-index: -1; }
-  @keyframes rotate { 100% { transform: rotate(360deg); } }
+  .dna-hero { padding: 16px; margin: 0 0 14px; }
+  .dna-hero-top { display: flex; align-items: center; gap: 11px; }
+  .dna-hero-ico {
+    display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto;
+    border-radius: 13px; border: 1px solid rgba(167, 139, 250, 0.4);
+    background: rgba(124, 58, 237, 0.16); color: #C4B5FD;
+  }
+  .dna-hero-ico .pt-i { width: 21px; height: 21px; }
+  .dna-hero-text { min-width: 0; }
+  .dna-user { color: var(--pt-muted); font-size: 11.5px; font-weight: 800; }
+  .dna-persona { color: #fff; font-size: 17px; font-weight: 900; line-height: 1.4; }
+  .dna-desc { margin: 10px 0 0; color: var(--pt-muted); font-size: 12px; line-height: 1.8; }
 
-  .dna-header h1 { font-size: 36px; font-weight: 900; background: linear-gradient(90deg, #00bcd4, #ffd700); -webkit-background-clip: text; color: transparent; margin-bottom: 5px; }
-  .dna-header p { color: #aaa; font-size: 16px; margin-bottom: 20px; }
+  .dna-chart-card { padding: 14px; margin: 0 0 14px; }
+  .dna-chart-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: #C4B5FD; }
+  .dna-chart-head h2 { margin: 0; color: #fff; font-size: 14px; font-weight: 900; }
+  .dna-chart-box { position: relative; width: 100%; height: 270px; }
 
-  .title-box { display: inline-block; background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,140,0,0.2)); border: 2px solid var(--gold); padding: 10px 30px; border-radius: 30px; margin-bottom: 30px; box-shadow: 0 0 20px rgba(255,215,0,0.3); }
-  .title-box h2 { color: var(--gold); font-size: 24px; font-weight: 900; }
-  .title-box p { color: #ddd; font-size: 13px; margin-top: 5px; }
+  .dna-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+  .dna-stat { padding: 11px 8px; text-align: center; }
+  .dna-stat-ico { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 auto 6px; border-radius: 9px; border: 1px solid var(--pt-line); background: rgba(124, 58, 237, 0.14); color: #C4B5FD; }
+  .dna-stat-ico .pt-i { width: 15px; height: 15px; }
+  .dna-stat b { display: block; font-size: 13.5px; font-weight: 900; color: #fff; direction: ltr; }
+  .dna-stat small { display: block; margin-top: 2px; color: var(--pt-muted); font-size: 10px; font-weight: 800; }
 
-  .chart-container { width: 100%; max-width: 500px; margin: 0 auto 30px auto; position: relative; }
-  
-  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin-top: 20px; }
-  .stat-box { background: rgba(0,0,0,0.4); border: 1px solid var(--border); padding: 15px 10px; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
-  .stat-box h3 { color: #aaa; font-size: 13px; margin-bottom: 5px; }
-  .stat-box p { color: var(--accent); font-size: 20px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dna-state { padding: 30px 16px; text-align: center; color: var(--pt-muted); font-size: 12.5px; }
+  .dna-state .pt-i { width: 22px; height: 22px; margin-bottom: 8px; color: #C4B5FD; }
+  .dna-state a { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 10px; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; font-size: 12px; font-weight: 900; text-decoration: none; }
 
-  .loading { font-size: 20px; color: var(--accent); animation: pulse 1.5s infinite; }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  @media (max-width: 768px) {
+    .dna-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dna-chart-box { height: 240px; }
+    .dna-persona { font-size: 15px; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="pt-ico-arrow" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+<symbol id="pt-ico-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+<symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+<symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+<symbol id="pt-ico-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+<symbol id="pt-ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="pt-ico-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="pt-ico-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+<symbol id="pt-ico-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+<symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="m12 2.5 3.09 6.26L22 9.77l-5 4.87 1.18 6.86L12 18.35 5.82 21.5 7 14.64l-5-4.87 6.91-1.01z"/></symbol>
+<symbol id="pt-ico-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="pt-ico-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="pt-ico-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></symbol>
+<symbol id="pt-ico-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/></symbol>
+<symbol id="pt-ico-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+<symbol id="pt-ico-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="pt-ico-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+<symbol id="pt-ico-drama" viewBox="0 0 24 24"><path d="M10 11h.01"/><path d="M14 6h.01"/><path d="M18 6h.01"/><path d="M6.5 13.1h.01"/><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3"/><path d="M17.4 9.9c-.8.8-2 .8-2.8 0"/><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7"/><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4"/></symbol>
+<symbol id="pt-ico-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
+<symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="pt-ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+<symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
+<symbol id="pt-ico-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="pt-ico-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+<symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="pt-ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="pt-ico-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="pt-ico-ghost" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v12l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2V9a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r=".6"/><circle cx="14.5" cy="10" r=".6"/><path d="M9.5 14h5"/></symbol>
+<symbol id="pt-ico-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+<symbol id="pt-ico-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+</svg>
 
-<div class="top-bar">
-  <a href="profile.html" class="back-btn" data-ar="⬅ رجوع للبروفايل" data-en="⬅ Back to Profile">⬅ رجوع للبروفايل</a>
+<div class="pt-topbar">
+  <a class="pt-back" href="profile.html"><svg class="pt-i i-back" aria-hidden="true"><use href="#pt-ico-arrow"></use></svg><span id="backBtn">رجوع للبروفايل</span></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div class="dna-container">
-  <div id="loadingScreen" class="loading" data-ar="⏳ جاري تحليل الحمض النووي الخاص بك..." data-en="⏳ Analyzing your Player DNA...">⏳ جاري تحليل الحمض النووي الخاص بك...</div>
-  
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <h1 id="pageTitle">الحمض النووي للاعب</h1>
+    <p id="pageSub">تحليل بسيط لأسلوبك في اللعب: سرعتك، دقتك، استمراريتك، معرفتك، وثروتك.</p>
+  </div>
+
+  <div id="loadingScreen" class="feature-card dna-state">
+    <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>
+    <div id="loadingText">جاري تحليل الحمض النووي بتاعك...</div>
+  </div>
+
   <div id="dnaContent" style="display: none;">
-    <div class="dna-header">
-      <h1 data-ar="🧬 الحمض النووي للاعب" data-en="🧬 Player DNA">🧬 الحمض النووي للاعب</h1>
-      <p id="userNameText">جاري التحميل...</p>
-    </div>
+    <section class="feature-card dna-hero">
+      <div class="dna-hero-top">
+        <span class="dna-hero-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-fingerprint"></use></svg></span>
+        <div class="dna-hero-text">
+          <div class="dna-user" id="userNameText">جاري التحميل...</div>
+          <div class="dna-persona" id="personaTitle">جاري التحليل...</div>
+        </div>
+      </div>
+      <p class="dna-desc" id="personaDesc">...</p>
+    </section>
 
-    <div class="title-box">
-      <h2 id="personaTitle">جاري التحليل...</h2>
-      <p id="personaDesc">...</p>
-    </div>
+    <section class="feature-card dna-chart-card">
+      <div class="dna-chart-head">
+        <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-chart"></use></svg>
+        <h2 id="chartTitle">خريطة اللاعب</h2>
+      </div>
+      <div class="dna-chart-box"><canvas id="dnaChart"></canvas></div>
+    </section>
 
-    <div class="chart-container">
-      <canvas id="dnaChart"></canvas>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-box"><h3 data-ar="السرعة" data-en="Speed">السرعة</h3><p id="statSpeed">0%</p></div>
-      <div class="stat-box"><h3 data-ar="الدقة" data-en="Accuracy">الدقة</h3><p id="statAccuracy">0%</p></div>
-      <div class="stat-box"><h3 data-ar="الاستمرارية" data-en="Streak">الاستمرارية</h3><p id="statStreak">0</p></div>
-      <div class="stat-box"><h3 data-ar="المعرفة" data-en="Knowledge">المعرفة</h3><p id="statKnowledge">0</p></div>
-      <div class="stat-box"><h3 data-ar="الثروة" data-en="Wealth">الثروة</h3><p id="statWealth">0</p></div>
+    <div class="dna-stats">
+      <div class="feature-card dna-stat">
+        <div class="dna-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-zap"></use></svg></div>
+        <b id="statSpeed">0%</b><small id="lblSpeed">السرعة</small>
+      </div>
+      <div class="feature-card dna-stat">
+        <div class="dna-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-target"></use></svg></div>
+        <b id="statAccuracy">0%</b><small id="lblAccuracy">الدقة</small>
+      </div>
+      <div class="feature-card dna-stat">
+        <div class="dna-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-flame"></use></svg></div>
+        <b id="statStreak">0</b><small id="lblStreak">الاستمرارية</small>
+      </div>
+      <div class="feature-card dna-stat">
+        <div class="dna-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-layers"></use></svg></div>
+        <b id="statKnowledge">0</b><small id="lblKnowledge">المعرفة</small>
+      </div>
+      <div class="feature-card dna-stat">
+        <div class="dna-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"></use></svg></div>
+        <b id="statWealth">0</b><small id="lblWealth">الثروة</small>
+      </div>
     </div>
   </div>
-</div>
+</main>
 
 <script type="module">
-    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-    const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const currentUser = (localStorage.getItem('loggedInUser') || '').toLowerCase();
+  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const currentUser = (localStorage.getItem('loggedInUser') || '').toLowerCase();
 
-    /* 🌐 الترجمة */
-    let lang = localStorage.getItem('lang') || 'ar';
-    const T = {
-        ar: {
-            noLogin: "❌ لازم تسجل دخول الأول!", analysisOf: "تحليل شخصية: ", days: " يوم", correct: " صح",
-            personaDefault: "المبتدئ", personaDefaultDesc: "لسه في بداية طريقك، العب أكتر عشان نكتشف شخصيتك!",
-            sniper: "🎯 القناص", sniperDesc: "دقتك عالية جداً، بتجاوب صح مهما كان السؤال صعب.",
-            treasure: "💰 جامع الكنوز", treasureDesc: "الكوينز بتحبك، ومحفظتك دايمًا مليانة.",
-            consistent: "🔥 المستمر", consistentDesc: "إدمانك للعب وتحديك لنفسك كل يوم هو سر قوتك.",
-            fast: "⚡ السريع", fastDesc: "بتفكر بسرعة البرق وبتنهي الكويزات في لمح البصر.",
-            thinker: "🧠 المفكر الاستراتيجي", thinkerDesc: "معلوماتك واسعة جداً، ومفيش سؤال بيفوتك.",
-            chartLabels: ['السرعة ⚡', 'الدقة 🎯', 'الاستمرارية 🔥', 'المعرفة 🧠', 'الثروة 💰'],
-            chartLegend: 'مستوى اللاعب', analysisError: "❌ حصل خطأ في التحليل."
+  let lang = (function () { try { return localStorage.getItem('lang') || 'ar'; } catch (e) { return 'ar'; } })();
+
+  const T = {
+    ar: {
+      back: 'رجوع للبروفايل', pageTitle: 'الحمض النووي للاعب',
+      pageSub: 'تحليل بسيط لأسلوبك في اللعب: سرعتك، دقتك، استمراريتك، معرفتك، وثروتك.',
+      loading: 'جاري تحليل الحمض النووي بتاعك...',
+      noLogin: 'لازم تسجل دخول الأول عشان نحلل أسلوبك.', login: 'روح للرئيسية',
+      analysisOf: 'تحليل شخصية: ', days: ' يوم', correct: ' صح',
+      chartTitle: 'خريطة اللاعب',
+      speed: 'السرعة', accuracy: 'الدقة', streak: 'الاستمرارية', knowledge: 'المعرفة', wealth: 'الثروة',
+      chartLabels: ['السرعة', 'الدقة', 'الاستمرارية', 'المعرفة', 'الثروة'],
+      personaDefault: 'المبتدئ', personaDefaultDesc: 'لسه في بداية طريقك، العب أكتر عشان نكتشف شخصيتك.',
+      sniper: 'القناص', sniperDesc: 'دقتك عالية جداً، بتجاوب صح مهما كان السؤال صعب.',
+      treasure: 'جامع الكنوز', treasureDesc: 'الكوينز بتحبك، ومحفظتك دايمًا مليانة.',
+      consistent: 'المستمر', consistentDesc: 'إدمانك للعب وتحديك لنفسك كل يوم هو سر قوتك.',
+      fast: 'السريع', fastDesc: 'بتفكر بسرعة البرق وبتنهي الكويزات في لمح البصر.',
+      thinker: 'المفكر الاستراتيجي', thinkerDesc: 'معلوماتك واسعة جداً، ومفيش سؤال بيفوتك.',
+      error: 'حصل خطأ في التحليل. جرب تحدّث الصفحة.'
+    },
+    en: {
+      back: 'Back to profile', pageTitle: 'Player DNA',
+      pageSub: 'A quick read on how you play: speed, accuracy, consistency, knowledge and wealth.',
+      loading: 'Analyzing your Player DNA...',
+      noLogin: 'Log in first so we can analyze how you play.', login: 'Go to home',
+      analysisOf: 'Personality analysis: ', days: ' days', correct: ' correct',
+      chartTitle: 'Player map',
+      speed: 'Speed', accuracy: 'Accuracy', streak: 'Streak', knowledge: 'Knowledge', wealth: 'Wealth',
+      chartLabels: ['Speed', 'Accuracy', 'Streak', 'Knowledge', 'Wealth'],
+      personaDefault: 'The Rookie', personaDefaultDesc: "You're just starting. Play more so we can discover your personality.",
+      sniper: 'The Sniper', sniperDesc: 'Your accuracy is insane. You answer right no matter how hard the question is.',
+      treasure: 'Treasure Hunter', treasureDesc: 'Coins love you, and your wallet is always full.',
+      consistent: 'The Consistent', consistentDesc: 'Your daily grind and self-challenge are the secret of your power.',
+      fast: 'The Fast', fastDesc: 'You think at lightning speed and finish quizzes in a blink.',
+      thinker: 'The Strategic Thinker', thinkerDesc: 'Your knowledge is vast, no question slips past you.',
+      error: 'Analysis failed. Try refreshing the page.'
+    }
+  };
+  const t = () => T[lang] || T.ar;
+
+  const el = (id) => document.getElementById(id);
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    el('backBtn').textContent = t().back;
+    el('pageTitle').textContent = t().pageTitle;
+    el('pageSub').textContent = t().pageSub;
+    el('chartTitle').textContent = t().chartTitle;
+    el('lblSpeed').textContent = t().speed;
+    el('lblAccuracy').textContent = t().accuracy;
+    el('lblStreak').textContent = t().streak;
+    el('lblKnowledge').textContent = t().knowledge;
+    el('lblWealth').textContent = t().wealth;
+  }
+
+  let chartInstance = null;
+
+  function renderChart(speed, accuracy, streak, knowledge, wealth) {
+    const ctx = el('dnaChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: t().chartLabels,
+        datasets: [{
+          label: t().chartTitle,
+          data: [speed, accuracy, streak, knowledge, wealth],
+          backgroundColor: 'rgba(124, 58, 237, 0.28)',
+          borderColor: 'rgba(167, 139, 250, 1)',
+          borderWidth: 2,
+          pointBackgroundColor: '#FFD166',
+          pointBorderColor: '#0B0D14',
+          pointRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          r: {
+            angleLines: { color: 'rgba(255, 255, 255, 0.08)' },
+            grid: { color: 'rgba(255, 255, 255, 0.08)' },
+            pointLabels: { color: '#C9CDDA', font: { family: 'Cairo', size: 12, weight: '700' } },
+            ticks: { display: false, min: 0, max: 100 }
+          }
         },
-        en: {
-            noLogin: "❌ Please log in first!", analysisOf: "Personality analysis: ", days: " days", correct: " correct",
-            personaDefault: "The Rookie", personaDefaultDesc: "You're just starting — play more so we can discover your personality!",
-            sniper: "🎯 The Sniper", sniperDesc: "Your accuracy is insane — you answer right no matter how hard the question is.",
-            treasure: "💰 Treasure Hunter", treasureDesc: "Coins love you, and your wallet is always full.",
-            consistent: "🔥 The Consistent", consistentDesc: "Your daily grind and self-challenge are the secret of your power.",
-            fast: "⚡ The Fast", fastDesc: "You think at lightning speed and finish quizzes in a blink.",
-            thinker: "🧠 The Strategic Thinker", thinkerDesc: "Your knowledge is vast — no question slips past you.",
-            chartLabels: ['Speed ⚡', 'Accuracy 🎯', 'Streak 🔥', 'Knowledge 🧠', 'Wealth 💰'],
-            chartLegend: 'Player Level', analysisError: "❌ Analysis failed."
-        }
-    };
-    const t = () => T[lang] || T.ar;
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
 
-    /* تطبيق الترجمة على العناصر الثابتة + الاتجاه + العنوان */
-    function applyLang() {
-        document.body.dir = lang === 'en' ? 'ltr' : 'rtl';
-        document.querySelectorAll('[data-ar]').forEach(el => {
-            const v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
-            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = v; else el.innerText = v;
-        });
-        document.title = lang === 'en' ? '🧬 Player DNA - Plot Twist' : '🧬 الحمض النووي للاعب - Plot Twist';
-    }
-    applyLang();
-
-    async function analyzeDNA() {
-        if (!currentUser) {
-            document.getElementById('loadingScreen').innerText = t().noLogin;
-            return;
-        }
-
-        try {
-            const userSnap = await get(ref(db, `users_data/${currentUser}`));
-            const scoresSnap = await get(ref(db, `scores/${currentUser}`));
-            
-            const data = userSnap.exists() ? userSnap.val() : {};
-            const scores = scoresSnap.exists() ? scoresSnap.val() : {};
-
-            let totalQuizzes = 0, totalCorrect = 0, totalQuestions = 0;
-            
-            // تنظيف البيانات: التأكد من إن الأرقام دي أرقام فعلاً مش تواريخ
-            for (let quiz in scores) {
-                for (let attempt in scores[quiz]) {
-                    let attemptData = scores[quiz][attempt];
-                    if (typeof attemptData === 'object' && attemptData !== null) {
-                        totalQuizzes++;
-                        // لو الـ score رقم كبير أوي (تواريخ)، بنتجاهله
-                        let scoreVal = Number(attemptData.score) || 0;
-                        let totalVal = Number(attemptData.total) || 0;
-                        
-                        if(scoreVal < 100000) totalCorrect += scoreVal;
-                        if(totalVal < 100000) totalQuestions += totalVal;
-                    }
-                }
-            }
-
-            const accuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
-            const speed = Math.min(100, Math.round((totalQuizzes * 2) + (accuracy * 0.5)));
-            const streak = data.streak || 0;
-            const knowledge = totalCorrect;
-            const wealth = data.coins || 0;
-
-            // إظهار البيانات مع تنسيق الأرقام
-            document.getElementById('userNameText').innerText = `${t().analysisOf}${currentUser}`;
-            document.getElementById('statSpeed').innerText = speed + '%';
-            document.getElementById('statAccuracy').innerText = accuracy + '%';
-            document.getElementById('statStreak').innerText = streak + t().days;
-            document.getElementById('statKnowledge').innerText = knowledge.toLocaleString() + t().correct;
-            document.getElementById('statWealth').innerText = wealth.toLocaleString() + ' 🪙';
-
-            // تحديد اللقب
-            let persona = t().personaDefault, desc = t().personaDefaultDesc;
-            const maxStat = Math.max(speed, accuracy, streak, knowledge, wealth);
-            
-            if (maxStat === accuracy && accuracy > 50) { persona = t().sniper; desc = t().sniperDesc; }
-            else if (maxStat === wealth && wealth > 1000) { persona = t().treasure; desc = t().treasureDesc; }
-            else if (maxStat === streak && streak > 3) { persona = t().consistent; desc = t().consistentDesc; }
-            else if (maxStat === speed && speed > 70) { persona = t().fast; desc = t().fastDesc; }
-            else if (maxStat === knowledge && knowledge > 100) { persona = t().thinker; desc = t().thinkerDesc; }
-
-            document.getElementById('personaTitle').innerText = persona;
-            document.getElementById('personaDesc').innerText = desc;
-
-            // رسم الرادار (عشان يبقى شكله مليان ومحترم من الأول)
-            const chartSpeed = Math.max(20, speed); 
-            const chartAccuracy = Math.max(20, accuracy);
-            const chartStreak = Math.max(20, Math.min(100, streak * 10));
-            const chartKnowledge = Math.max(20, Math.min(100, knowledge * 2));
-            const chartWealth = Math.max(20, Math.min(100, wealth / 1000));
-
-            renderChart(chartSpeed, chartAccuracy, chartStreak, chartKnowledge, chartWealth);
-
-            document.getElementById('loadingScreen').style.display = 'none';
-            document.getElementById('dnaContent').style.display = 'block';
-
-        } catch (e) {
-            console.error(e);
-            document.getElementById('loadingScreen').innerText = t().analysisError;
-        }
+  async function analyzeDNA() {
+    if (!currentUser) {
+      el('loadingScreen').innerHTML = '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-lock"></use></svg><div>' + t().noLogin + '</div><a href="index.html">' + t().login + '</a>';
+      return;
     }
 
-    function renderChart(speed, accuracy, streak, knowledge, wealth) {
-        const ctx = document.getElementById('dnaChart').getContext('2d');
-        new Chart(ctx, {
-            type: 'radar',
-            data: {
-                labels: t().chartLabels,
-                datasets: [{
-                    label: t().chartLegend,
-                    data: [speed, accuracy, streak, knowledge, wealth],
-                    backgroundColor: 'rgba(0, 188, 212, 0.3)',
-                    borderColor: 'rgba(0, 188, 212, 1)',
-                    borderWidth: 2,
-                    pointBackgroundColor: '#ffd700',
-                    pointBorderColor: '#fff',
-                    pointRadius: 5
-                }]
-            },
-            options: {
-                responsive: true,
-                scales: {
-                    r: {
-                        angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
-                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
-                        pointLabels: { color: '#fff', font: { family: 'Cairo', size: 14, weight: 'bold' } },
-                        ticks: { display: false, min: 0, max: 100 }
-                    }
-                },
-                plugins: {
-                    legend: { display: false }
-                }
-            }
-        });
-    }
+    try {
+      const userSnap = await get(ref(db, 'users_data/' + currentUser));
+      const scoresSnap = await get(ref(db, 'scores/' + currentUser));
 
-    setTimeout(analyzeDNA, 500);
+      const data = userSnap.exists() ? userSnap.val() : {};
+      const scores = scoresSnap.exists() ? scoresSnap.val() : {};
+
+      let totalQuizzes = 0, totalCorrect = 0, totalQuestions = 0;
+
+      for (const quiz in scores) {
+        for (const attempt in scores[quiz]) {
+          const attemptData = scores[quiz][attempt];
+          if (typeof attemptData === 'object' && attemptData !== null) {
+            totalQuizzes++;
+            const scoreVal = Number(attemptData.score) || 0;
+            const totalVal = Number(attemptData.total) || 0;
+            if (scoreVal < 100000) totalCorrect += scoreVal;
+            if (totalVal < 100000) totalQuestions += totalVal;
+          }
+        }
+      }
+
+      const accuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+      const speed = Math.min(100, Math.round((totalQuizzes * 2) + (accuracy * 0.5)));
+      const streak = data.streak || 0;
+      const knowledge = totalCorrect;
+      const wealth = data.coins || 0;
+
+      el('userNameText').textContent = t().analysisOf + currentUser;
+      el('statSpeed').textContent = speed + '%';
+      el('statAccuracy').textContent = accuracy + '%';
+      el('statStreak').textContent = streak + t().days;
+      el('statKnowledge').textContent = knowledge.toLocaleString('en-US') + t().correct;
+      el('statWealth').textContent = wealth.toLocaleString('en-US');
+
+      let persona = t().personaDefault, desc = t().personaDefaultDesc;
+      const maxStat = Math.max(speed, accuracy, streak, knowledge, wealth);
+
+      if (maxStat === accuracy && accuracy > 50) { persona = t().sniper; desc = t().sniperDesc; }
+      else if (maxStat === wealth && wealth > 1000) { persona = t().treasure; desc = t().treasureDesc; }
+      else if (maxStat === streak && streak > 3) { persona = t().consistent; desc = t().consistentDesc; }
+      else if (maxStat === speed && speed > 70) { persona = t().fast; desc = t().fastDesc; }
+      else if (maxStat === knowledge && knowledge > 100) { persona = t().thinker; desc = t().thinkerDesc; }
+
+      el('personaTitle').textContent = persona;
+      el('personaDesc').textContent = desc;
+
+      renderChart(
+        Math.max(20, speed),
+        Math.max(20, accuracy),
+        Math.max(20, Math.min(100, streak * 10)),
+        Math.max(20, Math.min(100, knowledge * 2)),
+        Math.max(20, Math.min(100, wealth / 1000))
+      );
+
+      el('loadingScreen').style.display = 'none';
+      el('dnaContent').style.display = 'block';
+    } catch (e) {
+      console.error(e);
+      el('loadingText').textContent = t().error;
+    }
+  }
+
+  applyLang();
+  setTimeout(analyzeDNA, 400);
 </script>
 <script src="pwa-manager.js" defer></script>
-  <script type="module" src="notifications.js"></script>
-  <script type="module" src="theme-engine.js"></script>
+<script type="module" src="notifications.js"></script>
 </body>
 </html>

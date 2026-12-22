@@ -1,445 +1,565 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>💬 صندوق الرسائل - Quiz Hub</title>
+<title>صندوق الرسائل - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
-<meta name="msapplication-tap-highlight" content="no">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
+<script>try{var L=localStorage.getItem('lang')==='en'?'en':'ar';document.documentElement.lang=L;document.documentElement.dir=L==='en'?'ltr':'rtl';}catch(e){}</script>
+<link rel="stylesheet" href="subpages.css?v=3">
 <style>
-  :root { --bg-color: #000; --bg-gradient: radial-gradient(circle at center, #1a1015 0%, #000 100%); --text-color: #fff; --subtitle-color: #aaa; --card-bg: #111; --card-border: #333; --accent: #ff0000; }
-  body.light-mode { --bg-color: #f4f4f4; --bg-gradient: radial-gradient(circle at center, #ffffff 0%, #e0e0e0 100%); --text-color: #111; --subtitle-color: #555; --card-bg: #fff; --card-border: #ccc; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg-gradient); background-color: var(--bg-color); color: var(--text-color); font-family: 'Cairo', sans-serif; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-  
-  .top-bar { width: 100%; max-width: 600px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .back-btn { background: #222; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
-  .lang-btn { background: #333; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: 'Cairo'; }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .i { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pt-back .i { width: 15px; height: 15px; }
+  html[dir="ltr"] .pt-back .i { transform: scaleX(-1); }
 
-  .inbox-container { width: 100%; max-width: 600px; }
-  .header-title { text-align: center; color: var(--accent); font-size: 32px; margin-bottom: 20px; }
-  
-  .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid var(--card-border); overflow-x: auto; }
-  .tab { flex: 1; padding: 12px 5px; text-align: center; cursor: pointer; font-weight: bold; color: var(--subtitle-color); border-bottom: 3px solid transparent; transition: 0.3s; white-space: nowrap; font-size: 13px; }
-  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
-  
-  .tab-content { display: none; }
-  .tab-content.active { display: block; }
+  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .pt-head-row > div:first-child { flex: 1; min-width: 0; }
+  .pt-head-actions { display: flex; align-items: center; gap: 8px; }
+  .pt-tool {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 33px; min-width: 33px; padding: 0 11px;
+    border: 1px solid var(--pt-line-strong); border-radius: 11px;
+    background: rgba(255,255,255,0.04); color: var(--pt-text);
+    font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  }
+  .pt-tool:hover { border-color: rgba(167,139,250,0.6); }
+  .pt-tool .i { width: 15px; height: 15px; }
 
-  .card-list { display: flex; flex-direction: column; gap: 15px; }
-  .friend-card { background: var(--card-bg); border: 2px solid var(--card-border); border-radius: 15px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
-  .btn-msg { background: #0088cc; color: #fff; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
-  
-  .request-actions { display: flex; gap: 10px; }
-  .btn-accept { background: #4caf50; color: #fff; padding: 8px 15px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-family: 'Cairo'; }
-  .btn-reject { background: #f44336; color: #fff; padding: 8px 15px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-family: 'Cairo'; }
+  .pt-tabs { margin: 0 0 14px; }
+  @media (max-width: 768px) {
+    .pt-tabs { flex-wrap: wrap; overflow: visible; }
+  }
+  .chip-count { margin-inline-start: 5px; font-size: 10.5px; font-weight: 900; opacity: 0.9; }
 
-  .no-data { text-align: center; color: var(--subtitle-color); padding: 30px; background: var(--card-bg); border-radius: 15px; }
-  
-  .request-box { background: var(--card-bg); border: 2px solid var(--accent); border-radius: 15px; padding: 20px; margin-bottom: 20px; }
-  .request-box h3 { color: var(--accent); margin-bottom: 15px; }
-  .request-input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--bg-color); color: var(--text-color); font-family: 'Cairo'; outline: none; }
-  .request-input:focus { border-color: var(--accent); }
-  .btn-submit { width: 100%; padding: 12px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: bold; font-family: 'Cairo'; cursor: pointer; transition: 0.3s; }
-  .btn-submit:hover { background: #cc0000; }
+  .pt-list { display: flex; flex-direction: column; gap: 10px; }
+  .pt-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--pt-line); border-radius: 14px;
+    background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
+  }
+  .pt-row.stack { align-items: flex-start; flex-direction: column; }
+  .pt-row-main { flex: 1; min-width: 0; }
+  .pt-row-title { font-size: 13.5px; font-weight: 900; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+  .pt-row-sub { margin-top: 3px; font-size: 12px; line-height: 1.65; color: var(--pt-muted); word-break: break-word; }
+  .pt-ava {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto;
+    border: 1px solid rgba(167,139,250,0.42);
+    background: linear-gradient(135deg, #7C3AED, #4C1D95);
+    color: #fff; font-size: 15px; font-weight: 900;
+  }
+  .pt-ava.gold { border-color: rgba(255,209,102,0.45); background: linear-gradient(135deg, #FFD166, #D08A00); color: #241a00; }
+  .pt-ico-tile {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto;
+    border: 1px solid rgba(167,139,250,0.32); background: rgba(124,58,237,0.16); color: #C4B5FD;
+  }
+  .pt-ico-tile .i { width: 18px; height: 18px; }
+
+  .pt-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; border: 0; border-radius: 11px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+    font-family: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .pt-btn .i { width: 15px; height: 15px; }
+  .pt-btn.green { background: rgba(52,211,153,0.16); box-shadow: inset 0 0 0 1px rgba(52,211,153,0.5); color: #6EE7B7; }
+  .pt-btn.red { background: rgba(255,61,94,0.14); box-shadow: inset 0 0 0 1px rgba(255,61,94,0.45); color: #FF8FA3; }
+  .pt-btn.wide { width: 100%; }
+  .pt-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .pt-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+
+  .pt-chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 900; }
+  .pt-chip.pending { border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.13); color: #FFE3A3; }
+  .pt-chip.ok { border: 1px solid rgba(52,211,153,0.5); background: rgba(52,211,153,0.14); color: #6EE7B7; }
+
+  .pt-card { padding: 15px; margin: 0 0 16px; }
+  .pt-card-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 900; color: #fff; }
+  .pt-card-desc { margin: 0 0 11px; font-size: 12px; line-height: 1.65; color: var(--pt-muted); }
+  .pt-input {
+    width: 100%; padding: 11px 13px; border-radius: 11px;
+    border: 1px solid var(--pt-line-strong); background: rgba(11,13,20,0.8);
+    color: var(--pt-text); font-family: inherit; font-size: 13px; outline: none;
+  }
+  .pt-input:focus { border-color: rgba(167,139,250,0.7); }
+  .pt-form-row { display: flex; gap: 8px; align-items: center; }
+  .pt-form-row .pt-input { flex: 1; min-width: 0; }
+
+  .pt-sub-head { margin: 18px 0 10px; font-size: 13px; font-weight: 900; color: var(--pt-muted); }
+  .pt-panel { display: none; }
+  .pt-panel.on { display: block; }
+
+  .pt-toast { position: fixed; inset-inline: 12px; bottom: 16px; z-index: 900; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+  .pt-toast > div {
+    max-width: 420px; padding: 11px 16px; border-radius: 12px;
+    border: 1px solid rgba(167,139,250,0.45); background: rgba(19,23,36,0.97);
+    color: var(--pt-text); font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+  .pt-toast > div.err { border-color: rgba(255,61,94,0.5); color: #FFB3C0; }
+
+  @media (max-width: 768px) {
+    .pt-row { padding: 11px 12px; gap: 10px; }
+    .pt-ava { width: 36px; height: 36px; font-size: 14px; }
+    .pt-actions .pt-btn { padding: 8px 12px; font-size: 12px; }
+    .pt-form-row { flex-direction: column; align-items: stretch; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol><symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="pt-ico-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol><symbol id="pt-ico-user-plus" viewBox="0 0 24 24"><path d="M2 21a8 8 0 0 1 13.292-6"/> <circle cx="10" cy="8" r="5"/> <path d="M19 16v6"/> <path d="M22 19h-6"/></symbol><symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></symbol><symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /> <path d="M5 21h14" /></symbol><symbol id="pt-ico-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol><symbol id="pt-ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol><symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="pt-ico-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/> <path d="m21.854 2.147-10.94 10.939"/></symbol><symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <polyline points="12 6 12 12 16 14"/></symbol></svg>
 
-<div class="top-bar">
-  <a href="index.html" class="back-btn" id="backBtn">⬅ رجوع</a>
-  <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">EN</button>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html" id="backBtn"><svg class="i" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg><span id="backLabel">رجوع للرئيسية</span></a>
+  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div class="inbox-container">
-  <h1 class="header-title" id="pageTitle">💬 صندوق الرسائل</h1>
-  
-  <div class="tabs">
-    <div class="tab active" onclick="switchTab('friends', this)" id="tabFriends">👥 الأصدقاء</div>
-    <div class="tab" onclick="switchTab('admin', this)" id="tabAdmin">📩 الإدارة</div>
-    <div class="tab" onclick="switchTab('requests', this)" id="tabRequests">🤝 طلبات</div>
-    <div class="tab" onclick="switchTab('teamRequests', this)" id="tabTeamRequests">⚔️ طلبات الفرق</div>
-    <div class="tab" onclick="switchTab('ownerReq', this)" id="tabOwnerReq">📩 للأونر</div>
-  </div>
-
-  <div id="tab-friends" class="tab-content active">
-    <div class="card-list" id="friendsList">
-      <div class="no-data" id="loadingFriends">جاري تحميل الأصدقاء...</div>
+<main class="pt-wrap">
+  <div class="pt-page-head pt-head-row">
+    <div>
+      <h1 id="pageTitle">صندوق الرسائل</h1>
+      <p id="pageSub">أصدقاؤك، رسايل الإدارة، وطلبات الصداقة والفرق. كل حاجة محتاجة ردك موجودة هنا.</p>
+    </div>
+    <div class="pt-head-actions">
+      <button class="pt-tool" type="button" id="langBtn">EN</button>
     </div>
   </div>
 
-  <div id="tab-admin" class="tab-content">
-    <div class="card-list" id="adminMessagesList">
-      <div class="no-data" id="loadingAdmin">جاري تحميل الرسائل...</div>
-    </div>
+  <div class="lib-chips pt-tabs" id="tabs" role="tablist">
+    <button class="lib-chip active" type="button" data-tab="friends" id="tabFriends"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-users"></use></svg><span class="lbl">الأصدقاء</span><b class="chip-count" id="countFriends">0</b></button>
+    <button class="lib-chip" type="button" data-tab="admin" id="tabAdmin"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-mail"></use></svg><span class="lbl">رسايل الإدارة</span></button>
+    <button class="lib-chip" type="button" data-tab="requests" id="tabRequests"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-user-plus"></use></svg><span class="lbl">طلبات الصداقة</span><b class="chip-count" id="countRequests">0</b></button>
+    <button class="lib-chip" type="button" data-tab="team" id="tabTeam"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-swords"></use></svg><span class="lbl">طلبات الفرق</span></button>
+    <button class="lib-chip" type="button" data-tab="owner" id="tabOwner"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-crown"></use></svg><span class="lbl">طلبات للأونر</span></button>
   </div>
 
-  <div id="tab-requests" class="tab-content">
-    <div class="card-list" id="requestsList">
-      <div class="no-data" id="loadingRequests">جاري تحميل الطلبات...</div>
-    </div>
-  </div>
+  <section class="pt-panel on" id="panel-friends">
+    <div class="pt-list" id="friendsList"></div>
+  </section>
 
-  <!-- ✅ قسم طلبات الفرق الجديد -->
-  <div id="tab-teamRequests" class="tab-content">
-    <div class="card-list" id="teamRequestsList">
-      <div class="no-data">جاري تحميل الطلبات...</div>
-    </div>
-  </div>
+  <section class="pt-panel" id="panel-admin">
+    <div class="pt-list" id="adminList"></div>
+  </section>
 
-  <div id="tab-ownerReq" class="tab-content">
-    <div class="request-box">
-      <h3 id="ownerReqTitle">📩 إرسال طلب جديد للأونر</h3>
-      <p id="ownerReqDesc" style="font-size: 13px; color: var(--subtitle-color); margin-bottom: 10px;">اكتب طلبك (مثلاً: عايز رتبة VIP، أو بادج معين)، والأونر هيراجعه وهيرد عليك.</p>
-      <input type="text" id="reqReason" class="request-input" placeholder="اكتب طلبك هنا...">
-      <button class="btn-submit" id="btnSendReq" onclick="sendAdminRequest()">إرسال الطلب 🚀</button>
+  <section class="pt-panel" id="panel-requests">
+    <div class="pt-list" id="requestsList"></div>
+  </section>
+
+  <section class="pt-panel" id="panel-team">
+    <div class="pt-list" id="teamList"></div>
+  </section>
+
+  <section class="pt-panel" id="panel-owner">
+    <div class="feature-card pt-card">
+      <h2 class="pt-card-title"><svg class="i" aria-hidden="true"><use href="#pt-ico-send"></use></svg><span id="ownerReqTitle">ابعت طلب للأونر</span></h2>
+      <p class="pt-card-desc" id="ownerReqDesc">اكتب طلبك (رتبة، بادج، أو أي حاجة محتاجها) والأونر هيراجعه ويرد عليك.</p>
+      <div class="pt-form-row">
+        <input class="pt-input" type="text" id="reqReason" maxlength="300" placeholder="اكتب طلبك هنا...">
+        <button class="pt-btn" type="button" id="btnSendReq"><svg class="i" aria-hidden="true"><use href="#pt-ico-send"></use></svg><span id="btnSendReqLabel">ابعت الطلب</span></button>
+      </div>
     </div>
-    <h3 id="myReqTitle" style="color: var(--accent); margin-bottom: 10px;">📋 طلباتك السابقة</h3>
-    <div class="card-list" id="myOwnerRequestsList">
-      <div class="no-data" id="loadingMyReq">جاري تحميل طلباتك...</div>
-    </div>
-  </div>
-</div>
+    <h2 class="pt-sub-head" id="myReqTitle">طلباتك السابقة</h2>
+    <div class="pt-list" id="myReqsList"></div>
+  </section>
+</main>
+
+<div class="pt-toast" id="toast"></div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getDatabase, ref, onValue, set, remove, push, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  const app = initializeApp(firebaseConfig); const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.onValue = onValue; window.set = set; window.remove = remove; window.push = push; window.get = get;
+  const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+  const app = getApps().length ? getApp() : initializeApp(cfg);
+  const db = getDatabase(app);
+  window.db = db; window.ref = ref; window.onValue = onValue;
+  window.set = set; window.remove = remove; window.push = push; window.get = get;
 </script>
 
 <script>
-  if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
+(function () {
+  var CU = (localStorage.getItem('loggedInUser') || '').trim();
+  if (!CU) { location.replace('index.html'); return; }
 
-  let currentUser = localStorage.getItem('loggedInUser');
-  if (!currentUser) { window.location.href = 'index.html'; }
+  var lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+  var tab = 'friends';
 
-  let currentLang = localStorage.getItem('lang') || 'ar';
-  const translations = {
-    ar: { 
-      back: "⬅ رجوع", title: "💬 صندوق الرسائل", 
-      tabFriends: "👥 الأصدقاء", tabAdmin: "📩 الإدارة", tabRequests: "🤝 طلبات", tabTeamRequests: "⚔️ طلبات الفرق", tabOwnerReq: "📩 للأونر", 
-      noFriends: "ليس لديك أصدقاء بعد.", noAdmin: "لا توجد رسائل من الإدارة.", noRequests: "لا توجد طلبات صداقة جديدة.", noTeamReq: "لا توجد طلبات انضمام لفرقك.", noOwnerReq: "لا توجد طلبات سابقة.", 
-      msg: "💬 محادثة", accept: "قبول", reject: "رفض", fromAdmin: "👑 من: ", 
-      ownerReqTitle: "📩 إرسال طلب جديد للأونر", ownerReqDesc: "اكتب طلبك (مثلاً: عايز رتبة VIP، أو بادج معين)، والأونر هيراجعه وهيرد عليك.", 
-      reqPlaceholder: "اكتب طلبك هنا...", btnSendReq: "إرسال الطلب 🚀", myReqTitle: "📋 طلباتك السابقة",
-      reqSent: "تم إرسال طلبك بنجاح! الأونر هيراجعه.", 
-      statusPending: "⏳ قيد الانتظار", statusApproved: "✅ تم القبول", writeFirst: "اكتب طلبك الأول!",
-      wantsToJoin: "عايز ينضم لفريق"
+  var T = {
+    ar: {
+      back: 'رجوع للرئيسية', title: 'صندوق الرسائل',
+      sub: 'أصدقاؤك، رسايل الإدارة، وطلبات الصداقة والفرق. كل حاجة محتاجة ردك موجودة هنا.',
+      tabFriends: 'الأصدقاء', tabAdmin: 'رسايل الإدارة', tabRequests: 'طلبات الصداقة', tabTeam: 'طلبات الفرق', tabOwner: 'طلبات للأونر',
+      noFriends: 'مفيش أصدقاء لسه. لما تقبل طلب صداقة هيظهر هنا.',
+      noAdmin: 'مفيش رسايل من الإدارة.',
+      noRequests: 'مفيش طلبات صداقة جديدة.',
+      noTeam: 'مفيش طلبات انضمام لفرقك.',
+      noMyReqs: 'مفيش طلبات سابقة.',
+      msg: 'محادثة', accept: 'قبول', reject: 'رفض', from: 'من', friendLabel: 'صديق',
+      ownerReqTitle: 'ابعت طلب للأونر',
+      ownerReqDesc: 'اكتب طلبك (رتبة، بادج، أو أي حاجة محتاجها) والأونر هيراجعه ويرد عليك.',
+      reqPlaceholder: 'اكتب طلبك هنا...', btnSendReq: 'ابعت الطلب', myReqTitle: 'طلباتك السابقة',
+      pending: 'قيد الانتظار', approved: 'تم القبول', rejected: 'مرفوض',
+      writeFirst: 'اكتب طلبك الأول.', reqSent: 'تم إرسال طلبك. الأونر هيراجعه.',
+      accepted: 'تم قبول طلب الصداقة.', rejectedOk: 'تم رفض طلب الصداقة.',
+      teamAccepted: 'تم قبول اللاعب في الفريق.', teamRejected: 'تم رفض الطلب.',
+      wantsToJoin: 'عايز ينضم لـ', error: 'حصل خطأ، جرّب تاني.',
+      you: 'أنت', loading: 'جاري التحميل...'
     },
-    en: { 
-      back: "⬅ Back", title: "💬 Inbox", 
-      tabFriends: "👥 Friends", tabAdmin: "📩 Admin", tabRequests: "🤝 Requests", tabTeamRequests: "⚔️ Team Requests", tabOwnerReq: "📩 Owner", 
-      noFriends: "You have no friends yet.", noAdmin: "No messages from admin.", noRequests: "No new friend requests.", noTeamReq: "No join requests for your teams.", noOwnerReq: "No previous requests.", 
-      msg: "💬 Chat", accept: "Accept", reject: "Reject", fromAdmin: "👑 From: ", 
-      ownerReqTitle: "📩 Send New Request to Owner", ownerReqDesc: "Write your request (e.g., I want a VIP rank or a specific badge). The Owner will review it.", 
-      reqPlaceholder: "Write your request here...", btnSendReq: "Send Request 🚀", myReqTitle: "📋 Your Previous Requests",
-      reqSent: "Request sent successfully! The Owner will review it.", 
-      statusPending: "⏳ Pending", statusApproved: "✅ Approved", writeFirst: "Write your request first!",
-      wantsToJoin: "wants to join team"
+    en: {
+      back: 'Back to home', title: 'Inbox',
+      sub: 'Your friends, admin messages, and friend or team requests. Everything that needs a reply, in one place.',
+      tabFriends: 'Friends', tabAdmin: 'Admin', tabRequests: 'Friend requests', tabTeam: 'Team requests', tabOwner: 'Owner requests',
+      noFriends: 'No friends yet. Accepted requests show up here.',
+      noAdmin: 'No messages from admin.',
+      noRequests: 'No new friend requests.',
+      noTeam: 'No join requests for your teams.',
+      noMyReqs: 'No previous requests.',
+      msg: 'Chat', accept: 'Accept', reject: 'Reject', from: 'From', friendLabel: 'Friend',
+      ownerReqTitle: 'Send a request to the owner',
+      ownerReqDesc: 'Write what you need (a rank, a badge, anything else) and the owner will review it and reply.',
+      reqPlaceholder: 'Write your request here...', btnSendReq: 'Send request', myReqTitle: 'Your previous requests',
+      pending: 'Pending', approved: 'Approved', rejected: 'Rejected',
+      writeFirst: 'Write your request first.', reqSent: 'Request sent. The owner will review it.',
+      accepted: 'Friend request accepted.', rejectedOk: 'Friend request rejected.',
+      teamAccepted: 'Player accepted into the team.', teamRejected: 'Request rejected.',
+      wantsToJoin: 'wants to join', error: 'Something went wrong, try again.',
+      you: 'you', loading: 'Loading...'
     }
   };
+  function t() { return T[lang]; }
 
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function initial(name) { return String(name || '?').trim().charAt(0).toUpperCase() || '?'; }
+  function clean(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu, '')
+      .replace(/\s{2,}/g, ' ').trim();
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  var toastBox = $('toast');
+  function toast(msg, isErr) {
+    var d = document.createElement('div');
+    if (isErr) d.className = 'err';
+    d.textContent = msg;
+    toastBox.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+
+  var state = { friends: [], admin: [], requests: [], team: [], mine: [] };
+
+  function emptyBox(text) {
+    var d = document.createElement('div');
+    d.className = 'pt-empty';
+    d.innerHTML = '<svg class="i" aria-hidden="true" style="width:26px;height:26px;opacity:.5;margin-bottom:8px"><use href="#pt-ico-inbox"></use></svg><div>' + esc(text) + '</div>';
+    return d;
+  }
+
+  function row(html) {
+    var d = document.createElement('div');
+    d.className = 'pt-row';
+    d.innerHTML = html;
+    return d;
+  }
+
+  /* ---------- friends ---------- */
+  function renderFriends() {
+    var list = $('friendsList');
+    list.innerHTML = '';
+    $('countFriends').textContent = state.friends.length;
+    if (!state.friends.length) { list.appendChild(emptyBox(t().noFriends)); return; }
+    state.friends.forEach(function (name) {
+      var d = row(
+        '<span class="pt-ava">' + esc(initial(name)) + '</span>' +
+        '<div class="pt-row-main"><div class="pt-row-title">' + esc(name) + '</div>' +
+        '<div class="pt-row-sub">' + esc(t().friendLabel) + '</div></div>' +
+        '<a class="pt-btn" href="messages.html?to=' + encodeURIComponent(name) + '">' +
+        '<svg class="i" aria-hidden="true"><use href="#pt-ico-message-circle"></use></svg>' + esc(t().msg) + '</a>'
+      );
+      list.appendChild(d);
+    });
+  }
+
+  /* ---------- admin messages ---------- */
+  function renderAdmin() {
+    var list = $('adminList');
+    list.innerHTML = '';
+    if (!state.admin.length) { list.appendChild(emptyBox(t().noAdmin)); return; }
+    state.admin.forEach(function (m) {
+      var d = row(
+        '<span class="pt-ico-tile"><svg class="i" aria-hidden="true"><use href="#pt-ico-mail"></use></svg></span>' +
+        '<div class="pt-row-main"><div class="pt-row-title">' + esc(t().from) + ': ' + esc(m.from || '—') + '</div>' +
+        '<div class="pt-row-sub">' + esc(m.text || '') + '</div></div>'
+      );
+      list.appendChild(d);
+    });
+  }
+
+  /* ---------- friend requests ---------- */
+  function renderRequests() {
+    var list = $('requestsList');
+    list.innerHTML = '';
+    $('countRequests').textContent = state.requests.length;
+    if (!state.requests.length) { list.appendChild(emptyBox(t().noRequests)); return; }
+    state.requests.forEach(function (r) {
+      var d = row(
+        '<span class="pt-ava gold">' + esc(initial(r.sender)) + '</span>' +
+        '<div class="pt-row-main"><div class="pt-row-title">' + esc(r.sender) + '</div>' +
+        '<div class="pt-row-sub">' + esc(t().tabRequests) + '</div></div>' +
+        '<div class="pt-actions">' +
+        '<button class="pt-btn green" type="button" data-accept="' + esc(r.sender) + '" data-key="' + esc(r.key) + '">' +
+        '<svg class="i" aria-hidden="true"><use href="#pt-ico-check"></use></svg>' + esc(t().accept) + '</button>' +
+        '<button class="pt-btn red" type="button" data-reject="' + esc(r.sender) + '" data-key="' + esc(r.key) + '">' +
+        '<svg class="i" aria-hidden="true"><use href="#pt-ico-x"></use></svg>' + esc(t().reject) + '</button>' +
+        '</div>'
+      );
+      list.appendChild(d);
+    });
+  }
+
+  /* ---------- team requests ---------- */
+  function renderTeam() {
+    var list = $('teamList');
+    list.innerHTML = '';
+    if (!state.team.length) { list.appendChild(emptyBox(t().noTeam)); return; }
+    state.team.forEach(function (r) {
+      var d = document.createElement('div');
+      d.className = 'pt-row stack';
+      d.innerHTML =
+        '<div class="pt-row-main" style="display:flex;align-items:center;gap:10px;width:100%">' +
+        '<span class="pt-ava">' + esc(initial(r.user)) + '</span>' +
+        '<div class="pt-row-main"><div class="pt-row-title">' + esc(r.user) + '</div>' +
+        '<div class="pt-row-sub">' + esc(t().wantsToJoin) + ' <b style="color:#C4B5FD">' + esc(r.clanName) + '</b></div></div></div>' +
+        '<div class="pt-actions" style="width:100%">' +
+        '<button class="pt-btn green wide" type="button" data-team-accept="' + esc(r.clanId) + '" data-user="' + esc(r.user) + '">' +
+        '<svg class="i" aria-hidden="true"><use href="#pt-ico-check"></use></svg>' + esc(t().accept) + '</button>' +
+        '<button class="pt-btn red wide" type="button" data-team-reject="' + esc(r.clanId) + '" data-user="' + esc(r.user) + '">' +
+        '<svg class="i" aria-hidden="true"><use href="#pt-ico-x"></use></svg>' + esc(t().reject) + '</button>' +
+        '</div>';
+      list.appendChild(d);
+    });
+  }
+
+  /* ---------- my owner requests ---------- */
+  function renderMine() {
+    var list = $('myReqsList');
+    list.innerHTML = '';
+    if (!state.mine.length) { list.appendChild(emptyBox(t().noMyReqs)); return; }
+    state.mine.forEach(function (r) {
+      var ok = r.status === 'approved';
+      var d = document.createElement('div');
+      d.className = 'pt-row stack';
+      d.innerHTML =
+        '<div class="pt-row-main" style="width:100%"><div class="pt-row-title" style="white-space:normal">' + esc(r.text) + '</div></div>' +
+        '<span class="pt-chip ' + (ok ? 'ok' : 'pending') + '">' +
+        '<svg class="i" aria-hidden="true" style="width:11px;height:11px;vertical-align:-1px"><use href="' + (ok ? '#pt-ico-check' : '#pt-ico-clock') + '"></use></svg> ' +
+        esc(ok ? t().approved : t().pending) + '</span>';
+      list.appendChild(d);
+    });
+  }
+
+  /* ---------- language + static labels ---------- */
   function applyLanguage() {
-    const t = translations[currentLang];
-    document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.getElementById('backBtn').innerText = t.back;
-    document.getElementById('pageTitle').innerText = t.title;
-    document.getElementById('tabFriends').innerText = t.tabFriends;
-    document.getElementById('tabAdmin').innerText = t.tabAdmin;
-    document.getElementById('tabRequests').innerText = t.tabRequests;
-    document.getElementById('tabTeamRequests').innerText = t.tabTeamRequests;
-    document.getElementById('tabOwnerReq').innerText = t.tabOwnerReq;
-    document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-    
-    document.getElementById('ownerReqTitle').innerText = t.ownerReqTitle;
-    document.getElementById('ownerReqDesc').innerText = t.ownerReqDesc;
-    document.getElementById('reqReason').placeholder = t.reqPlaceholder;
-    document.getElementById('btnSendReq').innerText = t.btnSendReq;
-    document.getElementById('myReqTitle').innerText = t.myReqTitle;
-    
-    loadFriends(); 
-    loadAdminMessages(); 
-    loadRequests();
-    loadTeamRequests(); 
-    loadMyOwnerRequests();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    $('backLabel').textContent = t().back;
+    $('pageTitle').textContent = t().title;
+    $('pageSub').textContent = t().sub;
+    $('langBtn').textContent = lang === 'ar' ? 'EN' : 'AR';
+    $('tabFriends').querySelector('.lbl').textContent = t().tabFriends;
+    $('tabAdmin').querySelector('.lbl').textContent = t().tabAdmin;
+    $('tabRequests').querySelector('.lbl').textContent = t().tabRequests;
+    $('tabTeam').querySelector('.lbl').textContent = t().tabTeam;
+    $('tabOwner').querySelector('.lbl').textContent = t().tabOwner;
+    $('ownerReqTitle').textContent = t().ownerReqTitle;
+    $('ownerReqDesc').textContent = t().ownerReqDesc;
+    $('reqReason').placeholder = t().reqPlaceholder;
+    $('btnSendReqLabel').textContent = t().btnSendReq;
+    $('myReqTitle').textContent = t().myReqTitle;
+    renderFriends(); renderAdmin(); renderRequests(); renderTeam(); renderMine();
   }
 
-  window.toggleLanguage = function() {
-    currentLang = currentLang === 'ar' ? 'en' : 'ar';
-    localStorage.setItem('lang', currentLang);
+  $('langBtn').addEventListener('click', function () {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('lang', lang);
     applyLanguage();
-  }
+  });
 
-  window.switchTab = function(tabName, el) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      el.classList.add('active');
-      document.getElementById('tab-' + tabName).classList.add('active');
-  }
-
-  function loadFriends() {
-    const friendsList = document.getElementById('friendsList');
-    const t = translations[currentLang];
-    
-    window.onValue(window.ref(window.db, 'friends'), (snapshot) => {
-      const allFriendsData = snapshot.val();
-      let myFriends = {};
-
-      if (allFriendsData) {
-        for (let userKey in allFriendsData) {
-          if (userKey.toLowerCase() === currentUser.toLowerCase()) {
-            myFriends = allFriendsData[userKey];
-            break; 
-          }
-        }
-      }
-
-      friendsList.innerHTML = '';
-      if (!myFriends || Object.keys(myFriends).length === 0) { 
-        friendsList.innerHTML = `<div class="no-data">${t.noFriends}</div>`; 
-        return; 
-      }
-      
-      for (let friend in myFriends) {
-        const div = document.createElement('div');
-        div.className = 'friend-card';
-        div.innerHTML = `<div style="display:flex; align-items:center; gap:10px;"><div style="width:40px; height:40px; background:var(--accent); border-radius:50%; display:flex; justify-content:center; align-items:center; color:#fff; font-weight:bold;">${friend.charAt(0).toUpperCase()}</div> <b>${friend}</b></div> <a href="messages.html?to=${friend}" class="btn-msg">${t.msg}</a>`;
-        friendsList.appendChild(div);
-      }
+  /* ---------- tabs ---------- */
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.lib-chip');
+    if (!b) return;
+    tab = b.getAttribute('data-tab');
+    Array.prototype.forEach.call($('tabs').querySelectorAll('.lib-chip'), function (c) { c.classList.remove('active'); });
+    b.classList.add('active');
+    ['friends', 'admin', 'requests', 'team', 'owner'].forEach(function (k) {
+      $('panel-' + k).classList.toggle('on', k === tab);
     });
+  });
+
+  /* ---------- data ---------- */
+  function findKey(obj, name) {
+    if (!obj) return null;
+    var low = String(name).toLowerCase();
+    for (var k in obj) { if (k.toLowerCase() === low) return k; }
+    return null;
   }
 
-  function loadAdminMessages() {
-    window.onValue(window.ref(window.db, 'messages'), (snapshot) => {
-      const allData = snapshot.val();
-      const adminList = document.getElementById('adminMessagesList');
-      const t = translations[currentLang];
-      adminList.innerHTML = '';
-      
-      if (!allData) { adminList.innerHTML = `<div class="no-data">${t.noAdmin}</div>`; return; }
+  function listenData() {
+  window.onValue(window.ref(window.db, 'friends'), function (snap) {
+    var all = snap.val() || {};
+    var myKey = findKey(all, CU);
+    var mine = (myKey && all[myKey]) || {};
+    state.friends = Object.keys(mine).filter(function (k) { return mine[k]; });
+    renderFriends();
+  });
 
-      let myMessages = null;
-      for (let key in allData) {
-          if (key.toLowerCase() === currentUser.toLowerCase()) {
-              myMessages = allData[key];
-              break;
-          }
-      }
+  window.onValue(window.ref(window.db, 'messages'), function (snap) {
+    var all = snap.val() || {};
+    var myKey = findKey(all, CU);
+    var mine = (myKey && all[myKey]) || {};
+    state.admin = Object.keys(mine).map(function (k) { return mine[k] || {}; }).reverse();
+    renderAdmin();
+  });
 
-      if (!myMessages) { adminList.innerHTML = `<div class="no-data">${t.noAdmin}</div>`; return; }
+  window.onValue(window.ref(window.db, 'friend_requests'), function (snap) {
+    var all = snap.val() || {};
+    var myKey = findKey(all, CU);
+    var mine = (myKey && all[myKey]) || {};
+    state.requests = Object.keys(mine).map(function (sender) { return { sender: sender, key: myKey }; });
+    renderRequests();
+  });
 
-      const msgs = Object.values(myMessages).reverse();
-      msgs.forEach(msg => {
-        const div = document.createElement('div');
-        div.style.cssText = "background: var(--card-bg); border-right: 5px solid var(--accent); border-radius: 10px; padding: 15px; margin-bottom: 10px;";
-        div.innerHTML = `<h4 style="color:var(--accent); margin-bottom:5px;">${t.fromAdmin}${msg.from}</h4><p>${msg.text}</p>`;
-        adminList.appendChild(div);
-      });
-    });
-  }
-
-  function loadRequests() {
-    const requestsList = document.getElementById('requestsList');
-    const t = translations[currentLang];
-
-    window.onValue(window.ref(window.db, 'friend_requests'), (snapshot) => {
-      const allRequests = snapshot.val();
-      let myRequests = {};
-      let myKeyInDB = null;
-
-      if (allRequests) {
-        for (let userKey in allRequests) {
-          if (userKey.toLowerCase() === currentUser.toLowerCase()) {
-            myRequests = allRequests[userKey];
-            myKeyInDB = userKey;
-            break;
-          }
-        }
-      }
-
-      requestsList.innerHTML = '';
-      if (!myRequests || Object.keys(myRequests).length === 0) { 
-        requestsList.innerHTML = `<div class="no-data">${t.noRequests}</div>`; 
-        return; 
-      }
-      
-      for (let sender in myRequests) {
-        const div = document.createElement('div');
-        div.className = 'friend-card';
-        div.innerHTML = `
-            <div style="display:flex; align-items:center; gap:10px;">
-                <div style="width:40px; height:40px; background:#ffd700; border-radius:50%; display:flex; justify-content:center; align-items:center; color:#000; font-weight:bold;">${sender.charAt(0).toUpperCase()}</div> 
-                <b>${sender}</b>
-            </div> 
-            <div class="request-actions">
-                <button class="btn-accept" onclick="acceptRequest('${sender}', '${myKeyInDB}')">${t.accept}</button>
-                <button class="btn-reject" onclick="rejectRequest('${sender}', '${myKeyInDB}')">${t.reject}</button>
-            </div>
-        `;
-        requestsList.appendChild(div);
-      }
-    });
-  }
-
-  window.acceptRequest = async function(sender, myKey) {
-    await window.set(window.ref(window.db, 'friends/' + currentUser + '/' + sender), true);
-    await window.set(window.ref(window.db, 'friends/' + sender + '/' + currentUser), true);
-    await window.remove(window.ref(window.db, 'friend_requests/' + myKey + '/' + sender));
-    alert(currentLang === 'en' ? 'Friend request accepted!' : 'تم قبول طلب الصداقة!');
-  }
-
-  window.rejectRequest = async function(sender, myKey) {
-    await window.remove(window.ref(window.db, 'friend_requests/' + myKey + '/' + sender));
-    alert(currentLang === 'en' ? 'Friend request rejected.' : 'تم رفض طلب الصداقة.');
-  }
-
-  // ✅ دالة إدارة طلبات الفرق (خاصة بصاحب الفريق)
-  function loadTeamRequests() {
-    const list = document.getElementById('teamRequestsList');
-    const t = translations[currentLang];
-    
-    // بنجيب كل الفرق اللي أنت صاحبها
-    window.get(window.ref(window.db, 'clans')).then(snap => {
-        const allClans = snap.val() || {};
-        const myClans = Object.entries(allClans).filter(([id, data]) => data.owner === currentUser).map(([id]) => id);
-        
-        if (myClans.length === 0) {
-            list.innerHTML = `<div class="no-data">${t.noTeamReq}</div>`;
-            return;
-        }
-
-        window.onValue(window.ref(window.db, 'team_requests'), (reqSnap) => {
-            const allRequests = reqSnap.val() || {};
-            let html = '';
-            let found = false;
-
-            myClans.forEach(clanId => {
-                if (allRequests[clanId]) {
-                    Object.keys(allRequests[clanId]).forEach(user => {
-                        found = true;
-                        html += `
-                            <div class="friend-card" style="flex-direction: column; align-items: flex-start; gap: 10px;">
-                                <div>
-                                    <b>👤 ${user}</b> ${t.wantsToJoin} <b>${allClans[clanId].name}</b>
-                                </div>
-                                <div style="display: flex; gap: 10px; width: 100%;">
-                                    <button class="btn-accept" onclick="acceptTeamRequest('${clanId}', '${user}')" style="flex:1;">${t.accept}</button>
-                                    <button class="btn-reject" onclick="rejectTeamRequest('${clanId}', '${user}')" style="flex:1;">${t.reject}</button>
-                                </div>
-                            </div>
-                        `;
-                    });
-                }
-            });
-
-            if (!found) {
-                list.innerHTML = `<div class="no-data">${t.noTeamReq}</div>`;
-            } else {
-                list.innerHTML = html;
-            }
+  window.onValue(window.ref(window.db, 'team_requests'), function (snap) {
+    var reqs = snap.val() || {};
+    window.get(window.ref(window.db, 'clans')).then(function (cs) {
+      var clans = cs.val() || {};
+      var myClans = Object.keys(clans).filter(function (id) { return clans[id] && clans[id].owner === CU; });
+      var out = [];
+      myClans.forEach(function (clanId) {
+        if (!reqs[clanId]) return;
+        Object.keys(reqs[clanId]).forEach(function (user) {
+          out.push({ clanId: clanId, clanName: (clans[clanId] && clans[clanId].name) || clanId, user: user });
         });
+      });
+      state.team = out;
+      renderTeam();
     });
+  });
+
+  window.onValue(window.ref(window.db, 'admin_requests'), function (snap) {
+    var data = snap.val() || {};
+    var low = CU.toLowerCase();
+    state.mine = Object.keys(data)
+      .filter(function (k) { return data[k] && String(data[k].user || '').toLowerCase() === low; })
+      .map(function (k) { var o = data[k]; o.id = k; return o; })
+      .sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+    renderMine();
+  });
   }
 
-  window.acceptTeamRequest = async function(clanId, user) {
-    try {
-        // ضيف اللاعب للفريق
-        await window.set(window.ref(window.db, `users_data/${user}/joined_clans/${clanId}`), true);
-        // امسح الطلب
-        await window.remove(window.ref(window.db, `team_requests/${clanId}/${user}`));
-        alert(currentLang === 'ar' ? 'تم قبول اللاعب في الفريق!' : 'Player accepted into the team!');
-    } catch(e) {
-        alert('Error: ' + e.message);
+  function startData() {
+    if (window.db && window.ref) { listenData(); return; }
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (window.db && window.ref) { clearInterval(iv); listenData(); }
+      else if (tries > 40) { clearInterval(iv); }
+    }, 150);
+  }
+
+  /* ---------- actions ---------- */
+  document.addEventListener('click', function (e) {
+    var acc = e.target.closest('[data-accept]');
+    if (acc) {
+      var sender = acc.getAttribute('data-accept'), key = acc.getAttribute('data-key');
+      Promise.all([
+        window.set(window.ref(window.db, 'friends/' + CU + '/' + sender), true),
+        window.set(window.ref(window.db, 'friends/' + sender + '/' + CU), true),
+        window.remove(window.ref(window.db, 'friend_requests/' + key + '/' + sender))
+      ]).then(function () { toast(t().accepted); })
+        .catch(function () { toast(t().error, true); });
+      return;
     }
-  };
-
-  window.rejectTeamRequest = async function(clanId, user) {
-    try {
-        await window.remove(window.ref(window.db, `team_requests/${clanId}/${user}`));
-        alert(currentLang === 'ar' ? 'تم رفض الطلب.' : 'Request rejected.');
-    } catch(e) {
-        alert('Error: ' + e.message);
+    var rej = e.target.closest('[data-reject]');
+    if (rej) {
+      window.remove(window.ref(window.db, 'friend_requests/' + rej.getAttribute('data-key') + '/' + rej.getAttribute('data-reject')))
+        .then(function () { toast(t().rejectedOk); })
+        .catch(function () { toast(t().error, true); });
+      return;
     }
-  };
+    var tacc = e.target.closest('[data-team-accept]');
+    if (tacc) {
+      var clanId = tacc.getAttribute('data-team-accept'), user = tacc.getAttribute('data-user');
+      Promise.all([
+        window.set(window.ref(window.db, 'users_data/' + user + '/joined_clans/' + clanId), true),
+        window.remove(window.ref(window.db, 'team_requests/' + clanId + '/' + user))
+      ]).then(function () { toast(t().teamAccepted); })
+        .catch(function () { toast(t().error, true); });
+      return;
+    }
+    var trej = e.target.closest('[data-team-reject]');
+    if (trej) {
+      window.remove(window.ref(window.db, 'team_requests/' + trej.getAttribute('data-team-reject') + '/' + trej.getAttribute('data-user')))
+        .then(function () { toast(t().teamRejected); })
+        .catch(function () { toast(t().error, true); });
+    }
+  });
 
-  window.sendAdminRequest = async function() {
-    const input = document.getElementById('reqReason');
-    const text = input.value.trim();
-    const t = translations[currentLang];
-    if(!text) { alert(t.writeFirst); return; }
-
-    try {
-      await window.push(window.ref(window.db, 'admin_requests'), {
-        user: currentUser,
-        text: text,
-        status: 'pending',
-        time: Date.now()
-      });
+  function sendRequest() {
+    var input = $('reqReason');
+    var text = (input.value || '').trim();
+    if (!text) { toast(t().writeFirst, true); return; }
+    var btn = $('btnSendReq');
+    btn.disabled = true;
+    window.push(window.ref(window.db, 'admin_requests'), {
+      user: CU, text: text, status: 'pending', time: Date.now()
+    }).then(function () {
       input.value = '';
-      alert(t.reqSent);
-    } catch(e) {
-      alert("Error: " + e.message);
-    }
+      toast(t().reqSent);
+    }).catch(function () {
+      toast(t().error, true);
+    }).then(function () { btn.disabled = false; });
   }
+  $('btnSendReq').addEventListener('click', sendRequest);
+  $('reqReason').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendRequest(); });
 
-  function loadMyOwnerRequests() {
-    const list = document.getElementById('myOwnerRequestsList');
-    const t = translations[currentLang];
-
-    window.onValue(window.ref(window.db, 'admin_requests'), (snapshot) => {
-      const data = snapshot.val();
-      list.innerHTML = '';
-      if(!data) { list.innerHTML = `<div class="no-data">${t.noOwnerReq}</div>`; return; }
-
-      let myReqs = [];
-      for(let key in data) {
-        if(data[key].user.toLowerCase() === currentUser.toLowerCase()) {
-          myReqs.push({ id: key, ...data[key] });
-        }
-      }
-
-      if(myReqs.length === 0) { list.innerHTML = `<div class="no-data">${t.noOwnerReq}</div>`; return; }
-
-      myReqs.sort((a,b) => b.time - a.time).forEach(req => {
-        const div = document.createElement('div');
-        div.className = 'friend-card';
-        div.style.flexDirection = 'column';
-        div.style.alignItems = 'flex-start';
-        
-        const statusBadge = req.status === 'approved' 
-          ? `<span style="background:#4caf50; color:#fff; padding:3px 8px; border-radius:5px; font-size:12px; margin-top:5px; display:inline-block;">${t.statusApproved}</span>`
-          : `<span style="background:#ff9800; color:#000; padding:3px 8px; border-radius:5px; font-size:12px; margin-top:5px; display:inline-block;">${t.statusPending}</span>`;
-
-        div.innerHTML = `<p style="margin-bottom:5px; font-weight:bold;">${req.text}</p>${statusBadge}`;
-        list.appendChild(div);
-      });
-    });
-  }
-
-  window.onload = () => {
-    if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
-    applyLanguage();
-  };
+  applyLanguage();
+  if (document.readyState === 'complete') startData();
+  else window.addEventListener('load', startData);
+})();
 </script>
-<script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
+
+<script type="module">
+  var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  if (u) {
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.textContent = [
+      "import { db, ref, onValue } from './firebase-shared.js';",
+      "var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();",
+      "if (u) { onValue(ref(db, 'users_data/' + u + '/coins'), function (snap) {",
+      "  var n = Number(snap.val()) || 0;",
+      "  var el = document.getElementById('navCoinValue');",
+      "  if (el) el.textContent = (n >= 1e12 ? (n / 1e12).toFixed(0) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(0) + 'B' : n >= 1e4 ? (n / 1e3).toFixed(0) + 'K' : n.toLocaleString('en-US'));",
+      "  var pill = document.getElementById('navCoinDisplay');",
+      "  if (pill) pill.title = n.toLocaleString('en-US') + ' coins';",
+      "}); }"
+    ].join('\n');
+    document.body.appendChild(s);
+  }
+</script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>

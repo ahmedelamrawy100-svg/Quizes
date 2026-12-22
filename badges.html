@@ -1,156 +1,223 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <script src="role-multi.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎖️ الرتب والبادجات - Plot Twist</title>
+<title>الرتب والبادجات - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
+<script>
+  /* الاتجاه بيتحدد من لغة الصفحة */
+  (function () {
+    var lang = 'ar';
+    try { lang = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  })();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
-<meta name="msapplication-tap-highlight" content="no">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
+<link rel="stylesheet" href="subpages.css?v=3">
 <style>
-  :root { 
-      --bg-color: #080808; --text-color: #fff; --card-bg: #111; --card-border: #333; --gold: #ffd700; --subtitle-color: #aaa; --accent: #ff0000;
-      --c-common: #4caf50; --c-uncommon: #8bc34a; --c-rare: #2196f3; --c-epic: #9c27b0; --c-legendary: #ff9800;
-      --c-mythic: #f44336; --c-divine: #ffeb3b; --c-celestial: #00bcd4; --c-secret: #455a64; --c-transcendent: #e91e63;
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .pt-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  [dir="rtl"] .i-back { transform: scaleX(-1); }
+  .pt-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pt-brand, .pt-back, .pt-coin { white-space: nowrap; }
+
+  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .pt-lang {
+    padding: 7px 13px; border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04); color: var(--pt-muted);
+    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
   }
-  body.light-mode { --bg-color: #f4f4f4; --text-color: #111; --card-bg: #fff; --card-border: #ccc; --subtitle-color: #555; --c-secret: #b0bec5; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background-color: var(--bg-color); color: var(--text-color); font-family: 'Cairo', sans-serif; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-  
-  .top-bar { width: 100%; max-width: 1000px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
-  .back-btn { background: #222; color: #fff; border: 2px solid #555; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; }
-  .lang-btn { background: #333; color: #fff; border: 2px solid #555; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: 'Cairo'; font-size: 16px; }
-  
-  .header-title { text-align: center; color: var(--gold); font-size: 40px; margin-bottom: 10px; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
-  .header-subtitle { text-align: center; color: var(--subtitle-color); margin-bottom: 30px; font-size: 18px; }
+  .pt-lang:hover { color: var(--pt-text); border-color: rgba(167, 139, 250, 0.55); }
 
-  .tabs-container { display: flex; width: 100%; max-width: 600px; border-bottom: 2px solid var(--card-border); margin-bottom: 30px; }
-  .tab-btn { flex: 1; padding: 15px; background: transparent; border: none; color: var(--subtitle-color); font-family: 'Cairo'; font-size: 18px; font-weight: bold; cursor: pointer; border-bottom: 4px solid transparent; transition: 0.3s; }
-  .tab-btn:hover { color: var(--text-color); }
-  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
-  
-  .section-container { display: none; width: 100%; max-width: 1000px; }
-  .section-container.active { display: block; }
-
-  .tier-title { width: 100%; font-size: 20px; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 1px solid var(--card-border); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; width: 100%; margin-bottom: 30px; }
-  
-  .rank-card, .badge-card { background: var(--card-bg); border: 3px solid var(--card-border); padding: 20px 15px; text-align: center; transition: 0.3s; position: relative; }
-  .rank-card { border-radius: 50% 50% 10px 10px / 40% 40% 10px 10px; }
-  .badge-card { border-radius: 15px; }
-  .rank-card:hover, .badge-card:hover { transform: translateY(-5px); }
-  
-  .rank-icon, .badge-icon { font-size: 40px; margin-bottom: 10px; display: block; }
-  .rank-name, .badge-name { font-size: 15px; font-weight: bold; color: var(--text-color); margin-bottom: 5px; }
-  .rank-type, .badge-type { font-size: 11px; color: var(--subtitle-color); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
-  .rank-count, .badge-count { font-size: 12px; color: var(--subtitle-color); margin-bottom: 10px; }
-  .rank-count span, .badge-count span { color: var(--gold); font-weight: bold; }
-
-  /* زرار عرض اللاعبين */
-  .view-users-btn { width: 100%; padding: 8px; background: #222; color: #fff; border: 1px solid #444; border-radius: 8px; font-family: 'Cairo'; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.3s; }
-  .view-users-btn:hover { background: var(--gold); color: #000; border-color: var(--gold); }
-
-  /* ألوان التصنيفات */
-  .c-common { border-color: var(--c-common); } .c-common .rank-name, .c-common .badge-name { color: var(--c-common); }
-  .c-uncommon { border-color: var(--c-uncommon); } .c-uncommon .rank-name, .c-uncommon .badge-name { color: var(--c-uncommon); }
-  .c-rare { border-color: var(--c-rare); } .c-rare .rank-name, .c-rare .badge-name { color: var(--c-rare); }
-  .c-epic { border-color: var(--c-epic); } .c-epic .rank-name, .c-epic .badge-name { color: var(--c-epic); }
-  .c-legendary { border-color: var(--c-legendary); } .c-legendary .rank-name, .c-legendary .badge-name { color: var(--c-legendary); }
-  .c-mythic { border-color: var(--c-mythic); } .c-mythic .rank-name, .c-mythic .badge-name { color: var(--c-mythic); }
-  .c-divine { border-color: var(--c-divine); } .c-divine .rank-name, .c-divine .badge-name { color: var(--c-divine); }
-  .c-celestial { border-color: var(--c-celestial); } .c-celestial .rank-name, .c-celestial .badge-name { color: var(--c-celestial); }
-  .c-secret { border-color: var(--c-secret); } .c-secret .rank-name, .c-secret .badge-name { color: #fff; }
-  body.light-mode .c-secret .rank-name, body.light-mode .c-secret .badge-name { color: #000; }
-  .c-transcendent { border-color: var(--c-transcendent); } .c-transcendent .rank-name, .c-transcendent .badge-name { color: var(--c-transcendent); }
-
-  .t-transcendent { color: var(--c-transcendent); border-bottom-color: var(--c-transcendent); }
-  .t-secret { color: #fff; border-bottom-color: #666; }
-  .t-celestial { color: var(--c-celestial); border-bottom-color: var(--c-celestial); }
-  .t-divine { color: var(--c-divine); border-bottom-color: var(--c-divine); }
-  .t-mythic { color: var(--c-mythic); border-bottom-color: var(--c-mythic); }
-  .t-legendary { color: var(--c-legendary); border-bottom-color: var(--c-legendary); }
-  .t-epic { color: var(--c-epic); border-bottom-color: var(--c-epic); }
-  .t-rare { color: var(--c-rare); border-bottom-color: var(--c-rare); }
-  .t-uncommon { color: var(--c-uncommon); border-bottom-color: var(--c-uncommon); }
-  .t-common { color: var(--c-common); border-bottom-color: var(--c-common); }
-
-  /* نافذة اللاعبين (Modal) */
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 9999; justify-content: center; align-items: center; }
-  .modal-box { background: var(--card-bg); border: 2px solid var(--gold); border-radius: 15px; padding: 25px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; position: relative; }
-  .modal-title { color: var(--gold); font-size: 22px; margin-bottom: 20px; text-align: center; }
-  .close-modal {
-      position: absolute;
-      top: 15px;
-      left: 15px; /* عشان يبقى على الشمال */
-      background: #ff3333;
-      color: #fff;
-      border: none;
-      border-radius: 50%;
-      width: 35px;
-      height: 35px;
-      font-size: 18px;
-      font-weight: bold;
-      cursor: pointer;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      transition: 0.3s;
-      z-index: 10;
+  .bd-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; padding: 13px 15px; }
+  .bd-stat { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bd-stat-ico {
+    display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto;
+    border-radius: 10px; border: 1px solid rgba(167, 139, 250, 0.3);
+    background: rgba(124, 58, 237, 0.16); color: #C4B5FD;
   }
-  .close-modal:hover {
-      background: #cc0000;
-      transform: scale(1.1);
-  }  .user-list-item { display: flex; justify-content: space-between; align-items: center; background: var(--bg-color); padding: 10px 15px; border-radius: 8px; margin-bottom: 10px; border: 1px solid var(--card-border); }
-  .user-list-name { font-weight: bold; font-size: 16px; }
-  .visit-btn { background: #0088cc; color: #fff; padding: 5px 10px; border-radius: 5px; text-decoration: none; font-size: 12px; font-weight: bold; }
+  .bd-stat b { display: block; font-size: 15px; font-weight: 900; color: #fff; direction: ltr; }
+  .bd-stat small { display: block; color: var(--pt-muted); font-size: 10px; font-weight: 800; }
 
-  @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+  .bd-tabs { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .bd-tabs::-webkit-scrollbar { display: none; }
+  .bd-tab {
+    padding: 9px 15px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03); color: var(--pt-muted);
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .bd-tab.active { border-color: rgba(167, 139, 250, 0.7); background: linear-gradient(135deg, rgba(124, 58, 237, 0.9), rgba(91, 33, 182, 0.9)); color: #fff; }
+
+  .bd-section { display: none; }
+  .bd-section.active { display: block; }
+
+  .bd-tier { margin: 0 0 18px; }
+  .bd-tier-head {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 10px; padding-bottom: 7px;
+    border-bottom: 1px solid var(--pt-line);
+    font-size: 13px; font-weight: 900;
+  }
+  .bd-tier-head .pt-i { width: 15px; height: 15px; }
+  .bd-tier-head span.bd-tier-count { margin-inline-start: auto; color: var(--pt-muted); font-size: 11px; font-weight: 800; }
+
+  .bd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+  .bd-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 13px 10px; text-align: center; }
+  .bd-ico {
+    display: grid; place-items: center; width: 44px; height: 44px;
+    border-radius: 13px; border: 1px solid currentColor;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .bd-ico .pt-i { width: 20px; height: 20px; }
+  .bd-name { font-size: 12.5px; font-weight: 900; color: #fff; }
+  .bd-type { font-size: 9.5px; font-weight: 900; letter-spacing: 0.4px; color: var(--pt-muted); }
+  .bd-count { display: inline-flex; align-items: center; gap: 4px; color: var(--pt-muted); font-size: 10.5px; font-weight: 800; }
+  .bd-count .pt-i { width: 12px; height: 12px; }
+  .bd-count b { color: var(--pt-gold); direction: ltr; }
+  .bd-view {
+    margin-top: 2px; width: 100%; padding: 7px 8px; border-radius: 9px;
+    border: 1px solid var(--pt-line-strong); background: rgba(255, 255, 255, 0.05);
+    color: var(--pt-text); font-family: inherit; font-size: 10.5px; font-weight: 900; cursor: pointer;
+  }
+  .bd-view:hover { border-color: rgba(167, 139, 250, 0.55); }
+
+  .bd-modal { display: none; position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; padding: 18px; background: rgba(5, 6, 10, 0.86); }
+  .bd-modal.open { display: flex; }
+  .bd-modal-box {
+    width: 100%; max-width: 430px; max-height: 78vh; overflow-y: auto;
+    padding: 18px; border-radius: 16px;
+    border: 1px solid rgba(167, 139, 250, 0.42); background: #131724;
+  }
+  .bd-modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .bd-modal-head h3 { margin: 0; flex: 1; font-size: 15px; font-weight: 900; color: #fff; }
+  .bd-close {
+    display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto;
+    border-radius: 9px; border: 1px solid var(--pt-line-strong); background: rgba(255, 255, 255, 0.05);
+    color: var(--pt-muted); cursor: pointer;
+  }
+  .bd-close:hover { color: var(--pt-text); }
+  .bd-user {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 11px; margin-bottom: 7px; border-radius: 11px;
+    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.55);
+  }
+  .bd-user-name { flex: 1; min-width: 0; color: #fff; font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bd-user a {
+    padding: 6px 10px; border-radius: 9px; text-decoration: none;
+    border: 1px solid rgba(167, 139, 250, 0.45); background: rgba(124, 58, 237, 0.18);
+    color: #D8CCFF; font-size: 10.5px; font-weight: 900; white-space: nowrap;
+  }
+  .bd-empty { padding: 16px; text-align: center; color: var(--pt-muted); font-size: 12.5px; }
+
+  @media (max-width: 900px) { .bd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 768px) {
+    .bd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .bd-card { padding: 11px 8px; }
+    .bd-ico { width: 40px; height: 40px; }
+    .bd-name { font-size: 11.5px; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="pt-ico-arrow" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+<symbol id="pt-ico-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+<symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+<symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+<symbol id="pt-ico-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+<symbol id="pt-ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="pt-ico-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="pt-ico-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+<symbol id="pt-ico-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+<symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="m12 2.5 3.09 6.26L22 9.77l-5 4.87 1.18 6.86L12 18.35 5.82 21.5 7 14.64l-5-4.87 6.91-1.01z"/></symbol>
+<symbol id="pt-ico-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="pt-ico-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="pt-ico-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></symbol>
+<symbol id="pt-ico-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/></symbol>
+<symbol id="pt-ico-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+<symbol id="pt-ico-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="pt-ico-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+<symbol id="pt-ico-drama" viewBox="0 0 24 24"><path d="M10 11h.01"/><path d="M14 6h.01"/><path d="M18 6h.01"/><path d="M6.5 13.1h.01"/><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3"/><path d="M17.4 9.9c-.8.8-2 .8-2.8 0"/><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7"/><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4"/></symbol>
+<symbol id="pt-ico-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
+<symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="pt-ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+<symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
+<symbol id="pt-ico-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="pt-ico-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+<symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="pt-ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="pt-ico-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="pt-ico-ghost" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v12l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2V9a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r=".6"/><circle cx="14.5" cy="10" r=".6"/><path d="M9.5 14h5"/></symbol>
+<symbol id="pt-ico-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+<symbol id="pt-ico-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+</svg>
 
-<div class="top-bar">
-  <a href="index.html" class="back-btn" id="backBtn">⬅ رجوع للرئيسية</a>
-  <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">EN</button>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html"><svg class="pt-i i-back" aria-hidden="true"><use href="#pt-ico-arrow"></use></svg><span id="backBtn">رجوع للرئيسية</span></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<h1 class="header-title" id="mainTitle">🎖️ الرتب والبادجات</h1>
-<p class="header-subtitle" id="subtitle">استكشف مستواك وإنجازاتك</p>
-
-<div class="tabs-container">
-    <button class="tab-btn active" onclick="switchTab('ranks')" id="tabRanks">🛡️ الرتب (Ranks)</button>
-    <button class="tab-btn" onclick="switchTab('badges')" id="tabBadges">🏅 البادجات (Badges)</button>
-</div>
-
-<div id="section-ranks" class="section-container active">
-    <div id="ranksArea"></div>
-</div>
-
-<div id="section-badges" class="section-container">
-    <div id="badgesArea"></div>
-</div>
-
-<!-- النافذة المنبثقة -->
-<div class="modal" id="usersModal">
-    <div class="modal-box">
-        <button class="close-modal" onclick="closeUsersModal()">✖</button>
-        <h3 class="modal-title" id="modalTitle">اللاعبين</h3>
-        <div id="modalUsersList"></div>
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <div class="pt-head-row">
+      <div>
+        <h1 id="mainTitle">الرتب والبادجات</h1>
+        <p id="subtitle">كل رتبة وبادج في الموقع، ومين اللاعبين اللي معاهم كل واحدة.</p>
+      </div>
+      <button class="pt-lang" type="button" id="langBtn">EN</button>
     </div>
+  </div>
+
+  <div class="feature-card bd-summary">
+    <div class="bd-stat">
+      <span class="bd-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-users"></use></svg></span>
+      <span><b id="statPlayers">0</b><small id="statPlayersLbl">لاعب مسجل</small></span>
+    </div>
+    <div class="bd-stat">
+      <span class="bd-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-shield"></use></svg></span>
+      <span><b id="statRanks">0</b><small id="statRanksLbl">رتبة</small></span>
+    </div>
+    <div class="bd-stat">
+      <span class="bd-stat-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-medal"></use></svg></span>
+      <span><b id="statBadges">0</b><small id="statBadgesLbl">بادج</small></span>
+    </div>
+  </div>
+
+  <div class="bd-tabs" id="bdTabs">
+    <button class="bd-tab active" type="button" data-tab="ranks">
+      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-shield"></use></svg><span id="tabRanks">الرتب</span>
+    </button>
+    <button class="bd-tab" type="button" data-tab="badges">
+      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-medal"></use></svg><span id="tabBadges">البادجات</span>
+    </button>
+  </div>
+
+  <div class="bd-section active" id="section-ranks"><div id="ranksArea"></div></div>
+  <div class="bd-section" id="section-badges"><div id="badgesArea"></div></div>
+</main>
+
+<div class="bd-modal" id="usersModal">
+  <div class="bd-modal-box">
+    <div class="bd-modal-head">
+      <h3 id="modalTitle">اللاعبين</h3>
+      <button class="bd-close" type="button" id="modalClose" aria-label="إغلاق"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-x"></use></svg></button>
+    </div>
+    <div id="modalUsersList"></div>
+  </div>
 </div>
 
 <script type="module">
@@ -158,207 +225,240 @@
   import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  const app = initializeApp(firebaseConfig); const db = getDatabase(app);
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
 
-  let currentLang = localStorage.getItem('lang') || 'ar';
+  let currentLang = (function () { try { return localStorage.getItem('lang') || 'ar'; } catch (e) { return 'ar'; } })();
 
-  const translations = {
-    ar: { back: "⬅ رجوع للرئيسية", title: "🎖️ الرتب والبادجات", subtitle: "استكشف مستواك وإنجازاتك", 
-          tabRanks: "🛡️ الرتب (Ranks)", tabBadges: "🏅 البادجات (Badges)",
-          playerCount: "لاعب", rankLabel: "رتبة", badgeLabel: "إنجاز", viewUsers: "عرض اللاعبين", visit: "زيارة", noUsers: "لا يوجد لاعبين" },
-    en: { back: "⬅ Back to Home", title: "🎖️ Ranks & Badges", subtitle: "Explore your level and achievements", 
-          tabRanks: "🛡️ Ranks", tabBadges: "🏅 Badges",
-          playerCount: "Players", rankLabel: "Rank", badgeLabel: "Achievement", viewUsers: "View Players", visit: "Visit", noUsers: "No players" }
+  const T = {
+    ar: {
+      back: 'رجوع للرئيسية', title: 'الرتب والبادجات',
+      subtitle: 'كل رتبة وبادج في الموقع، ومين اللاعبين اللي معاهم كل واحدة.',
+      tabRanks: 'الرتب', tabBadges: 'البادجات',
+      players: 'لاعب مسجل', ranks: 'رتبة', badges: 'بادج',
+      rankLabel: 'رتبة', badgeLabel: 'بادج',
+      view: 'عرض اللاعبين', visit: 'البروفايل', playersWord: 'لاعب',
+      none: 'مفيش لاعبين بالرتبة أو البادج دي.',
+      close: 'إغلاق'
+    },
+    en: {
+      back: 'Back to home', title: 'Ranks & Badges',
+      subtitle: 'Every rank and badge on the site, and who holds each one.',
+      tabRanks: 'Ranks', tabBadges: 'Badges',
+      players: 'registered players', ranks: 'ranks', badges: 'badges',
+      rankLabel: 'Rank', badgeLabel: 'Badge',
+      view: 'View players', visit: 'Profile', playersWord: 'players',
+      none: 'Nobody has this rank or badge yet.',
+      close: 'Close'
+    }
+  };
+  const t = () => T[currentLang] || T.ar;
+
+  /* كل التصنيفات بنفس ترتيب الموقع: من الأعلى للأقل */
+  const TIER_STYLE = {
+    transcendent: { color: '#E879F9', icon: 'pt-ico-crown' },
+    secret:       { color: '#94A3B8', icon: 'pt-ico-eye-off' },
+    celestial:    { color: '#67E8F9', icon: 'pt-ico-sparkles' },
+    divine:       { color: '#FDE68A', icon: 'pt-ico-zap' },
+    mythic:       { color: '#FB7185', icon: 'pt-ico-flame' },
+    legendary:    { color: '#FFD166', icon: 'pt-ico-medal' },
+    epic:         { color: '#A78BFA', icon: 'pt-ico-layers' },
+    rare:         { color: '#60A5FA', icon: 'pt-ico-star' },
+    uncommon:     { color: '#34D399', icon: 'pt-ico-shield' },
+    common:       { color: '#98A0B8', icon: 'pt-ico-user' }
   };
 
-  const tiers = [
-    { key: 'transcendent', title_ar: "🔥 متعالي (Transcendent)", title_en: "🔥 Transcendent", items: [ { id: 'Owner', icon: '👑', ar: 'الأونر', en: 'Owner' } ]},
-    { key: 'secret', title_ar: "🕵️ سري (Secret)", title_en: "🕵️ Secret", items: [ { id: 'Admin', icon: '🛡️', ar: 'أدمن', en: 'Admin' }, { id: 'Spy', icon: '🕵️', ar: 'جاسوس', en: 'Spy' } ]},
-    { key: 'celestial', title_ar: "✨ سماوي (Celestial)", title_en: "✨ Celestial", items: [ { id: 'VIP', icon: '💎', ar: 'VIP', en: 'VIP' }, { id: 'Star', icon: '🌟', ar: 'نجم', en: 'Star' } ]},
-    { key: 'divine', title_ar: "😇 إلهي (Divine)", title_en: "😇 Divine", items: [ { id: 'Divine', icon: '⚡', ar: 'إلهي', en: 'Divine' }, { id: 'Angel', icon: '👼', ar: 'ملاك', en: 'Angel' } ]},
-    { key: 'mythic', title_ar: "🐉 خرافي (Mythic)", title_en: "🐉 Mythic", items: [ { id: 'Dragon', icon: '🐉', ar: 'تنين', en: 'Dragon' }, { id: 'King', icon: '👑', ar: 'ملك', en: 'King' } ]},
-    { key: 'legendary', title_ar: "🦅 أسطوري (Legendary)", title_en: "🦅 Legendary", items: [ { id: 'Legend', icon: '🦅', ar: 'أسطورة', en: 'Legend' }, { id: 'Lion', icon: '🦁', ar: 'ليث', en: 'Lion' } ]},
-    { key: 'epic', title_ar: "💜 ملحمي (Epic)", title_en: "💜 Epic", items: [ { id: 'Genius', icon: '🧠', ar: 'عبقري', en: 'Genius' } ]},
-    { key: 'rare', title_ar: "💙 نادر (Rare)", title_en: "💙 Rare", items: [ { id: 'Pro Player', icon: '🔥', ar: 'محترف', en: 'Pro Player' } ]},
-    { key: 'uncommon', title_ar: "💚 غير عادي (Uncommon)", title_en: "💚 Uncommon", items: [ { id: 'Knight', icon: '🛡️', ar: 'فارس', en: 'Knight' }, { id: 'Ninja', icon: '🥷', ar: 'نينجا', en: 'Ninja' } ]},
-    { key: 'common', title_ar: "💚 عادي (Common)", title_en: "💚 Common", items: [ { id: 'Player', icon: '👤', ar: 'لاعب عادي', en: 'Player' } ]}
+  const RANKS = [
+    { key: 'transcendent', ar: 'متعالي', en: 'Transcendent', items: [ { id: 'Owner', icon: 'pt-ico-crown', ar: 'الأونر', en: 'Owner' } ] },
+    { key: 'secret', ar: 'سري', en: 'Secret', items: [ { id: 'Admin', icon: 'pt-ico-shield', ar: 'أدمن', en: 'Admin' }, { id: 'Spy', icon: 'pt-ico-eye-off', ar: 'جاسوس', en: 'Spy' } ] },
+    { key: 'celestial', ar: 'سماوي', en: 'Celestial', items: [ { id: 'VIP', icon: 'pt-ico-gem', ar: 'VIP', en: 'VIP' }, { id: 'Star', icon: 'pt-ico-star', ar: 'نجم', en: 'Star' } ] },
+    { key: 'divine', ar: 'إلهي', en: 'Divine', items: [ { id: 'Divine', icon: 'pt-ico-zap', ar: 'إلهي', en: 'Divine' }, { id: 'Angel', icon: 'pt-ico-sparkles', ar: 'ملاك', en: 'Angel' } ] },
+    { key: 'mythic', ar: 'خرافي', en: 'Mythic', items: [ { id: 'Dragon', icon: 'pt-ico-flame', ar: 'تنين', en: 'Dragon' }, { id: 'King', icon: 'pt-ico-crown', ar: 'ملك', en: 'King' } ] },
+    { key: 'legendary', ar: 'أسطوري', en: 'Legendary', items: [ { id: 'Legend', icon: 'pt-ico-medal', ar: 'أسطورة', en: 'Legend' }, { id: 'Lion', icon: 'pt-ico-swords', ar: 'ليث', en: 'Lion' } ] },
+    { key: 'epic', ar: 'ملحمي', en: 'Epic', items: [ { id: 'Genius', icon: 'pt-ico-layers', ar: 'عبقري', en: 'Genius' } ] },
+    { key: 'rare', ar: 'نادر', en: 'Rare', items: [ { id: 'Pro Player', icon: 'pt-ico-zap', ar: 'محترف', en: 'Pro Player' } ] },
+    { key: 'uncommon', ar: 'غير عادي', en: 'Uncommon', items: [ { id: 'Knight', icon: 'pt-ico-shield', ar: 'فارس', en: 'Knight' }, { id: 'Ninja', icon: 'pt-ico-eye-off', ar: 'نينجا', en: 'Ninja' } ] },
+    { key: 'common', ar: 'عادي', en: 'Common', items: [ { id: 'Player', icon: 'pt-ico-user', ar: 'لاعب عادي', en: 'Player' } ] }
   ];
 
-  const badgesData = [
-    { key: 'transcendent', title_ar: "🔥 متعالي (Transcendent)", title_en: "🔥 Transcendent", items: [ { id: '👑 Founder', icon: '👑', ar: 'المؤسس', en: 'Founder' } ]},
-    { key: 'secret', title_ar: "🕵️ سري (Secret)", title_en: "🕵️ Secret", items: [ { id: '👽 Alien', icon: '👽', ar: 'فضائي', en: 'Alien' } ]},
-    { key: 'celestial', title_ar: "✨ سماوي (Celestial)", title_en: "✨ Celestial", items: [ { id: '💎 VIP', icon: '💎', ar: 'VIP', en: 'VIP' } ]},
-    { key: 'divine', title_ar: "😇 إلهي (Divine)", title_en: "😇 Divine", items: [ { id: '🎯 Sniper', icon: '🎯', ar: 'قناص', en: 'Sniper' } ]},
-    { key: 'mythic', title_ar: "🐉 خرافي (Mythic)", title_en: "🐉 Mythic", items: [ { id: '💥 Action', icon: '💥', ar: 'أكشن', en: 'Action' } ]},
-    { key: 'legendary', title_ar: "🦅 أسطوري (Legendary)", title_en: "🦅 Legendary", items: [ { id: '⭐ Star', icon: '⭐', ar: 'نجم', en: 'Star' } ]},
-    { key: 'epic', title_ar: "💜 ملحمي (Epic)", title_en: "💜 Epic", items: [ { id: '🧠 Genius', icon: '🧠', ar: 'عبقري', en: 'Genius' } ]},
-    { key: 'rare', title_ar: "💙 نادر (Rare)", title_en: "💙 Rare", items: [ { id: '🕵️ Detective', icon: '🕵️', ar: 'محقق', en: 'Detective' } ]},
-    { key: 'uncommon', title_ar: "💚 غير عادي (Uncommon)", title_en: "💚 Uncommon", items: [ { id: '🎃 Horror', icon: '🎃', ar: 'رعب', en: 'Horror' }, { id: '💖 K-Drama', icon: '💖', ar: 'دراما', en: 'K-Drama' } ]},
-    { key: 'common', title_ar: "💚 عادي (Common)", title_en: "💚 Common", items: [ { id: '🎮 Gamer', icon: '🎮', ar: 'جيمر', en: 'Gamer' } ]}
+  const BADGES = [
+    { key: 'transcendent', ar: 'متعالي', en: 'Transcendent', items: [ { id: '\u{1F451} Founder', icon: 'pt-ico-crown', ar: 'المؤسس', en: 'Founder' } ] },
+    { key: 'secret', ar: 'سري', en: 'Secret', items: [ { id: '\u{1F47D} Alien', icon: 'pt-ico-globe', ar: 'فضائي', en: 'Alien' } ] },
+    { key: 'celestial', ar: 'سماوي', en: 'Celestial', items: [ { id: '\u{1F48E} VIP', icon: 'pt-ico-gem', ar: 'VIP', en: 'VIP' } ] },
+    { key: 'divine', ar: 'إلهي', en: 'Divine', items: [ { id: '\u{1F3AF} Sniper', icon: 'pt-ico-target', ar: 'قناص', en: 'Sniper' } ] },
+    { key: 'mythic', ar: 'خرافي', en: 'Mythic', items: [ { id: '\u{1F4A5} Action', icon: 'pt-ico-zap', ar: 'أكشن', en: 'Action' } ] },
+    { key: 'legendary', ar: 'أسطوري', en: 'Legendary', items: [ { id: '\u{2B50} Star', icon: 'pt-ico-star', ar: 'نجم', en: 'Star' } ] },
+    { key: 'epic', ar: 'ملحمي', en: 'Epic', items: [ { id: '\u{1F9E0} Genius', icon: 'pt-ico-sparkles', ar: 'عبقري', en: 'Genius' } ] },
+    { key: 'rare', ar: 'نادر', en: 'Rare', items: [ { id: '\u{1F575}\u{FE0F} Detective', icon: 'pt-ico-search', ar: 'محقق', en: 'Detective' } ] },
+    { key: 'uncommon', ar: 'غير عادي', en: 'Uncommon', items: [ { id: '\u{1F383} Horror', icon: 'pt-ico-ghost', ar: 'رعب', en: 'Horror' }, { id: '\u{1F496} K-Drama', icon: 'pt-ico-drama', ar: 'دراما', en: 'K-Drama' } ] },
+    { key: 'common', ar: 'عادي', en: 'Common', items: [ { id: '\u{1F3AE} Gamer', icon: 'pt-ico-gamepad', ar: 'جيمر', en: 'Gamer' } ] }
   ];
 
   let userRanksData = {}, adminsData = {}, badgeCounts = {}, allUsersNames = {};
+  window.allBadgesData = {};
 
-  window.toggleLanguage = function() {
-    currentLang = currentLang === 'ar' ? 'en' : 'ar';
-    localStorage.setItem('lang', currentLang);
-    document.getElementById('usersModal').style.display = 'none';
-    applyLanguage();
+  const el = (id) => document.getElementById(id);
+
+  function icon(name, color) {
+    return '<span class="bd-ico" style="color:' + (color || '#C4B5FD') + '">' +
+      '<svg class="pt-i" aria-hidden="true"><use href="#' + name + '"></use></svg></span>';
   }
 
-  window.switchTab = function(tab) {
-      document.getElementById('section-ranks').classList.remove('active');
-      document.getElementById('section-badges').classList.remove('active');
-      document.getElementById('tabRanks').classList.remove('active');
-      document.getElementById('tabBadges').classList.remove('active');
-      
-      if(tab === 'ranks') {
-          document.getElementById('section-ranks').classList.add('active');
-          document.getElementById('tabRanks').classList.add('active');
-      } else {
-          document.getElementById('section-badges').classList.add('active');
-          document.getElementById('tabBadges').classList.add('active');
-      }
+  function countForRank(rankId) {
+    if (rankId === 'Owner') return 1;
+    if (rankId === 'Admin') return Object.keys(adminsData || {}).length;
+    let n = 0;
+    for (const u in userRanksData) { if (userRanksData[u] === rankId) n++; }
+    return n;
   }
 
-  window.closeUsersModal = function() {
-      document.getElementById('usersModal').style.display = 'none';
+  function card(kind, tierKey, item, count) {
+    const style = TIER_STYLE[tierKey] || TIER_STYLE.common;
+    const name = currentLang === 'ar' ? item.ar : item.en;
+    const label = kind === 'rank' ? t().rankLabel : t().badgeLabel;
+    return '<div class="feature-card bd-card">' +
+      icon(item.icon, style.color) +
+      '<div class="bd-name">' + name + '</div>' +
+      '<div class="bd-type">' + label + '</div>' +
+      '<div class="bd-count"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-user"></use></svg><b>' + count + '</b> ' + t().playersWord + '</div>' +
+      '<button class="bd-view" type="button" data-kind="' + kind + '" data-item="' + item.id.replace(/"/g, '&quot;') + '" data-name="' + name.replace(/"/g, '&quot;') + '">' + t().view + '</button>' +
+      '</div>';
   }
 
-  // دالة عرض اللاعبين اللي معاهم رتبة أو بادج
-  window.showUsersWith = function(type, itemId, itemName) {
-      const modal = document.getElementById('usersModal');
-      const modalTitle = document.getElementById('modalTitle');
-      const list = document.getElementById('modalUsersList');
-      
-      modalTitle.innerText = itemName;
-      list.innerHTML = '';
-      let found = false;
-
-      if (type === 'rank') {
-          for (let user in allUsersNames) {
-              const rank = userRanksData[user];
-              const isOwner = user.toLowerCase() === 'ahmed';
-              const isAdmin = adminsData[user];
-
-              if ((itemId === 'Owner' && isOwner) || (itemId === 'Admin' && isAdmin) || rank === itemId) {
-                  found = true;
-                  list.innerHTML += `
-                      <div class="user-list-item">
-                          <span class="user-list-name">👤 ${user}</span>
-                          <a href="profile.html?user=${user}" class="visit-btn">${translations[currentLang].visit}</a>
-                      </div>
-                  `;
-              }
-          }
-      } else if (type === 'badge') {
-          for (let user in allUsersNames) {
-              // لو اللاعب ده عنده البادج ده في مساره
-              // محتاجين نجيب داتا البادجات كلها، بس للتبسيط هنا هدور على اللي في الذاكرة
-              const userBadges = window.allBadgesData[user] || {};
-              if (userBadges[itemId]) {
-                  found = true;
-                  list.innerHTML += `
-                      <div class="user-list-item">
-                          <span class="user-list-name">👤 ${user}</span>
-                          <a href="profile.html?user=${user}" class="visit-btn">${translations[currentLang].visit}</a>
-                      </div>
-                  `;
-              }
-          }
-      }
-
-      if (!found) {
-          list.innerHTML = `<p style="text-align:center; color:var(--subtitle-color);">${translations[currentLang].noUsers}</p>`;
-      }
-
-      modal.style.display = 'flex';
+  function tierBlock(kind, tier, counts) {
+    const style = TIER_STYLE[tier.key] || TIER_STYLE.common;
+    const title = currentLang === 'ar' ? tier.ar : tier.en;
+    const cards = tier.items.map(function (item) { return card(kind, tier.key, item, counts(item)); }).join('');
+    return '<div class="bd-tier">' +
+      '<div class="bd-tier-head" style="color:' + style.color + '">' +
+        '<svg class="pt-i" aria-hidden="true"><use href="#' + style.icon + '"></use></svg>' +
+        '<span>' + title + '</span>' +
+        '<span class="bd-tier-count">' + tier.items.length + '</span>' +
+      '</div>' +
+      '<div class="bd-grid">' + cards + '</div>' +
+      '</div>';
   }
 
-  function applyLanguage() {
-    const t = translations[currentLang];
-    document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.getElementById('backBtn').innerText = t.back;
-    document.getElementById('mainTitle').innerText = t.title;
-    document.getElementById('subtitle').innerText = t.subtitle;
-    document.getElementById('tabRanks').innerText = t.tabRanks;
-    document.getElementById('tabBadges').innerText = t.tabBadges;
-    document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-    renderAll();
+  function renderRanks() {
+    el('ranksArea').innerHTML = RANKS.map(function (tier) {
+      return tierBlock('rank', tier, function (item) { return countForRank(item.id); });
+    }).join('');
+  }
+
+  function renderBadges() {
+    el('badgesArea').innerHTML = BADGES.map(function (tier) {
+      return tierBlock('badge', tier, function (item) { return badgeCounts[item.id] || 0; });
+    }).join('');
+  }
+
+  function renderSummary() {
+    const players = Object.keys(allUsersNames || {}).length;
+    let rankTotal = 0, badgeTotal = 0;
+    RANKS.forEach(function (tier) { rankTotal += tier.items.length; });
+    BADGES.forEach(function (tier) { badgeTotal += tier.items.length; });
+    el('statPlayers').textContent = players;
+    el('statRanks').textContent = rankTotal;
+    el('statBadges').textContent = badgeTotal;
   }
 
   function renderAll() {
-    const t = translations[currentLang];
-    const ranksArea = document.getElementById('ranksArea');
-    const badgesArea = document.getElementById('badgesArea');
-    ranksArea.innerHTML = '';
-    badgesArea.innerHTML = '';
-
-    // 1. رسم الرتب
-    tiers.forEach(tier => {
-        let gridHTML = '';
-        tier.items.forEach(rank => {
-            let count = 0;
-            if (rank.id === 'Owner') count = 1;
-            else if (rank.id === 'Admin') count = Object.keys(adminsData).length;
-            else { for (let u in userRanksData) { if (userRanksData[u] === rank.id) count++; } }
-
-            const rankName = currentLang === 'ar' ? rank.ar : rank.en;
-            gridHTML += `
-                <div class="rank-card c-${tier.key}">
-                    <span class="rank-icon">${rank.icon}</span>
-                    <div class="rank-name">${rankName}</div>
-                    <div class="rank-type">${t.rankLabel}</div>
-                    <div class="rank-count">👤 <span>${count}</span> ${t.playerCount}</div>
-                    <button class="view-users-btn" onclick="window.showUsersWith('rank', '${rank.id}', '${rankName}')">${t.viewUsers}</button>
-                </div>
-            `;
-        });
-        const title = currentLang === 'ar' ? tier.title_ar : tier.title_en;
-        ranksArea.innerHTML += `<h2 class="tier-title t-${tier.key}">${title}</h2><div class="grid">${gridHTML}</div>`;
-    });
-
-    // 2. رسم البادجات
-    badgesData.forEach(tier => {
-        let gridHTML = '';
-        tier.items.forEach(badge => {
-            let count = badgeCounts[badge.id] || 0;
-            const badgeName = currentLang === 'ar' ? badge.ar : badge.en;
-            gridHTML += `
-                <div class="badge-card c-${tier.key}">
-                    <span class="badge-icon">${badge.icon}</span>
-                    <div class="badge-name">${badgeName}</div>
-                    <div class="badge-type">${t.badgeLabel}</div>
-                    <div class="badge-count">👤 <span>${count}</span> ${t.playerCount}</div>
-                    <button class="view-users-btn" onclick="window.showUsersWith('badge', '${badge.id}', '${badgeName}')">${t.viewUsers}</button>
-                </div>
-            `;
-        });
-        const title = currentLang === 'ar' ? tier.title_ar : tier.title_en;
-        badgesArea.innerHTML += `<h2 class="tier-title t-${tier.key}">${title}</h2><div class="grid">${gridHTML}</div>`;
-    });
+    renderSummary();
+    renderRanks();
+    renderBadges();
   }
 
-  window.allBadgesData = {};
+  function applyLanguage() {
+    const tr = t();
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+    el('backBtn').textContent = tr.back;
+    el('mainTitle').textContent = tr.title;
+    el('subtitle').textContent = tr.subtitle;
+    el('tabRanks').textContent = tr.tabRanks;
+    el('tabBadges').textContent = tr.tabBadges;
+    el('langBtn').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+    el('statPlayersLbl').textContent = tr.players;
+    el('statRanksLbl').textContent = tr.ranks;
+    el('statBadgesLbl').textContent = tr.badges;
+    renderAll();
+  }
 
-  window.onload = () => {
-    if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
-
-    onValue(ref(db, 'usernames'), (snapshot) => { allUsersNames = snapshot.val() || {}; renderAll(); });
-    onValue(ref(db, 'roles/users'), (snapshot) => { userRanksData = snapshot.val() || {}; renderAll(); });
-    onValue(ref(db, 'roles/admins'), (snapshot) => { adminsData = snapshot.val() || {}; renderAll(); });
-    onValue(ref(db, 'badges'), (snapshot) => {
-        window.allBadgesData = snapshot.val() || {};
-        badgeCounts = {};
-        for (let user in window.allBadgesData) { for (let b in window.allBadgesData[user]) { if (!badgeCounts[b]) badgeCounts[b] = 0; badgeCounts[b]++; } }
-        renderAll();
-    });
-
+  el('langBtn').addEventListener('click', function () {
+    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem('lang', currentLang); } catch (e) {}
+    closeModal();
     applyLanguage();
-  };
+  });
+
+  el('bdTabs').addEventListener('click', function (e) {
+    const btn = e.target.closest('.bd-tab');
+    if (!btn) return;
+    const tab = btn.getAttribute('data-tab');
+    Array.prototype.forEach.call(document.querySelectorAll('.bd-tab'), function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    el('section-ranks').classList.toggle('active', tab === 'ranks');
+    el('section-badges').classList.toggle('active', tab === 'badges');
+  });
+
+  function closeModal() { el('usersModal').classList.remove('open'); }
+  el('modalClose').addEventListener('click', closeModal);
+  el('usersModal').addEventListener('click', function (e) { if (e.target === el('usersModal')) closeModal(); });
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.bd-view');
+    if (!btn) return;
+    const kind = btn.getAttribute('data-kind');
+    const itemId = btn.getAttribute('data-item');
+    const itemName = btn.getAttribute('data-name');
+    const list = el('modalUsersList');
+    el('modalTitle').textContent = itemName;
+    list.innerHTML = '';
+
+    const names = [];
+    for (const user in allUsersNames) {
+      if (kind === 'rank') {
+        const rank = userRanksData[user];
+        const isOwner = user.toLowerCase() === 'ahmed';
+        const isAdmin = adminsData[user];
+        if ((itemId === 'Owner' && isOwner) || (itemId === 'Admin' && isAdmin) || rank === itemId) names.push(user);
+      } else {
+        const userBadges = (window.allBadgesData && window.allBadgesData[user]) || {};
+        if (userBadges[itemId]) names.push(user);
+      }
+    }
+
+    if (!names.length) {
+      list.innerHTML = '<div class="bd-empty">' + t().none + '</div>';
+    } else {
+      list.innerHTML = names.sort().map(function (user) {
+        return '<div class="bd-user">' +
+          '<span class="bd-stat-ico" style="width:28px;height:28px;border-radius:9px"><svg class="pt-i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-user"></use></svg></span>' +
+          '<span class="bd-user-name">' + user + '</span>' +
+          '<a href="profile.html?user=' + encodeURIComponent(user) + '">' + t().visit + '</a>' +
+          '</div>';
+      }).join('');
+    }
+    el('usersModal').classList.add('open');
+  });
+
+  onValue(ref(db, 'usernames'), function (snap) { allUsersNames = snap.val() || {}; renderAll(); });
+  onValue(ref(db, 'roles/users'), function (snap) { userRanksData = snap.val() || {}; renderAll(); });
+  onValue(ref(db, 'roles/admins'), function (snap) { adminsData = snap.val() || {}; renderAll(); });
+  onValue(ref(db, 'badges'), function (snap) {
+    window.allBadgesData = snap.val() || {};
+    badgeCounts = {};
+    for (const user in window.allBadgesData) {
+      for (const b in window.allBadgesData[user]) {
+        if (!badgeCounts[b]) badgeCounts[b] = 0;
+        badgeCounts[b]++;
+      }
+    }
+    renderAll();
+  });
+
+  applyLanguage();
 </script>
 <script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>

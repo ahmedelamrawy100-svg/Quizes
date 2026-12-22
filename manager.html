@@ -1,957 +1,887 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
-<script src="role-multi.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🧑‍💼 لوحة المدير - Plot Twist</title>
+<title>لوحة المدير - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-<!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
-<meta name="msapplication-tap-highlight" content="no">
+<script>
+  (function () {
+    var lang = 'ar';
+    try { lang = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
+<link rel="stylesheet" href="subpages.css?v=3">
 <style>
-  :root {
-    --bg: #f5f7fa; --surface: #ffffff; --surface-2: #f0f2f5;
-    --text: #1a1a1a; --text-secondary: #6b7280; --border: #e5e7eb;
-    --primary: #f97316; --primary-hover: #ea580c; --primary-light: #fff7ed;
-    --success: #10b981; --danger: #ef4444; --info: #3b82f6; --gold: #eab308; --warning: #f59e0b;
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06); --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
-    --radius: 12px; --radius-sm: 8px;
-  }
-  body.dark-mode {
-    --bg: #0f1419; --surface: #1a1f26; --surface-2: #232a33;
-    --text: #f9fafb; --text-secondary: #9ca3af; --border: #2d3748;
-    --primary-light: #431407;
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3); --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; transition: 0.3s; }
-  #panelContent { display: none; width: 100%; max-width: 1280px; animation: fadeUp 0.4s ease; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .pt-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  [dir="rtl"] .i-back { transform: scaleX(-1); }
+  .pt-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pt-brand, .pt-back, .pt-coin { white-space: nowrap; }
 
-  .top-header { display: flex; justify-content: space-between; align-items: center; background: var(--surface); padding: 16px 24px; border-radius: var(--radius); box-shadow: var(--shadow-sm); margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-icon { width: 44px; height: 44px; background: linear-gradient(135deg, var(--primary), #fb923c); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); }
-  .brand-text h1 { font-size: 18px; font-weight: 700; line-height: 1.2; }
-  .brand-text p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
-  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .icon-btn { width: 40px; height: 40px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius-sm); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
-  .icon-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: translateY(-1px); }
-  .btn-back { padding: 10px 18px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); text-decoration: none; font-weight: 600; font-size: 14px; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-  .btn-back:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+  /* شاشة الرفض */
+  #accessDenied, .access-denied {
+    display: none; position: fixed; inset: 0; z-index: 999999;
+    flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: 24px; text-align: center; background: var(--pt-night);
+  }
+  #accessDenied.show, .access-denied.show { display: flex; }
+  #accessDenied h1, .access-denied h1 { margin: 0; color: var(--pt-red); }
+  #accessDenied h1 .pt-i, .access-denied h1 .pt-i { width: 46px; height: 46px; }
+  #accessDenied h2, .access-denied h2 { margin: 0; color: #fff; font-size: 19px; font-weight: 900; }
+  #accessDenied p, .access-denied p { margin: 0; max-width: 420px; color: var(--pt-muted); font-size: 13px; line-height: 1.8; }
+  #accessDenied a, .access-denied a {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+    padding: 9px 15px; border-radius: 11px; text-decoration: none;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; font-size: 12.5px; font-weight: 900;
+  }
 
-  .tabs-bar { display: flex; gap: 4px; background: var(--surface); padding: 6px; border-radius: var(--radius); box-shadow: var(--shadow-sm); margin-bottom: 24px; overflow-x: auto; scrollbar-width: none; }
+  #panelContent { display: none; width: 100%; }
+  /* testerDashboard بيتفتح بـ display:flex من الجافاسكريبت، فلازم عمود مش صف */
+  #testerDashboard { display: none; width: 100%; flex-direction: column; align-items: stretch; }
+
+  /* شريط الأدوات */
+  .tool-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 14px; }
+  .h-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+    border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04); color: var(--pt-text);
+    font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; text-decoration: none;
+  }
+  .h-btn:hover { border-color: rgba(167, 139, 250, 0.55); }
+  .h-btn.danger { border-color: rgba(255, 61, 94, 0.45); color: #FF9BAE; background: rgba(255, 61, 94, 0.1); }
+
+  /* التبويبات */
+  .tabs-bar {
+    display: flex; gap: 6px; margin: 0 0 14px; padding-bottom: 2px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    scroll-snap-type: x proximity; scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
   .tabs-bar::-webkit-scrollbar { display: none; }
-  .tab-btn { background: transparent; border: none; color: var(--text-secondary); font-family: 'Cairo'; font-size: 13px; font-weight: 600; padding: 10px 14px; cursor: pointer; border-radius: var(--radius-sm); transition: all 0.2s; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-  .tab-btn:hover { background: var(--surface-2); color: var(--text); }
-  .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(249, 115, 22, 0.35); }
-  .tab-content { display: none; animation: fadeUp 0.3s ease; }
+  /* التبويبات بتعدي الشاشة، فبنورّي إن فيه كمان بالسحب مع تلاشي على الطرف */
+  .tab-btn { scroll-snap-align: center; }
+  [dir="rtl"] .tabs-bar[data-fade="end"]   { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30px); mask-image: linear-gradient(to right, transparent 0, #000 30px); }
+  [dir="rtl"] .tabs-bar[data-fade="start"] { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 30px); mask-image: linear-gradient(to left, transparent 0, #000 30px); }
+  [dir="rtl"] .tabs-bar[data-fade="both"]  { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%); }
+  [dir="ltr"] .tabs-bar[data-fade="end"]   { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 30px); mask-image: linear-gradient(to left, transparent 0, #000 30px); }
+  [dir="ltr"] .tabs-bar[data-fade="start"] { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30px); mask-image: linear-gradient(to right, transparent 0, #000 30px); }
+  [dir="ltr"] .tabs-bar[data-fade="both"]  { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%); }
+  .tab-btn {
+    padding: 8px 13px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03); color: var(--pt-muted);
+    font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn.active { border-color: rgba(167, 139, 250, 0.7); background: linear-gradient(135deg, rgba(124, 58, 237, 0.9), rgba(91, 33, 182, 0.9)); color: #fff; }
+  .tab-content { display: none; }
   .tab-content.active { display: block; }
 
-  .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
-  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; transition: 0.25s; }
-  .stat-box:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--primary); }
-  .stat-icon { font-size: 26px; margin-bottom: 6px; }
-  .stat-value { font-size: 24px; font-weight: 900; color: var(--primary); }
-  .stat-label { font-size: 11px; color: var(--text-secondary); font-weight: 600; margin-top: 4px; }
+  /* الإحصائيات */
+  .stats-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+  .stat-box {
+    padding: 10px 8px; border-radius: 12px; text-align: center;
+    border: 1px solid var(--pt-line); background: rgba(19, 23, 36, 0.7);
+  }
+  .stat-value { font-size: 17px; font-weight: 900; color: #fff; direction: ltr; }
+  .stat-value.pass { color: #6EE7B7; }
+  .stat-value.fail { color: #FF9BAE; }
+  .stat-value.warn { color: #FFE3A3; }
+  .stat-label { margin-top: 2px; color: var(--pt-muted); font-size: 10px; font-weight: 800; }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; transition: 0.25s; }
-  .card:hover { box-shadow: var(--shadow-md); border-color: var(--primary); }
-  .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .card-icon { width: 36px; height: 36px; background: var(--primary-light); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-  .card h3 { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  /* الشبكة والكروت */
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .card, .section {
+    padding: 13px; border-radius: 14px;
+    border: 1px solid var(--pt-line);
+    background: linear-gradient(150deg, rgba(30, 36, 54, 0.9), rgba(16, 19, 30, 0.95));
+  }
+  .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card-header h3 { margin: 0; color: #fff; font-size: 13px; font-weight: 900; }
+  .card p { color: var(--pt-muted); font-size: 11.5px; line-height: 1.7; }
 
-  .form-control { width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-family: 'Cairo'; font-size: 13px; outline: none; margin-bottom: 8px; transition: 0.2s; }
-  .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15); background: var(--surface); }
+  .form-control {
+    width: 100%; margin-bottom: 7px; padding: 9px 11px;
+    border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: rgba(11, 13, 20, 0.8); color: var(--pt-text);
+    font-family: inherit; font-size: 12.5px; outline: none;
+  }
+  .form-control:focus { border-color: rgba(167, 139, 250, 0.6); }
 
-  .btn-action { width: 100%; padding: 10px; background: var(--primary); color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Cairo'; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn-action:hover { background: var(--primary-hover); transform: translateY(-1px); }
-  .btn-action:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-  .btn-sm { padding: 6px 10px; font-size: 12px; width: auto; }
-  .btn-danger { background: var(--danger); } .btn-danger:hover { background: #dc2626; }
-  .btn-success { background: var(--success); } .btn-success:hover { background: #059669; }
-  .btn-info { background: var(--info); } .btn-info:hover { background: #2563eb; }
-  .btn-warn { background: var(--warning); color: #000; } .btn-warn:hover { background: #d97706; }
+  .btn-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 9px 12px; border: 0; border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer;
+  }
+  .btn-action.btn-sm { width: auto; padding: 7px 11px; font-size: 11px; }
+  .btn-action.btn-danger { background: rgba(255, 61, 94, 0.16); color: #FF9BAE; box-shadow: inset 0 0 0 1px rgba(255, 61, 94, 0.45); }
+  .btn-action.btn-success { background: rgba(52, 211, 153, 0.16); color: #6EE7B7; box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.45); }
+  .btn-action.btn-info { background: rgba(167, 139, 250, 0.16); color: #D8CCFF; box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.4); }
 
-  .list-box { max-height: 340px; overflow-y: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; margin-top: 10px; }
-  .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
-  .list-item:last-child { border-bottom: none; }
-  .list-item-title { font-weight: 600; font-size: 13px; word-break: break-word; flex: 1; }
-  .list-item-sub { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
-  .list-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  /* القوائم */
+  .list-box { margin-top: 9px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .no-data, .empty { padding: 14px; text-align: center; color: var(--pt-muted); font-size: 11.5px; }
+  .list-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 10px; border-radius: 10px;
+    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.55);
+  }
+  .list-item-title { color: var(--pt-text); font-size: 12px; font-weight: 800; line-height: 1.6; word-break: break-word; }
+  .list-item-sub { color: var(--pt-muted); font-size: 10.5px; margin-top: 2px; }
+  .list-item-actions { display: flex; gap: 5px; flex: 0 0 auto; }
+  .list-item-actions button {
+    padding: 6px 9px; border-radius: 8px; border: 1px solid var(--pt-line-strong);
+    background: rgba(255, 255, 255, 0.05); color: var(--pt-text);
+    font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer;
+  }
 
-  .no-data { text-align: center; color: var(--text-secondary); padding: 30px 15px; font-size: 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
-  .empty-state { text-align: center; color: var(--text-secondary); padding: 30px; font-size: 14px; }
+  /* الشات */
+  .chat-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; }
+  .chat-sidebar, .chat-main { border: 1px solid var(--pt-line); border-radius: 13px; background: rgba(19, 23, 36, 0.72); }
+  .chat-sidebar { padding: 10px; }
+  .chat-sidebar-title { margin-bottom: 8px; color: var(--pt-muted); font-size: 11px; font-weight: 900; }
+  .chat-room-item {
+    display: flex; align-items: center; gap: 7px; width: 100%; margin-bottom: 5px; padding: 8px 9px;
+    border: 1px solid var(--pt-line); border-radius: 9px; background: rgba(11, 13, 20, 0.55);
+    color: var(--pt-text); font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; text-align: start;
+  }
+  .chat-room-item.active { border-color: rgba(167, 139, 250, 0.6); background: rgba(124, 58, 237, 0.18); }
+  .chat-room-badge { margin-inline-start: auto; padding: 1px 6px; border-radius: 999px; background: rgba(255, 61, 94, 0.2); color: #FF9BAE; font-size: 9.5px; font-weight: 900; }
+  .chat-main { display: flex; flex-direction: column; min-height: 380px; }
+  .chat-main-header { padding: 10px 12px; border-bottom: 1px solid var(--pt-line); color: #fff; font-size: 12px; font-weight: 900; }
+  .chat-main-messages { flex: 1 1 auto; padding: 10px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+  .chat-empty { margin: auto; text-align: center; color: var(--pt-muted); font-size: 11.5px; }
+  .chat-msg { max-width: 82%; padding: 7px 10px; border-radius: 11px; font-size: 12px; line-height: 1.6; }
+  .chat-msg.mine { align-self: flex-start; background: rgba(124, 58, 237, 0.24); border: 1px solid rgba(167, 139, 250, 0.4); color: #fff; }
+  .chat-msg.theirs { align-self: flex-end; background: rgba(11, 13, 20, 0.7); border: 1px solid var(--pt-line); color: var(--pt-text); }
+  .chat-msg-sender { color: #C4B5FD; font-size: 9.5px; font-weight: 900; margin-bottom: 2px; }
+  .chat-msg-time { color: var(--pt-muted); font-size: 9px; margin-top: 3px; }
+  .chat-main-input { display: flex; gap: 6px; padding: 9px; border-top: 1px solid var(--pt-line); }
+  .chat-main-input input {
+    flex: 1; padding: 9px 11px; border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: rgba(11, 13, 20, 0.8); color: var(--pt-text); font-family: inherit; font-size: 12.5px; outline: none;
+  }
+  .chat-main-input button {
+    display: grid; place-items: center; width: 40px; border: 0; border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; cursor: pointer;
+  }
 
-  /* ===== Chat (Admin Messages) ===== */
-  .chat-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; height: calc(100vh - 280px); min-height: 500px; }
-  .chat-sidebar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-  .chat-sidebar-title { font-size: 12px; font-weight: 900; color: var(--primary); padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: 1px; }
-  .chat-room-item { display: flex; align-items: center; gap: 10px; padding: 11px; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); border: 1px solid transparent; cursor: pointer; font-family: 'Cairo'; font-weight: 700; font-size: 13px; transition: 0.2s; text-align: right; }
-  .chat-room-item:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
-  .chat-room-item.active { background: linear-gradient(90deg, rgba(249,115,22,0.2), rgba(249,115,22,0.05)); color: var(--primary); border-color: var(--primary); }
-  .chat-room-emoji { font-size: 20px; flex-shrink: 0; }
-  .chat-room-name { flex: 1; }
-
-  .chat-main { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .chat-main-header { padding: 14px 18px; border-bottom: 1px solid var(--border); background: linear-gradient(90deg, rgba(249,115,22,0.1), rgba(249,115,22,0.02)); font-weight: 900; font-size: 15px; color: var(--primary); }
-  .chat-main-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  .chat-empty { text-align: center; color: var(--text-secondary); margin-top: 40px; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .chat-empty-icon { font-size: 50px; opacity: 0.4; }
-  .chat-msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; word-wrap: break-word; animation: msgIn 0.3s ease; }
-  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-  .chat-msg.mine { align-self: flex-start; background: linear-gradient(135deg, var(--primary), #ea580c); color: #fff; border-bottom-right-radius: 4px; }
-  .chat-msg.theirs { align-self: flex-end; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-  .chat-msg-sender { font-size: 11px; font-weight: 900; opacity: 0.9; margin-bottom: 4px; }
-  .chat-msg-time { font-size: 10px; opacity: 0.6; margin-top: 4px; }
-  .chat-main-input { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; background: var(--surface-2); }
-  .chat-main-input input { flex: 1; padding: 12px 16px; border-radius: 25px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: 'Cairo'; font-size: 14px; outline: none; }
-  .chat-main-input input:focus { border-color: var(--primary); }
-  .chat-main-input button { padding: 0 22px; border-radius: 25px; border: none; background: linear-gradient(135deg, var(--primary), #ea580c); color: #fff; font-family: 'Cairo'; font-weight: 900; font-size: 14px; cursor: pointer; }
-  .chat-main-input button:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  /* Modal */
-  #customModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 99999; justify-content: center; align-items: center; padding: 20px; }
+  /* المودال والتوست */
+  #customModal { display: none; position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; padding: 18px; background: rgba(5, 6, 10, 0.86); }
   #customModal.active { display: flex; }
-  .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; position: relative; }
-  .modal-close { position: absolute; top: 10px; left: 10px; background: var(--danger); color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 14px; font-weight: 900; }
-  .modal-title { color: var(--primary); margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 18px; font-weight: 900; }
+  .modal-box {
+    position: relative; width: 100%; max-width: 520px; max-height: 82vh; overflow-y: auto;
+    padding: 18px; border-radius: 15px; border: 1px solid rgba(167, 139, 250, 0.4); background: #131724;
+  }
+  .modal-close {
+    position: absolute; top: 12px; inset-inline-end: 12px;
+    display: grid; place-items: center; width: 30px; height: 30px;
+    border: 1px solid var(--pt-line-strong); border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05); color: var(--pt-muted); cursor: pointer;
+  }
+  .modal-title { margin: 0 0 10px; color: #fff; font-size: 15px; font-weight: 900; }
 
-  /* Toast */
-  #toastContainer { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 100000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
-  .toast { background: var(--success); color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.3); animation: toastIn 0.3s ease; pointer-events: auto; max-width: 400px; word-wrap: break-word; text-align: center; }
-  .toast.error { background: var(--danger); }
-  .toast.info { background: var(--info); }
-  @keyframes toastIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  #toastContainer, #toast-container { position: fixed; inset-inline: 0; bottom: 18px; z-index: 10000; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  .toast {
+    padding: 9px 15px; border-radius: 11px; border: 1px solid rgba(52, 211, 153, 0.45);
+    background: rgba(19, 23, 36, 0.97); color: #6EE7B7; font-size: 12px; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .toast.error { border-color: rgba(255, 61, 94, 0.45); color: #FF9BAE; }
 
-  .access-denied { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 999999; justify-content: center; align-items: center; text-align: center; flex-direction: column; gap: 20px; padding: 20px; }
-  .access-denied.show { display: flex; }
-  .access-denied h1 { color: var(--danger); font-size: 60px; }
-  .access-denied a { color: var(--primary); text-decoration: underline; font-weight: bold; }
+  /* صفحة الاختبارات */
+  .section { margin-bottom: 12px; }
+  .section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #fff; font-size: 13px; font-weight: 900; }
+  .count { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(167, 139, 250, 0.4); background: rgba(124, 58, 237, 0.14); color: #D8CCFF; font-size: 10px; font-weight: 900; direction: ltr; }
+  .action-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .action-btn {
+    padding: 8px 12px; border: 0; border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+    font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  }
+  .action-btn.blue { background: rgba(167, 139, 250, 0.16); color: #D8CCFF; box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.4); }
+  .action-btn.danger { background: rgba(255, 61, 94, 0.16); color: #FF9BAE; box-shadow: inset 0 0 0 1px rgba(255, 61, 94, 0.45); }
+  .progress-bar-bg { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(167, 139, 250, 0.25); overflow: hidden; }
+  .progress-bar-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #5B21B6, #A78BFA); transition: width 0.4s ease; }
+  .test-item { display: flex; align-items: center; gap: 9px; padding: 9px 11px; margin-bottom: 6px; border-radius: 11px; border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.5); }
+  .test-check { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--pt-line-strong); }
+  .test-info { flex: 1 1 auto; min-width: 0; }
+  .test-label { color: var(--pt-text); font-size: 12px; font-weight: 800; }
+  .test-desc { color: var(--pt-muted); font-size: 10.5px; margin-top: 2px; }
+  .test-result { flex: 0 0 auto; font-size: 10.5px; font-weight: 900; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--pt-line-strong); color: var(--pt-muted); }
+  .test-result.pass { border-color: rgba(52, 211, 153, 0.45); color: #6EE7B7; background: rgba(52, 211, 153, 0.12); }
+  .test-result.fail { border-color: rgba(255, 61, 94, 0.45); color: #FF9BAE; background: rgba(255, 61, 94, 0.12); }
+  .test-result.warn { border-color: rgba(255, 209, 102, 0.45); color: #FFE3A3; background: rgba(255, 209, 102, 0.12); }
+  .test-actions { display: flex; gap: 5px; flex: 0 0 auto; }
+  .test-btn {
+    padding: 6px 9px; border-radius: 8px; border: 1px solid var(--pt-line-strong);
+    background: rgba(255, 255, 255, 0.05); color: var(--pt-text);
+    font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer;
+  }
+  .test-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .test-table th, .test-table td { padding: 7px 8px; text-align: start; border-bottom: 1px solid var(--pt-line); color: var(--pt-text); }
+  .test-table th { color: var(--pt-muted); font-size: 10.5px; font-weight: 900; }
 
-  @media (max-width: 768px) {
-    body { padding: 12px; }
-    .top-header { padding: 12px 16px; }
+  /* صفحة اختبار الصوت */
+  .plain-note { margin: 0 0 12px; color: var(--pt-muted); font-size: 12.5px; line-height: 1.9; }
+  .audio-status {
+    margin-top: 11px; padding: 10px 12px; border-radius: 11px;
+    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.6);
+    color: var(--pt-muted); font-size: 12.5px; font-weight: 800; line-height: 1.8;
+  }
+  .audio-status.ok { border-color: rgba(52, 211, 153, 0.45); color: #6EE7B7; background: rgba(52, 211, 153, 0.1); }
+  .audio-status.bad { border-color: rgba(255, 61, 94, 0.45); color: #FF9BAE; background: rgba(255, 61, 94, 0.1); }
+  .plain-list { margin: 0; padding-inline-start: 18px; color: var(--pt-text); font-size: 12.5px; line-height: 2; }
+  .plain-list li::marker { color: #A78BFA; }
+
+  @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
-    .stats-row { grid-template-columns: repeat(2, 1fr); }
-    .chat-layout { grid-template-columns: 1fr; height: auto; }
-    .chat-sidebar { flex-direction: row; overflow-x: auto; padding: 10px; }
-    .chat-room-item { white-space: nowrap; }
-    .chat-main { height: 500px; }
+    .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .stat-value { font-size: 15px; }
+    .card, .section { padding: 11px; }
+    .chat-layout { grid-template-columns: 1fr; }
+    .chat-main { min-height: 320px; }
   }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="pt-ico-arrow" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+<symbol id="pt-ico-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+<symbol id="pt-ico-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+<symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+<symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+<symbol id="pt-ico-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+<symbol id="pt-ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="pt-ico-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="pt-ico-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+<symbol id="pt-ico-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+<symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="m12 2.5 3.09 6.26L22 9.77l-5 4.87 1.18 6.86L12 18.35 5.82 21.5 7 14.64l-5-4.87 6.91-1.01z"/></symbol>
+<symbol id="pt-ico-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="pt-ico-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="pt-ico-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></symbol>
+<symbol id="pt-ico-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/></symbol>
+<symbol id="pt-ico-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+<symbol id="pt-ico-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="pt-ico-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+<symbol id="pt-ico-drama" viewBox="0 0 24 24"><path d="M10 11h.01"/><path d="M14 6h.01"/><path d="M18 6h.01"/><path d="M6.5 13.1h.01"/><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3"/><path d="M17.4 9.9c-.8.8-2 .8-2.8 0"/><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7"/><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4"/></symbol>
+<symbol id="pt-ico-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
+<symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="pt-ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+<symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
+<symbol id="pt-ico-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="pt-ico-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+<symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="pt-ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="pt-ico-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="pt-ico-ghost" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v12l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2V9a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r=".6"/><circle cx="14.5" cy="10" r=".6"/><path d="M9.5 14h5"/></symbol>
+<symbol id="pt-ico-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+<symbol id="pt-ico-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+</svg>
 
-<div id="toastContainer"></div>
-
-<div class="access-denied" id="accessDenied">
-  <h1>⛔</h1>
-  <h2 style="color:var(--danger);">وصول مرفوض</h2>
-  <p>هذه الصفحة مخصصة للمديرين فقط.</p>
-  <a href="index.html">⬅ العودة للرئيسية</a>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html"><svg class="pt-i i-back" aria-hidden="true"><use href="#pt-ico-arrow"></use></svg>رجوع للرئيسية</a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div id="panelContent">
-  <div class="top-header">
-    <div class="brand">
-      <div class="brand-icon">📋</div>
-      <div class="brand-text">
-        <h1>لوحة المدير</h1>
-        <p>إدارة الفعاليات والمجتمع</p>
-      </div>
-    </div>
-    <div class="header-actions">
-      <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="تبديل الثيم">🌙</button>
-      <a href="index.html" class="btn-back">⬅ رجوع</a>
-    </div>
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <h1>لوحة المدير</h1>
+    <p>إدارة الفعاليات والمجتمع واللاعبين من مكان واحد.</p>
   </div>
 
-  <div class="tabs-bar">
-    <button class="tab-btn active" onclick="switchTab('overview', this)">📊 نظرة عامة</button>
-    <button class="tab-btn" onclick="switchTab('events', this)">🎉 الفعاليات</button>
-    <button class="tab-btn" onclick="switchTab('community', this)">💬 المجتمع</button>
-    <button class="tab-btn" onclick="switchTab('players', this)">👥 اللاعبين</button>
-    <button class="tab-btn" onclick="switchTab('reports', this)">📈 التقارير</button>
-    <button class="tab-btn" onclick="switchTab('admin-messages', this)">💬 رسائل الإدارة</button>
-    <button class="tab-btn" onclick="switchTab('owner-messages', this)">📩 رسائل الأونر</button>
-  </div>
 
-  <!-- Overview -->
-  <div id="tab-overview" class="tab-content active">
-    <div class="stats-row">
-      <div class="stat-box"><div class="stat-icon">👥</div><div class="stat-value" id="statUsers">0</div><div class="stat-label">إجمالي اللاعبين</div></div>
-      <div class="stat-box"><div class="stat-icon">🎮</div><div class="stat-value" id="statPlays">0</div><div class="stat-label">مرات اللعب</div></div>
-      <div class="stat-box"><div class="stat-icon">💡</div><div class="stat-value" id="statSuggestions">0</div><div class="stat-label">اقتراحات</div></div>
-      <div class="stat-box"><div class="stat-icon">🎫</div><div class="stat-value" id="statTickets">0</div><div class="stat-label">تذاكر دعم</div></div>
-      <div class="stat-box"><div class="stat-icon">💬</div><div class="stat-value" id="statComments">0</div><div class="stat-label">تعليقات</div></div>
-      <div class="stat-box"><div class="stat-icon">🟢</div><div class="stat-value" id="statOnline">0</div><div class="stat-label">متصل الآن</div></div>
-    </div>
-    <div class="grid">
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🔄</div><h3>تحديث الإحصائيات</h3></div>
-        <button class="btn-action" onclick="loadOverview()">🔄 تحديث الآن</button>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🟢</div><h3>المتصلين حالياً</h3></div>
-        <button class="btn-action" onclick="loadOnlineUsers()">👁️ عرض</button>
-        <div class="list-box" id="onlineResult"><div class="no-data">اضغط عرض</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🎉</div><h3>الفعاليات النشطة</h3></div>
-        <button class="btn-action" onclick="loadActiveEvents()">👁️ عرض</button>
-        <div class="list-box" id="activeEventsResult"><div class="no-data">اضغط عرض</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">⚡</div><h3>تحديث كل شيء</h3></div>
-        <button class="btn-action btn-success" onclick="refreshAll()">⚡ تحديث شامل</button>
-      </div>
-    </div>
-  </div>
+<div id="toastContainer"></div><div class="access-denied" id="accessDenied"><h1></h1><h2 style="color:var(--danger);">وصول مرفوض</h2><p>هذه الصفحة مخصصة للمديرين فقط.</p><a href="index.html"> العودة للرئيسية</a></div><div id="panelContent"><div class="tabs-bar"><button class="tab-btn active" onclick="switchTab('overview', this)"> نظرة عامة</button><button class="tab-btn" onclick="switchTab('events', this)"> الفعاليات</button><button class="tab-btn" onclick="switchTab('community', this)"> المجتمع</button><button class="tab-btn" onclick="switchTab('players', this)"> اللاعبين</button><button class="tab-btn" onclick="switchTab('reports', this)"> التقارير</button><button class="tab-btn" onclick="switchTab('admin-messages', this)"> رسائل الإدارة</button><button class="tab-btn" onclick="switchTab('owner-messages', this)"> رسائل الأونر</button></div><!-- Overview --><div id="tab-overview" class="tab-content active"><div class="stats-row"><div class="stat-box"><div class="stat-value" id="statUsers">0</div><div class="stat-label">إجمالي اللاعبين</div></div><div class="stat-box"><div class="stat-value" id="statPlays">0</div><div class="stat-label">مرات اللعب</div></div><div class="stat-box"><div class="stat-value" id="statSuggestions">0</div><div class="stat-label">اقتراحات</div></div><div class="stat-box"><div class="stat-value" id="statTickets">0</div><div class="stat-label">تذاكر دعم</div></div><div class="stat-box"><div class="stat-value" id="statComments">0</div><div class="stat-label">تعليقات</div></div><div class="stat-box"><div class="stat-value" id="statOnline">0</div><div class="stat-label">متصل الآن</div></div></div><div class="grid"><div class="card"><div class="card-header"><h3>تحديث الإحصائيات</h3></div><button class="btn-action" onclick="loadOverview()"> تحديث الآن</button></div><div class="card"><div class="card-header"><h3>المتصلين حالياً</h3></div><button class="btn-action" onclick="loadOnlineUsers()"> عرض</button><div class="list-box" id="onlineResult"><div class="no-data">اضغط عرض</div></div></div><div class="card"><div class="card-header"><h3>الفعاليات النشطة</h3></div><button class="btn-action" onclick="loadActiveEvents()"> عرض</button><div class="list-box" id="activeEventsResult"><div class="no-data">اضغط عرض</div></div></div><div class="card"><div class="card-header"><h3>تحديث كل شيء</h3></div><button class="btn-action btn-success" onclick="refreshAll()"> تحديث شامل</button></div></div></div><!-- Events --><div id="tab-events" class="tab-content"><div class="grid"><div class="card"><div class="card-header"><h3>العروض النشطة</h3></div><input type="text" id="offerInput" class="form-control" placeholder="نص العرض..."><button class="btn-action" onclick="addOffer()"> إضافة عرض</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearOffers()"> مسح الكل</button><div class="list-box" id="offersList"><div class="no-data">جاري التحميل...</div></div></div><div class="card"><div class="card-header"><h3>استفتاء</h3></div><input type="text" id="pollQuestion" class="form-control" placeholder="السؤال..."><input type="text" id="pollOpt1" class="form-control" placeholder="الخيار الأول..."><input type="text" id="pollOpt2" class="form-control" placeholder="الخيار الثاني..."><button class="btn-action" onclick="createPoll()"> إنشاء</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearPoll()"> مسح</button><div class="list-box" id="pollResult"><div class="no-data">جاري التحميل...</div></div></div><div class="card"><div class="card-header"><h3>مسابقة</h3></div><input type="text" id="contestName" class="form-control" placeholder="اسم المسابقة..."><input type="text" id="contestPrize" class="form-control" placeholder="الجائزة..."><button class="btn-action" onclick="createContest()"> إنشاء</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearContests()"> مسح الكل</button><div class="list-box" id="contestsList"><div class="no-data">جاري التحميل...</div></div></div><div class="card"><div class="card-header"><h3>موسم</h3></div><input type="text" id="seasonName" class="form-control" placeholder="اسم الموسم..."><button class="btn-action" onclick="createSeason()"> إنشاء</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearSeasons()"> مسح الكل</button><div class="list-box" id="seasonsList"><div class="no-data">جاري التحميل...</div></div></div><div class="card"><div class="card-header"><h3>إعلان الشريط العلوي</h3></div><input type="text" id="announceInput" class="form-control" placeholder="نص الإعلان..."><button class="btn-action" onclick="setAnnouncement()"> نشر</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearAnnouncement()"> مسح</button><div class="list-box" id="announcementResult"><div class="no-data">جاري التحميل...</div></div></div></div></div><!-- Community --><div id="tab-community" class="tab-content"><div class="grid"><div class="card"><div class="card-header"><h3>الاقتراحات</h3></div><button class="btn-action btn-info" onclick="loadSuggestions()"> تحديث</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearSuggestions()"> مسح الكل</button><div class="list-box" id="suggestionsList"><div class="no-data">جاري التحميل...</div></div></div><div class="card"><div class="card-header"><h3>التعليقات</h3></div><button class="btn-action btn-info" onclick="loadComments()"> تحديث</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearComments()"> مسح الكل</button><div class="list-box" id="commentsList"><div class="no-data">جاري التحميل...</div></div></div><div class="card"><div class="card-header"><h3>تذاكر الدعم</h3></div><button class="btn-action btn-info" onclick="loadTickets()"> تحديث</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearTickets()"> مسح الكل</button><div class="list-box" id="ticketsList"><div class="no-data">جاري التحميل...</div></div></div><div class="card"><div class="card-header"><h3>طلبات الكويزات</h3></div><button class="btn-action btn-info" onclick="loadQuizRequests()"> تحديث</button><button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearQuizRequests()"> مسح الكل</button><div class="list-box" id="quizRequestsList"><div class="no-data">جاري التحميل...</div></div></div></div></div><!-- Players --><div id="tab-players" class="tab-content"><div class="card"><div class="card-header"><h3>إدارة اللاعبين</h3></div><input type="text" id="playerSearch" class="form-control" placeholder=" ابحث باسم اللاعب..." oninput="loadPlayers()"><button class="btn-action btn-info" onclick="loadPlayers()"> تحديث القائمة</button><div class="list-box" id="playersList" style="max-height: 600px;"><div class="no-data">جاري التحميل...</div></div></div></div><!-- Reports --><div id="tab-reports" class="tab-content"><div class="grid"><div class="card"><div class="card-header"><h3>تقرير شامل</h3></div><p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">كل البيانات كملف JSON.</p><button class="btn-action" onclick="exportComprehensive()"> تصدير شامل</button></div><div class="card"><div class="card-header"><h3>تقرير اللاعبين</h3></div><p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">قائمة اللاعبين وبياناتهم.</p><button class="btn-action" onclick="exportPlayers()"> تصدير</button></div><div class="card"><div class="card-header"><h3>تقرير النتائج</h3></div><p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">كل نتائج الكويزات.</p><button class="btn-action" onclick="exportScores()"> تصدير</button></div><div class="card"><div class="card-header"><h3>التقرير الأسبوعي</h3></div><button class="btn-action" onclick="showWeeklyReport()"> عرض</button><div class="list-box" id="weeklyReportResult"><div class="no-data">اضغط عرض</div></div></div><div class="card"><div class="card-header"><h3>نشاط 7 أيام</h3></div><button class="btn-action" onclick="load7DayActivity()"> عرض</button><div class="list-box" id="activity7DaysResult"><div class="no-data">اضغط عرض</div></div></div><div class="card"><div class="card-header"><h3>أعلى 10 لاعبين</h3></div><button class="btn-action" onclick="loadTop10Players()"> عرض</button><div class="list-box" id="top10PlayersResult"><div class="no-data">اضغط عرض</div></div></div></div></div><!-- Admin Messages (Chat) --><div id="tab-admin-messages" class="tab-content"><div class="chat-layout"><div class="chat-sidebar"><div class="chat-sidebar-title"> غرف الإدارة</div><div id="chatRoomsList"></div></div><div class="chat-main"><div class="chat-main-header" id="chatMainHeader"> اختر غرفة للبدء</div><div class="chat-main-messages" id="chatMainMessages"><div class="chat-empty"><div>اختر غرفة من القائمة</div></div></div><div class="chat-main-input"><input type="text" id="chatInput" placeholder="اكتب رسالتك..." disabled
+ onkeypress="if(event.key==='Enter') window.sendChatMessage()"><button onclick="window.sendChatMessage()" id="chatSendBtn" disabled></button></div></div></div></div><!-- Owner Messages --><div id="tab-owner-messages" class="tab-content"><div class="grid"><div class="card" style="grid-column: 1 / -1;"><div class="card-header"><h3>إرسال رسالة للأونر</h3></div><textarea id="ownerMsgInput" class="form-control" rows="3" placeholder="اكتب رسالتك هنا..." style="resize:vertical; min-height:80px;"></textarea><button class="btn-action" onclick="sendToOwner()"> إرسال</button></div><div class="card" style="grid-column: 1 / -1;"><div class="card-header"><h3>الردود من الأونر</h3></div><div class="list-box" id="ownerRepliesList" style="max-height: 400px;"><div class="no-data">لا توجد ردود بعد</div></div></div></div></div></div><div id="customModal"><div class="modal-box"><button class="modal-close" type="button" onclick="closeModal()" aria-label="إغلاق"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-x"></use></svg></button><h3 class="modal-title" id="modalTitle">معلومات</h3><div id="modalContent"></div></div></div>
 
-  <!-- Events -->
-  <div id="tab-events" class="tab-content">
-    <div class="grid">
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🎁</div><h3>العروض النشطة</h3></div>
-        <input type="text" id="offerInput" class="form-control" placeholder="نص العرض...">
-        <button class="btn-action" onclick="addOffer()">➕ إضافة عرض</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearOffers()">🗑️ مسح الكل</button>
-        <div class="list-box" id="offersList"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🗳️</div><h3>استفتاء</h3></div>
-        <input type="text" id="pollQuestion" class="form-control" placeholder="السؤال...">
-        <input type="text" id="pollOpt1" class="form-control" placeholder="الخيار الأول...">
-        <input type="text" id="pollOpt2" class="form-control" placeholder="الخيار الثاني...">
-        <button class="btn-action" onclick="createPoll()">🗳️ إنشاء</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearPoll()">🗑️ مسح</button>
-        <div class="list-box" id="pollResult"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🏆</div><h3>مسابقة</h3></div>
-        <input type="text" id="contestName" class="form-control" placeholder="اسم المسابقة...">
-        <input type="text" id="contestPrize" class="form-control" placeholder="الجائزة...">
-        <button class="btn-action" onclick="createContest()">🏆 إنشاء</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearContests()">🗑️ مسح الكل</button>
-        <div class="list-box" id="contestsList"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">📅</div><h3>موسم</h3></div>
-        <input type="text" id="seasonName" class="form-control" placeholder="اسم الموسم...">
-        <button class="btn-action" onclick="createSeason()">📅 إنشاء</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearSeasons()">🗑️ مسح الكل</button>
-        <div class="list-box" id="seasonsList"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">📢</div><h3>إعلان الشريط العلوي</h3></div>
-        <input type="text" id="announceInput" class="form-control" placeholder="نص الإعلان...">
-        <button class="btn-action" onclick="setAnnouncement()">📢 نشر</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearAnnouncement()">🗑️ مسح</button>
-        <div class="list-box" id="announcementResult"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Community -->
-  <div id="tab-community" class="tab-content">
-    <div class="grid">
-      <div class="card">
-        <div class="card-header"><div class="card-icon">💡</div><h3>الاقتراحات</h3></div>
-        <button class="btn-action btn-info" onclick="loadSuggestions()">🔄 تحديث</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearSuggestions()">🗑️ مسح الكل</button>
-        <div class="list-box" id="suggestionsList"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">💬</div><h3>التعليقات</h3></div>
-        <button class="btn-action btn-info" onclick="loadComments()">🔄 تحديث</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearComments()">🗑️ مسح الكل</button>
-        <div class="list-box" id="commentsList"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🎫</div><h3>تذاكر الدعم</h3></div>
-        <button class="btn-action btn-info" onclick="loadTickets()">🔄 تحديث</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearTickets()">🗑️ مسح الكل</button>
-        <div class="list-box" id="ticketsList"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🎬</div><h3>طلبات الكويزات</h3></div>
-        <button class="btn-action btn-info" onclick="loadQuizRequests()">🔄 تحديث</button>
-        <button class="btn-action btn-danger btn-sm" style="margin-top:6px;" onclick="clearQuizRequests()">🗑️ مسح الكل</button>
-        <div class="list-box" id="quizRequestsList"><div class="no-data">جاري التحميل...</div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Players -->
-  <div id="tab-players" class="tab-content">
-    <div class="card">
-      <div class="card-header"><div class="card-icon">👥</div><h3>إدارة اللاعبين</h3></div>
-      <input type="text" id="playerSearch" class="form-control" placeholder="🔍 ابحث باسم اللاعب..." oninput="loadPlayers()">
-      <button class="btn-action btn-info" onclick="loadPlayers()">🔄 تحديث القائمة</button>
-      <div class="list-box" id="playersList" style="max-height: 600px;"><div class="no-data">جاري التحميل...</div></div>
-    </div>
-  </div>
-
-  <!-- Reports -->
-  <div id="tab-reports" class="tab-content">
-    <div class="grid">
-      <div class="card">
-        <div class="card-header"><div class="card-icon">📊</div><h3>تقرير شامل</h3></div>
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">كل البيانات كملف JSON.</p>
-        <button class="btn-action" onclick="exportComprehensive()">📤 تصدير شامل</button>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">👥</div><h3>تقرير اللاعبين</h3></div>
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">قائمة اللاعبين وبياناتهم.</p>
-        <button class="btn-action" onclick="exportPlayers()">📤 تصدير</button>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🎮</div><h3>تقرير النتائج</h3></div>
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">كل نتائج الكويزات.</p>
-        <button class="btn-action" onclick="exportScores()">📤 تصدير</button>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">📅</div><h3>التقرير الأسبوعي</h3></div>
-        <button class="btn-action" onclick="showWeeklyReport()">📊 عرض</button>
-        <div class="list-box" id="weeklyReportResult"><div class="no-data">اضغط عرض</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">📈</div><h3>نشاط 7 أيام</h3></div>
-        <button class="btn-action" onclick="load7DayActivity()">📊 عرض</button>
-        <div class="list-box" id="activity7DaysResult"><div class="no-data">اضغط عرض</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-icon">🏆</div><h3>أعلى 10 لاعبين</h3></div>
-        <button class="btn-action" onclick="loadTop10Players()">📊 عرض</button>
-        <div class="list-box" id="top10PlayersResult"><div class="no-data">اضغط عرض</div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Admin Messages (Chat) -->
-  <div id="tab-admin-messages" class="tab-content">
-    <div class="chat-layout">
-      <div class="chat-sidebar">
-        <div class="chat-sidebar-title">💬 غرف الإدارة</div>
-        <div id="chatRoomsList"></div>
-      </div>
-      <div class="chat-main">
-        <div class="chat-main-header" id="chatMainHeader">💬 اختر غرفة للبدء</div>
-        <div class="chat-main-messages" id="chatMainMessages">
-          <div class="chat-empty">
-            <div class="chat-empty-icon">💬</div>
-            <div>اختر غرفة من القائمة</div>
-          </div>
-        </div>
-        <div class="chat-main-input">
-          <input type="text" id="chatInput" placeholder="اكتب رسالتك..." disabled
-            onkeypress="if(event.key==='Enter') window.sendChatMessage()">
-          <button onclick="window.sendChatMessage()" id="chatSendBtn" disabled>📤</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Owner Messages -->
-  <div id="tab-owner-messages" class="tab-content">
-    <div class="grid">
-      <div class="card" style="grid-column: 1 / -1;">
-        <div class="card-header"><div class="card-icon">📩</div><h3>إرسال رسالة للأونر</h3></div>
-        <textarea id="ownerMsgInput" class="form-control" rows="3" placeholder="اكتب رسالتك هنا..." style="resize:vertical; min-height:80px;"></textarea>
-        <button class="btn-action" onclick="sendToOwner()">📨 إرسال</button>
-      </div>
-      <div class="card" style="grid-column: 1 / -1;">
-        <div class="card-header"><div class="card-icon">📋</div><h3>الردود من الأونر</h3></div>
-        <div class="list-box" id="ownerRepliesList" style="max-height: 400px;">
-          <div class="no-data">لا توجد ردود بعد</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="customModal">
-  <div class="modal-box">
-    <button class="modal-close" onclick="closeModal()">✖</button>
-    <h3 class="modal-title" id="modalTitle">معلومات</h3>
-    <div id="modalContent"></div>
-  </div>
-</div>
+</main>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, get, set, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+ import { getDatabase, ref, get, set, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.get = get; window.set = set;
-  window.push = push; window.onValue = onValue; window.remove = remove; window.update = update;
+ const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+ const app = initializeApp(firebaseConfig);
+ const db = getDatabase(app);
+ window.db = db; window.ref = ref; window.get = get; window.set = set;
+ window.push = push; window.onValue = onValue; window.remove = remove; window.update = update;
 
-  const currentUser = localStorage.getItem('loggedInUser');
-  if (!currentUser) { window.location.href = 'index.html'; }
+ const currentUser = localStorage.getItem('loggedInUser');
+ if (!currentUser) { window.location.href = 'index.html'; }
 
-  /* ===== Helpers ===== */
-  function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-  window.toast = function(msg, type = 'success') {
-    const c = document.getElementById('toastContainer');
-    const t = document.createElement('div');
-    t.className = 'toast ' + (type === 'success' ? '' : type);
-    t.textContent = msg;
-    c.appendChild(t);
-    setTimeout(() => t.remove(), 3000);
-  };
-  window.showModal = function(title, html) {
-    document.getElementById('modalTitle').textContent = title;
-    document.getElementById('modalContent').innerHTML = html;
-    document.getElementById('customModal').classList.add('active');
-  };
-  window.closeModal = function() { document.getElementById('customModal').classList.remove('active'); };
-  document.getElementById('customModal').addEventListener('click', (e) => { if (e.target.id === 'customModal') window.closeModal(); });
+ /* ===== Helpers ===== */
+ function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+ window.toast = function(msg, type = 'success') {
+ const c = document.getElementById('toastContainer');
+ const t = document.createElement('div');
+ t.className = 'toast ' + (type === 'success' ? '' : type);
+ t.textContent = msg;
+ c.appendChild(t);
+ setTimeout(() => t.remove(), 3000);
+ };
+ window.showModal = function(title, html) {
+ document.getElementById('modalTitle').textContent = title;
+ document.getElementById('modalContent').innerHTML = html;
+ document.getElementById('customModal').classList.add('active');
+ };
+ window.closeModal = function() { document.getElementById('customModal').classList.remove('active'); };
+ document.getElementById('customModal').addEventListener('click', (e) => { if (e.target.id === 'customModal') window.closeModal(); });
 
-  function fmtDate(ts) { if (!ts) return '—'; try { return new Date(ts).toLocaleString('ar-EG'); } catch { return '—'; } }
-  function exportJSON(data, filename) {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${filename}-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
+ function fmtDate(ts) { if (!ts) return '—'; try { return new Date(ts).toLocaleString('ar-EG'); } catch { return '—'; } }
+ function exportJSON(data, filename) {
+ const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+ const a = document.createElement('a');
+ a.href = URL.createObjectURL(blob);
+ a.download = `${filename}-${Date.now()}.json`;
+ a.click();
+ URL.revokeObjectURL(a.href);
+ }
 
-  /* ===== Theme ===== */
-  window.toggleTheme = function() {
-    const isDark = document.body.classList.toggle('dark-mode');
-    document.getElementById('themeBtn').innerText = isDark ? '☀️' : '🌙';
-    localStorage.setItem('managerTheme', isDark ? 'dark' : 'light');
-  };
-  if (localStorage.getItem('managerTheme') === 'dark') {
-    document.body.classList.add('dark-mode');
-    document.addEventListener('DOMContentLoaded', () => { const btn = document.getElementById('themeBtn'); if (btn) btn.innerText = '☀️'; });
-  }
+ /* ===== Tab Switch ===== */
+ window.switchTab = function(tabId, btn) {
+ document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+ document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+ btn.classList.add('active');
+ document.getElementById('tab-' + tabId).classList.add('active');
+ if (tabId === 'overview') loadOverview();
+ if (tabId === 'events') loadEvents();
+ if (tabId === 'community') loadCommunity();
+ if (tabId === 'players') loadPlayers();
+ if (tabId === 'admin-messages') renderChatRooms();
+ };
 
-  /* ===== Tab Switch ===== */
-  window.switchTab = function(tabId, btn) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('tab-' + tabId).classList.add('active');
-    if (tabId === 'overview') loadOverview();
-    if (tabId === 'events') loadEvents();
-    if (tabId === 'community') loadCommunity();
-    if (tabId === 'players') loadPlayers();
-    if (tabId === 'admin-messages') renderChatRooms();
-  };
+ /* ===== Access ===== */
+ async function checkAccess() {
+ try {
+ const isOwner = currentUser.toLowerCase() === 'ahmed';
+ const [managerSnap, roleSnap] = await Promise.all([
+ window.get(window.ref(window.db, 'roles/managers/' + currentUser)),
+ window.get(window.ref(window.db, 'roles/users/' + currentUser))
+ ]);
+ const role = roleSnap.exists() ? roleSnap.val() : 'Player';
+ if (!(isOwner || managerSnap.exists() || (window.NFRoles && window.NFRoles.has(role, 'Manager')))) {
+ document.getElementById('accessDenied').classList.add('show');
+ return;
+ }
+ document.getElementById('panelContent').style.display = 'block';
+ loadOverview();
+ listenOwnerReplies();
+ } catch (e) {
+ console.error(e);
+ document.getElementById('accessDenied').classList.add('show');
+ }
+ }
 
-  /* ===== Access ===== */
-  async function checkAccess() {
-    try {
-      const isOwner = currentUser.toLowerCase() === 'ahmed';
-      const [managerSnap, roleSnap] = await Promise.all([
-        window.get(window.ref(window.db, 'roles/managers/' + currentUser)),
-        window.get(window.ref(window.db, 'roles/users/' + currentUser))
-      ]);
-      const role = roleSnap.exists() ? roleSnap.val() : 'Player';
-      if (!(isOwner || managerSnap.exists() || (window.NFRoles && window.NFRoles.has(role, 'Manager')))) {
-        document.getElementById('accessDenied').classList.add('show');
-        return;
-      }
-      document.getElementById('panelContent').style.display = 'block';
-      loadOverview();
-      listenOwnerReplies();
-    } catch (e) {
-      console.error(e);
-      document.getElementById('accessDenied').classList.add('show');
+ /* ===== Overview ===== */
+ window.loadOverview = async function() {
+ try {
+ const [uSnap, sSnap, sugSnap, tSnap, cSnap, pSnap] = await Promise.all([
+ window.get(window.ref(window.db, 'usernames')),
+ window.get(window.ref(window.db, 'scores')),
+ window.get(window.ref(window.db, 'suggestions')),
+ window.get(window.ref(window.db, 'support_tickets')),
+ window.get(window.ref(window.db, 'comments')),
+ window.get(window.ref(window.db, 'presence'))
+ ]);
+ const users = uSnap.exists() ? uSnap.val() : {};
+ const scores = sSnap.exists() ? sSnap.val() : {};
+ const suggestions = sugSnap.exists() ? sugSnap.val() : {};
+ const tickets = tSnap.exists() ? tSnap.val() : {};
+ const comments = cSnap.exists() ? cSnap.val() : {};
+ const presence = pSnap.exists() ? pSnap.val() : {};
+ let playsCount = 0;
+ for (const u in scores) for (const q in scores[u]) playsCount += Object.keys(scores[u][q]).length;
+ document.getElementById('statUsers').innerText = Object.keys(users).length;
+ document.getElementById('statPlays').innerText = playsCount;
+ document.getElementById('statSuggestions').innerText = Object.keys(suggestions).length;
+ document.getElementById('statTickets').innerText = Object.values(tickets).filter(t => t.status === 'open').length;
+ document.getElementById('statComments').innerText = Object.keys(comments).length;
+ document.getElementById('statOnline').innerText = Object.values(presence).filter(p => p.status === 'online').length;
+ } catch (e) { window.toast('فشل التحميل: ' + e.message, 'error'); }
+ };
+
+ window.loadOnlineUsers = async function() {
+ const box = document.getElementById('onlineResult');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'presence'));
+ const data = snap.exists() ? snap.val() : {};
+ const online = Object.entries(data).filter(([, v]) => v.status === 'online');
+ box.innerHTML = online.length
+ ? online.map(([u]) => `<div class="list-item"><span class="list-item-title"> ${escapeHtml(u)}</span></div>`).join('')
+ : '<div class="no-data">لا يوجد أحد متصل</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.loadActiveEvents = async function() {
+ const box = document.getElementById('activeEventsResult');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const [oSnap, pSnap, cSnap] = await Promise.all([
+ window.get(window.ref(window.db, 'site_events/active_offers')),
+ window.get(window.ref(window.db, 'site_events/active_poll')),
+ window.get(window.ref(window.db, 'site_events/contests'))
+ ]);
+ let html = '';
+ if (oSnap.exists()) {
+ const o = oSnap.val();
+ html += `<div style="font-weight:bold;color:var(--primary);margin:6px 0;"> عروض (${Object.keys(o).length})</div>`;
+ Object.values(o).slice(0, 3).forEach(off => html += `<div class="list-item"><span class="list-item-title">${escapeHtml(off.text || '')}</span></div>`);
+ }
+ if (pSnap.exists()) { html += `<div style="font-weight:bold;color:var(--primary);margin:6px 0;"> استفتاء</div>`; html += `<div class="list-item"><span class="list-item-title">${escapeHtml(pSnap.val().question || '')}</span></div>`; }
+ if (cSnap.exists()) { const c = cSnap.val(); html += `<div style="font-weight:bold;color:var(--primary);margin:6px 0;"> مسابقات (${Object.keys(c).length})</div>`; Object.values(c).slice(0, 2).forEach(x => html += `<div class="list-item"><span class="list-item-title">${escapeHtml(x.name || '')}</span></div>`); }
+ box.innerHTML = html || '<div class="no-data">لا يوجد فعاليات نشطة</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.refreshAll = function() { loadOverview(); window.toast(' تم التحديث الشامل'); };
+
+ /* ===== Events ===== */
+ window.loadEvents = function() { loadOffers(); loadPoll(); loadContests(); loadSeasons(); loadAnnouncement(); };
+
+ async function loadOffers() {
+ const box = document.getElementById('offersList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'site_events/active_offers'));
+ const data = snap.exists() ? snap.val() : {};
+ const entries = Object.entries(data);
+ box.innerHTML = entries.length
+ ? entries.map(([id, o]) => `<div class="list-item"><span class="list-item-title">${escapeHtml(o.text || '')}</span><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteOffer('${id}')"></button></div></div>`).join('')
+ : '<div class="no-data">لا يوجد عروض</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ }
+ window.addOffer = async function() {
+ const text = document.getElementById('offerInput').value.trim();
+ if (!text) return window.toast('اكتب نص العرض', 'error');
+ try { await window.push(window.ref(window.db, 'site_events/active_offers'), { text, time: Date.now(), by: currentUser }); document.getElementById('offerInput').value = ''; window.toast(' تم إضافة العرض'); loadOffers(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.deleteOffer = async function(id) { if (!confirm('حذف هذا العرض؟')) return; await window.remove(window.ref(window.db, 'site_events/active_offers/' + id)); window.toast(''); loadOffers(); };
+ window.clearOffers = async function() { if (!confirm('مسح كل العروض؟')) return; await window.remove(window.ref(window.db, 'site_events/active_offers')); window.toast(''); loadOffers(); };
+
+ async function loadPoll() {
+ const box = document.getElementById('pollResult');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'site_events/active_poll'));
+ if (!snap.exists()) { box.innerHTML = '<div class="no-data">لا يوجد استفتاء نشط</div>'; return; }
+ const p = snap.val();
+ const v1 = p.votes1 || 0, v2 = p.votes2 || 0, total = v1 + v2;
+ box.innerHTML = `
+ <div class="list-item"><span class="list-item-title"> ${escapeHtml(p.question || '')}</span></div><div class="list-item"><span class="list-item-title">${escapeHtml(p.option1 || '')}</span><b>${v1} (${total ? Math.round(v1/total*100) : 0}%)</b></div><div class="list-item"><span class="list-item-title">${escapeHtml(p.option2 || '')}</span><b>${v2} (${total ? Math.round(v2/total*100) : 0}%)</b></div>
+ `;
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ }
+ window.createPoll = async function() {
+ const q = document.getElementById('pollQuestion').value.trim();
+ const o1 = document.getElementById('pollOpt1').value.trim();
+ const o2 = document.getElementById('pollOpt2').value.trim();
+ if (!q || !o1 || !o2) return window.toast('املأ كل الحقول', 'error');
+ try {
+ await window.set(window.ref(window.db, 'site_events/active_poll'), { question: q, option1: o1, option2: o2, votes1: 0, votes2: 0, created: Date.now(), by: currentUser });
+ document.getElementById('pollQuestion').value = ''; document.getElementById('pollOpt1').value = ''; document.getElementById('pollOpt2').value = '';
+ window.toast(' تم إنشاء الاستفتاء'); loadPoll();
+ } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.clearPoll = async function() { if (!confirm('مسح الاستفتاء؟')) return; await window.remove(window.ref(window.db, 'site_events/active_poll')); window.toast(''); loadPoll(); };
+
+ async function loadContests() {
+ const box = document.getElementById('contestsList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'site_events/contests'));
+ const data = snap.exists() ? snap.val() : {};
+ const entries = Object.entries(data);
+ box.innerHTML = entries.length
+ ? entries.map(([id, c]) => `<div class="list-item"><div><div class="list-item-title"> ${escapeHtml(c.name || '')}</div><div class="list-item-sub">${escapeHtml(c.prize || '')}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteContest('${id}')"></button></div></div>`).join('')
+ : '<div class="no-data">لا يوجد مسابقات</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ }
+ window.createContest = async function() {
+ const name = document.getElementById('contestName').value.trim();
+ const prize = document.getElementById('contestPrize').value.trim();
+ if (!name || !prize) return window.toast('املأ كل الحقول', 'error');
+ try { await window.push(window.ref(window.db, 'site_events/contests'), { name, prize, time: Date.now(), by: currentUser }); document.getElementById('contestName').value = ''; document.getElementById('contestPrize').value = ''; window.toast(''); loadContests(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.deleteContest = async function(id) { if (!confirm('حذف؟')) return; await window.remove(window.ref(window.db, 'site_events/contests/' + id)); window.toast(''); loadContests(); };
+ window.clearContests = async function() { if (!confirm('مسح كل المسابقات؟')) return; await window.remove(window.ref(window.db, 'site_events/contests')); window.toast(''); loadContests(); };
+
+ async function loadSeasons() {
+ const box = document.getElementById('seasonsList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'site_events/seasons'));
+ const data = snap.exists() ? snap.val() : {};
+ const entries = Object.entries(data);
+ box.innerHTML = entries.length
+ ? entries.map(([id, s]) => `<div class="list-item"><span class="list-item-title"> ${escapeHtml(s.name || '')}</span><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteSeason('${id}')"></button></div></div>`).join('')
+ : '<div class="no-data">لا يوجد مواسم</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ }
+ window.createSeason = async function() {
+ const name = document.getElementById('seasonName').value.trim();
+ if (!name) return window.toast('اكتب اسم الموسم', 'error');
+ try { await window.push(window.ref(window.db, 'site_events/seasons'), { name, time: Date.now(), by: currentUser }); document.getElementById('seasonName').value = ''; window.toast(''); loadSeasons(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.deleteSeason = async function(id) { if (!confirm('حذف؟')) return; await window.remove(window.ref(window.db, 'site_events/seasons/' + id)); window.toast(''); loadSeasons(); };
+ window.clearSeasons = async function() { if (!confirm('مسح كل المواسم؟')) return; await window.remove(window.ref(window.db, 'site_events/seasons')); window.toast(''); loadSeasons(); };
+
+ async function loadAnnouncement() {
+ const box = document.getElementById('announcementResult');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'site_settings/announcement'));
+ if (!snap.exists() || !snap.val()) { box.innerHTML = '<div class="no-data">لا يوجد إعلان</div>'; return; }
+ box.innerHTML = `<div class="list-item"><span class="list-item-title"> ${escapeHtml(snap.val())}</span></div>`;
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ }
+ window.setAnnouncement = async function() {
+ const text = document.getElementById('announceInput').value.trim();
+ if (!text) return window.toast('اكتب نص الإعلان', 'error');
+ try { await window.set(window.ref(window.db, 'site_settings/announcement'), text); document.getElementById('announceInput').value = ''; window.toast(' تم نشر الإعلان'); loadAnnouncement(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.clearAnnouncement = async function() { if (!confirm('مسح الإعلان؟')) return; await window.set(window.ref(window.db, 'site_settings/announcement'), ''); window.toast(''); loadAnnouncement(); };
+
+ /* ===== Community ===== */
+ window.loadCommunity = function() { loadSuggestions(); loadComments(); loadTickets(); loadQuizRequests(); };
+
+ window.loadSuggestions = async function() {
+ const box = document.getElementById('suggestionsList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'suggestions'));
+ const data = snap.exists() ? snap.val() : {};
+ const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
+ box.innerHTML = entries.length
+ ? entries.map(([id, s]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title"> ${escapeHtml((s.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(s.user || 'زائر')} • ${fmtDate(s.time)}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteItem('suggestions','${id}','suggestions')"></button></div></div>`).join('')
+ : '<div class="no-data">لا يوجد اقتراحات</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.loadComments = async function() {
+ const box = document.getElementById('commentsList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'comments'));
+ const data = snap.exists() ? snap.val() : {};
+ const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
+ box.innerHTML = entries.length
+ ? entries.map(([id, c]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title"> ${escapeHtml((c.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(c.user || 'زائر')} • ${fmtDate(c.time)}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteItem('comments','${id}','comments')"></button></div></div>`).join('')
+ : '<div class="no-data">لا يوجد تعليقات</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.loadTickets = async function() {
+ const box = document.getElementById('ticketsList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'support_tickets'));
+ const data = snap.exists() ? snap.val() : {};
+ const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
+ box.innerHTML = entries.length
+ ? entries.map(([id, t]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title">${t.status === 'open' ? '' : ''} ${escapeHtml((t.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(t.by || '?')} • ${fmtDate(t.time)}</div></div><div class="list-item-actions">${t.status === 'open' ? `<button class="btn-action btn-success btn-sm" onclick="closeTicket('${id}')"></button>` : ''}<button class="btn-action btn-danger btn-sm" onclick="deleteItem('support_tickets','${id}','tickets')"></button></div></div>`).join('')
+ : '<div class="no-data">لا يوجد تذاكر</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.closeTicket = async function(id) {
+ try { await window.update(window.ref(window.db, 'support_tickets/' + id), { status: 'closed', resolvedBy: currentUser, resolvedAt: Date.now() }); window.toast(' تم إغلاق التذكرة'); loadTickets(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+
+ window.loadQuizRequests = async function() {
+ const box = document.getElementById('quizRequestsList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'quiz_requests'));
+ const data = snap.exists() ? snap.val() : {};
+ const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
+ box.innerHTML = entries.length
+ ? entries.map(([id, r]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title"> ${escapeHtml((r.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(r.user || '?')} • ${fmtDate(r.time)}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteItem('quiz_requests','${id}','quizRequests')"></button></div></div>`).join('')
+ : '<div class="no-data">لا يوجد طلبات</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.deleteItem = async function(node, id, reloadFn) {
+ if (!confirm('حذف هذا العنصر؟')) return;
+ try {
+ await window.remove(window.ref(window.db, node + '/' + id));
+ window.toast(' تم الحذف');
+ if (reloadFn === 'suggestions') loadSuggestions();
+ else if (reloadFn === 'comments') loadComments();
+ else if (reloadFn === 'tickets') loadTickets();
+ else if (reloadFn === 'quizRequests') loadQuizRequests();
+ } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+
+ window.clearSuggestions = async function() { if (!confirm(' مسح كل الاقتراحات؟')) return; await window.remove(window.ref(window.db, 'suggestions')); window.toast(''); loadSuggestions(); };
+ window.clearComments = async function() { if (!confirm(' مسح كل التعليقات؟')) return; await window.remove(window.ref(window.db, 'comments')); window.toast(''); loadComments(); };
+ window.clearTickets = async function() { if (!confirm(' مسح كل التذاكر؟')) return; await window.remove(window.ref(window.db, 'support_tickets')); window.toast(''); loadTickets(); };
+ window.clearQuizRequests = async function() { if (!confirm(' مسح كل الطلبات؟')) return; await window.remove(window.ref(window.db, 'quiz_requests')); window.toast(''); loadQuizRequests(); };
+
+ /* ===== Players ===== */
+ window.loadPlayers = async function() {
+ const box = document.getElementById('playersList');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const search = (document.getElementById('playerSearch')?.value || '').toLowerCase().trim();
+ const [uSnap, wSnap, rSnap] = await Promise.all([
+ window.get(window.ref(window.db, 'users_data')),
+ window.get(window.ref(window.db, 'warnings')),
+ window.get(window.ref(window.db, 'roles/users'))
+ ]);
+ const users = uSnap.exists() ? uSnap.val() : {};
+ const warnings = wSnap.exists() ? wSnap.val() : {};
+ const roles = rSnap.exists() ? rSnap.val() : {};
+ let list = Object.keys(users).sort();
+ if (search) list = list.filter(u => u.toLowerCase().includes(search));
+ if (!list.length) { box.innerHTML = '<div class="no-data">لا يوجد لاعبين</div>'; return; }
+ box.innerHTML = list.map(u => {
+ const d = users[u] || {};
+ const hasWarn = !!warnings[u];
+ const role = roles[u] || 'Player';
+ return `
+ <div class="list-item"><div style="flex:1;"><div class="list-item-title"> ${escapeHtml(u)} <span style="font-size:11px; background:var(--surface-2); padding:2px 6px; border-radius:6px;">${escapeHtml(role)}</span> ${hasWarn ? '' : ''}</div><div class="list-item-sub"> ${d.xp || 0} XP • ${d.coins || 0} كوينز</div></div><div class="list-item-actions"><button class="btn-action btn-info btn-sm" onclick="viewProfile('${u}')"></button><button class="btn-action btn-sm" onclick="sendMessageTo('${u}')"></button>
+ ${hasWarn ? `<button class="btn-action btn-success btn-sm" onclick="clearWarn('${u}')"></button>` : `<button class="btn-action btn-warn btn-sm" onclick="warnUser('${u}')"></button>`}
+ </div></div>
+ `;
+ }).join('');
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ: ' + e.message + '</div>'; }
+ };
+
+ window.viewProfile = function(u) { window.open('profile.html?user=' + encodeURIComponent(u), '_blank'); };
+ window.sendMessageTo = async function(u) {
+ const text = prompt(`رسالة إلى ${u}:`);
+ if (!text) return;
+ try { await window.push(window.ref(window.db, 'messages/' + u), { from: 'Manager: ' + currentUser, text, time: Date.now() }); window.toast(' تم الإرسال'); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.warnUser = async function(u) {
+ const reason = prompt(`سبب التحذير لـ ${u}:`);
+ if (!reason) return;
+ try { await window.set(window.ref(window.db, 'warnings/' + u), { text: reason, by: currentUser, time: Date.now() }); window.toast(' تم التحذير'); loadPlayers(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.clearWarn = async function(u) {
+ if (!confirm(`إلغاء تحذير ${u}؟`)) return;
+ try { await window.remove(window.ref(window.db, 'warnings/' + u)); window.toast(''); loadPlayers(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+
+ /* ===== Reports ===== */
+ window.exportComprehensive = async function() {
+ try {
+ window.toast(' جاري التجميع...', 'info');
+ const nodes = ['usernames', 'users_data', 'scores', 'leaderboard', 'suggestions', 'comments', 'support_tickets', 'site_events'];
+ const data = {};
+ await Promise.all(nodes.map(async n => { const s = await window.get(window.ref(window.db, n)); data[n] = s.exists() ? s.val() : {}; }));
+ exportJSON(data, 'manager-comprehensive'); window.toast('');
+ } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+ window.exportPlayers = async function() { try { const s = await window.get(window.ref(window.db, 'users_data')); exportJSON(s.exists() ? s.val() : {}, 'players'); window.toast(''); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); } };
+ window.exportScores = async function() { try { const s = await window.get(window.ref(window.db, 'scores')); exportJSON(s.exists() ? s.val() : {}, 'scores'); window.toast(''); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); } };
+
+ window.showWeeklyReport = async function() {
+ const box = document.getElementById('weeklyReportResult');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'scores'));
+ const data = snap.exists() ? snap.val() : {};
+ const weekAgo = Date.now() - 7 * 86400000;
+ let plays = 0; const activeUsers = new Set();
+ for (const u in data) for (const q in data[u]) for (const a in data[u][q]) {
+ const t = new Date(data[u][q][a].time || 0).getTime();
+ if (t > weekAgo) { plays++; activeUsers.add(u); }
+ }
+ box.innerHTML = `
+ <div class="list-item"><span class="list-item-title"> محاولات (7 أيام)</span><b>${plays}</b></div><div class="list-item"><span class="list-item-title"> لاعبين نشطين</span><b>${activeUsers.size}</b></div><div class="list-item"><span class="list-item-title"> متوسط/يوم</span><b>${Math.round(plays / 7)}</b></div>
+ `;
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.load7DayActivity = async function() {
+ const box = document.getElementById('activity7DaysResult');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'scores'));
+ const data = snap.exists() ? snap.val() : {};
+ const byDay = {};
+ for (const u in data) for (const q in data[u]) for (const a in data[u][q]) {
+ const day = new Date(data[u][q][a].time || 0).toLocaleDateString('ar-EG');
+ byDay[day] = (byDay[day] || 0) + 1;
+ }
+ const entries = Object.entries(byDay).slice(-7);
+ box.innerHTML = entries.length ? entries.map(([d, c]) => `<div class="list-item"><span class="list-item-title">${d}</span><b>${c}</b></div>`).join('') : '<div class="no-data">لا يوجد بيانات</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ window.loadTop10Players = async function() {
+ const box = document.getElementById('top10PlayersResult');
+ box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
+ try {
+ const snap = await window.get(window.ref(window.db, 'users_data'));
+ const data = snap.exists() ? snap.val() : {};
+ const top = Object.entries(data).map(([u, d]) => [u, d.xp || 0]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+ box.innerHTML = top.length ? top.map(([u, xp], i) => `<div class="list-item"><span class="list-item-title">#${i + 1} ${escapeHtml(u)}</span><b style="color:var(--gold);">${xp} XP</b></div>`).join('') : '<div class="no-data">لا يوجد بيانات</div>';
+ } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
+ };
+
+ /* ===== Admin Messages (Chat) ===== */
+ const ADMIN_ROOMS = [
+ { key: 'group', emoji: '', name: 'الجميع (جماعي)' },
+ { key: 'owner', emoji: '', name: 'الأونر' },
+ { key: 'partner', emoji: '', name: 'الشركاء' },
+ { key: 'manager', emoji: '', name: 'المديرين' },
+ { key: 'tester', emoji: '', name: 'التسترات' },
+ { key: 'builder', emoji: '', name: 'البيلدرز' },
+ { key: 'admin', emoji: '', name: 'الأدمنز' }
+ ];
+ let activeChatRoom = null;
+ let chatUnsubscribe = null;
+ const roomSeenCounts = {}; // لتتبع الرسايل الجديدة
+
+ window.renderChatRooms = function() {
+ const box = document.getElementById('chatRoomsList');
+ if (!box) return;
+ box.innerHTML = ADMIN_ROOMS.map(r => `
+ <button class="chat-room-item ${activeChatRoom === r.key ? 'active' : ''}" onclick="window.openAdminRoom('${r.key}', '${r.name}', '${r.emoji}')"><span class="chat-room-emoji">${r.emoji}</span><span class="chat-room-name">${r.name}</span><span class="chat-room-badge" id="badge-${r.key}" style="display:none;">0</span></button>
+ `).join('');
+ };
+
+ /* إشعارات الرسايل الجديدة في كل الغرف */
+ ADMIN_ROOMS.forEach(r => {
+ window.onValue(window.ref(window.db, 'admin_chat/' + r.key), (snap) => {
+ const count = Object.keys(snap.val() || {}).length;
+ const prevCount = roomSeenCounts[r.key];
+ roomSeenCounts[r.key] = count;
+ const badge = document.getElementById('badge-' + r.key);
+ if (badge) {
+ if (count > 0 && activeChatRoom !== r.key) { badge.style.display = 'inline-block'; badge.textContent = count; }
+ else badge.style.display = 'none';
+ }
+ if (prevCount !== undefined && count > prevCount && activeChatRoom !== r.key) {
+ window.toast(' رسالة جديدة في شات ' + r.name, 'info');
+ }
+ });
+ });
+
+ window.openAdminRoom = function(key, name, emoji) {
+ activeChatRoom = key;
+ window.renderChatRooms();
+ document.getElementById('chatMainHeader').innerHTML = `${emoji} شات ${name}`;
+ document.getElementById('chatInput').disabled = false;
+ document.getElementById('chatSendBtn').disabled = false;
+ document.getElementById('chatMainMessages').innerHTML = '<div class="chat-empty">جاري التحميل...</div>';
+ if (chatUnsubscribe) chatUnsubscribe();
+ chatUnsubscribe = window.onValue(window.ref(window.db, 'admin_chat/' + key), (snap) => {
+ const data = snap.val() || {};
+ const msgs = Object.entries(data).sort((a, b) => (a[1].time || 0) - (b[1].time || 0));
+ const box = document.getElementById('chatMainMessages');
+ if (!msgs.length) {
+ box.innerHTML = `<div class="chat-empty"><div class="chat-empty-icon"></div><div>لا توجد رسائل. كن الأول!</div></div>`;
+ return;
+ }
+ box.innerHTML = msgs.map(([id, m]) => {
+ const isMine = (m.sender || '').toLowerCase() === currentUser.toLowerCase();
+ const time = m.time ? new Date(m.time).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+ return `
+ <div class="chat-msg ${isMine ? 'mine' : 'theirs'}">
+ ${!isMine ? `<div class="chat-msg-sender"> ${escapeHtml(m.sender || '?')}</div>` : ''}
+ <div>${escapeHtml(m.text || '')}</div><div class="chat-msg-time">${time}</div></div>
+ `;
+ }).join('');
+ box.scrollTop = box.scrollHeight;
+ });
+ };
+
+ window.sendChatMessage = async function() {
+ if (!activeChatRoom) return window.toast('اختر غرفة', 'error');
+ const input = document.getElementById('chatInput');
+ const text = input.value.trim();
+ if (!text) return;
+ try {
+ await window.push(window.ref(window.db, 'admin_chat/' + activeChatRoom), { sender: currentUser, text, time: Date.now() });
+ input.value = '';
+ } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+
+ /* ===== Owner Messages ===== */
+ window.sendToOwner = async function() {
+ const text = document.getElementById('ownerMsgInput').value.trim();
+ if (!text) return window.toast('اكتب رسالتك', 'error');
+ try {
+ await window.push(window.ref(window.db, 'messages/owner_inbox'), { from: 'Manager: ' + currentUser, text, time: Date.now() });
+ document.getElementById('ownerMsgInput').value = '';
+ window.toast(' تم الإرسال للأونر');
+ } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
+ };
+
+ function listenOwnerReplies() {
+ window.onValue(window.ref(window.db, 'messages/' + currentUser), (snap) => {
+ const list = document.getElementById('ownerRepliesList');
+ if (!list) return;
+ if (!snap.exists()) { list.innerHTML = '<div class="no-data">لا توجد ردود بعد</div>'; return; }
+ const msgs = Object.values(snap.val()).sort((a, b) => (b.time || 0) - (a.time || 0));
+ list.innerHTML = msgs.map(m => `<div class="list-item"><div style="flex:1;"><div class="list-item-title">${escapeHtml(m.text || '')}</div><div class="list-item-sub">من: ${escapeHtml(m.from || '؟')} • ${fmtDate(m.time)}</div></div></div>`).join('');
+ });
+ }
+
+ /* ===== Init ===== */
+ checkAccess();
+
+
+  /* الاتجاه من لغة الصفحة، وتنظيف أي إيموجي جاي من الداتا */
+  (function () {
+    var lang = 'ar';
+    try { lang = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    var EMO = /[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu;
+    function clean(root) {
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      var nodes = [], n;
+      while (w.nextNode()) nodes.push(w.currentNode);
+      nodes.forEach(function (t) {
+        var v = t.nodeValue;
+        if (!v) return;
+        var c = v.replace(EMO, '').replace(/[ \t]{2,}/g, ' ');
+        if (c !== v) t.nodeValue = c;
+      });
     }
-  }
-
-  /* ===== Overview ===== */
-  window.loadOverview = async function() {
-    try {
-      const [uSnap, sSnap, sugSnap, tSnap, cSnap, pSnap] = await Promise.all([
-        window.get(window.ref(window.db, 'usernames')),
-        window.get(window.ref(window.db, 'scores')),
-        window.get(window.ref(window.db, 'suggestions')),
-        window.get(window.ref(window.db, 'support_tickets')),
-        window.get(window.ref(window.db, 'comments')),
-        window.get(window.ref(window.db, 'presence'))
-      ]);
-      const users = uSnap.exists() ? uSnap.val() : {};
-      const scores = sSnap.exists() ? sSnap.val() : {};
-      const suggestions = sugSnap.exists() ? sugSnap.val() : {};
-      const tickets = tSnap.exists() ? tSnap.val() : {};
-      const comments = cSnap.exists() ? cSnap.val() : {};
-      const presence = pSnap.exists() ? pSnap.val() : {};
-      let playsCount = 0;
-      for (const u in scores) for (const q in scores[u]) playsCount += Object.keys(scores[u][q]).length;
-      document.getElementById('statUsers').innerText = Object.keys(users).length;
-      document.getElementById('statPlays').innerText = playsCount;
-      document.getElementById('statSuggestions').innerText = Object.keys(suggestions).length;
-      document.getElementById('statTickets').innerText = Object.values(tickets).filter(t => t.status === 'open').length;
-      document.getElementById('statComments').innerText = Object.keys(comments).length;
-      document.getElementById('statOnline').innerText = Object.values(presence).filter(p => p.status === 'online').length;
-    } catch (e) { window.toast('فشل التحميل: ' + e.message, 'error'); }
-  };
-
-  window.loadOnlineUsers = async function() {
-    const box = document.getElementById('onlineResult');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'presence'));
-      const data = snap.exists() ? snap.val() : {};
-      const online = Object.entries(data).filter(([, v]) => v.status === 'online');
-      box.innerHTML = online.length
-        ? online.map(([u]) => `<div class="list-item"><span class="list-item-title">🟢 ${escapeHtml(u)}</span></div>`).join('')
-        : '<div class="no-data">لا يوجد أحد متصل</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.loadActiveEvents = async function() {
-    const box = document.getElementById('activeEventsResult');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const [oSnap, pSnap, cSnap] = await Promise.all([
-        window.get(window.ref(window.db, 'site_events/active_offers')),
-        window.get(window.ref(window.db, 'site_events/active_poll')),
-        window.get(window.ref(window.db, 'site_events/contests'))
-      ]);
-      let html = '';
-      if (oSnap.exists()) {
-        const o = oSnap.val();
-        html += `<div style="font-weight:bold;color:var(--primary);margin:6px 0;">🎁 عروض (${Object.keys(o).length})</div>`;
-        Object.values(o).slice(0, 3).forEach(off => html += `<div class="list-item"><span class="list-item-title">${escapeHtml(off.text || '')}</span></div>`);
+    function tabFade() {
+      var bars = document.querySelectorAll('.tabs-bar');
+      for (var i = 0; i < bars.length; i++) {
+        var bar = bars[i];
+        var max = bar.scrollWidth - bar.clientWidth;
+        var pos = Math.min(max, Math.abs(bar.scrollLeft));
+        var st = max > 4 && pos > 4;
+        var en = max > 4 && pos < max - 4;
+        bar.setAttribute('data-fade', max <= 4 ? 'none' : (st && en ? 'both' : (st ? 'start' : 'end')));
       }
-      if (pSnap.exists()) { html += `<div style="font-weight:bold;color:var(--primary);margin:6px 0;">🗳️ استفتاء</div>`; html += `<div class="list-item"><span class="list-item-title">${escapeHtml(pSnap.val().question || '')}</span></div>`; }
-      if (cSnap.exists()) { const c = cSnap.val(); html += `<div style="font-weight:bold;color:var(--primary);margin:6px 0;">🏆 مسابقات (${Object.keys(c).length})</div>`; Object.values(c).slice(0, 2).forEach(x => html += `<div class="list-item"><span class="list-item-title">${escapeHtml(x.name || '')}</span></div>`); }
-      box.innerHTML = html || '<div class="no-data">لا يوجد فعاليات نشطة</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.refreshAll = function() { loadOverview(); window.toast('✅ تم التحديث الشامل'); };
-
-  /* ===== Events ===== */
-  window.loadEvents = function() { loadOffers(); loadPoll(); loadContests(); loadSeasons(); loadAnnouncement(); };
-
-  async function loadOffers() {
-    const box = document.getElementById('offersList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'site_events/active_offers'));
-      const data = snap.exists() ? snap.val() : {};
-      const entries = Object.entries(data);
-      box.innerHTML = entries.length
-        ? entries.map(([id, o]) => `<div class="list-item"><span class="list-item-title">${escapeHtml(o.text || '')}</span><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteOffer('${id}')">🗑️</button></div></div>`).join('')
-        : '<div class="no-data">لا يوجد عروض</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  }
-  window.addOffer = async function() {
-    const text = document.getElementById('offerInput').value.trim();
-    if (!text) return window.toast('اكتب نص العرض', 'error');
-    try { await window.push(window.ref(window.db, 'site_events/active_offers'), { text, time: Date.now(), by: currentUser }); document.getElementById('offerInput').value = ''; window.toast('✅ تم إضافة العرض'); loadOffers(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.deleteOffer = async function(id) { if (!confirm('حذف هذا العرض؟')) return; await window.remove(window.ref(window.db, 'site_events/active_offers/' + id)); window.toast('✅'); loadOffers(); };
-  window.clearOffers = async function() { if (!confirm('مسح كل العروض؟')) return; await window.remove(window.ref(window.db, 'site_events/active_offers')); window.toast('✅'); loadOffers(); };
-
-  async function loadPoll() {
-    const box = document.getElementById('pollResult');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'site_events/active_poll'));
-      if (!snap.exists()) { box.innerHTML = '<div class="no-data">لا يوجد استفتاء نشط</div>'; return; }
-      const p = snap.val();
-      const v1 = p.votes1 || 0, v2 = p.votes2 || 0, total = v1 + v2;
-      box.innerHTML = `
-        <div class="list-item"><span class="list-item-title">❓ ${escapeHtml(p.question || '')}</span></div>
-        <div class="list-item"><span class="list-item-title">${escapeHtml(p.option1 || '')}</span><b>${v1} (${total ? Math.round(v1/total*100) : 0}%)</b></div>
-        <div class="list-item"><span class="list-item-title">${escapeHtml(p.option2 || '')}</span><b>${v2} (${total ? Math.round(v2/total*100) : 0}%)</b></div>
-      `;
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  }
-  window.createPoll = async function() {
-    const q = document.getElementById('pollQuestion').value.trim();
-    const o1 = document.getElementById('pollOpt1').value.trim();
-    const o2 = document.getElementById('pollOpt2').value.trim();
-    if (!q || !o1 || !o2) return window.toast('املأ كل الحقول', 'error');
-    try {
-      await window.set(window.ref(window.db, 'site_events/active_poll'), { question: q, option1: o1, option2: o2, votes1: 0, votes2: 0, created: Date.now(), by: currentUser });
-      document.getElementById('pollQuestion').value = ''; document.getElementById('pollOpt1').value = ''; document.getElementById('pollOpt2').value = '';
-      window.toast('✅ تم إنشاء الاستفتاء'); loadPoll();
-    } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.clearPoll = async function() { if (!confirm('مسح الاستفتاء؟')) return; await window.remove(window.ref(window.db, 'site_events/active_poll')); window.toast('✅'); loadPoll(); };
-
-  async function loadContests() {
-    const box = document.getElementById('contestsList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'site_events/contests'));
-      const data = snap.exists() ? snap.val() : {};
-      const entries = Object.entries(data);
-      box.innerHTML = entries.length
-        ? entries.map(([id, c]) => `<div class="list-item"><div><div class="list-item-title">🏆 ${escapeHtml(c.name || '')}</div><div class="list-item-sub">${escapeHtml(c.prize || '')}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteContest('${id}')">🗑️</button></div></div>`).join('')
-        : '<div class="no-data">لا يوجد مسابقات</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  }
-  window.createContest = async function() {
-    const name = document.getElementById('contestName').value.trim();
-    const prize = document.getElementById('contestPrize').value.trim();
-    if (!name || !prize) return window.toast('املأ كل الحقول', 'error');
-    try { await window.push(window.ref(window.db, 'site_events/contests'), { name, prize, time: Date.now(), by: currentUser }); document.getElementById('contestName').value = ''; document.getElementById('contestPrize').value = ''; window.toast('✅'); loadContests(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.deleteContest = async function(id) { if (!confirm('حذف؟')) return; await window.remove(window.ref(window.db, 'site_events/contests/' + id)); window.toast('✅'); loadContests(); };
-  window.clearContests = async function() { if (!confirm('مسح كل المسابقات؟')) return; await window.remove(window.ref(window.db, 'site_events/contests')); window.toast('✅'); loadContests(); };
-
-  async function loadSeasons() {
-    const box = document.getElementById('seasonsList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'site_events/seasons'));
-      const data = snap.exists() ? snap.val() : {};
-      const entries = Object.entries(data);
-      box.innerHTML = entries.length
-        ? entries.map(([id, s]) => `<div class="list-item"><span class="list-item-title">📅 ${escapeHtml(s.name || '')}</span><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteSeason('${id}')">🗑️</button></div></div>`).join('')
-        : '<div class="no-data">لا يوجد مواسم</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  }
-  window.createSeason = async function() {
-    const name = document.getElementById('seasonName').value.trim();
-    if (!name) return window.toast('اكتب اسم الموسم', 'error');
-    try { await window.push(window.ref(window.db, 'site_events/seasons'), { name, time: Date.now(), by: currentUser }); document.getElementById('seasonName').value = ''; window.toast('✅'); loadSeasons(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.deleteSeason = async function(id) { if (!confirm('حذف؟')) return; await window.remove(window.ref(window.db, 'site_events/seasons/' + id)); window.toast('✅'); loadSeasons(); };
-  window.clearSeasons = async function() { if (!confirm('مسح كل المواسم؟')) return; await window.remove(window.ref(window.db, 'site_events/seasons')); window.toast('✅'); loadSeasons(); };
-
-  async function loadAnnouncement() {
-    const box = document.getElementById('announcementResult');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'site_settings/announcement'));
-      if (!snap.exists() || !snap.val()) { box.innerHTML = '<div class="no-data">لا يوجد إعلان</div>'; return; }
-      box.innerHTML = `<div class="list-item"><span class="list-item-title">📢 ${escapeHtml(snap.val())}</span></div>`;
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  }
-  window.setAnnouncement = async function() {
-    const text = document.getElementById('announceInput').value.trim();
-    if (!text) return window.toast('اكتب نص الإعلان', 'error');
-    try { await window.set(window.ref(window.db, 'site_settings/announcement'), text); document.getElementById('announceInput').value = ''; window.toast('✅ تم نشر الإعلان'); loadAnnouncement(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.clearAnnouncement = async function() { if (!confirm('مسح الإعلان؟')) return; await window.set(window.ref(window.db, 'site_settings/announcement'), ''); window.toast('✅'); loadAnnouncement(); };
-
-  /* ===== Community ===== */
-  window.loadCommunity = function() { loadSuggestions(); loadComments(); loadTickets(); loadQuizRequests(); };
-
-  window.loadSuggestions = async function() {
-    const box = document.getElementById('suggestionsList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'suggestions'));
-      const data = snap.exists() ? snap.val() : {};
-      const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
-      box.innerHTML = entries.length
-        ? entries.map(([id, s]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title">💡 ${escapeHtml((s.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(s.user || 'زائر')} • ${fmtDate(s.time)}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteItem('suggestions','${id}','suggestions')">🗑️</button></div></div>`).join('')
-        : '<div class="no-data">لا يوجد اقتراحات</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.loadComments = async function() {
-    const box = document.getElementById('commentsList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'comments'));
-      const data = snap.exists() ? snap.val() : {};
-      const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
-      box.innerHTML = entries.length
-        ? entries.map(([id, c]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title">💬 ${escapeHtml((c.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(c.user || 'زائر')} • ${fmtDate(c.time)}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteItem('comments','${id}','comments')">🗑️</button></div></div>`).join('')
-        : '<div class="no-data">لا يوجد تعليقات</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.loadTickets = async function() {
-    const box = document.getElementById('ticketsList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'support_tickets'));
-      const data = snap.exists() ? snap.val() : {};
-      const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
-      box.innerHTML = entries.length
-        ? entries.map(([id, t]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title">${t.status === 'open' ? '🔴' : '✅'} ${escapeHtml((t.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(t.by || '?')} • ${fmtDate(t.time)}</div></div><div class="list-item-actions">${t.status === 'open' ? `<button class="btn-action btn-success btn-sm" onclick="closeTicket('${id}')">✅</button>` : ''}<button class="btn-action btn-danger btn-sm" onclick="deleteItem('support_tickets','${id}','tickets')">🗑️</button></div></div>`).join('')
-        : '<div class="no-data">لا يوجد تذاكر</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.closeTicket = async function(id) {
-    try { await window.update(window.ref(window.db, 'support_tickets/' + id), { status: 'closed', resolvedBy: currentUser, resolvedAt: Date.now() }); window.toast('✅ تم إغلاق التذكرة'); loadTickets(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-
-  window.loadQuizRequests = async function() {
-    const box = document.getElementById('quizRequestsList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'quiz_requests'));
-      const data = snap.exists() ? snap.val() : {};
-      const entries = Object.entries(data).sort((a, b) => (b[1].time || 0) - (a[1].time || 0)).slice(0, 30);
-      box.innerHTML = entries.length
-        ? entries.map(([id, r]) => `<div class="list-item"><div style="flex:1;"><div class="list-item-title">🎬 ${escapeHtml((r.text || '').slice(0, 100))}</div><div class="list-item-sub">من: ${escapeHtml(r.user || '?')} • ${fmtDate(r.time)}</div></div><div class="list-item-actions"><button class="btn-action btn-danger btn-sm" onclick="deleteItem('quiz_requests','${id}','quizRequests')">🗑️</button></div></div>`).join('')
-        : '<div class="no-data">لا يوجد طلبات</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.deleteItem = async function(node, id, reloadFn) {
-    if (!confirm('حذف هذا العنصر؟')) return;
-    try {
-      await window.remove(window.ref(window.db, node + '/' + id));
-      window.toast('✅ تم الحذف');
-      if (reloadFn === 'suggestions') loadSuggestions();
-      else if (reloadFn === 'comments') loadComments();
-      else if (reloadFn === 'tickets') loadTickets();
-      else if (reloadFn === 'quizRequests') loadQuizRequests();
-    } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-
-  window.clearSuggestions = async function() { if (!confirm('⚠️ مسح كل الاقتراحات؟')) return; await window.remove(window.ref(window.db, 'suggestions')); window.toast('✅'); loadSuggestions(); };
-  window.clearComments = async function() { if (!confirm('⚠️ مسح كل التعليقات؟')) return; await window.remove(window.ref(window.db, 'comments')); window.toast('✅'); loadComments(); };
-  window.clearTickets = async function() { if (!confirm('⚠️ مسح كل التذاكر؟')) return; await window.remove(window.ref(window.db, 'support_tickets')); window.toast('✅'); loadTickets(); };
-  window.clearQuizRequests = async function() { if (!confirm('⚠️ مسح كل الطلبات؟')) return; await window.remove(window.ref(window.db, 'quiz_requests')); window.toast('✅'); loadQuizRequests(); };
-
-  /* ===== Players ===== */
-  window.loadPlayers = async function() {
-    const box = document.getElementById('playersList');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const search = (document.getElementById('playerSearch')?.value || '').toLowerCase().trim();
-      const [uSnap, wSnap, rSnap] = await Promise.all([
-        window.get(window.ref(window.db, 'users_data')),
-        window.get(window.ref(window.db, 'warnings')),
-        window.get(window.ref(window.db, 'roles/users'))
-      ]);
-      const users = uSnap.exists() ? uSnap.val() : {};
-      const warnings = wSnap.exists() ? wSnap.val() : {};
-      const roles = rSnap.exists() ? rSnap.val() : {};
-      let list = Object.keys(users).sort();
-      if (search) list = list.filter(u => u.toLowerCase().includes(search));
-      if (!list.length) { box.innerHTML = '<div class="no-data">لا يوجد لاعبين</div>'; return; }
-      box.innerHTML = list.map(u => {
-        const d = users[u] || {};
-        const hasWarn = !!warnings[u];
-        const role = roles[u] || 'Player';
-        return `
-          <div class="list-item">
-            <div style="flex:1;">
-              <div class="list-item-title">👤 ${escapeHtml(u)} <span style="font-size:11px; background:var(--surface-2); padding:2px 6px; border-radius:6px;">${escapeHtml(role)}</span> ${hasWarn ? '⚠️' : ''}</div>
-              <div class="list-item-sub">✨ ${d.xp || 0} XP • 🪙 ${d.coins || 0} كوينز</div>
-            </div>
-            <div class="list-item-actions">
-              <button class="btn-action btn-info btn-sm" onclick="viewProfile('${u}')">👤</button>
-              <button class="btn-action btn-sm" onclick="sendMessageTo('${u}')">📩</button>
-              ${hasWarn ? `<button class="btn-action btn-success btn-sm" onclick="clearWarn('${u}')">✅</button>` : `<button class="btn-action btn-warn btn-sm" onclick="warnUser('${u}')">⚠️</button>`}
-            </div>
-          </div>
-        `;
-      }).join('');
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ: ' + e.message + '</div>'; }
-  };
-
-  window.viewProfile = function(u) { window.open('profile.html?user=' + encodeURIComponent(u), '_blank'); };
-  window.sendMessageTo = async function(u) {
-    const text = prompt(`رسالة إلى ${u}:`);
-    if (!text) return;
-    try { await window.push(window.ref(window.db, 'messages/' + u), { from: '📋 Manager: ' + currentUser, text, time: Date.now() }); window.toast('✅ تم الإرسال'); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.warnUser = async function(u) {
-    const reason = prompt(`سبب التحذير لـ ${u}:`);
-    if (!reason) return;
-    try { await window.set(window.ref(window.db, 'warnings/' + u), { text: reason, by: currentUser, time: Date.now() }); window.toast('⚠️ تم التحذير'); loadPlayers(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.clearWarn = async function(u) {
-    if (!confirm(`إلغاء تحذير ${u}؟`)) return;
-    try { await window.remove(window.ref(window.db, 'warnings/' + u)); window.toast('✅'); loadPlayers(); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-
-  /* ===== Reports ===== */
-  window.exportComprehensive = async function() {
-    try {
-      window.toast('⏳ جاري التجميع...', 'info');
-      const nodes = ['usernames', 'users_data', 'scores', 'leaderboard', 'suggestions', 'comments', 'support_tickets', 'site_events'];
-      const data = {};
-      await Promise.all(nodes.map(async n => { const s = await window.get(window.ref(window.db, n)); data[n] = s.exists() ? s.val() : {}; }));
-      exportJSON(data, 'manager-comprehensive'); window.toast('✅');
-    } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-  window.exportPlayers = async function() { try { const s = await window.get(window.ref(window.db, 'users_data')); exportJSON(s.exists() ? s.val() : {}, 'players'); window.toast('✅'); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); } };
-  window.exportScores = async function() { try { const s = await window.get(window.ref(window.db, 'scores')); exportJSON(s.exists() ? s.val() : {}, 'scores'); window.toast('✅'); } catch (e) { window.toast('خطأ: ' + e.message, 'error'); } };
-
-  window.showWeeklyReport = async function() {
-    const box = document.getElementById('weeklyReportResult');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'scores'));
-      const data = snap.exists() ? snap.val() : {};
-      const weekAgo = Date.now() - 7 * 86400000;
-      let plays = 0; const activeUsers = new Set();
-      for (const u in data) for (const q in data[u]) for (const a in data[u][q]) {
-        const t = new Date(data[u][q][a].time || 0).getTime();
-        if (t > weekAgo) { plays++; activeUsers.add(u); }
-      }
-      box.innerHTML = `
-        <div class="list-item"><span class="list-item-title">📅 محاولات (7 أيام)</span><b>${plays}</b></div>
-        <div class="list-item"><span class="list-item-title">👥 لاعبين نشطين</span><b>${activeUsers.size}</b></div>
-        <div class="list-item"><span class="list-item-title">📊 متوسط/يوم</span><b>${Math.round(plays / 7)}</b></div>
-      `;
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.load7DayActivity = async function() {
-    const box = document.getElementById('activity7DaysResult');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'scores'));
-      const data = snap.exists() ? snap.val() : {};
-      const byDay = {};
-      for (const u in data) for (const q in data[u]) for (const a in data[u][q]) {
-        const day = new Date(data[u][q][a].time || 0).toLocaleDateString('ar-EG');
-        byDay[day] = (byDay[day] || 0) + 1;
-      }
-      const entries = Object.entries(byDay).slice(-7);
-      box.innerHTML = entries.length ? entries.map(([d, c]) => `<div class="list-item"><span class="list-item-title">${d}</span><b>${c}</b></div>`).join('') : '<div class="no-data">لا يوجد بيانات</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  window.loadTop10Players = async function() {
-    const box = document.getElementById('top10PlayersResult');
-    box.innerHTML = '<div class="no-data">جاري التحميل...</div>';
-    try {
-      const snap = await window.get(window.ref(window.db, 'users_data'));
-      const data = snap.exists() ? snap.val() : {};
-      const top = Object.entries(data).map(([u, d]) => [u, d.xp || 0]).sort((a, b) => b[1] - a[1]).slice(0, 10);
-      box.innerHTML = top.length ? top.map(([u, xp], i) => `<div class="list-item"><span class="list-item-title">#${i + 1} ${escapeHtml(u)}</span><b style="color:var(--gold);">${xp} XP</b></div>`).join('') : '<div class="no-data">لا يوجد بيانات</div>';
-    } catch (e) { box.innerHTML = '<div class="no-data" style="color:var(--danger);">خطأ</div>'; }
-  };
-
-  /* ===== Admin Messages (Chat) ===== */
-  const ADMIN_ROOMS = [
-    { key: 'group', emoji: '👥', name: 'الجميع (جماعي)' },
-    { key: 'owner', emoji: '👑', name: 'الأونر' },
-    { key: 'partner', emoji: '🤝', name: 'الشركاء' },
-    { key: 'manager', emoji: '📋', name: 'المديرين' },
-    { key: 'tester', emoji: '🧪', name: 'التسترات' },
-    { key: 'builder', emoji: '🏗️', name: 'البيلدرز' },
-    { key: 'admin', emoji: '🛡️', name: 'الأدمنز' }
-  ];
-  let activeChatRoom = null;
-  let chatUnsubscribe = null;
-  const roomSeenCounts = {}; // 🔔 لتتبع الرسايل الجديدة
-
-  window.renderChatRooms = function() {
-    const box = document.getElementById('chatRoomsList');
-    if (!box) return;
-    box.innerHTML = ADMIN_ROOMS.map(r => `
-      <button class="chat-room-item ${activeChatRoom === r.key ? 'active' : ''}" onclick="window.openAdminRoom('${r.key}', '${r.name}', '${r.emoji}')">
-        <span class="chat-room-emoji">${r.emoji}</span>
-        <span class="chat-room-name">${r.name}</span>
-        <span class="chat-room-badge" id="badge-${r.key}" style="display:none;">0</span>
-      </button>
-    `).join('');
-  };
-
-  /* 🔔 إشعارات الرسايل الجديدة في كل الغرف */
-  ADMIN_ROOMS.forEach(r => {
-    window.onValue(window.ref(window.db, 'admin_chat/' + r.key), (snap) => {
-      const count = Object.keys(snap.val() || {}).length;
-      const prevCount = roomSeenCounts[r.key];
-      roomSeenCounts[r.key] = count;
-      const badge = document.getElementById('badge-' + r.key);
-      if (badge) {
-        if (count > 0 && activeChatRoom !== r.key) { badge.style.display = 'inline-block'; badge.textContent = count; }
-        else badge.style.display = 'none';
-      }
-      if (prevCount !== undefined && count > prevCount && activeChatRoom !== r.key) {
-        window.toast('💬 رسالة جديدة في شات ' + r.name, 'info');
-      }
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      tabFade();
+      window.addEventListener('resize', tabFade);
+      document.addEventListener('scroll', tabFade, true);
+      clean(document.body);
+      var obs = new MutationObserver(function () { clean(document.body); });
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
-  });
-
-  window.openAdminRoom = function(key, name, emoji) {
-    activeChatRoom = key;
-    window.renderChatRooms();
-    document.getElementById('chatMainHeader').innerHTML = `${emoji} شات ${name}`;
-    document.getElementById('chatInput').disabled = false;
-    document.getElementById('chatSendBtn').disabled = false;
-    document.getElementById('chatMainMessages').innerHTML = '<div class="chat-empty">جاري التحميل...</div>';
-    if (chatUnsubscribe) chatUnsubscribe();
-    chatUnsubscribe = window.onValue(window.ref(window.db, 'admin_chat/' + key), (snap) => {
-      const data = snap.val() || {};
-      const msgs = Object.entries(data).sort((a, b) => (a[1].time || 0) - (b[1].time || 0));
-      const box = document.getElementById('chatMainMessages');
-      if (!msgs.length) {
-        box.innerHTML = `<div class="chat-empty"><div class="chat-empty-icon">💬</div><div>لا توجد رسائل. كن الأول!</div></div>`;
-        return;
-      }
-      box.innerHTML = msgs.map(([id, m]) => {
-        const isMine = (m.sender || '').toLowerCase() === currentUser.toLowerCase();
-        const time = m.time ? new Date(m.time).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
-        return `
-          <div class="chat-msg ${isMine ? 'mine' : 'theirs'}">
-            ${!isMine ? `<div class="chat-msg-sender">👤 ${escapeHtml(m.sender || '?')}</div>` : ''}
-            <div>${escapeHtml(m.text || '')}</div>
-            <div class="chat-msg-time">${time}</div>
-          </div>
-        `;
-      }).join('');
-      box.scrollTop = box.scrollHeight;
-    });
-  };
-
-  window.sendChatMessage = async function() {
-    if (!activeChatRoom) return window.toast('اختر غرفة', 'error');
-    const input = document.getElementById('chatInput');
-    const text = input.value.trim();
-    if (!text) return;
-    try {
-      await window.push(window.ref(window.db, 'admin_chat/' + activeChatRoom), { sender: currentUser, text, time: Date.now() });
-      input.value = '';
-    } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-
-  /* ===== Owner Messages ===== */
-  window.sendToOwner = async function() {
-    const text = document.getElementById('ownerMsgInput').value.trim();
-    if (!text) return window.toast('اكتب رسالتك', 'error');
-    try {
-      await window.push(window.ref(window.db, 'messages/owner_inbox'), { from: '📋 Manager: ' + currentUser, text, time: Date.now() });
-      document.getElementById('ownerMsgInput').value = '';
-      window.toast('✅ تم الإرسال للأونر');
-    } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
-  };
-
-  function listenOwnerReplies() {
-    window.onValue(window.ref(window.db, 'messages/' + currentUser), (snap) => {
-      const list = document.getElementById('ownerRepliesList');
-      if (!list) return;
-      if (!snap.exists()) { list.innerHTML = '<div class="no-data">لا توجد ردود بعد</div>'; return; }
-      const msgs = Object.values(snap.val()).sort((a, b) => (b.time || 0) - (a.time || 0));
-      list.innerHTML = msgs.map(m => `<div class="list-item"><div style="flex:1;"><div class="list-item-title">${escapeHtml(m.text || '')}</div><div class="list-item-sub">من: ${escapeHtml(m.from || '؟')} • ${fmtDate(m.time)}</div></div></div>`).join('');
-    });
-  }
-
-  /* ===== Init ===== */
-  checkAccess();
+  })();
 </script>
 <script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>
