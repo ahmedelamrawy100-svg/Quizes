@@ -664,7 +664,8 @@ window.initQuiz = function(config) {
         };
 
         function nfQuestionText(q) {
-            return (q && (q.q || q.question || q.text || q.title)) || '';
+            if (!q) return '';
+            return q.q || q.q_ar || q.q_en || q.question || q.text || q.title || '';
         }
 
         window.nfRegisterRoom = function (code) {
