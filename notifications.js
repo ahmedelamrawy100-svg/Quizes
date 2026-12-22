@@ -93,28 +93,28 @@ export function renderPushPermissionBox(container) {
   if (!container) return;
   const status = getPushPermission();
   if (status === 'granted') {
-    container.innerHTML = `<div style="background:rgba(16,185,129,0.1);border:2px solid #10b981;border-radius:14px;padding:20px;text-align:center;"><h4 style="color:#10b981;margin-bottom:8px;">✅ Notifications enabled</h4><p style="color:#aaa;font-size:13px;">You'll receive all new notifications in the browser</p></div>`;
+    container.innerHTML = `<div style="background:rgba(16,185,129,0.1);border:2px solid #10b981;border-radius:14px;padding:20px;text-align:center;"><h4 style="color:#10b981;margin-bottom:8px;"> Notifications enabled</h4><p style="color:#aaa;font-size:13px;">You'll receive all new notifications in the browser</p></div>`;
     return;
   }
   if (status === 'denied') {
-    container.innerHTML = `<div style="background:rgba(239,68,68,0.1);border:2px solid #ef4444;border-radius:14px;padding:20px;text-align:center;"><h4 style="color:#ef4444;margin-bottom:8px;">🚫 Notifications blocked</h4><p style="color:#aaa;font-size:13px;">Enable them from browser settings</p></div>`;
+    container.innerHTML = `<div style="background:rgba(239,68,68,0.1);border:2px solid #ef4444;border-radius:14px;padding:20px;text-align:center;"><h4 style="color:#ef4444;margin-bottom:8px;"> Notifications blocked</h4><p style="color:#aaa;font-size:13px;">Enable them from browser settings</p></div>`;
     return;
   }
-  container.innerHTML = `<div style="background:rgba(168,85,247,0.1);border:2px solid #a855f7;border-radius:14px;padding:20px;text-align:center;"><h4 style="color:#a855f7;margin-bottom:10px;">🔔 Enable Notifications</h4><p style="color:#aaa;font-size:13px;margin-bottom:14px;">Get badges and challenges in real time</p><button onclick="window._enablePush()" style="padding:12px 24px;background:#a855f7;color:#fff;border:none;border-radius:8px;font-family:Cairo;font-weight:900;cursor:pointer;">🔔 Enable Now</button></div>`;
+  container.innerHTML = `<div style="background:rgba(168,85,247,0.1);border:2px solid #a855f7;border-radius:14px;padding:20px;text-align:center;"><h4 style="color:#a855f7;margin-bottom:10px;"> Enable Notifications</h4><p style="color:#aaa;font-size:13px;margin-bottom:14px;">Get badges and challenges in real time</p><button onclick="window._enablePush()" style="padding:12px 24px;background:#a855f7;color:#fff;border:none;border-radius:8px;font-family:Cairo;font-weight:900;cursor:pointer;"> Enable Now</button></div>`;
 }
 window.renderPushPermissionBox = renderPushPermissionBox;
 
 window._enablePush = async () => {
   const r = await requestPushPermission();
-  if (r.error) return showToast('❌', r.error, 'error');
-  showToast('✅', 'Notifications enabled!', 'success');
+  if (r.error) return showToast('', r.error, 'error');
+  showToast('', 'Notifications enabled!', 'success');
   const box = document.getElementById('push-permission-container');
   if (box) renderPushPermissionBox(box);
 };
 
 /* ─── 4. TAB TITLE UNREAD BADGE ─── */
 function updateTabTitle() {
-  document.title = unreadCount > 0 ? `(${unreadCount}) 🔔 ${TITLE_ORIGINAL}` : TITLE_ORIGINAL;
+  document.title = unreadCount > 0 ? `(${unreadCount})  ${TITLE_ORIGINAL}` : TITLE_ORIGINAL;
 }
 window.addEventListener('focus', () => { unreadCount = 0; updateTabTitle(); });
 
@@ -131,17 +131,17 @@ function listenUserNotifications() {
       isFirst = false;
       const latest = unread[unread.length - 1];
       if (latest) {
-        showToast(latest[1].title || '🔔 New notification', latest[1].message || '', latest[1].type || 'info');
+        showToast(latest[1].title || ' New notification', latest[1].message || '', latest[1].type || 'info');
         update(ref(db, `user_notifications/${CU}/${latest[0]}`), { read: true });
       }
       return;
     }
     
     unread.forEach(([id, n]) => {
-      showToast(n.title || '🔔', n.message || '', n.type || 'info');
+      showToast(n.title || '', n.message || '', n.type || 'info');
       if (Notification.permission === 'granted') {
         try {
-          new Notification(n.title || 'Quiz Hub', { body: n.message || '', icon: '/pic/Logo.png', badge: '/pic/Logo.png', tag: id });
+          new Notification(n.title || 'Plot Twist', { body: n.message || '', icon: '/pic/Logo.png', badge: '/pic/Logo.png', tag: id });
         } catch(e) {}
       }
       update(ref(db, `user_notifications/${CU}/${id}`), { read: true });
@@ -156,7 +156,7 @@ function listenUserNotifications() {
     const latestId = keys[keys.length - 1];
     if (latestId) {
       const n = data[latestId];
-      showToast(`📢 ${n.title || ''}`, n.message || '', n.type || 'warning');
+      showToast(` ${n.title || ''}`, n.message || '', n.type || 'warning');
     }
   });
 }
@@ -191,14 +191,14 @@ function listenChallenges() {
     const quizName = mine.quiz || '';
     popup.style.display = 'block';
     popup.innerHTML = `
-      <h3 style="color:#ff0000; margin-bottom:10px;">${EN ? '⚔️ New Challenge!' : '⚔️ تحدي جديد!'}</h3>
+      <h3 style="color:#ff0000; margin-bottom:10px;">${EN ? ' New Challenge!' : ' تحدي جديد!'}</h3>
       <p style="margin-bottom:15px; font-size:15px;">
         <b style="color:#ffd700;">${escapeHtml(mine.challenger)}</b> ${EN ? 'challenges you in:' : 'تحداك في:'}
         <br><b style="color:#00bcd4; font-size:17px;">${EN ? quizName.toUpperCase() : escapeHtml(quizName)}</b>
       </p>
       <div style="display:flex; gap:8px; justify-content:center;">
-        <button onclick="window._acceptChallenge('${escapeHtml(mine.challenger)}','${escapeHtml(mine.quiz)}','${myKey}','${mine.roomCode}','${escapeHtml(mine.communityId || '')}')" style="background:#10b981; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">${EN ? 'Accept ✅' : 'اقبل ✅'}</button>
-        <button onclick="window._rejectChallenge('${myKey}','${mine.roomCode}')" style="background:#ef4444; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">${EN ? 'Reject ❌' : 'ارفض ❌'}</button>
+        <button onclick="window._acceptChallenge('${escapeHtml(mine.challenger)}','${escapeHtml(mine.quiz)}','${myKey}','${mine.roomCode}','${escapeHtml(mine.communityId || '')}')" style="background:#10b981; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">${EN ? 'Accept ' : 'اقبل '}</button>
+        <button onclick="window._rejectChallenge('${myKey}','${mine.roomCode}')" style="background:#ef4444; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:bold; font-size:13px;">${EN ? 'Reject ' : 'ارفض '}</button>
       </div>`;
   });
 }
@@ -226,20 +226,20 @@ window._acceptChallenge = async (challenger, quiz, key, roomCode, communityId) =
       await remove(ref(db, 'challenges/' + CU + '/' + key));
       document.getElementById('challengePopup').style.display = 'none';
       const EN2 = localStorage.getItem('lang') === 'en';
-      return showToast('❌', EN2 ? 'Room was closed' : 'الغرفة اتقفلت', 'error');
+      return showToast('', EN2 ? 'Room was closed' : 'الغرفة اتقفلت', 'error');
     }
     localStorage.setItem('activeRoomCode', roomCode);
     await update(ref(db, 'rooms/' + roomCode), { status: 'playing', player2_name: CU });
     await remove(ref(db, 'challenges/' + CU + '/' + key));
     document.getElementById('challengePopup').style.display = 'none';
     if (communityId) {
-      // 🌐 كويز مجتمع — صفحة اللعب الخاصة بيه
+      //  كويز مجتمع — صفحة اللعب الخاصة بيه
       window.location.href = `play-community-quiz.html?id=${communityId}&room=${roomCode}&role=player2`;
     } else {
       const file = QUIZ_FILE_MAP[(quiz || '').toLowerCase()] || QUIZ_FILE_MAP[quiz] || quiz;
       window.location.href = `${file}.html?room=${roomCode}&role=player2`;
     }
-  } catch(e) { showToast('❌', 'Failed to accept challenge', 'error'); }
+  } catch(e) { showToast('', 'Failed to accept challenge', 'error'); }
 };
 
 window._rejectChallenge = async (key, roomCode) => {
@@ -247,7 +247,7 @@ window._rejectChallenge = async (key, roomCode) => {
     await remove(ref(db, 'challenges/' + CU + '/' + key));
     if (roomCode) await remove(ref(db, 'rooms/' + roomCode));
     document.getElementById('challengePopup').style.display = 'none';
-    showToast('🚫', 'Challenge rejected', 'info');
+    showToast('', 'Challenge rejected', 'info');
   } catch(e) {}
 };
 
@@ -256,14 +256,14 @@ function listenBanKick() {
   if (!CU) return;
   onValue(ref(db, 'banned_users/' + CU), (snap) => {
     if (snap.exists()) {
-      showToast('🚫', 'You have been banned — redirecting...', 'error', 1500);
+      showToast('', 'You have been banned — redirecting...', 'error', 1500);
       setTimeout(() => window.location.replace('banned.html'), 1200);
     }
   });
   onValue(ref(db, 'kick_signals/' + CU), (snap) => {
     if (snap.exists()) {
       set(ref(db, 'kick_signals/' + CU), null);
-      showToast('👢', 'You were kicked from the site!', 'error', 1500);
+      showToast('', 'You were kicked from the site!', 'error', 1500);
       setTimeout(() => window.location.replace('banned.html'), 1200);
     }
   });
@@ -278,7 +278,7 @@ function listenOldNotifications() {
     const count = snap.exists() ? Object.keys(snap.val()).length : 0;
     if (lastMsgCount !== -1 && count > lastMsgCount) {
       unreadCount++; updateTabTitle();
-      showToast('📩', 'New message in your inbox', 'info');
+      showToast('', 'New message in your inbox', 'info');
     }
     lastMsgCount = count;
   });
@@ -288,7 +288,7 @@ function listenOldNotifications() {
     const count = snap.exists() ? Object.keys(snap.val()).length : 0;
     if (lastReqCount !== -1 && count > lastReqCount) {
       unreadCount++; updateTabTitle();
-      showToast('👤', 'New friend request', 'warning');
+      showToast('', 'New friend request', 'warning');
     }
     lastReqCount = count;
   });
@@ -298,7 +298,7 @@ function listenOldNotifications() {
     if (snap.exists() && snap.val().text !== lastWarnText) {
       lastWarnText = snap.val().text;
       unreadCount++; updateTabTitle();
-      showToast('⚠️', lastWarnText, 'error');
+      showToast('', lastWarnText, 'error');
     }
   });
 }
@@ -327,21 +327,21 @@ function setupPresence() {
   const goOffline = () => { try { set(myRef, { status: 'offline', last_seen: Date.now() }); } catch (e) { } };
 
   goOnline();
-  // ✂️ لو قفل التاب/المتصفح أو قعد الاتصال — السيرفر نفسه يكتب offline
+  //  لو قفل التاب/المتصفح أو قعد الاتصال — السيرفر نفسه يكتب offline
   try {
     const disc = onDisconnect(myRef);
     disc.set({ status: 'offline', last_seen: Date.now() });
     window.addEventListener('load', () => { try { disc.cancel(); } catch (e) { } }); // رجعنا أونلاين — نلغي الـ offline المعلّق
   } catch (e) { console.warn('[presence] onDisconnect failed', e); }
 
-  // 💓 نبضة كل دقيقة عشان الـ last_seen يفضل محدّث (وبيصلح الستاتس لو الاتصال قعد ورجع)
+  //  نبضة كل دقيقة عشان الـ last_seen يفضل محدّث (وبيصلح الستاتس لو الاتصال قعد ورجع)
   setInterval(() => { if (!document.hidden) goOnline(); }, 60000);
 
-  // 🔄 لما التاب يرجع visible أو الصفحة تتركّز — online تاني
+  //  لما التاب يرجع visible أو الصفحة تتركّز — online تاني
   document.addEventListener('visibilitychange', () => { if (!document.hidden) goOnline(); });
   window.addEventListener('focus', goOnline);
 
-  // 🚪 احتياط: أول ما الصفحة تتركّز في الخلفية أو تتقفل — حاول تكتب offline فورًا
+  //  احتياط: أول ما الصفحة تتركّز في الخلفية أو تتقفل — حاول تكتب offline فورًا
   window.addEventListener('pagehide', goOffline);
 }
 
@@ -361,4 +361,4 @@ if (!window.__nfNotifSetup) {
   });
 }
 
-console.log('[notifications] ✅ Unified engine loaded v3');
+console.log('[notifications]  Unified engine loaded v3');

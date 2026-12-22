@@ -109,7 +109,7 @@ self.addEventListener('fetch', event => {
   
   if (req.method !== 'GET') return;
 
-  // 🛑 الحل السحري لمشكلة البروفايل (profile.html?user=...)
+  //  الحل السحري لمشكلة البروفايل (profile.html?user=...)
   // لو الرابط فيه علامة استفهام (Query Param)، سيب المتصفح يتعامل معاه من النت مباشرة ومتتدخلش
   if (url.search) {
     return;
@@ -254,7 +254,7 @@ self.addEventListener('message', event => {
 // ═══════════════════════════════════════════════════════════════════
 self.addEventListener('push', event => {
   let data = {
-    title: '🏰 Quiz Hub', body: 'عندك إشعار جديد!', icon: './pic/Logo.png',
+    title: 'Plot Twist', body: 'عندك إشعار جديد!', icon: './pic/Logo.png',
     badge: './pic/Logo.png', url: './index.html', tag: 'quizhub-general'
   };
   
@@ -305,4 +305,4 @@ async function syncPendingScores() {
   console.log('[SW] Syncing scores (handled by page)');
 }
 
-console.log('[SW] ✅ Service Worker loaded — ' + CACHE_VERSION);
+console.log('[SW]  Service Worker loaded — ' + CACHE_VERSION);

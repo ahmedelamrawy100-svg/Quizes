@@ -674,9 +674,11 @@ window.initQuiz = function(config) {
             // capture the same set startGame('challenge') will play, in this exact order
             let duelSet = null;
             try {
-                if (quizData && quizData.comprehensive && quizData.comprehensive.length) duelSet = quizData.comprehensive;
-                else if (quizData && quizData.all && quizData.all.length) duelSet = quizData.all;
-                else if (quizData && quizData.part1 && quizData.part1.length) duelSet = quizData.part1;
+                if (typeof quizData !== 'undefined' && quizData) {
+                    if (quizData.comprehensive && quizData.comprehensive.length) duelSet = quizData.comprehensive;
+                    else if (quizData.all && quizData.all.length) duelSet = quizData.all;
+                    else if (quizData.part1 && quizData.part1.length) duelSet = quizData.part1;
+                }
             } catch (e) {}
             if (!duelSet) duelSet = currentQuestions || [];
             const order = duelSet.map(nfQuestionText);
@@ -694,10 +696,12 @@ window.initQuiz = function(config) {
                         window.__nfPendingOrder = d.questions || null;
                         const modal = document.getElementById('challengeModal');
                         if (modal) modal.style.display = 'none';
+                        if (window.nfDuelClose) window.nfDuelClose();
                         window.startGame('challenge');
                     }
                 });
             } catch (e) {}
+            try { if (window.nfDuelLobby) window.nfDuelLobby(code, ''); } catch (e) {}
             return written;
         };
 
@@ -705,9 +709,21 @@ window.initQuiz = function(config) {
             try {
                 if (!Array.isArray(order) || !order.length || !currentQuestions || !currentQuestions.length) return;
                 const pool = {};
-                currentQuestions.forEach(q => { pool[nfQuestionText(q)] = q; });
+                currentQuestions.forEach(q => { const k = nfQuestionText(q); if (k) pool[k] = q; });
+                // the room may hold a smaller set than this page's pool: match against the full set too
+                try {
+                    if (typeof quizData !== 'undefined' && quizData) {
+                        ['comprehensive', 'all', 'part1', 'part2', 'part3'].forEach(function (key) {
+                            (quizData[key] || []).forEach(function (q) { const k = nfQuestionText(q); if (k && !pool[k]) pool[k] = q; });
+                        });
+                    }
+                } catch (e) {}
                 const out = order.map(t => pool[t]).filter(Boolean);
-                if (out.length === currentQuestions.length) currentQuestions = out;
+                if (!out.length) return;
+                if (out.length === order.length) { currentQuestions = out; return; }
+                // partial match: play the shared questions first, in the shared order
+                const rest = (currentQuestions || []).filter(q => out.indexOf(q) === -1);
+                currentQuestions = out.concat(rest);
             } catch (e) {}
         }
 
@@ -764,6 +780,106 @@ window.initQuiz = function(config) {
             } catch (e) {}
         };
 
+        // ---- 1v1 duel: VS screen + tug-of-war HUD ----
+        function nfDuelLang() { return (localStorage.getItem('lang') || 'ar') === 'en'; }
+        function nfDuelV(ar, en) { return nfDuelLang() ? en : ar; }
+
+        function nfDuelCard(side, name, level) {
+            const initial = (name || '?').trim().charAt(0).toUpperCase();
+            return '<div class="nf-duel-card nf-duel-' + side + '">'
+                + '<div class="nf-duel-frame"><span class="nf-duel-avatar">' + initial + '</span></div>'
+                + '<div class="nf-duel-name">' + (name || '—') + '</div>'
+                + '<div class="nf-duel-level">' + (level ? (nfDuelV('مستوى ', 'Level ') + level) : '') + '</div>'
+                + '</div>';
+        }
+
+        async function nfLevelOf(name) {
+            try {
+                if (!window.db || !name || name === 'Unknown') return 0;
+                const snap = await window.get(window.ref(window.db, 'users_data/' + name + '/xp'));
+                return Math.floor(Number(snap.val() || 0) / 1000) + 1;
+            } catch (e) { return 0; }
+        }
+
+        window.nfDuelLobby = async function (code, opponentName) {
+            try {
+                const old = document.getElementById('nfDuelOverlay');
+                if (old) old.remove();
+                const me = currentUser || 'Player';
+                const opp = opponentName || '';
+                const [myLevel, oppLevel] = await Promise.all([nfLevelOf(me), nfLevelOf(opp)]);
+                const el = document.createElement('div');
+                el.id = 'nfDuelOverlay';
+                el.className = 'nf-duel-overlay';
+                el.innerHTML = '<div class="nf-duel-box">'
+                    + '<div class="nf-duel-row">'
+                    + nfDuelCard('opp', opp || nfDuelV('في انتظار الخصم', 'Waiting for opponent'), oppLevel)
+                    + '<div class="nf-duel-vs"><span>VS</span></div>'
+                    + nfDuelCard('me', me, myLevel)
+                    + '</div>'
+                    + '<div class="nf-duel-code">' + nfDuelV('كود الغرفة: ', 'Room code: ') + '<strong>' + (code || '') + '</strong></div>'
+                    + '<div class="nf-duel-actions">'
+                    + '<button type="button" class="nf-duel-btn nf-duel-copy">' + nfDuelV('انسخ لينك التحدي', 'Copy challenge link') + '</button>'
+                    + '<button type="button" class="nf-duel-btn nf-duel-wa">' + nfDuelV('ابعته واتساب', 'Send on WhatsApp') + '</button>'
+                    + '</div></div>';
+                document.body.appendChild(el);
+                const url = function () {
+                    const u = new URL(location.href); u.search = ''; u.hash = '';
+                    if (code) u.searchParams.set('room', code);
+                    u.searchParams.set('ch', me);
+                    return u.toString();
+                };
+                el.querySelector('.nf-duel-copy').onclick = function () {
+                    const link = url();
+                    try { navigator.clipboard.writeText(link); } catch (e) {}
+                    try { showToastMessage(nfDuelV('اللينك اتكوبى', 'Link copied')); } catch (e) { prompt('Link', link); }
+                };
+                el.querySelector('.nf-duel-wa').onclick = function () {
+                    window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(url()), '_blank');
+                };
+                return el;
+            } catch (e) { return null; }
+        };
+
+        window.nfDuelClose = function () {
+            const el = document.getElementById('nfDuelOverlay');
+            if (!el) return;
+            el.classList.add('nf-duel-out');
+            setTimeout(function () { if (el.parentNode) el.remove(); }, 260);
+        };
+
+        // tug-of-war strip: cheap transform/opacity only, paused while the tab is hidden
+        window.nfShowOpponentStrip = function () {
+            try {
+                const ps = document.getElementById('playScreen');
+                if (!ps || !myRoomCode) return;
+                const old = document.getElementById('nfOpponentStrip');
+                if (old) old.remove();
+                const el = document.createElement('div');
+                el.id = 'nfOpponentStrip';
+                el.className = 'nf-tug';
+                el.innerHTML = '<div class="nf-tug-labels"><span class="nf-tug-me">0</span><span class="nf-tug-vs">' + nfDuelV('شد الحبل', 'Tug of war') + '</span><span class="nf-tug-opp">0</span></div>'
+                    + '<div class="nf-tug-track"><div class="nf-tug-fill"></div></div>';
+                const timer = document.getElementById('timer');
+                if (timer && timer.parentNode) timer.parentNode.insertBefore(el, timer.nextSibling);
+                else ps.insertBefore(el, ps.firstChild);
+
+                const render = function (data) {
+                    if (!data) return;
+                    const mine = myRole === 'player1' ? data.player1_score : data.player2_score;
+                    const theirs = myRole === 'player1' ? data.player2_score : data.player1_score;
+                    const a = typeof mine === 'number' ? mine : 0;
+                    const b = typeof theirs === 'number' ? theirs : 0;
+                    const total = a + b;
+                    const pct = total > 0 ? Math.round((a / total) * 100) : 50;
+                    el.querySelector('.nf-tug-me').textContent = a;
+                    el.querySelector('.nf-tug-opp').textContent = b;
+                    el.querySelector('.nf-tug-fill').style.transform = 'scaleX(' + (pct / 100) + ')';
+                };
+                if (myRoomCode) window.onValue(window.ref(window.db, 'rooms/' + myRoomCode), snap => render(snap.val()));
+            } catch (e) {}
+        };
+
         window.joinRoom = function() { 
             const code = document.getElementById('roomCodeInput').value.trim().toUpperCase(); 
             if (!code) { alert(currentLang === 'en' ? "Enter room code first!" : "اكتب كود الغرفة الأول!"); return; } 
@@ -777,7 +893,7 @@ window.initQuiz = function(config) {
                     const data = snapshot.val(); 
                     if (data.status === 'waiting') { 
                         try { window.__nfPendingOrder = data.questions || null; } catch (e) {}
-                        window.update(window.ref(window.db, 'rooms/' + code), { status: 'playing', player2_name: currentUser }).then(() => { document.getElementById('challengeModal').style.display = 'none'; window.startGame('challenge'); }); 
+                        window.update(window.ref(window.db, 'rooms/' + code), { status: 'playing', player2_name: currentUser }).then(() => { document.getElementById('challengeModal').style.display = 'none'; if (window.nfDuelClose) window.nfDuelClose(); window.startGame('challenge'); }); 
                     } else { alert(currentLang === 'en' ? "Room is full or game started." : "هذه الغرفة ممتلئة أو اللعبة بدأت بالفعل."); } 
                 } else { alert(currentLang === 'en' ? "Invalid room code." : "كود الغرفة غير صحيح."); } 
             }); 
@@ -2007,11 +2123,10 @@ window.initQuiz = function(config) {
           box.className = 'resume-notice';
           box.setAttribute('role', 'status');
           box.innerHTML = `
-            <span class="resume-notice-icon" aria-hidden="true">\u{1F4BE}</span>
             <span class="resume-notice-text">\u0639\u0646\u062f\u0643 \u062a\u0642\u062f\u0645 \u0645\u062d\u0641\u0648\u0638 (\u0633\u0624\u0627\u0644 ${prog.current + 1})</span>
             <span class="resume-notice-actions">
-              <button type="button" class="resume-notice-btn resume-notice-primary" onclick="window._resumeQuiz()">\u25B6\uFE0F \u0643\u0645\u0644</button>
-              <button type="button" class="resume-notice-btn resume-notice-ghost" onclick="window._discardSavedProgress(this)">\u{1F504} \u062c\u062f\u064a\u062f</button>
+              <button type="button" class="resume-notice-btn resume-notice-primary" onclick="window._resumeQuiz()">\u0643\u0645\u0644</button>
+              <button type="button" class="resume-notice-btn resume-notice-ghost" onclick="window._discardSavedProgress(this)">\u062c\u062f\u064a\u062f</button>
             </span>`;
           const anchor = document.getElementById('main-title') || document.querySelector('#selectionScreen h1');
           if (anchor && anchor.parentElement) anchor.insertAdjacentElement('afterend', box);
