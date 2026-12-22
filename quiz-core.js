@@ -858,7 +858,8 @@ window.initQuiz = function(config) {
                 !playScreen.querySelector('#next')) return;
 
             playScreen.classList.add('quiz-presentation-ready');
-            if (!window.matchMedia('(max-width: 680px)').matches) {
+            const isMobilePresentation = window.matchMedia('(max-width: 680px)').matches;
+            if (!isMobilePresentation) {
                 let desktopTop = playScreen.querySelector('.quiz-desktop-top');
                 if (!desktopTop) {
                     desktopTop = document.createElement('div');
@@ -875,55 +876,55 @@ window.initQuiz = function(config) {
                 if (title && title.parentElement !== hud) hud.appendChild(title);
                 if (timerFace.parentElement !== hud) hud.appendChild(timerFace);
                 if (progressTrack.parentElement !== desktopTop) desktopTop.appendChild(progressTrack);
-                return;
-            }
-
-            let stickyTop = playScreen.querySelector('.quiz-sticky-top');
-            if (!stickyTop) {
-                const progressParent = progressTrack.parentNode;
-                stickyTop = document.createElement('div');
-                stickyTop.className = 'quiz-sticky-top';
-                const progressRow = document.createElement('div');
-                progressRow.className = 'quiz-progress-track-row';
-                const progressLabel = document.createElement('span');
-                progressLabel.id = 'quizProgressLabel';
-                progressLabel.setAttribute('aria-live', 'polite');
-                const timerRow = document.createElement('div');
-                timerRow.className = 'quiz-timer-row';
-                const heartsSlot = document.createElement('div');
-                heartsSlot.className = 'quiz-hearts-slot';
-                const exitButton = document.createElement('button');
-                exitButton.id = 'quizExitButton';
-                exitButton.type = 'button';
-                exitButton.className = 'quiz-exit-button';
-                exitButton.textContent = '↩';
-                exitButton.setAttribute('aria-label', currentLang === 'en' ? 'Exit quiz' : 'خروج من الكويز');
-                exitButton.addEventListener('click', () => {
-                    const message = currentLang === 'en'
-                        ? 'Leave this quiz? Your saved progress will be available when you return.'
-                        : 'تخرج من الكويز؟ تقدمك المحفوظ هيكون موجود لما ترجع.';
-                    if (window.confirm(message)) window.location.href = 'index.html';
-                });
-                progressParent.insertBefore(stickyTop, progressTrack);
-                progressRow.append(progressTrack, progressLabel);
-                stickyTop.appendChild(progressRow);
-                timerRow.append(heartsSlot, timerFace, exitButton);
-                stickyTop.appendChild(timerRow);
-            }
-            document.body.classList.add('quiz-play-active');
-            mountQuizMobileHeader();
-            const mobileHeader = document.getElementById('quizMobileHeader');
-            const sticky = playScreen.querySelector('.quiz-sticky-top');
-            if (mobileHeader && sticky && window.matchMedia('(max-width: 680px)').matches) {
-                const progressRow = sticky.querySelector('.quiz-progress-track-row');
-                const timerRow = sticky.querySelector('.quiz-timer-row');
-                const exitButton = document.getElementById('quizExitButton');
-                const rightControls = document.createElement('div');
-                rightControls.className = 'quiz-header-actions';
-                if (exitButton) rightControls.appendChild(exitButton);
-                timerRow.appendChild(rightControls);
-                mobileHeader.replaceChildren(timerRow, progressRow);
-                sticky.remove();
+                if (quizKey !== 'venom') return;
+            } else {
+                let stickyTop = playScreen.querySelector('.quiz-sticky-top');
+                if (!stickyTop) {
+                    const progressParent = progressTrack.parentNode;
+                    stickyTop = document.createElement('div');
+                    stickyTop.className = 'quiz-sticky-top';
+                    const progressRow = document.createElement('div');
+                    progressRow.className = 'quiz-progress-track-row';
+                    const progressLabel = document.createElement('span');
+                    progressLabel.id = 'quizProgressLabel';
+                    progressLabel.setAttribute('aria-live', 'polite');
+                    const timerRow = document.createElement('div');
+                    timerRow.className = 'quiz-timer-row';
+                    const heartsSlot = document.createElement('div');
+                    heartsSlot.className = 'quiz-hearts-slot';
+                    const exitButton = document.createElement('button');
+                    exitButton.id = 'quizExitButton';
+                    exitButton.type = 'button';
+                    exitButton.className = 'quiz-exit-button';
+                    exitButton.textContent = '↩';
+                    exitButton.setAttribute('aria-label', currentLang === 'en' ? 'Exit quiz' : 'خروج من الكويز');
+                    exitButton.addEventListener('click', () => {
+                        const message = currentLang === 'en'
+                            ? 'Leave this quiz? Your saved progress will be available when you return.'
+                            : 'تخرج من الكويز؟ تقدمك المحفوظ هيكون موجود لما ترجع.';
+                        if (window.confirm(message)) window.location.href = 'index.html';
+                    });
+                    progressParent.insertBefore(stickyTop, progressTrack);
+                    progressRow.append(progressTrack, progressLabel);
+                    stickyTop.appendChild(progressRow);
+                    timerRow.append(heartsSlot, timerFace, exitButton);
+                    stickyTop.appendChild(timerRow);
+                }
+                document.body.classList.add('quiz-play-active');
+                mountQuizMobileHeader();
+                const mobileHeader = document.getElementById('quizMobileHeader');
+                const sticky = playScreen.querySelector('.quiz-sticky-top');
+                if (mobileHeader && sticky) {
+                    const progressRow = sticky.querySelector('.quiz-progress-track-row');
+                    const timerRow = sticky.querySelector('.quiz-timer-row');
+                    const exitButton = document.getElementById('quizExitButton');
+                    const rightControls = document.createElement('div');
+                    rightControls.className = 'quiz-header-actions';
+                    if (exitButton) rightControls.appendChild(exitButton);
+                    timerRow.appendChild(rightControls);
+                    mobileHeader.replaceChildren(timerRow, progressRow);
+                    sticky.remove();
+                }
             }
             let strip = document.getElementById('quizBottomStrip');
             if (!strip) {
