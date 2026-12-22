@@ -46,7 +46,7 @@ if (CU) {
       html { background: ${bgColor} !important; }
       /* صورة الثيم على البودي نفسه بـ attachment:fixed — بتغطي الصفحة كلها متصلة،
          فمافيش طبقة منفصلة تطلع بلوك أزرق تحت آخر المحتوى، واللون فاضل زي ما هو */
-      body { background-color: ${bgColor} !important; background-image: ${bgImage} !important; background-size: cover !important; background-position: center !important; background-attachment: fixed !important; background-repeat: no-repeat !important; overflow-x: hidden !important; }
+      body { background-color: ${bgColor} !important; background-image: ${bgImage} !important; background-size: cover !important; background-position: center !important; background-attachment: fixed !important; background-repeat: no-repeat !important; }
       #app-bg { display: none !important; }
       #app-overlay { position: fixed; inset: 0; z-index: -2; background: ${overlayColor}; }
       :root, body { --accent: ${color} !important; --primary: ${color} !important; --gold: ${color} !important; }
