@@ -1102,7 +1102,8 @@ window.initQuiz = function(config) {
                 if (title && title.parentElement !== hud) hud.appendChild(title);
                 if (timerFace.parentElement !== hud) hud.appendChild(timerFace);
                 if (progressTrack.parentElement !== desktopTop) desktopTop.appendChild(progressTrack);
-                if (quizKey !== 'venom') return;
+                // NOTE: this used to bail out here for every quiz except venom, which is why the
+                // bottom strip (built further down) only ever appeared on desktop for Venom.
             } else {
                 let stickyTop = playScreen.querySelector('.quiz-sticky-top');
                 if (!stickyTop) {
