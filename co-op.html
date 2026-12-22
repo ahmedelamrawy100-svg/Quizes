@@ -378,7 +378,7 @@ async function answer(choice) {
   await update(ref(db, `coop_rooms/${roomCode}/answers/${roomData.qIndex}/${me}`), { choice, correct, at: Date.now() });
   if (gained) {
     const cur = Number(((roomData.players || {})[me] || {}).score || 0);
-    await update(ref(db, `coop_rooms/${roomCode}/players/${me}/score`), cur + gained);
+    await set(ref(db, `coop_rooms/${roomCode}/players/${me}/score`), cur + gained);
   }
   if (correct && window.confetti) confetti({ particleCount: 45, spread: 70 });
 }
@@ -416,7 +416,7 @@ function driveHost() {
         const cur = (roomData.answers || {})[String(qIndex)] || {};
         const first = Object.keys(cur).length === 0;
         await update(ref(db, `coop_rooms/${roomCode}/answers/${qIndex}/${uid}`), { choice, correct, at: Date.now() });
-        if (correct) await update(ref(db, `coop_rooms/${roomCode}/players/${uid}/score`), (Number(p.score) || 0) + POINTS_CORRECT + (first ? POINTS_FIRST_BONUS : 0));
+        if (correct) await set(ref(db, `coop_rooms/${roomCode}/players/${uid}/score`), (Number(p.score) || 0) + POINTS_CORRECT + (first ? POINTS_FIRST_BONUS : 0));
       }, 1500 + Math.random() * 3500);
     });
 
