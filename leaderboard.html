@@ -75,7 +75,59 @@
   body.pt-section-page { padding-bottom: 104px; }
   #pwa-install-btn { bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; }
 
+  .lb-tabs { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .lb-tabs::-webkit-scrollbar { display: none; }
+  .lb-tab {
+    padding: 9px 15px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
+    background: rgba(255,255,255,0.03); color: var(--pt-muted);
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .lb-tab.active { border-color: rgba(167,139,250,0.7); background: linear-gradient(135deg, rgba(124,58,237,0.9), rgba(91,33,182,0.9)); color: #fff; }
+
+  .team-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; }
+  .team-card {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 18px 12px; border-radius: 16px; text-align: center;
+    border: 1px solid var(--pt-line);
+    background: linear-gradient(160deg, rgba(30,36,54,0.95), rgba(14,17,27,0.98));
+  }
+  .team-card.first { border-color: rgba(255,209,102,0.6); box-shadow: 0 0 26px rgba(255,209,102,0.18); }
+  .team-icon { font-size: 26px; }
+  .team-name { font-size: 13px; font-weight: 900; color: #fff; }
+  .team-score { font-size: 12.5px; font-weight: 900; color: var(--pt-gold); direction: ltr; }
+  .team-rank { font-size: 11px; font-weight: 900; color: var(--pt-muted); }
+
+  .clan-filter { margin: 0 0 12px; }
+  .clan-head, .clan-row { display: grid; grid-template-columns: 46px minmax(0,1fr) 84px 90px; align-items: center; gap: 10px; }
+  .clan-head { padding: 8px 10px 6px; color: var(--pt-muted); font-size: 11px; font-weight: 800; }
+  .clan-head span:nth-child(2) { text-align: right; }
+  .clan-head span:nth-child(3), .clan-head span:nth-child(4) { text-align: center; }
+  .clan-row { padding: 9px 10px; border-radius: 11px; }
+  .clan-row + .clan-row { margin-top: 3px; }
+  .clan-row:nth-child(odd) { background: rgba(255,255,255,0.025); }
+  .clan-name { color: #fff; font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .clan-name small { display: block; color: var(--pt-muted); font-size: 10.5px; font-weight: 700; }
+  .clan-members, .clan-score { text-align: center; font-size: 12px; font-weight: 800; color: var(--pt-muted); direction: ltr; }
+  .clan-score { color: var(--pt-gold); }
+
+  .speed-head, .speed-row { display: grid; grid-template-columns: 46px minmax(0,1fr) minmax(0,1fr) 84px; align-items: center; gap: 10px; }
+  .speed-head { padding: 8px 10px 6px; color: var(--pt-muted); font-size: 11px; font-weight: 800; }
+  .speed-head span:nth-child(2), .speed-head span:nth-child(3) { text-align: right; }
+  .speed-head span:nth-child(4) { text-align: center; }
+  .speed-row { padding: 9px 10px; border-radius: 11px; }
+  .speed-row + .speed-row { margin-top: 3px; }
+  .speed-row:nth-child(odd) { background: rgba(255,255,255,0.025); }
+  .speed-user { color: #fff; font-size: 13px; font-weight: 800; }
+  .speed-quiz { color: var(--pt-muted); font-size: 11.5px; }
+  .speed-time { text-align: center; font-size: 12.5px; font-weight: 900; color: var(--pt-gold); direction: ltr; }
+
+  @media (max-width: 900px) { .team-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   @media (max-width: 768px) {
+    .team-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .clan-head, .clan-row { grid-template-columns: 34px minmax(0,1fr) 62px; }
+    .clan-head span:nth-child(3), .clan-members { display: none; }
+    .speed-head, .speed-row { grid-template-columns: 34px minmax(0,1fr) 70px; }
+    .speed-head span:nth-child(3), .speed-quiz { display: none; }
     .podium { grid-template-columns: 1fr; gap: 10px; }
     .pod { padding: 14px; flex-direction: row; justify-content: flex-start; text-align: right; }
     .pod-crown { position: static; }
@@ -102,16 +154,48 @@
     <p>ترتيب اللاعبين بإجمالي XP. الأرقام بتتحدث لحظة بلحظة.</p>
   </div>
 
-  <div class="podium" id="podium">
-    <div class="pod second" id="pod2"></div>
-    <div class="pod first" id="pod1"></div>
-    <div class="pod third" id="pod3"></div>
+  <div class="lb-tabs" id="lbTabs">
+    <button class="lb-tab active" data-view="players" type="button">👑 اللاعبين</button>
+    <button class="lb-tab" data-view="teams" type="button">🛡️ الفرق</button>
+    <button class="lb-tab" data-view="clans" type="button">⚔️ التيمات</button>
+    <button class="lb-tab" data-view="speed" type="button">⚡ السرعة</button>
   </div>
 
-  <div class="feature-card rank-card">
-    <div class="rank-head"><span>#</span><span></span><span>اللاعب</span><span>المستوى</span><span>XP</span></div>
-    <div id="rankRows"></div>
-  </div>
+  <section id="viewPlayers">
+    <div class="podium" id="podium">
+      <div class="pod second" id="pod2"></div>
+      <div class="pod first" id="pod1"></div>
+      <div class="pod third" id="pod3"></div>
+    </div>
+
+    <div class="feature-card rank-card">
+      <div class="rank-head"><span>#</span><span></span><span>اللاعب</span><span>المستوى</span><span>XP</span></div>
+      <div id="rankRows"></div>
+    </div>
+  </section>
+
+  <section id="viewTeams" style="display:none">
+    <div class="team-grid" id="teamsGrid"></div>
+  </section>
+
+  <section id="viewClans" style="display:none">
+    <div class="lib-chips clan-filter" id="clanFilter">
+      <button class="lib-chip active" data-filter="all" type="button">الكل</button>
+      <button class="lib-chip" data-filter="public" type="button">عام</button>
+      <button class="lib-chip" data-filter="private" type="button">خاص</button>
+    </div>
+    <div class="feature-card rank-card">
+      <div class="clan-head"><span>#</span><span>التيم</span><span>الأعضاء</span><span>النقاط</span></div>
+      <div id="clanRows"></div>
+    </div>
+  </section>
+
+  <section id="viewSpeed" style="display:none">
+    <div class="feature-card rank-card">
+      <div class="speed-head"><span>#</span><span>اللاعب</span><span>الكويز</span><span>الوقت</span></div>
+      <div id="speedRows"></div>
+    </div>
+  </section>
 </main>
 
 <div class="my-rank" id="myRank" style="display:none">
@@ -189,7 +273,7 @@
     const idx = viewerIsOwner ? -1 : list.findIndex(p => p.name.toLowerCase() === me);
     if (idx >= 0) {
       const p = list[idx];
-      myRankEl.style.display = '';
+      myRankEl.style.display = (activeView === 'players') ? '' : 'none';
       document.getElementById('myNo').textContent = '#' + (idx + 1);
       document.getElementById('myAva').innerHTML = p.pic ? '<img src="' + p.pic + '" alt="">' : initials(p.name);
       document.getElementById('myName').textContent = p.name;
@@ -209,7 +293,133 @@
     }
   }
 
-  onValue(ref(db, 'users_data'), snap => render(snap.val() || {}));
+  // ── extra tabs: main teams, clans, speedrun ─────────────────────────
+  let usersData = {}, scoresData = null, teamsData = null, clansData = null, speedData = null;
+  let clanFilter = 'all';
+  let activeView = 'players';
+
+  const TEAM_CATS = [
+    { id: 'horror', name: 'الرعب', icon: '🎃' },
+    { id: 'action', name: 'الأكشن', icon: '💥' },
+    { id: 'mystery', name: 'الغموض', icon: '🕵️' },
+    { id: 'thriller', name: 'التشويق', icon: '🎬' },
+    { id: 'egyptian', name: 'المصري', icon: '🇪🇬' }
+  ];
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function renderTeams() {
+    const grid = document.getElementById('teamsGrid');
+    if (!grid) return;
+    const t = teamsData || {};
+    const list = TEAM_CATS.map(c => ({ ...c, score: Number(t[c.id] || 0) })).sort((a, b) => b.score - a.score);
+    grid.innerHTML = list.map((c, i) =>
+      '<div class="team-card' + (i === 0 ? ' first' : '') + '">' +
+        '<span class="team-icon">' + c.icon + '</span>' +
+        '<span class="team-rank">#' + (i + 1) + (i === 0 ? ' 👑' : '') + '</span>' +
+        '<span class="team-name">' + c.name + '</span>' +
+        '<span class="team-score">' + fmt(c.score) + ' نقطة</span>' +
+      '</div>'
+    ).join('');
+  }
+
+  function renderClans() {
+    const box = document.getElementById('clanRows');
+    if (!box) return;
+    const clans = clansData || {};
+    const ids = Object.keys(clans);
+    if (!ids.length) { box.innerHTML = '<div class="pt-empty">مفيش تيمات لسه. أول تيم يتعمل هيظهر هنا.</div>'; return; }
+    const map = {};
+    ids.forEach(id => {
+      const c = clans[id] || {};
+      map[id] = { id: id, name: c.name || '', owner: c.owner || '', isPublic: c.isPublic === true, members: 0, score: 0 };
+    });
+    Object.keys(usersData || {}).forEach(user => {
+      const joined = (usersData[user] || {}).joined_clans || {};
+      const userScores = (scoresData || {})[user] || {};
+      let userBest = 0;
+      Object.keys(userScores).forEach(quiz => {
+        const attempts = Object.values(userScores[quiz] || {});
+        const scores = attempts.map(a => Number(a && a.score) || 0);
+        if (scores.length) userBest += Math.max.apply(null, scores);
+      });
+      Object.keys(joined).forEach(cid => {
+        if (map[cid]) { map[cid].members += 1; map[cid].score += userBest; }
+      });
+    });
+    let rows = Object.values(map).filter(t => t.name);
+    if (clanFilter === 'public') rows = rows.filter(t => t.isPublic);
+    else if (clanFilter === 'private') rows = rows.filter(t => !t.isPublic);
+    rows.sort((a, b) => b.score - a.score);
+    box.innerHTML = rows.length ? rows.slice(0, 50).map((t, i) =>
+      '<div class="clan-row">' +
+        '<span class="rank-no">' + (i + 1) + '</span>' +
+        '<span class="clan-name">' + esc(t.name) + '<small>' + (t.isPublic ? 'عام' : 'خاص') + (t.owner ? ' • ' + esc(t.owner) : '') + '</small></span>' +
+        '<span class="clan-members">' + t.members + '</span>' +
+        '<span class="clan-score">' + fmt(t.score) + '</span>' +
+      '</div>'
+    ).join('') : '<div class="pt-empty">مفيش تيمات في الفلتر ده.</div>';
+  }
+
+  function renderSpeed() {
+    const box = document.getElementById('speedRows');
+    if (!box) return;
+    const raw = speedData || {};
+    const best = {};
+    Object.keys(raw).forEach(k => {
+      const e = raw[k] || {};
+      const u = String(e.user || '').toLowerCase();
+      if (!u) return;
+      if (isOwnerRecord(u, null)) return;
+      const time = Number(e.time || 0);
+      if (!best[u] || time < best[u].time) best[u] = { user: e.user, quiz: e.quiz || '', time: time };
+    });
+    const list = Object.values(best).sort((a, b) => a.time - b.time).slice(0, 20);
+    box.innerHTML = list.length ? list.map((e, i) =>
+      '<div class="speed-row">' +
+        '<span class="rank-no">' + (i < 3 ? ['🥇','🥈','🥉'][i] : (i + 1)) + '</span>' +
+        '<span class="speed-user">' + esc(e.user) + '</span>' +
+        '<span class="speed-quiz">' + esc(e.quiz) + '</span>' +
+        '<span class="speed-time">' + e.time.toFixed(2) + 's</span>' +
+      '</div>'
+    ).join('') : '<div class="pt-empty">مفيش نتائج سرعة لسه.</div>';
+  }
+
+  function applyView() {
+    ['players','teams','clans','speed'].forEach(v => {
+      const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
+      if (el) el.style.display = (v === activeView) ? '' : 'none';
+    });
+    const pin = document.getElementById('myRank');
+    if (pin && activeView !== 'players') pin.style.display = 'none';
+    if (activeView === 'teams') renderTeams();
+    if (activeView === 'clans') renderClans();
+    if (activeView === 'speed') renderSpeed();
+  }
+
+  document.getElementById('lbTabs').addEventListener('click', e => {
+    const b = e.target.closest('.lb-tab');
+    if (!b) return;
+    document.querySelectorAll('.lb-tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeView = b.getAttribute('data-view');
+    applyView();
+  });
+
+  document.getElementById('clanFilter').addEventListener('click', e => {
+    const b = e.target.closest('.lib-chip');
+    if (!b) return;
+    document.querySelectorAll('#clanFilter .lib-chip').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    clanFilter = b.getAttribute('data-filter');
+    renderClans();
+  });
+
+  onValue(ref(db, 'users_data'), snap => { usersData = snap.val() || {}; render(usersData); renderClans(); });
+  onValue(ref(db, 'scores'), snap => { scoresData = snap.val() || {}; renderClans(); });
+  onValue(ref(db, 'teams'), snap => { teamsData = snap.val() || {}; renderTeams(); });
+  onValue(ref(db, 'clans'), snap => { clansData = snap.val() || {}; renderClans(); });
+  onValue(ref(db, 'speedrun_scores'), snap => { speedData = snap.val() || {}; renderSpeed(); });
 </script>
 <script src="pwa-manager.js" defer></script>
 </body>
