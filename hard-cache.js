@@ -28,6 +28,20 @@
     return n;
   }
 
+  // Automatic version bump: when the shipped version moves, drop the old caches and the
+  // old service worker on the next load, so a phone does not keep running yesterday's JS.
+  const HC_VERSION = 'v4.3.39';
+  (async function autoVersionBump() {
+    try {
+      const seen = localStorage.getItem('hc_version');
+      if (seen === HC_VERSION) return;
+      localStorage.setItem('hc_version', HC_VERSION);
+      if (!seen) return; // first visit on this device: nothing stale to clear
+      await clearCaches();
+      await unregisterSW();
+    } catch (e) {}
+  })();
+
   window.hardClearCache = async function (opts) {
     opts = opts || {};
     const removed = await clearCaches();

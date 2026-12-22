@@ -605,10 +605,9 @@ window.initQuiz = function(config) {
                 if (challengeStarted) return;
                 const roomData = snapshot.val();
                 if (!roomData) {
-                    if (!challengeStarted) {
-                        alert(currentLang === 'en' ? "Room was closed. Redirecting..." : "الغرفة اتقفلت. جاري الرجوع...");
-                        setTimeout(() => window.location.href = 'index.html', 2000);
-                    }
+                    // a stored room that no longer exists must never kick the visitor off the page:
+                    // drop the stale key and stay, so a challenge link in the URL can take over
+                    try { localStorage.removeItem('activeRoomCode'); } catch (e) {}
                     return;
                 }
                 if (roomData.status === 'playing') {
@@ -1711,49 +1710,37 @@ window.initQuiz = function(config) {
                 let updateData = {}; 
                 if (myRole === 'player1') updateData.player1_score = score; 
                 else updateData.player2_score = score; 
-                
+                const totalQ = currentQuestions.length || 1;
+
+                // the victory summary stays on screen; the duel only fills its comparison box,
+                // so both players finish in the same design as a solo run
+                const cmp = document.getElementById('nfChallengeResult');
+                const waitingText = activeLang === 'en'
+                    ? 'Waiting for your opponent to finish...'
+                    : 'في انتظار ما يخلص خصمك...';
+                if (cmp) cmp.innerHTML = '<div style="margin:0 0 14px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.05);font-family:Cairo,sans-serif;font-size:14px;font-weight:700;text-align:center;">' + waitingText + '</div>';
+
                 window.update(window.ref(window.db, 'rooms/' + myRoomCode), updateData).then(() => { 
-                    document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><h2 style="color:#ff0000; font-size:30px; margin-bottom:15px;">${activeLang === 'en' ? 'Waiting for friend...<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg>' : 'في انتظار صديقك...<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg>'}</h2><p style="color:#aaa; font-size:18px;">${activeLang === 'en' ? 'Please wait for them to finish.' : 'رجاءً استنى لحد ما يخلص الكويز.'}</p></div>`; 
-                    document.getElementById('options').innerHTML = ''; 
-                    document.getElementById('timer').style.display = 'none'; 
-                    document.getElementById('score').innerText = ''; 
-                    document.getElementById('next').style.display = 'none'; 
-                    
                     window.onValue(window.ref(window.db, 'rooms/' + myRoomCode), (snapshot) => { 
                         const data = snapshot.val(); 
                         if (!data) return;
-                        
                         if (typeof data.player1_score === 'number' && typeof data.player2_score === 'number') { 
                             const myScore = myRole === 'player1' ? data.player1_score : data.player2_score; 
                             const opScore = myRole === 'player1' ? data.player2_score : data.player1_score; 
-                            
-                            let resultMsg = ""; 
-                            if (myScore > opScore) resultMsg = activeLang === 'en' ? "You Won!" : "أنت الفائز!"; 
-                            else if (myScore < opScore) resultMsg = activeLang === 'en' ? "You Lost!" : "خسرت التحدي!"; 
-                            else resultMsg = activeLang === 'en' ? "Draw!" : "تعادل!"; 
+                            const opName = (myRole === 'player1' ? data.player2_name : data.player1_name) || (activeLang === 'en' ? 'Opponent' : 'الخصم');
 
-                            // DAILY QUESTS: challenge_win tracking
                             if (myScore > opScore && window.NFDailyQuests) {
                                 try { window.NFDailyQuests.trackProgress('challenge_win', 1); } catch(e) {}
                             }
-                            
-                            document.getElementById('question').innerHTML = `
-                                <div style="text-align:center; padding:20px;">
-                                    <h2 style="color:#ff0000; font-size:36px;">${resultMsg}</h2>
-                                    <p style="color:var(--text-color); font-size:22px;">
-                                        ${activeLang === 'en' ? 'Your Score' : 'نتيجتك'}: <strong style="color:#4caf50;">${myScore}</strong> 
-                                        | 
-                                        ${activeLang === 'en' ? 'Friend Score' : 'نتيجة صديقك'}: <strong style="color:#f44336;">${opScore}</strong>
-                                    </p>
-                                    <button onclick="location.href='index.html'" style="margin-top:20px; padding:12px 30px; background:#8b0000; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px; font-weight:bold;">
-                                        ${activeLang === 'en' ? 'Back to Home' : 'العودة للرئيسية'}
-                                    </button>
-                                </div>`; 
-                            const backBtn = document.getElementById('backBtn'); 
-                            if (backBtn) backBtn.style.display = 'flex'; 
-                            
-                            window.remove(window.ref(window.db, 'rooms/' + myRoomCode)); 
-                            localStorage.removeItem('activeRoomCode');
+                            try {
+                                if (window.NFChallengeLink && window.NFChallengeLink.setDuel) {
+                                    window.NFChallengeLink.setDuel(opName, opScore, totalQ);
+                                    window.NFChallengeLink.onResult(myScore, totalQ);
+                                }
+                            } catch (e) {}
+
+                            try { window.remove(window.ref(window.db, 'rooms/' + myRoomCode)); } catch (e) {}
+                            try { localStorage.removeItem('activeRoomCode'); } catch (e) {}
                         } 
                     }); 
                 }); 
@@ -2218,10 +2205,10 @@ window.initQuiz = function(config) {
     try {
         document.documentElement.setAttribute('data-nfcl','1');
         const params = new URLSearchParams(location.search);
-        const chName = (params.get('ch') || '').trim().slice(0, 24);
-        const chScore = parseInt(params.get('sc'), 10);
-        const chTotal = parseInt(params.get('t'), 10);
-        const hasChallenge = !!(chName && !isNaN(chScore));
+        let chName = (params.get('ch') || '').trim().slice(0, 24);
+        let chScore = parseInt(params.get('sc'), 10);
+        let chTotal = parseInt(params.get('t'), 10);
+        let hasChallenge = !!(chName && !isNaN(chScore));
         const isEN = (localStorage.getItem('lang') || 'ar') === 'en';
 
         // ?room=CODE : the friend opening a challenge link lands in that room's lobby
@@ -2236,11 +2223,33 @@ window.initQuiz = function(config) {
                     const opts = document.getElementById('roomOptions'); if (opts) opts.style.display = 'none';
                     const waiting = document.getElementById('waitingRoom'); if (waiting) waiting.style.display = 'none';
                     if (document.getElementById('nfInviteRow')) document.getElementById('nfInviteRow').remove();
-                    let name = '';
-                    try { name = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {}
-                    if (name && typeof window.joinRoom === 'function' && !window.__nfAutoJoined) {
+                    if (typeof window.joinRoom === 'function' && !window.__nfAutoJoined) {
                         window.__nfAutoJoined = true;
-                        setTimeout(function () { try { window.joinRoom(); } catch (e) {} }, 400);
+                        setTimeout(async function () {
+                            try {
+                                const snap = await window.get(window.ref(window.db, 'rooms/' + roomCode));
+                                const data = snap.val();
+                                if (!data) {
+                                    try { localStorage.removeItem('activeRoomCode'); } catch (e) {}
+                                    return;
+                                }
+                                if (data.status === 'playing') {
+                                    // reloading mid-duel lands back in the same room, on the same question
+                                    const me = currentUser || '';
+                                    myRoomCode = roomCode;
+                                    myRole = (data.player2_name && data.player2_name === me) ? 'player2' : (data.player1_name === me ? 'player1' : 'player2');
+                                    isChallengeMode = true;
+                                    try { localStorage.setItem('activeRoomCode', roomCode); } catch (e) {}
+                                    window.__nfPendingOrder = data.questions || null;
+                                    const m = document.getElementById('challengeModal');
+                                    if (m) m.style.display = 'none';
+                                    if (window.nfDuelClose) window.nfDuelClose();
+                                    window.startGame('challenge');
+                                    return;
+                                }
+                                window.joinRoom();
+                            } catch (e) {}
+                        }, 400);
                     }
                 } catch (e) {}
             };
@@ -2268,6 +2277,14 @@ window.initQuiz = function(config) {
 
         window.NFChallengeLink = {
             hasChallenge: hasChallenge,
+            setDuel: function (name, score, total) {
+                chName = (name || '').trim().slice(0, 24);
+                chScore = (typeof score === 'number') ? score : parseInt(score, 10);
+                chTotal = total;
+                hasChallenge = !!(chName && !isNaN(chScore));
+                this.hasChallenge = hasChallenge;
+                return hasChallenge;
+            },
             challenger: chName,
             score: chScore,
             total: chTotal,
