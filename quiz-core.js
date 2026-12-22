@@ -1663,6 +1663,8 @@ window.initQuiz = function(config) {
                         <div class="ptv-stat">${IC.flame}<b>${bestStreak > 0 ? bestStreak : '—'}</b><small>${V('أطول سلسلة إجابات', 'Longest streak')}</small></div>
                     </div>
 
+                    <div id="nfChallengeResult"></div>
+
                     <div class="ptv-actions">
                         <button class="ptv-btn ptv-red" onclick="window.NFChallengeLink && window.NFChallengeLink.share()">${IC.link}<span>${V('تحدِّ صديقك 1v1', 'Challenge a friend 1v1')}</span></button>
                         <button class="ptv-btn ptv-purple" onclick="location.reload()">${IC.replay}<span>${V('لعب مجدداً', 'Play again')}</span></button>
@@ -2019,7 +2021,7 @@ window.initQuiz = function(config) {
                 const t = (typeof total === 'number') ? total : lastTotal;
                 const url = quizPageUrl(myName(), s, t);
                 const ok = function () {
-                    try { showToastMessage(isEN ? '⚔️ Challenge link copied! Send it to your friend.' : '⚔️ لينك التحدي اتكوبى! ابعته لصاحبك'); }
+                    try { showToastMessage(isEN ? 'Challenge link copied! Send it to your friend.' : 'لينك التحدي اتكوبى! ابعته لصاحبك'); }
                     catch (e) { alert(url); }
                 };
                 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2036,13 +2038,13 @@ window.initQuiz = function(config) {
                 if (!box) return;
                 const diff = Math.abs(score - chScore);
                 let msg, color;
-                if (score > chScore) { msg = isEN ? '\uD83C\uDF89 You beat ' + chName + ' by ' + diff + '!' : '\uD83C\uDF89 كسبت ' + chName + ' بفارق ' + diff + ' نقطة!'; color = '#4caf50'; }
-                else if (score < chScore) { msg = isEN ? '\uD83D\uDE22 You lost to ' + chName + ' by ' + diff : '\uD83D\uDE22 خسرت من ' + chName + ' بفارق ' + diff + ' نقطة'; color = '#ff5252'; }
-                else { msg = isEN ? '\uD83E\uDD1D You drew with ' + chName : '\uD83E\uDD1D تعادلت مع ' + chName; color = '#ffd700'; }
-                box.innerHTML = '<div style="padding:14px;border-radius:12px;border:2px solid ' + color + ';background:rgba(255,255,255,0.06);">'
-                    + '<p style="color:' + color + ';font-size:18px;font-weight:bold;margin:0 0 10px;">' + msg + '</p>'
-                    + '<p style="color:#aaa;font-size:14px;margin:0 0 12px;">' + chName + ': ' + chScore + (chTotal ? ' / ' + chTotal : '') + ' — ' + (isEN ? 'You' : 'انت') + ': ' + score + (total ? ' / ' + total : '') + '</p>'
-                    + '<button onclick="window.NFChallengeLink.share()" style="width:100%;padding:14px;background:#ff9800;color:#000;border:none;border-radius:10px;font-family:Cairo,sans-serif;font-weight:bold;font-size:16px;cursor:pointer;">\u2694\ufe0f ' + (isEN ? 'Send your challenge back' : 'رد التحدي عليه') + '</button>'
+                if (score > chScore) { msg = isEN ? 'You beat ' + chName + ' by ' + diff + '!' : 'كسبت ' + chName + ' بفارق ' + diff + ' نقطة!'; color = '#34D399'; }
+                else if (score < chScore) { msg = isEN ? 'You lost to ' + chName + ' by ' + diff : 'خسرت من ' + chName + ' بفارق ' + diff + ' نقطة'; color = '#FF3D5E'; }
+                else { msg = isEN ? 'You drew with ' + chName : 'تعادلت مع ' + chName; color = '#FFD166'; }
+                box.innerHTML = '<div style="margin:0 0 14px;padding:14px;border-radius:14px;border:1px solid ' + color + ';background:rgba(255,255,255,0.06);">'
+                    + '<p style="color:' + color + ';font-size:17px;font-weight:900;margin:0 0 8px;">' + msg + '</p>'
+                    + '<p style="color:#A9A3C2;font-size:13px;margin:0 0 12px;">' + chName + ': ' + chScore + (chTotal ? ' / ' + chTotal : '') + ' — ' + (isEN ? 'You' : 'انت') + ': ' + score + (total ? ' / ' + total : '') + '</p>'
+                    + '<button onclick="window.NFChallengeLink.share()" class="ptv-btn ptv-purple" style="width:100%;">' + (isEN ? 'Send your challenge back' : 'رد التحدي عليه') + '</button>'
                     + '</div>';
                 try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
             }
@@ -2056,8 +2058,8 @@ window.initQuiz = function(config) {
             bar.dir = 'rtl';
             bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:linear-gradient(90deg,#ff9800,#ffd700);color:#111;padding:12px 46px 12px 14px;font-family:Cairo,sans-serif;font-weight:bold;font-size:15px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.45);line-height:1.5;';
             bar.innerHTML = (isEN
-                ? '\uD83D\uDD25 ' + chName + ' challenges you! They scored ' + chScore + (chTotal ? ' / ' + chTotal : '') + '. Can you beat it?'
-                : '\uD83D\uDD25 ' + chName + ' بيتحداك! جاب ' + chScore + (chTotal ? ' من ' + chTotal : '') + ' نقطة. تقدر تكسر رقمه؟')
+                ? chName + ' challenges you! They scored ' + chScore + (chTotal ? ' / ' + chTotal : '') + '. Can you beat it?'
+                : chName + ' بيتحداك! جاب ' + chScore + (chTotal ? ' من ' + chTotal : '') + ' نقطة. تقدر تكسر رقمه؟')
                 + '<button id="nfChallengeClose" aria-label="close" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.25);border:none;color:#111;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:bold;cursor:pointer;line-height:1;">\u00d7</button>';
             document.body.appendChild(bar);
             const c = document.getElementById('nfChallengeClose');
