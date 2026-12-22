@@ -1068,12 +1068,16 @@
 
   const worldBossWidget = document.getElementById('worldBossWidget');
   const worldBossEmpty = document.getElementById('worldBossEmpty');
-  if (worldBossWidget && worldBossEmpty) {
-    const syncWorldBossEmptyState = () => {
-      worldBossEmpty.style.display = getComputedStyle(worldBossWidget).display === 'none' ? 'flex' : 'none';
+  if (worldBossEmpty) worldBossEmpty.style.display = 'none';
+  const heroSection = document.querySelector('.home-hero-carousel');
+  if (heroSection && worldBossWidget) {
+    const isShown = (el) => !!el && getComputedStyle(el).display !== 'none';
+    const syncHeroVisibility = () => {
+      const hasLiveEvent = isShown(worldBossWidget) || isShown(document.getElementById('pollCard')) || isShown(document.getElementById('contestCard'));
+      heroSection.style.display = hasLiveEvent ? '' : 'none';
     };
-    new MutationObserver(syncWorldBossEmptyState).observe(worldBossWidget, { attributes: true, attributeFilter: ['style'] });
-    syncWorldBossEmptyState();
+    new MutationObserver(syncHeroVisibility).observe(heroSection, { attributes: true, attributeFilter: ['style'], subtree: true });
+    syncHeroVisibility();
   }
 
   document.querySelectorAll('.quiz-card').forEach(card => {
@@ -1086,7 +1090,7 @@
     play.className = 'quiz-card-play';
     play.setAttribute('data-ar', 'العب');
     play.setAttribute('data-en', 'Play');
-    play.textContent = currentLang === 'en' ? 'Play' : 'العب';
+    play.textContent = currentLang === 'en' ? 'Play now ▶️' : 'العب الآن ▶️';
     card.append(reward, play);
   });
 
