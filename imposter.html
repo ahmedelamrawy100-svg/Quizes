@@ -3,157 +3,181 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🕵️ لعبة الجاسوس (Movie Imposter) - Plot Twist</title>
+<title>🕵️ لعبة الجاسوس - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="pwa-native.css">
+<meta name="theme-color" content="#0B0D14">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="subpages.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <style>
-  :root { --imposter-red: #ff0000; --imposter-dark: #8b0000; --imposter-bg: #0a0a0a; --imposter-card: #111; --imposter-gold: #ffd700; }
-  body { background: var(--imposter-bg); color: #eee; font-family: 'Cairo', sans-serif; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
-  
-  .top-buttons-container { position: fixed; top: 20px; left: 20px; display: flex; gap: 10px; z-index: 999; }
-  .top-buttons-container .back-btn { position: static !important; padding: 8px 15px; background: #333; color: #fff; border: 2px solid #555; border-radius: 8px; font-weight: bold; text-decoration: none; display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: 'Cairo'; transition: 0.3s; }
-  .top-buttons-container .back-btn:hover { background: #ff0000; border-color: #ff0000; }
-  
-  .container { max-width: 800px; width: 100%; background: #111; border: 2px solid #8b0000; border-radius: 15px; padding: 25px; margin: 20px 0; box-sizing: border-box; }
-  h1 { color: #ff0000; text-align: center; margin-bottom: 20px; font-size: 32px; text-shadow: 0 0 15px rgba(255,0,0,0.4); }
-  h2 { color: #fff; text-align: center; margin-bottom: 20px; font-size: 24px; }
-  p { color: #aaa; text-align: center; margin-bottom: 25px; font-size: 16px; }
-  
-  .btn { padding: 14px; width: 100%; border: none; border-radius: 10px; font-family: 'Cairo'; font-weight: bold; font-size: 17px; cursor: pointer; margin-bottom: 12px; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn-primary { background: #ff0000; color: #fff; }
-  .btn-primary:hover { background: #cc0000; transform: scale(1.02); }
-  .btn-info { background: #0088cc; color: #fff; }
-  .btn-info:hover { background: #006ba3; transform: scale(1.02); }
-  .btn-danger { background: #8b0000; color: #fff; }
-  .btn-danger:hover { background: #a00000; transform: scale(1.02); }
-  .btn-secondary { background: #333; color: #fff; border: 1px solid #555; }
-  .btn-secondary:hover { background: #444; transform: scale(1.02); }
-  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-  
-  .code-display { font-size: 48px; text-align: center; padding: 25px; background: #000; border: 3px dashed #ff0000; border-radius: 12px; letter-spacing: 8px; font-family: monospace; color: #fff; margin: 20px 0; }
-  .players-list { background: #000; border-radius: 10px; padding: 15px; margin-bottom: 20px; max-height: 200px; overflow-y: auto; border: 1px solid #333; }
-  .player-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #222; color: #eee; }
-  .player-item:last-child { border-bottom: none; }
-  .player-role { font-size: 12px; padding: 4px 10px; border-radius: 12px; font-weight: bold; }
-  .role-imposter { background: #ff0000; color: #fff; }
-  .role-player { background: #0088cc; color: #fff; }
-  
-  .input-group { margin-bottom: 15px; }
-  .input-group label { display: block; margin-bottom: 6px; color: #aaa; font-size: 14px; }
-  .input-group input { width: 100%; padding: 12px; border-radius: 8px; border: 2px solid #444; background: #000; color: #fff; font-family: 'Cairo'; font-size: 16px; text-align: center; outline: none; box-sizing: border-box; }
-  .input-group input:focus { border-color: #ff0000; box-shadow: 0 0 10px rgba(255,0,0,0.3); }
-  
+  /* ── room shell: same tokens as the section pages ───────────────── */
+  body.pt-section-page { padding: 14px 16px 40px; }
+  .pt-topbar { position: sticky; top: 8px; z-index: 60; }
+  .pt-coin { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.10); color: var(--pt-gold); font-size: 12.5px; font-weight: 900; text-decoration: none; }
+  .room-wrap { width: 100%; max-width: 780px; margin: 0 auto; }
+  .room-head { margin: 4px 0 16px; }
+  .room-head h1 { margin: 0 0 6px; font-size: 24px; font-weight: 900; color: var(--pt-text); }
+  .room-head p { margin: 0; color: var(--pt-muted); font-size: 13px; line-height: 1.7; }
+
   .screen { display: none; }
   .screen.active { display: block; }
-  
-  .movie-reveal { text-align: center; padding: 40px 20px; background: #000; border-radius: 15px; border: 2px solid #ff0000; margin-bottom: 20px; }
-  .movie-poster { width: 100%; max-width: 300px; height: 400px; object-fit: cover; border-radius: 12px; margin: 0 auto 15px; display: block; box-shadow: 0 0 30px rgba(255,0,0,0.4); }
-  .movie-title { font-size: 28px; font-weight: 900; color: #fff; margin-bottom: 10px; }
-  
-  .imposter-card { background: #8b0000; color: #fff; padding: 30px; border-radius: 15px; text-align: center; border: 3px dashed #ff0000; box-shadow: 0 0 40px rgba(139,0,0,0.6); animation: pulseRed 2s infinite alternate; }
-  @keyframes pulseRed { from { box-shadow: 0 0 20px rgba(139,0,0,0.4); } to { box-shadow: 0 0 50px rgba(255,0,0,0.8); } }
-  .imposter-card h2 { color: #fff; font-size: 24px; margin-bottom: 15px; }
-  .imposter-card p { color: #ffe6e6; font-size: 18px; line-height: 1.6; }
-  
-  .qna-container { background: #000; border-radius: 12px; padding: 25px; border: 1px solid #333; margin-bottom: 20px; }
-  .round-badge { display: inline-block; background: #ff0000; color: #fff; padding: 6px 16px; border-radius: 20px; font-weight: 900; font-size: 16px; margin-bottom: 15px; }
-  .question-text { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 20px; line-height: 1.5; text-align: center; }
-  
-  .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .option { background: #1a1a1a; border: 1px solid #333; padding: 15px; border-radius: 10px; cursor: pointer; transition: 0.25s; font-size: 16px; text-align: center; color: #eee; }
-  .option:hover:not(.disabled) { background: #2d1a1a; border-color: #ff0000; }
-  .option.disabled { cursor: not-allowed; opacity: 0.7; }
-  
-  .chat-box { background: #000; border: 1px solid #333; border-radius: 12px; padding: 15px; height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
-  .chat-msg { padding: 8px 12px; border-radius: 8px; font-size: 14px; max-width: 80%; }
-  .chat-msg.me { background: #ff0000; color: #fff; align-self: flex-end; margin-left: auto; }
-  .chat-msg.them { background: #1a1a1a; color: #eee; align-self: flex-start; }
+
+  .container { background: linear-gradient(160deg, rgba(30,36,54,0.95), rgba(14,17,27,0.98)); border: 1px solid var(--pt-line); border-radius: 20px; padding: 20px; margin: 0 auto 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.34); }
+  .container h2 { margin: 0 0 14px; font-size: 18px; font-weight: 900; color: #fff; text-align: center; }
+  .container > p { color: var(--pt-muted); font-size: 13px; text-align: center; line-height: 1.7; margin: 0 0 16px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; margin-bottom: 7px; color: var(--pt-muted); font-size: 12.5px; font-weight: 800; }
+  .field input, .field select, #joinCode {
+    width: 100%; box-sizing: border-box; padding: 13px 14px; border-radius: 12px;
+    border: 1px solid var(--pt-line-strong); background: rgba(9,11,18,0.9); color: #fff;
+    font-family: inherit; font-size: 15px; text-align: center; outline: none;
+  }
+  .field input:focus, #joinCode:focus { border-color: rgba(167,139,250,0.75); box-shadow: 0 0 0 3px rgba(124,58,237,0.18); }
+
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px 16px; border: 0; border-radius: 13px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; transition: transform .16s, filter .16s; margin-bottom: 10px; }
+  .btn:active { transform: scale(0.985); }
+  .btn-primary { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; box-shadow: 0 10px 24px rgba(91,33,182,0.35); }
+  .btn-info { background: rgba(124,58,237,0.16); color: #D8CCFF; border: 1px solid rgba(167,139,250,0.5); }
+  .btn-danger { background: linear-gradient(135deg, #FF3D5E, #B91C3C); color: #fff; }
+  .btn-secondary { background: rgba(255,255,255,0.05); color: var(--pt-text); border: 1px solid var(--pt-line-strong); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  .divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--pt-muted); font-size: 12px; font-weight: 800; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--pt-line); }
+
+  .status-text { color: var(--pt-muted); font-size: 12.5px; font-weight: 800; text-align: center; margin-bottom: 8px; }
+  .room-code-display { font-family: ui-monospace, monospace; font-size: 34px; font-weight: 900; letter-spacing: 8px; color: #fff; text-align: center; padding: 16px; border-radius: 16px; border: 1px dashed rgba(167,139,250,0.55); background: rgba(9,11,18,0.85); margin: 0 0 16px; }
+  .code-display { font-family: ui-monospace, monospace; font-size: 32px; font-weight: 900; letter-spacing: 6px; text-align: center; color: #fff; }
+
+  .players-list { background: rgba(9,11,18,0.7); border: 1px solid var(--pt-line); border-radius: 14px; padding: 8px; margin-bottom: 14px; max-height: 240px; overflow-y: auto; }
+  .player-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; color: #fff; font-size: 13.5px; font-weight: 800; }
+  .player-item + .player-item { margin-top: 4px; }
+  .player-item:nth-child(odd) { background: rgba(255,255,255,0.03); }
+  .player-role { font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 900; }
+  .role-player { background: rgba(124,58,237,0.22); color: #C4B5FD; border: 1px solid rgba(167,139,250,0.4); }
+  .role-imposter { background: rgba(255,61,94,0.2); color: #FFB4C0; border: 1px solid rgba(255,61,94,0.45); }
+
+  .movie-reveal { text-align: center; padding: 18px; border-radius: 18px; border: 1px solid rgba(255,209,102,0.35); background: rgba(255,209,102,0.06); }
+  .movie-poster { width: 100%; max-width: 240px; height: 320px; object-fit: cover; border-radius: 14px; margin: 0 auto 12px; display: block; box-shadow: 0 14px 34px rgba(0,0,0,0.5); }
+  .movie-title { font-size: 22px; font-weight: 900; color: #fff; }
+  .imposter-card { text-align: center; padding: 22px; border-radius: 18px; border: 1px dashed rgba(255,61,94,0.6); background: linear-gradient(160deg, rgba(255,61,94,0.18), rgba(20,12,22,0.95)); }
+  .imposter-card h2 { color: #fff; font-size: 20px; margin-bottom: 10px; }
+  .imposter-card p { color: #FFD9DF; font-size: 14px; line-height: 1.7; margin: 0; }
+
+  .round-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .round-badge { display: inline-flex; align-items: center; padding: 7px 14px; border-radius: 999px; background: rgba(124,58,237,0.22); border: 1px solid rgba(167,139,250,0.45); color: #D8CCFF; font-size: 12.5px; font-weight: 900; }
+  #roundTimer { font-size: 22px; font-weight: 900; color: var(--pt-gold); }
+
+  .qna-container { border: 1px solid var(--pt-line); border-radius: 16px; padding: 16px; background: rgba(9,11,18,0.6); margin-bottom: 14px; }
+  .question-text { font-size: 17px; font-weight: 900; color: #fff; text-align: center; line-height: 1.6; margin-bottom: 14px; }
+  .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; margin-bottom: 14px; }
+  .option { padding: 13px; border-radius: 12px; border: 1px solid var(--pt-line-strong); background: rgba(255,255,255,0.04); color: #fff; font-size: 14px; font-weight: 800; text-align: center; cursor: pointer; transition: .18s; }
+  .option:hover:not(.disabled) { border-color: rgba(167,139,250,0.7); background: rgba(124,58,237,0.18); }
+  .option.disabled { opacity: .6; cursor: not-allowed; }
+  .option.picked { border-color: rgba(52,211,153,0.7); background: rgba(52,211,153,0.16); }
+
+  .chat-box { height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 12px; border-radius: 14px; background: rgba(0,0,0,0.42); border: 1px solid var(--pt-line); margin-bottom: 10px; }
+  .chat-msg { max-width: 82%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.6; }
+  .chat-msg.me { align-self: flex-start; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .chat-msg.them { align-self: flex-end; background: rgba(255,255,255,0.07); color: var(--pt-text); }
   .chat-input-group { display: flex; gap: 8px; }
-  .chat-input-group input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #111; color: #fff; font-family: 'Cairo'; }
-  .chat-input-group button { padding: 10px 20px; background: #ff0000; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
-  
-  .voting-container { background: #000; border-radius: 12px; padding: 25px; border: 2px solid #ff0000; margin-bottom: 20px; }
-  .vote-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
-  .vote-option { background: #1a1a1a; border: 2px solid #333; padding: 20px; border-radius: 12px; cursor: pointer; transition: 0.3s; text-align: center; color: #eee; }
-  .vote-option:hover { border-color: #ff0000; background: #2d1a1a; transform: translateY(-3px); }
-  .vote-option.selected { border-color: #ffd700; background: #1a2a1a; color: #ffd700; }
-  
-  .result-screen { text-align: center; padding: 40px 20px; background: #000; border-radius: 15px; border: 2px solid #ffd700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; }
-  .result-title { font-size: 36px; font-weight: 900; margin-bottom: 10px; color: #fff; }
-  .winner-badge { display: inline-block; background: #ffd700; color: #000; padding: 15px 30px; border-radius: 12px; font-weight: 900; font-size: 24px; margin: 10px 0; box-shadow: 0 0 30px rgba(255,215,0,0.5); }
-  .coins-reward { font-size: 28px; color: #ffd700; font-weight: 900; margin: 10px 0; }
-  .final-movie { margin-top: 15px; padding: 20px; background: #111; border-radius: 10px; border: 1px solid #333; width: 100%; display: flex; flex-direction: column; align-items: center; }
-  .final-movie-poster { width: 150px; height: 200px; object-fit: cover; border-radius: 8px; margin-top: 15px; display: none; box-shadow: 0 0 15px rgba(255,255,255,0.2); }
-  
-  .status-text { color: #aaa; font-size: 15px; margin-bottom: 15px; font-weight: bold; text-align: center; }
-  .room-code-display { font-size: 36px; font-weight: bold; color: #fff; background: #000; padding: 15px; border-radius: 10px; border: 2px dashed #ff0000; margin-bottom: 15px; letter-spacing: 5px; text-align: center; box-shadow: inset 0 0 15px rgba(255,0,0,0.1); }
-  .coins-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,215,0,0.1); border: 2px solid #ffd700; color: #ffd700; padding: 6px 16px; border-radius: 20px; font-weight: bold; font-size: 16px; margin-bottom: 20px; }
-  
-  #stars-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-  @keyframes twinkle { 0% { opacity: 0.2; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.2); } }
+  .chat-input-group input { flex: 1; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--pt-line-strong); background: rgba(9,11,18,0.9); color: #fff; font-family: inherit; font-size: 14px; outline: none; }
+  .chat-input-group button { padding: 12px 18px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; font-family: inherit; font-weight: 900; cursor: pointer; }
+
+  .voting-container { border: 1px solid var(--pt-line); border-radius: 16px; padding: 16px; background: rgba(9,11,18,0.6); margin-bottom: 14px; }
+  .vote-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .vote-option { padding: 16px 12px; border-radius: 14px; border: 1px solid var(--pt-line-strong); background: rgba(255,255,255,0.04); text-align: center; cursor: pointer; transition: .18s; color: #fff; }
+  .vote-option:hover { border-color: rgba(167,139,250,0.7); }
+  .vote-option.selected { border-color: rgba(255,209,102,0.8); background: rgba(255,209,102,0.12); }
+
+  .result-screen { text-align: center; }
+  .result-title { font-size: 24px; font-weight: 900; color: #fff; margin-bottom: 10px; }
+  .winner-badge { display: inline-block; padding: 12px 24px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,209,102,0.9), rgba(255,166,0,0.85)); color: #2A1B00; font-weight: 900; font-size: 18px; margin: 6px 0 12px; }
+  .coins-reward { font-size: 20px; font-weight: 900; color: var(--pt-gold); margin-bottom: 14px; }
+  .final-movie { padding: 14px; border-radius: 14px; border: 1px solid var(--pt-line); background: rgba(9,11,18,0.6); }
+  .final-movie-poster { width: 120px; height: 160px; object-fit: cover; border-radius: 10px; margin: 12px auto 0; display: none; }
+  #votingLogContainer { margin-top: 14px; text-align: right; }
+
+  /* toasts (firebase-shared creates the container) */
+  #nf-toast-container, .nf-toast-container { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+  .nf-toast { padding: 11px 16px; border-radius: 12px; background: linear-gradient(135deg,#7C3AED,#5B21B6); color: #fff; font-family: inherit; font-weight: 800; font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+  .nf-toast.error { background: linear-gradient(135deg,#FF3D5E,#B91C3C); }
+  .nf-toast.info { background: linear-gradient(135deg,#38BDF8,#0369A1); }
+  .nf-toast.warn { background: linear-gradient(135deg,#FBBF24,#B45309); color: #241500; }
+
+  @media (max-width: 768px) {
+    body.pt-section-page { padding: 10px 12px 30px; }
+    .room-head h1 { font-size: 20px; }
+    .container { padding: 15px; border-radius: 18px; }
+    .room-code-display { font-size: 27px; letter-spacing: 6px; }
+    .movie-poster { height: 260px; }
+    .options-grid { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
-<body>
-<div id="stars-bg"></div>
-
-<div class="top-buttons-container">
-  <a href="index.html" class="back-btn">⬅ رجوع</a>
+<body class="pt-section-page">
+<div class="pt-topbar">
+  <a class="pt-back" href="rooms.html">&#8594; غرف اللعب</a>
+  <a class="pt-coin" href="shop.html" title="الكوينز"><span aria-hidden="true">🪙</span><b id="headerCoins">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div class="coins-badge">🪙 <span id="headerCoins">0</span> عملة</div>
+<main class="room-wrap">
+<div class="room-head">
+  <h1>🕵️ لعبة الجاسوس</h1>
+  <p>واحد فيكم جاسوس مش عارف الفيلم. اسألوا وحاولوا تكشفوه قبل ما يخلص الوقت. من 4 لـ 8 لاعبين.</p>
+</div>
 
 <!-- شاشة الإعداد -->
 <div id="setupScreen" class="container screen active">
-  <h1>🕵️ لعبة الجاسوس (Movie Imposter)</h1>
-  <p>أنشئ غرفة جماعية (4 إلى 8 لاعبين) وابدأ جولة تشويق حول فيلم عشوائي!</p>
-  <div class="input-group">
-    <label>اسمك:</label>
-    <input type="text" id="playerName" value="" placeholder="أدخل اسمك">
+  <h2>ابدأ غرفة جديدة</h2>
+  <div class="field">
+    <label>اسمك</label>
+    <input type="text" id="playerName" value="" placeholder="اكتب اسمك">
   </div>
-  <button class="btn btn-primary" onclick="window._createImposterRoom()">🎮 إنشاء غرفة</button>
-  <div style="text-align:center;color:#aaa;margin:10px 0;">— أو —</div>
-  <input type="text" id="joinCode" placeholder="XXXXXX" maxlength="6" style="width:100%;padding:12px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;font-family:Cairo;text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:10px;">
-  <button class="btn btn-info" onclick="window._joinImposterRoom()">🚪 انضمام بكود</button>
+  <button class="btn btn-primary" onclick="window._createImposterRoom()">🎮 اعمل غرفة</button>
+  <div class="divider">أو</div>
+  <div class="field">
+    <label>كود الغرفة</label>
+    <input type="text" id="joinCode" placeholder="XXXXXX" maxlength="6" style="letter-spacing:5px;text-transform:uppercase;">
+  </div>
+  <button class="btn btn-info" onclick="window._joinImposterRoom()">🚪 ادخل بكود</button>
 </div>
 
 <!-- شاشة الانتظار -->
 <div id="waitingScreen" class="container screen">
-  <h2>⏳ انتظار اللاعبين...</h2>
-  <div class="status-text">كود الغرفة: <span id="roomCodeDisplay" style="color:#ffd700;"></span></div>
+  <h2>⏳ استنى اللاعبين</h2>
+  <div class="status-text">ابعت الكود ده لأصحابك</div>
   <div class="room-code-display" id="roomCodeBig">------</div>
-  <div class="status-text">اللاعبون:</div>
+  <div class="status-text">كود الغرفة: <span id="roomCodeDisplay" style="color:var(--pt-gold);"></span></div>
   <div class="players-list" id="playersList"></div>
   <button class="btn btn-secondary" onclick="window._refreshImposterRoom()">🔄 تحديث</button>
-  <button class="btn btn-info" id="addBotBtn" onclick="window._addBotToRoom()" style="display:none;">🤖 إضافة بوت (Add Bot)</button>
-  <button class="btn btn-danger" id="startGameBtn" onclick="window._startImposterGame()" style="display:none;">🎬 بدء اللعبة (المضيف فقط)</button>
-  <p style="color:#666;text-align:center;font-size:14px;">يحتاج اللعبة من 4 إلى 8 لاعبين للبدء</p>
+  <button class="btn btn-info" id="addBotBtn" onclick="window._addBotToRoom()" style="display:none;">🤖 ضيف بوت</button>
+  <button class="btn btn-danger" id="startGameBtn" onclick="window._startImposterGame()" style="display:none;">🎬 ابدأ اللعبة (المضيف بس)</button>
+  <p style="color:var(--pt-muted);font-size:12px;text-align:center;margin:6px 0 0;">اللعبة محتاجة من 4 لـ 8 لاعبين.</p>
 </div>
 
 <!-- شاشة كشف الفيلم -->
 <div id="revealScreen" class="container screen">
-  <h2>🎬 بدأت الجولة!</h2>
+  <h2>🎬 بدأت الجولة</h2>
   <div id="revealContent"></div>
-  <button class="btn btn-primary" onclick="window._proceedToQNA()" style="display:none;" id="revealReadyBtn">أنا جاهز للجولات</button>
+  <button class="btn btn-primary" onclick="window._proceedToQNA()" style="display:none;margin-top:14px;" id="revealReadyBtn">🎬 ابدأ الجولات</button>
 </div>
 
-<!-- شاشة الأسئلة السريعة -->
+<!-- شاشة الأسئلة -->
 <div id="qnaScreen" class="container screen">
-  <!-- ⏱️ عداد الوقت -->
-  <div id="roundTimer" style="font-size:26px; color:#ffd700; text-align:center; font-weight:900; margin-bottom:15px; text-shadow:0 0 10px #ffd700;">⏱️ 30</div>
-  
-  <div style="text-align:center;">
+  <div class="round-top">
     <div class="round-badge" id="roundBadge">الجولة 1 / 3</div>
+    <div id="roundTimer">⏱️ 30</div>
   </div>
-  
   <div class="qna-container">
     <div class="question-text" id="questionText">جاري تحميل السؤال...</div>
-    <div id="optionsArea"></div>
+    <div class="options-grid" id="optionsArea"></div>
     <div class="chat-box" id="chatBox"></div>
     <div class="chat-input-group">
-      <input type="text" id="chatInput" placeholder="اكتب إجابتك أو دردش...">
+      <input type="text" id="chatInput" placeholder="اكتب إجابتك أو اتكلم...">
       <button onclick="window._sendImposterChat()">إرسال</button>
     </div>
   </div>
@@ -162,42 +186,58 @@
 
 <!-- شاشة التصويت -->
 <div id="votingScreen" class="container screen">
-  <h2>🗳️ من هو الجاسوس؟</h2>
-  <p style="text-align:center;color:#aaa;margin-bottom:20px;">صوّت على اللاعب الذي تشتبه بأنه الجاسوس</p>
+  <h2>🗳️ مين الجاسوس؟</h2>
+  <p>صوّت على اللي بتشك إنه الجاسوس.</p>
   <div class="voting-container">
     <div class="vote-options" id="voteOptions"></div>
   </div>
   <button class="btn btn-danger" id="submitVoteBtn" onclick="window._submitImposterVote()" style="display:none;">إرسال التصويت</button>
-  <button class="btn btn-secondary" id="endGameBtn" onclick="window._endImposterGame()" style="display:none;">🏁 إنهاء اللعبة وعرض النتيجة (المضيف)</button>
+  <button class="btn btn-secondary" id="endGameBtn" onclick="window._endImposterGame()" style="display:none;">🏁 خلص اللعبة واعرض النتيجة (المضيف)</button>
 </div>
 
 <!-- شاشة النتيجة -->
-<div id="resultScreen" class="container screen" style="padding-top: 40px;">
+<div id="resultScreen" class="container screen">
   <div class="result-screen">
     <div class="result-title" id="resultTitle">انتهت اللعبة!</div>
     <div class="winner-badge" id="winnerBadge">—</div>
     <div class="coins-reward" id="coinsReward">جائزة: 0 🪙</div>
-    
     <div class="final-movie">
-      <div style="color:#aaa;font-size:14px;margin-bottom:8px;">الفيلم كان:</div>
-      <div id="finalMovieTitle" style="font-size:24px;font-weight:bold;color:#fff;">—</div>
+      <div style="color:var(--pt-muted);font-size:12.5px;margin-bottom:6px;">الفيلم كان</div>
+      <div id="finalMovieTitle" style="font-size:20px;font-weight:900;color:#fff;">—</div>
       <img id="finalMoviePoster" class="final-movie-poster" src="" alt="Movie poster">
     </div>
-    
-    <div style="color:#aaa;font-size:14px;margin-top:15px;">الجاسوس كان: <span id="finalImposterName" style="color:#ff0000;font-weight:bold;">—</span></div>
-    
-    <!-- 📊 سجل التصويت -->
-    <div id="votingLogContainer" style="width:100%;margin-top:15px;"></div>
-
-    <button class="btn btn-primary" onclick="window.location.href='index.html'" style="margin-top:15px;">العودة للرئيسية</button>
+    <div style="color:var(--pt-muted);font-size:12.5px;margin-top:12px;">الجاسوس كان <span id="finalImposterName" style="color:#FF3D5E;font-weight:900;">—</span></div>
+    <div id="votingLogContainer"></div>
+    <a class="btn btn-secondary" href="rooms.html" style="margin-top:14px;text-decoration:none;">العودة لغرف اللعب</a>
   </div>
 </div>
+</main>
 
-<!-- تحميل الأسئلة -->
 <script src="questions.js"></script>
 <script type="module" src="features/imposter-game.js"></script>
 <script type="module" src="theme-engine.js"></script>
-  <script type="module" src="notifications.js"></script>
-  <script src="pwa-manager.js" defer></script>
+<script type="module" src="notifications.js"></script>
+<script src="pwa-manager.js" defer></script>
+<script>
+  // Deep link from the rooms hub: imposter.html?code=ABC123 joins that room directly.
+  (function () {
+    const code = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
+    if (!code) return;
+    const input = document.getElementById('joinCode');
+    if (input) input.value = code;
+    let tries = 0;
+    const t = setInterval(() => {
+      tries++;
+      const joinFn = window._joinRoomByCode;
+      const name = (document.getElementById('playerName') || {}).value;
+      if (typeof joinFn === 'function' && name) {
+        clearInterval(t);
+        joinFn(code);
+      } else if (tries > 40) {
+        clearInterval(t);
+      }
+    }, 250);
+  })();
+</script>
 </body>
 </html>
