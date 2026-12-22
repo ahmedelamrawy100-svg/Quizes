@@ -68,12 +68,27 @@ if (CU) {
       .particle.star { background: #fff; border-radius: 50%; box-shadow: 0 0 10px #fff, 0 0 20px #ffd700; animation: twinkle ease-in-out infinite alternate; }
       @keyframes twinkle { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.5); } }
 
-      @keyframes pulseBg { from { filter: brightness(1); } to { filter: brightness(1.2); } }
+      @keyframes themePulse { from { opacity: 0.35; } to { opacity: 1; } }
     `;
 
+    // A filter/animation on <body> turns body into the containing block for every
+    // position:fixed descendant (dialogs, drawers, toasts), so the pulse effect
+    // lives on its own fixed decorative layer instead of on the body.
     document.body.style.animation = '';
+    document.body.style.filter = '';
+    let pulseLayer = document.getElementById('theme-pulse');
     if (animation === 'pulse') {
-      document.body.style.animation = 'pulseBg 3s infinite alternate';
+      if (!pulseLayer) {
+        pulseLayer = document.createElement('div');
+        pulseLayer.id = 'theme-pulse';
+        pulseLayer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(pulseLayer);
+      }
+      pulseLayer.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;' +
+        'background:radial-gradient(circle at 50% 38%, rgba(255,255,255,0.12), rgba(255,255,255,0.03) 55%, transparent 75%);' +
+        'animation:themePulse 3s infinite alternate;';
+    } else if (pulseLayer) {
+      pulseLayer.remove();
     }
 
     particlesContainer.innerHTML = '';

@@ -994,6 +994,16 @@
       const modal = document.getElementById('settingsModal');
       if (!modal) return;
       if (modal.parentElement !== document.body) document.body.appendChild(modal);
+      // Any filter/animation on <body> would make it the containing block for a
+      // fixed overlay, so the dialog would centre on the page instead of the
+      // viewport. Park it for as long as the dialog is open.
+      if (!modal.dataset.bodyAnimParked) {
+          modal._parkedBodyAnimation = document.body.style.animation || '';
+          modal._parkedBodyFilter = document.body.style.filter || '';
+          modal.dataset.bodyAnimParked = '1';
+      }
+      document.body.style.animation = 'none';
+      document.body.style.filter = 'none';
       modal.classList.add('open');
       modal.style.display = 'flex';
       modal.scrollTop = 0;
@@ -1052,6 +1062,11 @@
       if (!modal) return;
       modal.classList.remove('open');
       modal.style.display = 'none';
+      if (modal.dataset.bodyAnimParked) {
+          document.body.style.animation = modal._parkedBodyAnimation || '';
+          document.body.style.filter = modal._parkedBodyFilter || '';
+          delete modal.dataset.bodyAnimParked;
+      }
       window.ptUnlockScroll();
   };
 
