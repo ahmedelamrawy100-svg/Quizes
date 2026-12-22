@@ -755,8 +755,22 @@ window.initQuiz = function(config) {
         }
 
         function renderProgressSteps() {
-            const track = document.querySelector('#playScreen .progress');
+            const track = document.querySelector('#quizMobileHeader .progress') || document.querySelector('#playScreen .progress');
             if (!track || !currentQuestions.length) return;
+            const total = currentQuestions.length;
+            const mobileLabel = document.getElementById('quizProgressLabel');
+            track.style.setProperty('--quiz-step-count', String(total));
+            track.setAttribute('role', 'progressbar');
+            track.setAttribute('aria-valuemin', '1');
+            track.setAttribute('aria-valuemax', String(total));
+            track.setAttribute('aria-valuenow', String(current + 1));
+            track.setAttribute('aria-label', currentLang === 'en' ? `Question ${current + 1} of ${total}` : `السؤال ${current + 1} من ${total}`);
+            if (window.matchMedia('(max-width: 680px)').matches) {
+                const existingLayer = track.querySelector('.quiz-progress-steps');
+                if (existingLayer) existingLayer.remove();
+                if (mobileLabel) mobileLabel.textContent = `${current + 1}/${total}`;
+                return;
+            }
             let layer = track.querySelector('.quiz-progress-steps');
             if (!layer) {
                 layer = document.createElement('div');
@@ -764,13 +778,6 @@ window.initQuiz = function(config) {
                 layer.setAttribute('aria-hidden', 'true');
                 track.appendChild(layer);
             }
-            const total = currentQuestions.length;
-            track.style.setProperty('--quiz-step-count', String(total));
-            track.setAttribute('role', 'progressbar');
-            track.setAttribute('aria-valuemin', '1');
-            track.setAttribute('aria-valuemax', String(total));
-            track.setAttribute('aria-valuenow', String(current + 1));
-            track.setAttribute('aria-label', currentLang === 'en' ? `Question ${current + 1} of ${total}` : `السؤال ${current + 1} من ${total}`);
             layer.replaceChildren();
             for (let index = 0; index < total; index++) {
                 const step = document.createElement('span');
@@ -825,159 +832,13 @@ window.initQuiz = function(config) {
             return button;
         }
 
-        function mountQuizMobileShell() {
+        function mountQuizMobileHeader() {
             if (document.getElementById('quizMobileHeader')) return;
             const header = document.createElement('header');
             header.id = 'quizMobileHeader';
             header.className = 'quiz-mobile-header';
-            header.setAttribute('aria-label', currentLang === 'en' ? 'Game navigation' : 'تنقل اللعبة');
-
-            const menuButton = document.createElement('button');
-            menuButton.type = 'button';
-            menuButton.className = 'quiz-mobile-menu-button';
-            menuButton.setAttribute('aria-label', currentLang === 'en' ? 'Open menu' : 'فتح القائمة');
-            menuButton.setAttribute('aria-expanded', 'false');
-            menuButton.textContent = '☰';
-
-            const brand = document.createElement('a');
-            brand.className = 'quiz-mobile-brand';
-            brand.href = 'index.html';
-            brand.textContent = 'Plot Twist';
-
-            const balance = document.createElement('div');
-            balance.className = 'quiz-mobile-balance';
-            balance.setAttribute('aria-label', currentLang === 'en' ? 'Coin balance' : 'رصيد الكوينز');
-            balance.innerHTML = '<span aria-hidden="true">🪙</span><span id="quizMobileCoinCount">…</span>';
-
-            const bell = document.createElement('a');
-            bell.className = 'quiz-mobile-bell';
-            bell.href = 'notifications.html';
-            bell.setAttribute('aria-label', currentLang === 'en' ? 'Notifications' : 'الإشعارات');
-            bell.textContent = '🔔';
-            header.append(menuButton, brand, balance, bell);
+            header.setAttribute('aria-label', currentLang === 'en' ? 'Game status' : 'حالة اللعبة');
             document.body.appendChild(header);
-
-            const backdrop = document.createElement('button');
-            backdrop.type = 'button';
-            backdrop.id = 'quizMobileDrawerBackdrop';
-            backdrop.className = 'quiz-mobile-drawer-backdrop';
-            backdrop.setAttribute('aria-label', currentLang === 'en' ? 'Close menu' : 'إغلاق القائمة');
-            const drawer = document.createElement('aside');
-            drawer.id = 'quizMobileDrawer';
-            drawer.className = 'quiz-mobile-drawer';
-            drawer.setAttribute('aria-label', currentLang === 'en' ? 'Site menu' : 'قائمة الموقع');
-            const drawerTitle = document.createElement('h2');
-            drawerTitle.className = 'quiz-drawer-title';
-            drawerTitle.textContent = 'Plot Twist';
-            drawer.appendChild(drawerTitle);
-            const menuGroups = [
-                ['🎮 ألعاب جماعية', '🎮 Party Games', [['spot-the-lie.html','🕵️ المحقق','🕵️ Detective'],['co-op.html','🤝 كويز تعاوني','🤝 Co-op Quiz'],['imposter.html','🕵️ لعبة الجاسوس','🕵️ Spy Game'],['bomb.html','💣 القنبلة','💣 Time Bomb']]],
-                ['🏟️ ساحات ومغامرات', '🏟️ Arenas & Adventures', [['teams.html','⚔️ حرب التيمات','⚔️ Team Battles'],['world-map.html','🗺️ خريطة الممالك','🗺️ World Map'],['story.html','🏰 وضع القصة','🏰 Story Mode'],['auctions.html','🔨 المزاد الحي','🔨 Live Auction']]],
-                ['🧩 الكويزات والأدوات', '🧩 Quizzes & Tools', [['index.html#cards-container','🎬 مكتبة الكويزات','🎬 Quiz Library'],['community-quizzes.html','🌐 كويزات المجتمع','🌐 Community Quizzes'],['quiz-builder.html','🛠️ اعمل كويزك','🛠️ Create Quiz']]],
-                ['🏆 الترتيب والمتجر', '🏆 Progress & Shop', [['leaderboard.html','🏆 المتصدرين','🏆 Leaderboard'],['users.html','👥 اللاعبين','👥 Players'],['badges.html','🎖️ الرتب والبادجات','🎖️ Ranks & Badges'],['shop.html','🛒 المتجر','🛒 Shop'],['season-pass.html','🎟️ تذاكر الموسم','🎟️ Season Pass']]],
-                ['💬 المجتمع والحساب', '💬 Social & Account', [['profile.html','👤 بروفايلي','👤 Profile'],['comments.html','💬 المجتمع','💬 Community'],['chat.html','💬 الشات الجماعي','💬 Group Chat'],['inbox.html','📩 صندوق الرسائل','📩 Inbox'],['notifications.html','🔔 الإشعارات','🔔 Notifications']]]
-            ];
-            menuGroups.forEach(([labelAr, labelEn, links]) => {
-                const group = document.createElement('details');
-                group.className = 'quiz-drawer-group';
-                const summary = document.createElement('summary');
-                summary.textContent = currentLang === 'en' ? labelEn : labelAr;
-                group.appendChild(summary);
-                links.forEach(([href, textAr, textEn]) => {
-                    const link = document.createElement('a');
-                    link.href = href;
-                    link.textContent = currentLang === 'en' ? textEn : textAr;
-                    group.appendChild(link);
-                });
-                drawer.appendChild(group);
-            });
-            document.body.append(backdrop, drawer);
-            const setDrawer = open => {
-                drawer.classList.toggle('is-open', open);
-                backdrop.classList.toggle('is-open', open);
-                menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-                document.body.classList.toggle('quiz-drawer-open', open);
-            };
-            menuButton.addEventListener('click', () => setDrawer(!drawer.classList.contains('is-open')));
-            backdrop.addEventListener('click', () => setDrawer(false));
-            drawer.addEventListener('click', event => {
-                if (event.target.closest('a')) setDrawer(false);
-            });
-
-            const gamesSheet = document.createElement('div');
-            gamesSheet.id = 'quizGamesSheet';
-            gamesSheet.className = 'quiz-games-sheet';
-            gamesSheet.setAttribute('aria-label', currentLang === 'en' ? 'Party games' : 'الألعاب الجماعية');
-            [['imposter.html','🕵️ الجاسوس','🕵️ Spy'],['bomb.html','💣 القنبلة','💣 Time Bomb'],['spot-the-lie.html','🕵️ المحقق','🕵️ Detective']].forEach(([href, ar, en]) => {
-                const link = document.createElement('a'); link.href = href; link.textContent = currentLang === 'en' ? en : ar; gamesSheet.appendChild(link);
-            });
-            document.body.appendChild(gamesSheet);
-
-            const nav = document.createElement('nav');
-            nav.id = 'quizMobileNav';
-            nav.className = 'quiz-mobile-nav';
-            nav.setAttribute('aria-label', currentLang === 'en' ? 'Main navigation' : 'التنقل الرئيسي');
-            const makeNavLink = (href, icon, labelAr, labelEn, extraClass = '') => {
-                const link = document.createElement('a');
-                link.href = href;
-                link.className = `quiz-nav-item ${extraClass}`.trim();
-                const glyph = document.createElement('span'); glyph.className = 'quiz-nav-icon'; glyph.setAttribute('aria-hidden','true'); glyph.textContent = icon;
-                const label = document.createElement('span'); label.dataset.ar = labelAr; label.dataset.en = labelEn; label.textContent = currentLang === 'en' ? labelEn : labelAr;
-                link.append(glyph,label); return link;
-            };
-            nav.appendChild(makeNavLink('index.html','🏠','الرئيسية','Home'));
-            const gamesButton = document.createElement('button');
-            gamesButton.type = 'button'; gamesButton.className = 'quiz-nav-item'; gamesButton.setAttribute('aria-expanded','false');
-            gamesButton.innerHTML = '<span class="quiz-nav-icon" aria-hidden="true">🎮</span><span>' + (currentLang === 'en' ? 'Games' : 'الألعاب') + '</span>';
-            gamesButton.addEventListener('click', () => {
-                const open = !gamesSheet.classList.contains('is-open');
-                gamesSheet.classList.toggle('is-open', open); gamesButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-            });
-            nav.appendChild(gamesButton);
-            const randomButton = document.createElement('button');
-            randomButton.type = 'button'; randomButton.className = 'quiz-nav-item quiz-nav-random'; randomButton.setAttribute('aria-label', currentLang === 'en' ? 'Start a random quiz' : 'ابدأ كويز عشوائي');
-            randomButton.innerHTML = '<span class="quiz-nav-icon" aria-hidden="true">🎲</span><span>' + (currentLang === 'en' ? 'Random' : 'عشوائي') + '</span>';
-            randomButton.addEventListener('click', () => window.launchRandomQuizFromGame());
-            nav.appendChild(randomButton);
-            nav.appendChild(makeNavLink('leaderboard.html','🏆','المتصدرين','Leaderboard'));
-            nav.appendChild(makeNavLink('profile.html','👤','حسابي','Account'));
-            document.body.appendChild(nav);
-
-            if (window.db && typeof window.get === 'function' && typeof window.ref === 'function' && currentUser !== 'Unknown') {
-                window.get(window.ref(window.db, `users_data/${currentUser}/coins`)).then(snapshot => {
-                    const count = document.getElementById('quizMobileCoinCount');
-                    if (count && snapshot.exists()) count.textContent = new Intl.NumberFormat(currentLang === 'en' ? 'en' : 'ar', { notation: 'compact', maximumFractionDigits: 1 }).format(snapshot.val());
-                }).catch(() => {});
-            }
-
-            window.launchRandomQuizFromGame = async function() {
-                const saved = loadProgress();
-                if (saved) {
-                    const prompt = document.createElement('div'); prompt.className = 'quiz-random-guard';
-                    const card = document.createElement('div'); card.className = 'quiz-random-guard-card';
-                    const title = document.createElement('strong'); title.textContent = currentLang === 'en' ? 'Quiz in progress' : 'في كويز لسه شغال';
-                    const copy = document.createElement('p'); copy.textContent = currentLang === 'en' ? 'Resume this round, or discard its saved progress to start a random quiz.' : 'كمّل الجولة الحالية، أو امسح تقدمها المحفوظ عشان تبدأ كويز عشوائي.';
-                    const resume = document.createElement('button'); resume.type = 'button'; resume.textContent = currentLang === 'en' ? 'Resume current quiz' : 'كمّل الكويز الحالي';
-                    resume.addEventListener('click', () => prompt.remove());
-                    const discard = document.createElement('button'); discard.type = 'button'; discard.textContent = currentLang === 'en' ? 'Discard and start random' : 'امسح التقدم وابدأ عشوائي';
-                    discard.addEventListener('click', () => { prompt.remove(); clearProgress(); void goToRandomQuiz(); });
-                    card.append(title, copy, resume, discard); prompt.appendChild(card); document.body.appendChild(prompt); return;
-                }
-                await goToRandomQuiz();
-            };
-            async function goToRandomQuiz() {
-                try {
-                    const response = await fetch(`index.html?random-list=${Date.now()}`, { cache: 'no-store' });
-                    if (!response.ok) throw new Error('quiz list unavailable');
-                    const html = await response.text();
-                    const page = new DOMParser().parseFromString(html, 'text/html');
-                    const paths = [...page.querySelectorAll('#cards-container > a.quiz-card[href]')].map(link => link.getAttribute('href')).filter(Boolean);
-                    if (!paths.length) throw new Error('quiz list empty');
-                    const target = new URL(paths[Math.floor(Math.random() * paths.length)], location.href);
-                    target.searchParams.set('quickRandom', '1');
-                    location.href = target.href;
-                } catch (error) { location.href = 'index.html#cards-container'; }
-            }
         }
 
         function mountQuizPresentation() {
@@ -990,21 +851,47 @@ window.initQuiz = function(config) {
                 if (progressTrack && timerFace) {
                     stickyTop = document.createElement('div');
                     stickyTop.className = 'quiz-sticky-top';
+                    const progressRow = document.createElement('div');
+                    progressRow.className = 'quiz-progress-track-row';
+                    const progressLabel = document.createElement('span');
+                    progressLabel.id = 'quizProgressLabel';
+                    progressLabel.setAttribute('aria-live', 'polite');
+                    progressRow.append(progressTrack, progressLabel);
                     const timerRow = document.createElement('div');
                     timerRow.className = 'quiz-timer-row';
                     const heartsSlot = document.createElement('div');
                     heartsSlot.className = 'quiz-hearts-slot';
-                    const rightSlot = document.createElement('div');
-                    rightSlot.className = 'quiz-timer-spacer';
-                    rightSlot.setAttribute('aria-hidden', 'true');
+                    const exitButton = document.createElement('button');
+                    exitButton.id = 'quizExitButton';
+                    exitButton.type = 'button';
+                    exitButton.className = 'quiz-exit-button';
+                    exitButton.textContent = '↩';
+                    exitButton.setAttribute('aria-label', currentLang === 'en' ? 'Exit quiz' : 'خروج من الكويز');
+                    exitButton.addEventListener('click', () => {
+                        const message = currentLang === 'en'
+                            ? 'Leave this quiz? Your saved progress will be available when you return.'
+                            : 'تخرج من الكويز؟ تقدمك المحفوظ هيكون موجود لما ترجع.';
+                        if (window.confirm(message)) window.location.href = 'index.html';
+                    });
                     progressTrack.parentNode.insertBefore(stickyTop, progressTrack);
-                    stickyTop.appendChild(progressTrack);
-                    timerRow.append(heartsSlot, timerFace, rightSlot);
+                    stickyTop.appendChild(progressRow);
+                    timerRow.append(heartsSlot, timerFace, exitButton);
                     stickyTop.appendChild(timerRow);
                 }
             }
             document.body.classList.add('quiz-play-active');
-            mountQuizMobileShell();
+            mountQuizMobileHeader();
+            const mobileHeader = document.getElementById('quizMobileHeader');
+            const sticky = playScreen.querySelector('.quiz-sticky-top');
+            if (mobileHeader && sticky && window.matchMedia('(max-width: 680px)').matches) {
+                const progressRow = sticky.querySelector('.quiz-progress-track-row');
+                const timerRow = sticky.querySelector('.quiz-timer-row');
+                const exitButton = document.getElementById('quizExitButton');
+                if (exitButton) rightControls.appendChild(exitButton);
+                timerRow.appendChild(rightControls);
+                mobileHeader.replaceChildren(timerRow, progressRow);
+                sticky.remove();
+            }
             let strip = document.getElementById('quizBottomStrip');
             if (!strip) {
                 strip = document.createElement('div');
@@ -1030,6 +917,37 @@ window.initQuiz = function(config) {
                 strip.appendChild(lives);
                 strip.appendChild(createQuizInertChip('تعزيز', 'Booster', '⚡', '2×', '2×', 'quiz-boost-preview'));
 
+                const lifelineRow = document.createElement('div');
+                lifelineRow.id = 'quizLifelineRow';
+                lifelineRow.className = 'quiz-lifeline-row';
+                const lifelines = [
+                    { icon: '✂️', ar: '50/50', en: '50/50', price: '60 🪙', ariaAr: '50/50، 60 عملة، غير مفعل', ariaEn: '50/50, 60 coins, inactive' },
+                    { icon: '❄️', ar: 'تجميد', en: 'Freeze', price: '50 / 100 🪙', ariaAr: 'تجميد، 50 أو 100 عملة حسب المدة، غير مفعل', ariaEn: 'Freeze, 50 or 100 coins by duration, inactive' },
+                    { icon: '🛡️', ar: 'درع', en: 'Shield', price: '300 🪙', ariaAr: 'درع، 300 عملة، غير مفعل', ariaEn: 'Shield, 300 coins, inactive' }
+                ];
+                lifelines.forEach(item => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'quiz-lifeline';
+                    button.disabled = true;
+                    button.setAttribute('aria-disabled', 'true');
+                    button.setAttribute('aria-label', currentLang === 'en' ? item.ariaEn : item.ariaAr);
+                    const icon = document.createElement('span');
+                    icon.className = 'quiz-lifeline-icon';
+                    icon.setAttribute('aria-hidden', 'true');
+                    icon.textContent = item.icon;
+                    const label = document.createElement('span');
+                    label.className = 'quiz-lifeline-label';
+                    label.dataset.ar = item.ar;
+                    label.dataset.en = item.en;
+                    label.textContent = currentLang === 'en' ? item.en : item.ar;
+                    const price = document.createElement('span');
+                    price.className = 'quiz-lifeline-price';
+                    price.textContent = item.price;
+                    button.append(icon, label, price);
+                    lifelineRow.appendChild(button);
+                });
+                strip.appendChild(lifelineRow);
                 const options = document.getElementById('options');
                 if (options && options.parentNode) options.insertAdjacentElement('afterend', strip);
                 else playScreen.appendChild(strip);
@@ -1852,14 +1770,7 @@ window.initQuiz = function(config) {
           loadQuestion();
         };
 
-        const resumeCheck = new Promise(resolve => {
-            setTimeout(() => Promise.resolve(showResumePrompt()).then(resolve), 500);
-        });
-        if (new URLSearchParams(location.search).get('quickRandom') === '1') {
-            resumeCheck.then(() => {
-                if (!loadProgress() && typeof window.startGame === 'function') window.startGame('all');
-            });
-        }
+        setTimeout(showResumePrompt, 500);
 
         window.addEventListener('pagehide', function() {
             if (voiceRecognition) {
