@@ -232,7 +232,7 @@ const TRUE_TEMPLATES = [
   { t: 'ماما بتعمل أحلى {food}', w: 0.78 },
   { t: 'فطرت النهاردة {food}', w: 0.62 },
   { t: 'عندي {num} أخوات', w: 0.66 },
-  { t: 'أنا أكبر واحد في البيت', w: 0.64 },
+  { t: 'أنا أكبر حد في البيت', w: 0.64 },
   { t: 'بابا بيشتغل في {job}', w: 0.66 },
   { t: 'أنا {team}اوي وبتابع كل ماتش', w: 0.72 },
   { t: 'بتخانق مع صحابي على {team}', w: 0.64 },
@@ -245,6 +245,7 @@ const TRUE_TEMPLATES = [
   { t: 'رحت {place} مرة واحدة بس', w: 0.64 },
   { t: 'نفسي أسافر {place} بعد الثانوية', w: 0.66 },
   { t: 'بلعب {sport} مع صحابي في الشارع', w: 0.62 },
+  { t: 'بحب أتفرج على ماتشات {team} مع بابا', w: 0.68 },
   { t: 'بذاكر بالليل وبنام في الفصل', w: 0.68 },
   { t: 'عندي {num} صحاب بس ومكفيني', w: 0.62 },
   { t: 'بحب الشاي أكتر من أي حاجة', w: 0.7 },
@@ -282,8 +283,11 @@ function fillTemplate(tpl) {
 function normalise(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
 
 // Compose a claim the room has not seen yet. Returns { text, w, kind }.
-function makeClaim(isLiar, used) {
-  const pool = isLiar ? LIE_TEMPLATES : TRUE_TEMPLATES;
+const FEMALE_ONLY_SKIP = [/فريق الناشئين/, /بلعب كورة/];
+
+function makeClaim(isLiar, used, gender) {
+  let pool = isLiar ? LIE_TEMPLATES : TRUE_TEMPLATES;
+  if (gender === 'f') pool = pool.filter(tpl => !FEMALE_ONLY_SKIP.some(rx => rx.test(tpl.t)));
   const seen = used || new Set();
   for (let attempt = 0; attempt < 60; attempt++) {
     const tpl = pool[Math.floor(Math.random() * pool.length)];
@@ -488,7 +492,7 @@ function driveWriting() {
       const isLiar = roomData.liarUid === uid;
       const used = new Set(Object.values(roomData.claims || {}).map(c => normalise(c.text)));
       (roomUsedClaims[roomCode] || []).forEach(t => used.add(t));
-      const claim = makeClaim(isLiar, used);
+      const claim = makeClaim(isLiar, used, BOT_GENDER[p.name] || 'm');
       roomUsedClaims[roomCode] = (roomUsedClaims[roomCode] || []).concat(claim.text);
       await set(ref(db, `lie_rooms/${roomCode}/claims/${uid}`), { text: claim.text, w: claim.w, kind: claim.kind, at: Date.now() });
     }, 1200 + Math.random() * 2200);
