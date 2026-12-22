@@ -3,141 +3,551 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🕵️ كويز المحقق - كشف الكذبة</title>
+<title>🔎 المحقق — كشف الكذبة - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
-<meta name="msapplication-tap-highlight" content="no">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
-<link rel="stylesheet" href="quiz-style.css">
-<style>
-  h1.main-title { font-size: clamp(22px, 7vw, 34px); }
-</style>
+<link rel="stylesheet" href="subpages.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+  body.pt-section-page { padding: 14px 16px 40px; }
+  .pt-topbar { position: sticky; top: 8px; z-index: 60; gap: 8px; }
+  .pt-back, .pt-brand, .pt-coin { white-space: nowrap; }
+  .pt-back { padding: 7px 11px; font-size: 11.5px; }
+  .pt-brand { font-size: 11.5px; gap: 6px; }
+  .pt-brand img { width: 22px; height: 22px; }
+  .pt-coin { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.10); color: var(--pt-gold); font-size: 11.5px; font-weight: 900; text-decoration: none; }
+  .lie-wrap { width: 100%; max-width: 780px; margin: 0 auto; }
+  .room-head { margin: 4px 0 16px; }
+  .room-head h1 { margin: 0 0 6px; font-size: 24px; font-weight: 900; color: var(--pt-text); }
+  .room-head p { margin: 0; color: var(--pt-muted); font-size: 13px; line-height: 1.7; }
 
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .card { background: linear-gradient(160deg, rgba(30,36,54,0.95), rgba(14,17,27,0.98)); border: 1px solid var(--pt-line); border-radius: 20px; padding: 20px; margin: 0 auto 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.34); }
+  .card h2 { margin: 0 0 14px; font-size: 18px; font-weight: 900; color: #fff; text-align: center; }
+  .card p { color: var(--pt-muted); font-size: 13px; text-align: center; line-height: 1.7; margin: 0 0 16px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; margin-bottom: 7px; color: var(--pt-muted); font-size: 12.5px; font-weight: 800; }
+  .field input, .field textarea { width: 100%; box-sizing: border-box; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--pt-line-strong); background: rgba(9,11,18,0.9); color: #fff; font-family: inherit; font-size: 15px; outline: none; }
+  .field input { text-align: center; }
+  .field textarea { min-height: 74px; resize: vertical; text-align: right; line-height: 1.6; }
+  .field input:focus, .field textarea:focus { border-color: rgba(167,139,250,0.75); box-shadow: 0 0 0 3px rgba(124,58,237,0.18); }
+
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px 16px; border: 0; border-radius: 13px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; transition: transform .16s; margin-bottom: 10px; }
+  .btn:active { transform: scale(.985); }
+  .btn-primary { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; box-shadow: 0 10px 24px rgba(91,33,182,0.35); }
+  .btn-info { background: rgba(124,58,237,0.16); color: #D8CCFF; border: 1px solid rgba(167,139,250,0.5); }
+  .btn-danger { background: linear-gradient(135deg, #FF3D5E, #B91C3C); color: #fff; }
+  .btn-secondary { background: rgba(255,255,255,0.05); color: var(--pt-text); border: 1px solid var(--pt-line-strong); }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--pt-muted); font-size: 12px; font-weight: 800; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--pt-line); }
+
+  .status-text { color: var(--pt-muted); font-size: 12.5px; font-weight: 800; text-align: center; margin-bottom: 8px; }
+  .code-display { font-family: ui-monospace, monospace; font-size: 34px; font-weight: 900; letter-spacing: 8px; color: #fff; text-align: center; padding: 16px; border-radius: 16px; border: 1px dashed rgba(167,139,250,0.55); background: rgba(9,11,18,0.85); margin: 0 0 12px; }
+  .share-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 16px; }
+  .share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 14px; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .12s; background: rgba(124,58,237,.18); color: #C4B5FD; border: 1px solid rgba(124,58,237,.45); }
+  .share-btn.wa { background: rgba(34,197,94,.18); color: #86EFAC; border: 1px solid rgba(34,197,94,.45); }
+  .share-btn:active { transform: scale(.97); }
+
+  .players-list { background: rgba(9,11,18,0.7); border: 1px solid var(--pt-line); border-radius: 14px; padding: 8px; margin-bottom: 14px; }
+  .player-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; color: #fff; font-size: 13.5px; font-weight: 800; }
+  .player-row + .player-row { margin-top: 4px; }
+  .player-row:nth-child(odd) { background: rgba(255,255,255,0.03); }
+  .player-pts { font-size: 12px; color: var(--pt-gold); font-weight: 900; }
+  .player-badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(167,139,250,0.4); background: rgba(124,58,237,0.16); color: #C4B5FD; }
+
+  .score-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: none; }
+  .score-strip::-webkit-scrollbar { display: none; }
+  .score-chip { flex: 0 0 auto; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--pt-line-strong); background: rgba(255,255,255,0.04); color: #fff; font-size: 12px; font-weight: 800; }
+  .score-chip b { color: var(--pt-gold); }
+  .score-chip.ready { border-color: rgba(52,211,153,0.5); background: rgba(52,211,153,0.12); }
+
+  .round-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .round-badge { font-size: 12.5px; font-weight: 900; color: #D8CCFF; padding: 6px 12px; border-radius: 999px; background: rgba(124,58,237,0.2); border: 1px solid rgba(167,139,250,0.4); }
+  #timer { font-size: 20px; font-weight: 900; color: var(--pt-gold); }
+
+  .role-note { padding: 13px 14px; border-radius: 14px; font-size: 13.5px; font-weight: 800; line-height: 1.7; margin-bottom: 14px; text-align: center; }
+  .role-liar { border: 1px dashed rgba(255,61,94,0.6); background: rgba(255,61,94,0.14); color: #FFB4C0; }
+  .role-honest { border: 1px solid rgba(52,211,153,0.45); background: rgba(52,211,153,0.12); color: #86EFAC; }
+
+  .statement { padding: 15px 14px; border-radius: 14px; border: 1px solid var(--pt-line-strong); background: rgba(255,255,255,0.04); color: #fff; font-size: 14.5px; font-weight: 800; line-height: 1.6; cursor: pointer; transition: .18s; margin-bottom: 9px; }
+  .statement .who { display: block; color: var(--pt-muted); font-size: 11.5px; font-weight: 800; margin-bottom: 5px; }
+  .statement:hover { border-color: rgba(167,139,250,0.7); background: rgba(124,58,237,0.16); }
+  .statement.picked { border-color: rgba(255,209,102,0.85); background: rgba(255,209,102,0.12); }
+  .statement.lie { border-color: rgba(255,61,94,0.8); background: rgba(255,61,94,0.16); }
+  .statement.mine { opacity: .9; }
+
+  .result-total { text-align: center; font-size: 32px; font-weight: 900; color: var(--pt-gold); line-height: 1.3; }
+  .result-sub { text-align: center; color: var(--pt-muted); font-size: 13px; margin-bottom: 14px; }
+
+  #nf-toast-container, .nf-toast-container { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+  .nf-toast { padding: 11px 16px; border-radius: 12px; background: linear-gradient(135deg,#7C3AED,#5B21B6); color: #fff; font-family: inherit; font-weight: 800; font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+  .nf-toast.error { background: linear-gradient(135deg,#FF3D5E,#B91C3C); }
+
+  @media (max-width: 768px) {
+    body.pt-section-page { padding: 10px 12px 30px; }
+    .room-head h1 { font-size: 20px; }
+    .card { padding: 15px; border-radius: 18px; }
+    .code-display { font-size: 27px; letter-spacing: 6px; }
+  }
+</style>
 </head>
-<body>
-<div id="stars-bg"></div>
-<div class="top-buttons-container">
-    <a href="index.html" class="back-btn" id="backBtn" data-ar="⬅ رجوع" data-en="⬅ Back">⬅ رجوع</a>
-    <button onclick="toggleTheme()" id="themeBtn">🌙</button>
-    <button onclick="toggleLanguage()" id="langBtn">EN</button>
+<body class="pt-section-page">
+<div class="pt-topbar">
+  <a class="pt-back" href="rooms.html">&#8594; غرف اللعب</a>
+  <a class="pt-coin" href="shop.html" title="الكوينز"><span aria-hidden="true">🪙</span><b id="navCoinValue">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div id="selectionScreen" style="display: flex; flex-direction: column; align-items: center; width: 100%;">
-  <h1 id="main-title" class="main-title" data-ar="🕵️ كويز المحقق" data-en="🕵️ Detective Quiz">🕵️ كويز المحقق</h1>
-  <p class="subtitle" data-ar="اختر الجزء اللي عايز تلعب فيه" data-en="Choose the part you want to play">اختر الجزء اللي عايز تلعب فيه</p>
+<main class="lie-wrap">
+<div class="room-head">
+  <h1>🔎 المحقق — كشف الكذبة</h1>
+  <p>كل دور واحد فيكم بيكتب جملة عن نفسه، وواحد فيكم بس بيكتب كذبة. صوّتوا واعرفوا مين اللي بيكدب. من 3 لـ 8 لاعبين.</p>
+</div>
 
-  <div class="grid-container">
-    <div class="quiz-card" onclick="startGame('part1')" style="background-image: url('pic/Venom.jpeg');">
-        <h2 class="card-title" data-ar="أفلام أجنبية" data-en="Foreign Movies">أفلام أجنبية</h2>
-    </div>
-    <div class="quiz-card" onclick="startGame('part2')" style="background-image: url('pic/Wednesday.jpg');">
-        <h2 class="card-title" data-ar="مسلسلات" data-en="Series">مسلسلات</h2>
-    </div>
-    <div class="quiz-card" onclick="startGame('part3')" style="background-image: url('pic/Logo.png');">
-        <h2 class="card-title" data-ar="الشامل" data-en="Comprehensive">الشامل</h2>
-    </div>
+<!-- lobby -->
+<div id="lobbyScreen" class="card screen active">
+  <h2>ابدأ غرفة</h2>
+  <div class="field">
+    <label>اسمك</label>
+    <input type="text" id="playerName" placeholder="اكتب اسمك">
   </div>
-
-  <button class="speedrun-btn" onclick="startSpeedrun()" data-ar="⚡ العب في وضع السرعة" data-en="⚡ Play Speedrun">⚡ العب في وضع السرعة</button>
-  <button class="speedrun-btn" style="background: #222; border-color: #ff3333; margin-top: 10px;" onclick="openChallengeModal()" data-ar="⚔️ تحدي صديق" data-en="⚔️ Challenge Friend">⚔️ تحدي صديق</button>
-  <button class="speedrun-btn" style="background: #ff9800; border-color: #ffd700; margin-top: 10px; color: #000;" onclick="startRandomMatch()" data-ar="🎲 تحدي عشوائي" data-en="🎲 Random Match">🎲 تحدي عشوائي</button>
-</div>
-
-<div id="playScreen" class="play-screen">
-  <h1 id="quiz-title" style="font-size: 30px; margin-bottom: 20px; color:#ff3333;" data-ar="🕵️ كشف الكذبة 🕵️" data-en="🕵️ Spot The Lie 🕵️">🕵️ كشف الكذبة 🕵️</h1>
-  <div class="progress"><div class="progress-bar" id="progress"></div></div>
-  <div class="timer" id="timer">⏱️ 20</div>
-  <div id="question" class="question"></div>
-  <div id="options"></div>
-  <div id="score"></div>
-  <button id="next" onclick="nextQuestion()" data-ar="السؤال التالي ←" data-en="Next Question →">السؤال التالي ←</button>
-</div>
-
-<div class="modal-overlay" id="challengeModal">
-  <div class="modal-box">
-    <h2 data-ar="تحدي صديق ⚔️" data-en="Challenge Friend ⚔️">تحدي صديق ⚔️</h2>
-    <div id="roomOptions">
-      <button class="room-btn" onclick="createRoom()" data-ar="إنشاء غرفة جديدة" data-en="Create New Room">إنشاء غرفة جديدة</button>
-      <p style="color:#aaa; margin: 10px 0;" data-ar="أو" data-en="OR">أو</p>
-      <input type="text" id="roomCodeInput" class="room-input" maxlength="6" placeholder="اكتب كود الغرفة هنا" data-ar="اكتب كود الغرفة هنا" data-en="Enter room code here" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #555; background:#222; color:#fff; text-align:center;">
-      <button class="room-btn" onclick="joinRoom()" data-ar="انضمام لغرفة" data-en="Join Room">انضمام لغرفة</button>
-    </div>
-    <div id="waitingRoom" style="display: none;">
-      <p class="status-text" data-ar="ابعت الكود ده لصاحبك:" data-en="Send this code to your friend:">ابعت الكود ده لصاحبك:</p>
-      <div class="room-code-display" id="displayRoomCode" style="font-size:32px; color:#fff; background:#000; padding:15px; border:2px dashed #00ff00;">------</div>
-      <p class="status-text" id="waitingStatus" data-ar="في انتظار انضمام صديقك..." data-en="Waiting for your friend...">في انتظار انضمام صديقك...</p>
-    </div>
-    <button class="room-btn" style="background:#222;" onclick="closeChallengeModal()" data-ar="إغلاق" data-en="Close">إغلاق</button>
+  <button class="btn btn-primary" onclick="window._createLieRoom()">🎮 اعمل غرفة</button>
+  <div class="divider">أو</div>
+  <div class="field">
+    <label>كود الغرفة</label>
+    <input type="text" id="joinCode" maxlength="6" placeholder="XXXXXX" style="letter-spacing:5px;text-transform:uppercase;">
   </div>
+  <button class="btn btn-info" onclick="window._joinLieRoom()">🚪 ادخل بكود</button>
 </div>
 
-<script src="questions.js"></script>
-<script src="quiz-core.js" type="module"></script>
-<script>
-    window.addEventListener('load', () => {
-        if (typeof allQuizzesData === 'undefined') {
-            console.error("خطأ: allQuizzesData غير معرف. تأكد من تحميل ملف questions.js بشكل صحيح.");
-            return;
-        }
+<!-- waiting -->
+<div id="waitingScreen" class="card screen">
+  <h2>⏳ استنى اللاعبين</h2>
+  <div class="status-text">ابعت الكود ده لأصحابك</div>
+  <div class="code-display" id="roomCodeBig">------</div>
+  <div class="share-row">
+    <button class="share-btn" type="button" id="copyCodeBtn">نسخ الكود</button>
+    <a class="share-btn wa" id="waShareBtn" href="#" target="_blank" rel="noopener">دعوة على واتساب</a>
+  </div>
+  <div class="players-list" id="playersList"></div>
+  <button class="btn btn-info" id="addBotBtn" onclick="window._addLieBot()" style="display:none;">🤖 ضيف بوت</button>
+  <button class="btn btn-danger" id="startBtn" onclick="window._startLieGame()" style="display:none;">▶️ ابدأ اللعب (المضيف)</button>
+  <p style="margin:6px 0 0;">من 3 لـ 8 لاعبين، 3 أدوار. لو ناقص، ضيف بوتات.</p>
+</div>
 
-        const quizKey = 'spotthelie'; 
-        const quizData = allQuizzesData.spotthelie || {};
+<!-- writing -->
+<div id="writeScreen" class="card screen">
+  <div class="score-strip" id="writeStrip"></div>
+  <div class="round-head">
+    <div class="round-badge" id="writeRound">الدور 1 / 3</div>
+    <div id="writeTimer">⏱️ 45</div>
+  </div>
+  <div id="roleNote" class="role-note role-honest">اكتب جملة حقيقية عن نفسك.</div>
+  <div class="field">
+    <label>جملتك</label>
+    <textarea id="claimText" placeholder="مثال: أول مرة ركبت طيارة كان عندي 18 سنة"></textarea>
+  </div>
+  <button class="btn btn-primary" id="submitClaimBtn" onclick="window._submitClaim()">✅ ابعت جملتك</button>
+  <p id="writeWait" style="display:none;">مستنيين باقي اللاعبين يكتبوا...</p>
+</div>
 
-        const partsList = { 
-            part1: quizData.part1 || [], 
-            part2: quizData.part2 || [], 
-            part3: quizData.part3 || []
-        };
+<!-- voting -->
+<div id="voteScreen" class="card screen">
+  <div class="score-strip" id="voteStrip"></div>
+  <div class="round-head">
+    <div class="round-badge" id="voteRound">الدور 1 / 3</div>
+    <div id="voteTimer">⏱️ 30</div>
+  </div>
+  <h2>مين اللي بيكدب؟</h2>
+  <div id="statements"></div>
+  <button class="btn btn-primary" id="submitVoteBtn" onclick="window._submitVote()">🗳️ صوّت</button>
+  <p id="voteWait" style="display:none;">مستنيين باقي الأصوات...</p>
+</div>
 
-        // تحذير لو فيه جزء فاضي
-        Object.keys(partsList).forEach(part => {
-            if (!partsList[part] || partsList[part].length === 0) {
-                console.warn(`⚠️ الجزء "${part}" مفيش فيه أسئلة متسجلة.`);
-            }
-        });
+<!-- reveal -->
+<div id="revealScreen" class="card screen">
+  <h2 id="revealTitle">النتيجة</h2>
+  <div id="revealBody"></div>
+  <button class="btn btn-primary" id="nextRoundBtn" onclick="window._nextLieRound()" style="display:none;">الدور اللي بعده ➡️</button>
+</div>
 
-        if (typeof initQuiz === 'function') {
-            initQuiz({ 
-                title: "🕵️ كشف الكذبة 🕵️", 
-                quizKey: quizKey, 
-                quizData: quizData, 
-                hasParts: true, 
-                partsList: partsList, 
-                bgMusic: 'sounds/heartbeat.wav' 
-            }); 
-        } else {
-            setTimeout(() => {
-                if (typeof initQuiz === 'function') {
-                    initQuiz({ 
-                        title: "🕵️ كشف الكذبة 🕵️", 
-                        quizKey: quizKey, 
-                        quizData: quizData, 
-                        hasParts: true, 
-                        partsList: partsList, 
-                        bgMusic: 'sounds/heartbeat.wav' 
-                    }); 
-                } else {
-                    console.error("❌ لم يتم العثور على دالة initQuiz في quiz-core.js");
-                }
-            }, 500);
-        }
+<!-- end -->
+<div id="resultScreen" class="card screen">
+  <h2>🏁 خلصت اللعبة</h2>
+  <div class="result-total" id="winnerLine">—</div>
+  <div class="result-sub">ترتيب المحققين</div>
+  <div class="players-list" id="finalPlayers"></div>
+  <button class="btn btn-secondary" onclick="window.location.href='rooms.html'">العودة لغرف اللعب</button>
+</div>
+</main>
+
+<script type="module">
+import { db, ref, get, set, update, onValue } from './firebase-shared.js';
+
+const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+const WRITE_SECONDS = 45, VOTE_SECONDS = 30, MAX_PLAYERS = 8, ROUNDS = 3;
+const LIE_POINTS = 20, CATCH_POINTS = 10;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const showScreen = (id) => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+const code6 = () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
+const myName = () => (($('playerName') || {}).value || '').trim();
+const players = () => (roomData || {}).players || {};
+const order = () => Object.keys(players());
+
+const BOT_CLAIMS = [
+  'عندي كلب اسمه سيمبا', 'بشتغل من البيت', 'أول مرة ركبت طيارة كان عندي 20 سنة',
+  'بحب القهوة سادة', 'عندي تلات أخوات', 'اتعلمت أعوم وأنا كبير',
+  'لعبت كورة في فريق المدرسة', 'عمري ما سافرت بره مصر', 'بحب أفلام الرعب جدا',
+  'أكلي المفضل كشري', 'بخاف من المرتفعات', 'بصحى 6 الصبح كل يوم'
+];
+const BOT_LIES = [
+  'عندي تمساح في البيت', 'شفت نيزك بيقع من السما', 'سافرت 30 بلد',
+  'كسبت مسابقة رقص', 'أنا بطل مصر في الشطرنج', 'عندي توأم في أمريكا'
+];
+
+function toast(msg, type) {
+  let box = document.getElementById('nf-toast-container');
+  if (!box) { box = document.createElement('div'); box.id = 'nf-toast-container'; box.className = 'nf-toast-container'; document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = 'nf-toast' + (type === 'error' ? ' error' : '');
+  t.textContent = msg;
+  box.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 1800);
+  setTimeout(() => t.remove(), 2200);
+}
+
+if (me) {
+  onValue(ref(db, `users_data/${me}/coins`), (snap) => {
+    const el = $('navCoinValue');
+    if (!el) return;
+    const v = Number(snap.val() || 0), a = Math.abs(v), trim = (x) => String(x).replace(/\.0$/, '');
+    el.textContent = a >= 1e12 ? trim((v / 1e12).toFixed(1)) + 'T' : a >= 1e9 ? trim((v / 1e9).toFixed(1)) + 'B' : a >= 1e4 ? trim((v / 1e3).toFixed(1)) + 'K' : v.toLocaleString('en-US');
+    if (el.parentElement) el.parentElement.setAttribute('title', v.toLocaleString('en-US') + ' كوين');
+  });
+}
+
+let roomCode = null, roomData = null, unsub = null, uiTimer = null, hostTick = null, botTimers = {};
+
+window.addEventListener('load', () => {
+  const n = $('playerName');
+  if (n) n.value = localStorage.getItem('lie_playerName') || localStorage.getItem('loggedInUser') || '';
+  paintShare();
+});
+
+window._createLieRoom = async () => {
+  const name = myName();
+  if (!name) return toast('اكتب اسمك', 'error');
+  if (!me) return toast('سجل دخول الأول', 'error');
+  localStorage.setItem('lie_playerName', name);
+  roomCode = code6();
+  await set(ref(db, `lie_rooms/${roomCode}`), {
+    v: 2, code: roomCode, host: me, status: 'waiting', round: 1, liarUid: null,
+    players: { [me]: { name, isBot: false, score: 0, joinedAt: Date.now() } },
+    claims: null, votes: null, revealed: null, deadline: 0, createdAt: Date.now()
+  });
+  toast('الغرفة جاهزة: ' + roomCode);
+  listen();
+};
+
+window._joinLieRoom = async () => {
+  const code = ($('joinCode').value || '').trim().toUpperCase();
+  const name = myName();
+  if (!code) return toast('اكتب الكود', 'error');
+  if (!name) return toast('اكتب اسمك', 'error');
+  localStorage.setItem('lie_playerName', name);
+  await join(code);
+};
+
+async function join(code) {
+  const snap = await get(ref(db, `lie_rooms/${code}`));
+  if (!snap.exists()) return toast('كود غلط', 'error');
+  const data = snap.val();
+  if (data.status !== 'waiting') return toast('الغرفة بدأت خلاص', 'error');
+  const ps = data.players || {};
+  if (!ps[me]) {
+    if (Object.keys(ps).length >= MAX_PLAYERS) return toast('الغرفة ممتلئة', 'error');
+    await update(ref(db, `lie_rooms/${code}/players/${me}`), { name: myName() || me, isBot: false, score: 0, joinedAt: Date.now() });
+  }
+  roomCode = code;
+  toast('انضممت للغرفة');
+  listen();
+}
+
+function listen() {
+  if (unsub) unsub();
+  unsub = onValue(ref(db, `lie_rooms/${roomCode}`), (snap) => {
+    const data = snap.val();
+    if (!data) return;
+    roomData = data;
+    render();
+  });
+}
+
+function render() {
+  const s = roomData.status;
+  if (s === 'waiting') return renderWaiting();
+  if (s === 'writing') return renderWriting();
+  if (s === 'voting') return renderVoting();
+  if (s === 'reveal') return renderReveal();
+  if (s === 'ended') return renderEnd();
+}
+
+function strip(elId, answeredUids) {
+  const done = new Set(answeredUids || []);
+  $(elId).innerHTML = Object.entries(players()).map(([uid, p]) =>
+    `<div class="score-chip ${done.has(uid) ? 'ready' : ''}">${esc(p.name)} <b>${p.score || 0}</b></div>`).join('');
+}
+
+function renderWaiting() {
+  showScreen('waitingScreen');
+  $('roomCodeBig').textContent = roomCode;
+  $('playersList').innerHTML = Object.entries(players()).map(([uid, p]) => `
+    <div class="player-row"><span>${esc(p.name)} ${p.isBot ? '🤖' : ''}</span>
+    <span class="player-badge">${uid === roomData.host ? 'المضيف' : 'لاعب'}</span></div>`).join('');
+  const isHost = me === roomData.host, count = Object.keys(players()).length;
+  $('addBotBtn').style.display = (isHost && count < MAX_PLAYERS) ? 'flex' : 'none';
+  $('startBtn').style.display = (isHost && count >= 3) ? 'flex' : 'none';
+  paintShare();
+}
+
+window._addLieBot = async () => {
+  if (!roomData || me !== roomData.host) return;
+  if (Object.keys(players()).length >= MAX_PLAYERS) return toast('الغرفة ممتلئة', 'error');
+  const names = ['أحمد', 'سارة', 'محمد', 'ليلى', 'علي', 'نور', 'يوسف'];
+  const used = new Set(Object.values(players()).map(p => p.name));
+  const name = names.find(n => !used.has(n)) || 'بوت';
+  const uid = 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+  await update(ref(db, `lie_rooms/${roomCode}/players/${uid}`), { name, isBot: true, score: 0, joinedAt: Date.now() });
+};
+
+window._startLieGame = async () => {
+  if (!roomData || me !== roomData.host) return;
+  if (Object.keys(players()).length < 3) return toast('محتاجين 3 لاعبين على الأقل', 'error');
+  const uids = order();
+  const liar = uids[Math.floor(Math.random() * uids.length)];
+  await update(ref(db, `lie_rooms/${roomCode}`), {
+    status: 'writing', round: 1, liarUid: liar, claims: null, votes: null, revealed: null,
+    deadline: Date.now() + WRITE_SECONDS * 1000
+  });
+};
+
+// ── writing ─────────────────────────────────────────────────────────
+function renderWriting() {
+  showScreen('writeScreen');
+  const claims = roomData.claims || {};
+  strip('writeStrip', Object.keys(claims));
+  $('writeRound').textContent = `الدور ${roomData.round || 1} / ${ROUNDS}`;
+  startTimer($('writeTimer'), roomData.deadline);
+
+  const amLiar = roomData.liarUid === me;
+  const note = $('roleNote');
+  note.className = 'role-note ' + (amLiar ? 'role-liar' : 'role-honest');
+  note.textContent = amLiar
+    ? '🤫 انت الكذبة في الدور ده! اكتب جملة كاذبة عن نفسك وخليها تبان طبيعية.'
+    : '✍️ اكتب جملة حقيقية عن نفسك. واحد فيكم بيكدب.';
+
+  const mine = claims[me];
+  $('submitClaimBtn').style.display = mine ? 'none' : 'flex';
+  $('writeWait').style.display = mine ? 'block' : 'none';
+  if (mine) $('claimText').value = mine.text || '';
+
+  if (me === roomData.host) driveWriting();
+}
+
+window._submitClaim = async () => {
+  const text = ($('claimText').value || '').trim();
+  if (text.length < 3) return toast('اكتب جملة أطول شوية', 'error');
+  await set(ref(db, `lie_rooms/${roomCode}/claims/${me}`), { text, at: Date.now() });
+};
+
+function driveWriting() {
+  const claims = roomData.claims || {};
+  // bots write their claim
+  Object.entries(players()).forEach(([uid, p]) => {
+    if (!p.isBot || claims[uid]) return;
+    const key = 'w:' + (roomData.round || 1) + ':' + uid;
+    if (botTimers[key]) return;
+    botTimers[key] = setTimeout(async () => {
+      if (!roomData || roomData.status !== 'writing') return;
+      const isLiar = roomData.liarUid === uid;
+      const pool = isLiar ? BOT_LIES : BOT_CLAIMS;
+      const text = pool[Math.floor(Math.random() * pool.length)];
+      await set(ref(db, `lie_rooms/${roomCode}/claims/${uid}`), { text, at: Date.now() });
+    }, 1200 + Math.random() * 2200);
+  });
+
+  if (hostTick) clearInterval(hostTick);
+  hostTick = setInterval(async () => {
+    if (!roomData || roomData.status !== 'writing' || me !== roomData.host) { clearInterval(hostTick); hostTick = null; return; }
+    const c = roomData.claims || {};
+    const everyone = order().every(uid => c[uid]);
+    if (everyone || Date.now() > (roomData.deadline || 0)) {
+      clearInterval(hostTick); hostTick = null;
+      await update(ref(db, `lie_rooms/${roomCode}`), { status: 'voting', votes: null, deadline: Date.now() + VOTE_SECONDS * 1000 });
+    }
+  }, 1200);
+}
+
+// ── voting ──────────────────────────────────────────────────────────
+let myPick = null;
+function renderVoting() {
+  showScreen('voteScreen');
+  const claims = roomData.claims || {};
+  const votes = roomData.votes || {};
+  strip('voteStrip', Object.keys(votes));
+  $('voteRound').textContent = `الدور ${roomData.round || 1} / ${ROUNDS}`;
+  startTimer($('voteTimer'), roomData.deadline);
+
+  const mine = votes[me];
+  $('statements').innerHTML = Object.entries(claims).map(([uid, c]) => {
+    const picked = (mine && mine.target === uid) || (myPick === uid && !mine);
+    return `<div class="statement ${picked ? 'picked' : ''} ${uid === me ? 'mine' : ''}" data-uid="${uid}">
+      <span class="who">${esc((players()[uid] || {}).name || uid)}${uid === me ? ' (أنت)' : ''}</span>${esc(c.text)}</div>`;
+  }).join('');
+
+  $('statements').querySelectorAll('.statement').forEach(el => {
+    el.addEventListener('click', () => {
+      if (mine) return;
+      myPick = el.dataset.uid;
+      $('statements').querySelectorAll('.statement').forEach(x => x.classList.toggle('picked', x.dataset.uid === myPick));
     });
+  });
+
+  $('submitVoteBtn').style.display = mine ? 'none' : 'flex';
+  $('voteWait').style.display = mine ? 'block' : 'none';
+
+  if (me === roomData.host) driveVoting();
+}
+
+window._submitVote = async () => {
+  if (!myPick) return toast('اختار لاعب الأول', 'error');
+  await set(ref(db, `lie_rooms/${roomCode}/votes/${me}`), { target: myPick, at: Date.now() });
+  myPick = null;
+};
+
+function driveVoting() {
+  const votes = roomData.votes || {};
+  Object.entries(players()).forEach(([uid, p]) => {
+    if (!p.isBot || votes[uid]) return;
+    const key = 'v:' + (roomData.round || 1) + ':' + uid;
+    if (botTimers[key]) return;
+    botTimers[key] = setTimeout(async () => {
+      if (!roomData || roomData.status !== 'voting') return;
+      const uids = order();
+      const target = uids[Math.floor(Math.random() * uids.length)];
+      await set(ref(db, `lie_rooms/${roomCode}/votes/${uid}`), { target, at: Date.now() });
+    }, 1200 + Math.random() * 2200);
+  });
+
+  if (hostTick) clearInterval(hostTick);
+  hostTick = setInterval(async () => {
+    if (!roomData || roomData.status !== 'voting' || me !== roomData.host) { clearInterval(hostTick); hostTick = null; return; }
+    const v = roomData.votes || {};
+    const everyone = order().every(uid => v[uid]);
+    if (everyone || Date.now() > (roomData.deadline || 0)) {
+      clearInterval(hostTick); hostTick = null;
+      const liar = roomData.liarUid;
+      const correct = Object.entries(v).filter(([uid, vote]) => vote.target === liar).map(([uid]) => uid);
+      const caught = correct.length > (order().length - correct.length);
+      const liarScore = Number((players()[liar] || {}).score || 0);
+      if (!caught) await set(ref(db, `lie_rooms/${roomCode}/players/${liar}/score`), liarScore + LIE_POINTS);
+      for (const uid of correct) {
+        const s = Number((players()[uid] || {}).score || 0);
+        await set(ref(db, `lie_rooms/${roomCode}/players/${uid}/score`), s + CATCH_POINTS);
+      }
+      await update(ref(db, `lie_rooms/${roomCode}`), { status: 'reveal', revealed: { liar, caught, correct } });
+    }
+  }, 1200);
+}
+
+// ── reveal ──────────────────────────────────────────────────────────
+function renderReveal() {
+  showScreen('revealScreen');
+  const claims = roomData.claims || {};
+  const rev = roomData.revealed || {};
+  const liarName = (players()[rev.liar] || {}).name || '؟';
+  $('revealTitle').textContent = rev.caught ? '🎯 الفريق مسك الكذبة' : '😈 الكذبة عدت';
+  $('revealBody').innerHTML = Object.entries(claims).map(([uid, c]) => {
+    const isLiar = uid === rev.liar;
+    return `<div class="statement ${isLiar ? 'lie' : ''}">
+      <span class="who">${esc((players()[uid] || {}).name || uid)}${isLiar ? ' — الكذبة ❌' : ' — صح ✅'}</span>${esc(c.text)}</div>`;
+  }).join('') + `<p style="margin-top:12px;">الكذبة كانت ${esc(liarName)}، ومسكوه ${(rev.correct || []).length} من ${order().length}.</p>`;
+  $('nextRoundBtn').style.display = (me === roomData.host) ? 'flex' : 'none';
+}
+
+window._nextLieRound = async () => {
+  if (!roomData || me !== roomData.host) return;
+  const next = (roomData.round || 1) + 1;
+  if (next > ROUNDS) {
+    await update(ref(db, `lie_rooms/${roomCode}`), { status: 'ended', endedAt: Date.now() });
+    return;
+  }
+  const uids = order();
+  const liar = uids[Math.floor(Math.random() * uids.length)];
+  await update(ref(db, `lie_rooms/${roomCode}`), {
+    status: 'writing', round: next, liarUid: liar, claims: null, votes: null, revealed: null,
+    deadline: Date.now() + WRITE_SECONDS * 1000
+  });
+};
+
+function renderEnd() {
+  showScreen('resultScreen');
+  const ranked = Object.entries(players()).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+  $('winnerLine').textContent = ranked[0] ? ranked[0][1].name + ' 🏆' : '—';
+  $('finalPlayers').innerHTML = ranked.map(([uid, p], i) =>
+    `<div class="player-row"><span>${i + 1}. ${esc(p.name)} ${p.isBot ? '🤖' : ''}</span><span class="player-pts">${p.score || 0}</span></div>`).join('');
+  if (window.confetti) confetti({ particleCount: 160, spread: 100 });
+}
+
+// ── timer, share, deep link ─────────────────────────────────────────
+function startTimer(el, deadline) {
+  if (!el) return;
+  if (uiTimer) clearInterval(uiTimer);
+  const paint = () => { el.textContent = '⏱️ ' + Math.max(0, Math.ceil(((deadline || 0) - Date.now()) / 1000)); };
+  paint();
+  uiTimer = setInterval(paint, 500);
+}
+
+function paintShare() {
+  if (!roomCode) return;
+  const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'spot-the-lie.html?code=' + encodeURIComponent(roomCode);
+  const text = '🔎 تعال العب معايا المحقق — كشف الكذبة على Plot Twist!\n🔑 كود الغرفة: *' + roomCode + '*\n🔗 ادخل من هنا: ' + link;
+  const wa = $('waShareBtn');
+  if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+}
+
+$('copyCodeBtn').addEventListener('click', async () => {
+  if (!roomCode) return;
+  try { await navigator.clipboard.writeText(roomCode); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = roomCode; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+  }
+  toast('تم نسخ الكود ✅');
+});
+$('waShareBtn').addEventListener('click', paintShare);
+
+const shared = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
+if (shared) {
+  $('joinCode').value = shared;
+  let tries = 0;
+  const t = setInterval(() => {
+    tries++;
+    if (myName()) { clearInterval(t); join(shared); }
+    else if (tries > 40) clearInterval(t);
+  }, 250);
+}
 </script>
 <script type="module" src="notifications.js"></script>
-<script src="room-cleaner.js"></script>
 <script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
