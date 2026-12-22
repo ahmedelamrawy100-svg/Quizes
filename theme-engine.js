@@ -59,13 +59,13 @@ if (CU) {
       .particle.sakura { background: #ffb7c5; border-radius: 12px 0 12px 0; box-shadow: 0 0 5px rgba(255,183,197,0.8); animation: fallRotate linear infinite; }
       @keyframes fallRotate { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
 
-      .particle.rain { width: 2px !important; height: 30px !important; background: rgba(255,255,255,0.8); border-radius: 2px; box-shadow: 0 0 5px rgba(255,255,255,0.5); animation: fallStraight linear infinite; }
+      .particle.rain { width: 2px !important; height: 30px !important; background: rgba(255,255,255,0.8); border-radius: 2px; animation: fallStraight linear infinite; }
       @keyframes fallStraight { 0% { transform: translateY(0); } 100% { transform: translateY(110vh); } }
 
-      .particle.fire { border-radius: 50%; background: #ff5500; box-shadow: 0 0 15px #ff0000, 0 0 30px #ff5500; animation: rise linear infinite; }
+      .particle.fire { border-radius: 50%; background: radial-gradient(circle, #ffdd66 0%, #ff5500 45%, rgba(255,0,0,0) 70%); animation: rise linear infinite; }
       @keyframes rise { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-110vh) scale(0); opacity: 0; } }
 
-      .particle.star { background: #fff; border-radius: 50%; box-shadow: 0 0 10px #fff, 0 0 20px #ffd700; animation: twinkle ease-in-out infinite alternate; }
+      .particle.star { background: radial-gradient(circle, #fff 0%, #ffe9a8 45%, rgba(255,215,0,0) 72%); border-radius: 50%; animation: twinkle ease-in-out infinite alternate; }
       @keyframes twinkle { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.5); } }
 
       @keyframes themePulse { from { opacity: 0.35; } to { opacity: 1; } }
@@ -97,10 +97,13 @@ if (CU) {
     if (reduced) return;
 
     const isMobile = window.innerWidth < 768;
-    const factor = isMobile ? 0.5 : 1;
+    // Low-end guard: few cores or a coarse pointer means an integrated GPU that
+    // cannot composite hundreds of animated particles. Keep the look, cut the count.
+    const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || isMobile;
+    const factor = lowEnd ? 0.25 : 1;
 
     function createParticles(type, count) {
-      const n = Math.max(10, Math.floor(count * factor));
+      const n = Math.max(6, Math.floor(count * factor));
       for (let i = 0; i < n; i++) {
         const p = document.createElement('div');
         p.className = `particle ${type}`;
@@ -122,6 +125,17 @@ if (CU) {
         }
         particlesContainer.appendChild(p);
       }
+    }
+
+    // Stop compositing particles while the tab is in the background.
+    if (!window.__ptParticleVisibilityHooked) {
+      window.__ptParticleVisibilityHooked = true;
+      document.addEventListener('visibilitychange', () => {
+        const box = document.getElementById('particles-container');
+        if (!box) return;
+        box.style.animationPlayState = document.hidden ? 'paused' : '';
+        Array.from(box.children).forEach(el => { el.style.animationPlayState = document.hidden ? 'paused' : ''; });
+      });
     }
 
     if (presetId === 'leg_sakura' || animation === 'sakura') createParticles('sakura', 80);
