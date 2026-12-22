@@ -2,7 +2,7 @@
    QUIZ HUB — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v4.3.19'; // Homepage defect pass: header, cards, notice bar
+const CACHE_VERSION = 'v4.3.20'; // Homepage defect pass: header, cards, notice bar
 const STATIC_CACHE = `quizhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `quizhub-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `quizhub-images-${CACHE_VERSION}`;
@@ -11,6 +11,8 @@ const IMAGE_CACHE = `quizhub-images-${CACHE_VERSION}`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './rooms.html',
+  './boss.html',
   './offline.html',
   './style.css',
   './quiz-style.css',
