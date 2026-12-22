@@ -1695,6 +1695,8 @@ window.initQuiz = function(config) {
                 </div>`;
                 
                 document.getElementById('options').innerHTML = ''; document.getElementById('timer').style.display = 'none';
+                // the summary is tall: always start it from its top
+                try { window.scrollTo(0, 0); const qEl = document.getElementById('question'); if (qEl && qEl.scrollIntoView) qEl.scrollIntoView({ block: 'start' }); } catch (e) {}
                 document.getElementById('score').innerText = ''; document.getElementById('next').style.display = 'none';
                 const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.style.display = 'flex';
                 if (window.NFChallengeLink) window.NFChallengeLink.onResult(score, currentQuestions.length); 
