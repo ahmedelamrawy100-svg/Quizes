@@ -755,6 +755,9 @@ window.initQuiz = function(config) {
         }
 
         function renderProgressSteps() {
+            const playScreen = document.getElementById('playScreen');
+            const mobile = window.matchMedia('(max-width: 680px)').matches;
+            const presentationReady = !!playScreen && playScreen.classList.contains('quiz-presentation-ready');
             const track = document.querySelector('#quizMobileHeader .progress') || document.querySelector('#playScreen .progress');
             if (!track || !currentQuestions.length) return;
             const total = currentQuestions.length;
@@ -765,10 +768,10 @@ window.initQuiz = function(config) {
             track.setAttribute('aria-valuemax', String(total));
             track.setAttribute('aria-valuenow', String(current + 1));
             track.setAttribute('aria-label', currentLang === 'en' ? `Question ${current + 1} of ${total}` : `السؤال ${current + 1} من ${total}`);
-            if (window.matchMedia('(max-width: 680px)').matches) {
+            if (mobile) {
                 const existingLayer = track.querySelector('.quiz-progress-steps');
                 if (existingLayer) existingLayer.remove();
-                if (mobileLabel) mobileLabel.textContent = `${current + 1}/${total}`;
+                if (presentationReady && mobileLabel) mobileLabel.textContent = `${current + 1}/${total}`;
                 return;
             }
             let layer = track.querySelector('.quiz-progress-steps');
@@ -843,56 +846,45 @@ window.initQuiz = function(config) {
 
         function mountQuizPresentation() {
             const playScreen = document.getElementById('playScreen');
-            if (!playScreen) return;
+            if (!playScreen || !window.matchMedia('(max-width: 680px)').matches) return;
+            const progressTrack = playScreen.querySelector('.progress');
+            const timerFace = playScreen.querySelector('#timer');
+            if (!progressTrack || !progressTrack.querySelector('#progress') || !timerFace ||
+                !playScreen.querySelector('#question') || !playScreen.querySelector('#options') ||
+                !playScreen.querySelector('#next')) return;
+
+            playScreen.classList.add('quiz-presentation-ready');
             let stickyTop = playScreen.querySelector('.quiz-sticky-top');
             if (!stickyTop) {
-                let progressTrack = playScreen.querySelector('.progress');
-                const timerFace = document.getElementById('timer');
-                if (timerFace) {
-                    if (!progressTrack) {
-                        progressTrack = document.createElement('div');
-                        progressTrack.className = 'progress';
-                        const progressBar = document.createElement('div');
-                        progressBar.className = 'progress-bar';
-                        progressBar.id = 'progress';
-                        progressTrack.appendChild(progressBar);
-                        timerFace.parentNode.insertBefore(progressTrack, timerFace);
-                    } else if (!progressTrack.querySelector('#progress')) {
-                        const progressBar = document.createElement('div');
-                        progressBar.className = 'progress-bar';
-                        progressBar.id = 'progress';
-                        progressTrack.appendChild(progressBar);
-                    }
-                    const progressParent = progressTrack.parentNode;
-                    stickyTop = document.createElement('div');
-                    stickyTop.className = 'quiz-sticky-top';
-                    const progressRow = document.createElement('div');
-                    progressRow.className = 'quiz-progress-track-row';
-                    const progressLabel = document.createElement('span');
-                    progressLabel.id = 'quizProgressLabel';
-                    progressLabel.setAttribute('aria-live', 'polite');
-                    const timerRow = document.createElement('div');
-                    timerRow.className = 'quiz-timer-row';
-                    const heartsSlot = document.createElement('div');
-                    heartsSlot.className = 'quiz-hearts-slot';
-                    const exitButton = document.createElement('button');
-                    exitButton.id = 'quizExitButton';
-                    exitButton.type = 'button';
-                    exitButton.className = 'quiz-exit-button';
-                    exitButton.textContent = '↩';
-                    exitButton.setAttribute('aria-label', currentLang === 'en' ? 'Exit quiz' : 'خروج من الكويز');
-                    exitButton.addEventListener('click', () => {
-                        const message = currentLang === 'en'
-                            ? 'Leave this quiz? Your saved progress will be available when you return.'
-                            : 'تخرج من الكويز؟ تقدمك المحفوظ هيكون موجود لما ترجع.';
-                        if (window.confirm(message)) window.location.href = 'index.html';
-                    });
-                    progressParent.insertBefore(stickyTop, progressTrack);
-                    progressRow.append(progressTrack, progressLabel);
-                    stickyTop.appendChild(progressRow);
-                    timerRow.append(heartsSlot, timerFace, exitButton);
-                    stickyTop.appendChild(timerRow);
-                }
+                const progressParent = progressTrack.parentNode;
+                stickyTop = document.createElement('div');
+                stickyTop.className = 'quiz-sticky-top';
+                const progressRow = document.createElement('div');
+                progressRow.className = 'quiz-progress-track-row';
+                const progressLabel = document.createElement('span');
+                progressLabel.id = 'quizProgressLabel';
+                progressLabel.setAttribute('aria-live', 'polite');
+                const timerRow = document.createElement('div');
+                timerRow.className = 'quiz-timer-row';
+                const heartsSlot = document.createElement('div');
+                heartsSlot.className = 'quiz-hearts-slot';
+                const exitButton = document.createElement('button');
+                exitButton.id = 'quizExitButton';
+                exitButton.type = 'button';
+                exitButton.className = 'quiz-exit-button';
+                exitButton.textContent = '↩';
+                exitButton.setAttribute('aria-label', currentLang === 'en' ? 'Exit quiz' : 'خروج من الكويز');
+                exitButton.addEventListener('click', () => {
+                    const message = currentLang === 'en'
+                        ? 'Leave this quiz? Your saved progress will be available when you return.'
+                        : 'تخرج من الكويز؟ تقدمك المحفوظ هيكون موجود لما ترجع.';
+                    if (window.confirm(message)) window.location.href = 'index.html';
+                });
+                progressParent.insertBefore(stickyTop, progressTrack);
+                progressRow.append(progressTrack, progressLabel);
+                stickyTop.appendChild(progressRow);
+                timerRow.append(heartsSlot, timerFace, exitButton);
+                stickyTop.appendChild(timerRow);
             }
             document.body.classList.add('quiz-play-active');
             mountQuizMobileHeader();
@@ -1784,6 +1776,7 @@ window.initQuiz = function(config) {
           document.querySelectorAll('.resume-box').forEach(b => b.remove());
           document.getElementById('selectionScreen').style.display = 'none';
           document.getElementById('playScreen').style.display = 'block';
+          mountQuizPresentation();
           loadQuestion();
         };
 
