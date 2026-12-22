@@ -56,7 +56,7 @@ export function initPushListener() {
     // 1. Show browser notification if permission granted
     if (Notification.permission === 'granted') {
       try {
-        new Notification(notif.title || 'Quiz Hub', {
+        new Notification(notif.title || 'Plot Twist', {
           body: notif.body || '',
           icon: '/pic/Logo.png',
           badge: '/pic/Logo.png',
