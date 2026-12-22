@@ -204,10 +204,12 @@
 
   /* ─── Quiz Complete ─── */
   function onQuizComplete(detail) {
+    // The end screen now lives in quiz-core's victory summary, so this module only
+    // hands over the stats it tracked (streak, fastest, slowest) instead of drawing
+    // a second, competing result card over it.
+    window.__nfEndStats = stats || null;
+    window.__nfEndDetail = detail || null;
     if (!isCinemaActive) return;
-    const { score, total, isSpeedrun } = detail;
-    const displayScore = isSpeedrun ? Math.floor(score / 2) : score;
-    setTimeout(() => showHighlights(displayScore, total, isSpeedrun), 1200);
   }
 
   function showHighlights(score, total, isSpeedrun) {
