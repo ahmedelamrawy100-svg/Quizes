@@ -1602,6 +1602,8 @@ window.initQuiz = function(config) {
                 const xpAfter = userXp + Math.max(0, xpGain);
                 const levelAfter = Math.floor(xpAfter / 1000) + 1;
                 const boostsApplied = Object.keys(activeBoosts || {}).filter(k => activeBoosts[k]).length;
+                const endStats = window.__nfEndStats || {};
+                const bestStreak = Number(endStats.maxStreak || 0);
                 const bonus = Number(allInStake || 0);
                 const verdict = pct >= 80 ? V('نصر ساحق!', 'Crushing victory!')
                               : pct >= 50 ? V('أداء محترم!', 'Solid run!')
@@ -1658,7 +1660,7 @@ window.initQuiz = function(config) {
                         <div class="ptv-stat">${IC.target}<b>${correctCount} / ${totalQ}</b><small>${V('نسبة الإجابة', 'Answer rate')}</small></div>
                         <div class="ptv-stat">${IC.bolt}<b>${boostsApplied}</b><small>${V('التعزيزات المطبقة', 'Boosts used')}</small></div>
                         <div class="ptv-stat">${IC.clock}<b>${avgTime}s</b><small>${V('متوسط الوقت', 'Average time')}</small></div>
-                        <div class="ptv-stat">${IC.flame}<b>${realHighScore}</b><small>${V('أعلى نتيجة', 'Best score')}</small></div>
+                        <div class="ptv-stat">${IC.flame}<b>${bestStreak > 0 ? bestStreak : '—'}</b><small>${V('أطول سلسلة إجابات', 'Longest streak')}</small></div>
                     </div>
 
                     <div class="ptv-actions">
