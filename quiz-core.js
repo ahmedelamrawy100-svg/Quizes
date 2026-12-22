@@ -93,7 +93,7 @@ window.initQuiz = function(config) {
         let highestScore = 0; 
         let currentSaveKey = quizKey;
         let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
-        let twistType = null, twistsUsed = 0, allInStake = 0;
+        let twistType = null, twistsUsed = 0, allInStake = 0, twistDismissPromise = null;
         let isChallengeMode = false; let isSpeedrun = false; let myRoomCode = null; let myRole = null;
         let ghostTimes = []; let playerAnswers = [];
         
@@ -1141,45 +1141,54 @@ window.initQuiz = function(config) {
               .pt-overlay .pt-sub { color:#ff0000; font-weight:900; letter-spacing:2px; font-size:13px; }
               .pt-overlay h1 { font-size:clamp(26px,7vw,44px); font-weight:900; color:#ffd700; text-shadow:0 0 26px rgba(239,68,68,.95); margin:0; }
               .pt-overlay p { font-size:clamp(14px,4vw,19px); font-weight:700; color:#fff; max-width:520px; line-height:1.7; margin:0; }
+              .pt-overlay .pt-dismiss { margin-top:8px; min-width:140px; padding:12px 24px; border:2px solid #ffd700; border-radius:12px; background:#a80018; color:#fff; font:900 16px Cairo,sans-serif; cursor:pointer; box-shadow:0 0 18px rgba(255,215,0,.25); }
+              .pt-overlay .pt-dismiss:focus-visible { outline:3px solid #fff; outline-offset:3px; }
             `;
             document.head.appendChild(st);
         }
 
-        function showPlotTwist(title, text, ms) {
+        function showPlotTwist(title, text) {
             injectTwistStyles();
-            const question = document.getElementById('question');
-            if (!question || !question.parentNode) return;
-            const previousBanner = document.getElementById('quizTwistBanner');
-            if (previousBanner) previousBanner.remove();
+            const previousOverlay = document.getElementById('quizTwistOverlay');
+            if (previousOverlay) previousOverlay.remove();
 
-            const banner = document.createElement('div');
-            banner.id = 'quizTwistBanner';
-            banner.className = 'quiz-twist-banner';
-            banner.setAttribute('role', 'status');
-            const icon = document.createElement('span');
-            icon.className = 'twist-icon';
-            icon.setAttribute('aria-hidden', 'true');
-            icon.textContent = '⚠';
-            const copy = document.createElement('span');
-            copy.className = 'twist-copy';
+            const overlay = document.createElement('div');
+            overlay.id = 'quizTwistOverlay';
+            overlay.className = 'pt-overlay';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-labelledby', 'quizTwistTitle');
+            overlay.setAttribute('aria-describedby', 'quizTwistDetail');
+
             const label = document.createElement('span');
-            label.className = 'twist-label';
+            label.className = 'pt-sub';
             label.textContent = 'PLOT TWIST';
-            const heading = document.createElement('strong');
-            heading.className = 'twist-title';
+            const heading = document.createElement('h1');
+            heading.id = 'quizTwistTitle';
             heading.textContent = title;
-            const detail = document.createElement('span');
-            detail.className = 'twist-detail';
+            const detail = document.createElement('p');
+            detail.id = 'quizTwistDetail';
             detail.textContent = text;
-            copy.append(label, heading, detail);
-            banner.append(icon, copy);
-            question.parentNode.insertBefore(banner, question);
-            if (window.matchMedia('(max-width: 680px)').matches) {
-                try { if (typeof navigator.vibrate === 'function') navigator.vibrate([100, 50, 100]); } catch (error) {}
-                document.body.classList.add('quiz-twist-flash');
-                window.setTimeout(() => document.body.classList.remove('quiz-twist-flash'), 720);
-            }
-            setTimeout(() => banner.remove(), ms || 2400);
+            const dismiss = document.createElement('button');
+            dismiss.type = 'button';
+            dismiss.className = 'pt-dismiss';
+            dismiss.textContent = (localStorage.getItem('lang') || 'ar') === 'en' ? 'Continue' : 'كمل';
+
+            return new Promise(resolve => {
+                const close = () => {
+                    overlay.remove();
+                    document.removeEventListener('keydown', onKeydown);
+                    resolve();
+                };
+                const onKeydown = event => {
+                    if (event.key === 'Escape') close();
+                };
+                dismiss.addEventListener('click', close, { once: true });
+                document.addEventListener('keydown', onKeydown);
+                overlay.append(label, heading, detail, dismiss);
+                document.body.appendChild(overlay);
+                dismiss.focus();
+            });
         }
 
         function maybeStartTwist() {
@@ -1190,15 +1199,15 @@ window.initQuiz = function(config) {
                 if (score < 4 || Math.random() > 0.45) return false;
                 twistType = 'allin';
                 allInStake = Math.floor(score / 2);
-                showPlotTwist('كل نقطك على الطاولة!', 'السؤال الأخير: جاوب صح وهتكسب ' + allInStake + ' نقطة زيادة. تغلط، والموقع يبلعهم.', 2600);
+                twistDismissPromise = showPlotTwist('كل نقطك على الطاولة!', 'السؤال الأخير: جاوب صح وهتكسب ' + allInStake + ' نقطة زيادة. تغلط، والموقع يبلعهم.');
             } else {
                 if (Math.random() > 0.22) return false;
                 if (Math.random() < 0.5) {
                     twistType = 'reverse';
-                    showPlotTwist('المنطق اتقلب!', 'السؤال ده معكوس: الإجابة الغلط هي اللي بتكسب، والصح هيخسرك نقطة.', 2600);
+                    twistDismissPromise = showPlotTwist('المنطق اتقلب!', 'السؤال ده معكوس: الإجابة الغلط هي اللي بتكسب، والصح هيخسرك نقطة.');
                 } else {
                     twistType = 'glitch';
-                    showPlotTwist('الزلزال البصري!', 'الشاشة هتتشقلب ٦ ثواني. اقرأ وانت ثابت لو قدرت.', 1800);
+                    twistDismissPromise = showPlotTwist('الزلزال البصري!', 'الشاشة هتتشقلب ٦ ثواني. اقرأ وانت ثابت لو قدرت.');
                 }
             }
             twistsUsed++;
@@ -1244,9 +1253,10 @@ window.initQuiz = function(config) {
 
             const startTimer = () => { clearInterval(timerInterval); timerInterval = setInterval(updateTimer, 1000); updateTimer(); };
             let twistStarted = false;
+            twistDismissPromise = null;
             try { twistStarted = maybeStartTwist(); } catch (e) { console.warn('twist', e); }
             if (twistStarted) {
-                setTimeout(startTimer, 2450);
+                Promise.resolve(twistDismissPromise).then(startTimer);
                 if (twistType === 'glitch') {
                     const ps = document.getElementById('playScreen');
                     if (ps) { ps.classList.add('pt-glitch'); setTimeout(() => ps.classList.remove('pt-glitch'), 6000); }
