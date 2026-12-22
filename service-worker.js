@@ -2,7 +2,7 @@
    QUIZ HUB — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v4.3.13'; // Venom desktop bottom strip fix
+const CACHE_VERSION = 'v4.3.14'; // Homepage and side menu refresh
 const STATIC_CACHE = `quizhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `quizhub-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `quizhub-images-${CACHE_VERSION}`;
@@ -15,6 +15,7 @@ const PRECACHE_ASSETS = [
   './style.css',
   './quiz-style.css',
   './features/new-features.css',
+  './theme.css',
   './pic/Logo.png'
 ];
 

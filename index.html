@@ -9,13 +9,13 @@
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
+<meta name="theme-color" content="#0B0D14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plot Twist">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
+<meta name="msapplication-TileColor" content="#0B0D14">
 <meta name="msapplication-tap-highlight" content="no">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
@@ -290,6 +290,7 @@
       background: rgba(0, 188, 212, 0.1);
   }
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
@@ -304,6 +305,11 @@
 <div class="side-menu" id="sideMenu">
 <div class="menu-title" id="menuTitle" data-ar="Quiz Hub" data-en="Quiz Hub">Quiz Hub</div>
   <a href="index.html" class="menu-item" data-ar="🏠 الرئيسية" data-en="🏠 Home">🏠 الرئيسية</a>
+  <div class="menu-tools" aria-label="Quick settings">
+    <button type="button" onclick="openSettingsModal()" aria-label="Settings">⚙️</button>
+    <button type="button" id="drawerLangBtn" onclick="toggleLanguage()" aria-label="Change language">EN</button>
+    <button type="button" id="drawerThemeBtn" onclick="toggleTheme()" aria-label="Change theme">☀️</button>
+  </div>
   <details class="menu-group" open>
     <summary class="menu-group-head"><span data-ar="🎮 ألعاب جماعية" data-en="🎮 Party Games">🎮 ألعاب جماعية</span><span class="chev">▾</span></summary>
     <div class="menu-group-body">
@@ -366,6 +372,22 @@
     <a href="restricted.html" class="menu-item" style="color: #ff0000; font-weight: 900; background: rgba(255,0,0,0.1); border: 1px solid #ff0000; border-radius: 8px; justify-content: center; margin-top: 10px;" data-ar="🚫 المناطق المحظورة" data-en="🚫 Restricted Areas">🚫 المناطق المحظورة</a>
   </div>
   <button class="menu-item" onclick="logoutUser()" style="color: #ff0000;" data-ar="🚪 تسجيل خروج" data-en="🚪 Logout">🚪 تسجيل خروج</button>
+  <div class="menu-player-card" aria-label="Player level and XP">
+    <div class="menu-player-avatar" id="menuPlayerAvatar" aria-hidden="true">🎬</div>
+    <div class="menu-player-main">
+      <div class="menu-player-top">
+        <span class="menu-player-name" id="menuPlayerName">Plot Twist Player</span>
+        <span class="menu-player-level"><span data-ar="مستوى" data-en="LVL">مستوى</span> <b id="menuPlayerLevel">1</b></span>
+      </div>
+      <div class="menu-player-xp-label">
+        <span data-ar="نقاط الخبرة" data-en="Experience">نقاط الخبرة</span>
+        <span class="menu-player-xp-value"><b id="menuPlayerXp">0</b> XP</span>
+      </div>
+      <div class="menu-player-xp-track" role="progressbar" aria-label="XP progress" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0">
+        <div class="menu-player-xp-fill" id="menuPlayerXpFill"></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="authScreen">
@@ -393,6 +415,7 @@
 <div id="mainContent">
   
   <div class="navbar glass">
+    <button class="icon-btn menu-open-button" id="menuOpenButton" onclick="toggleMenu()" aria-label="Open menu">☰</button>
     <a href="index.html" class="nav-brand" id="brandName">Plot Twist</a>
     <div class="nav-right">
       <!-- زرار الإعدادات الجديد -->
@@ -400,8 +423,8 @@
       
       <button class="icon-btn" onclick="toggleLanguage()" id="langBtn">EN</button>
       <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" style="font-size: 16px;">☀️</button>
-      <button class="icon-btn" onclick="toggleMenu()">☰</button>
-      <a href="notifications.html" class="icon-btn" data-ar="🔔 إشعارات" data-en="🔔 Notifications">🔔 إشعارات</a>
+      <span class="coin-display" id="navCoinDisplay" aria-label="Coins">🪙 <b id="navCoinValue">0</b></span>
+      <a href="notifications.html" class="icon-btn nav-notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span data-ar="إشعارات" data-en="Notifications">إشعارات</span></a>
       <a href="chat.html" id="chatBtn" class="icon-btn" style="background:#25D366;" data-ar="💬 الشات" data-en="💬 Chat">💬 الشات</a>
       <a href="inbox.html" class="icon-btn" style="background:#0088cc;" data-ar="الرسائل" data-en="Messages">الرسائل</a>
       <!-- زرار البروفايل بدون data-ar و data-en عشان الـ JS يتحكم فيه -->
@@ -411,7 +434,8 @@
   
   <div id="announcement-bar"></div>
 
-  <!-- 👹 World Boss Widget -->
+  <!-- Existing live event cards arranged as a responsive homepage carousel. -->
+  <section class="home-hero-carousel" aria-label="Homepage highlights">
   <div id="worldBossWidget">
       <div style="position: absolute; top: -50px; right: -50px; font-size: 150px; opacity: 0.05; pointer-events: none;">👹</div>
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: relative; z-index: 2;">
@@ -435,27 +459,56 @@
       </div>
   </div>
 
-  <div id="seasonalBanner" style="display:none;max-width:1200px;width:100%;margin-bottom:20px;"></div>
 
-  <div id="offersMarquee" style="display: none; width: 100%; max-width: 1200px; background: rgba(255, 215, 0, 0.1); border: 1px solid var(--gold); border-radius: 12px; padding: 10px; margin-bottom: 20px; overflow: hidden; white-space: nowrap; position: relative; backdrop-filter: blur(10px);">
-      <div id="offersText" style="display: inline-block; font-size: 18px; font-weight: bold; color: var(--gold); animation: marquee 15s linear infinite; padding-left: 100%;"></div>
+
+  <div class="event-card glass event-empty-card" id="worldBossEmpty">
+    <div class="event-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-4.8 12.1V19h9.6v-3.9A7 7 0 0 0 12 3Z"/><circle cx="9.5" cy="10" r=".8" fill="currentColor"/><circle cx="14.5" cy="10" r=".8" fill="currentColor"/><path d="M10 19v2h4v-2"/></svg></div>
+    <div class="event-empty-copy">
+      <h3 data-ar="الزعيم العالمي" data-en="World Boss">الزعيم العالمي</h3>
+      <p data-ar="لا يوجد تحدٍ نشط حالياً." data-en="No active challenge right now.">لا يوجد تحدٍ نشط حالياً.</p>
+    </div>
   </div>
 
   <div class="events-dashboard" id="eventsDashboard">
       <div class="event-card glass poll" id="pollCard" style="display: none;">
-          <div style="font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #00bcd4; display: flex; align-items: center; gap: 8px;" data-ar="🗳️ استفتاء مباشر" data-en="🗳️ Live Poll">🗳️ استفتاء مباشر</div>
-          <h3 id="pollQuestion" style="margin-bottom: 15px; font-size: 16px;"></h3>
+        <div id="pollLiveContent">
+          <div class="event-card-heading" data-ar="🗳️ استفتاء مباشر" data-en="🗳️ Live Poll">🗳️ استفتاء مباشر</div>
+          <h3 id="pollQuestion" class="event-card-question"></h3>
           <div class="poll-options" id="pollOptions"></div>
+        </div>
+        <div class="event-empty-state" id="pollEmpty" style="display: none;">
+          <div class="event-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8 8h7M8 12h5M8 16h4"/><path d="m16 15 1.2 1.2L20 13"/></svg></div>
+          <div class="event-empty-copy">
+            <h3 data-ar="استفتاء مباشر" data-en="Live Poll">استفتاء مباشر</h3>
+            <p data-ar="لا يوجد استطلاع مفتوح الآن." data-en="No poll is open right now.">لا يوجد استطلاع مفتوح الآن.</p>
+          </div>
+        </div>
       </div>
 
       <div class="event-card glass contest" id="contestCard" style="display: none;">
-          <div style="font-size: 18px; font-weight: bold; margin-bottom: 15px; color: var(--gold); display: flex; align-items: center; gap: 8px;" data-ar="🎯 مسابقة نشطة" data-en="🎯 Active Contest">🎯 مسابقة نشطة</div>
+        <div id="contestLiveContent">
+          <div class="event-card-heading" data-ar="🎯 مسابقة نشطة" data-en="🎯 Active Contest">🎯 مسابقة نشطة</div>
           <div class="contest-details">
-              <h3 id="contestName" style="font-size: 18px;"></h3>
-              <p style="color: var(--subtitle-color); font-size: 14px; margin-top: 5px;" data-ar="الجائزة المقدمة:" data-en="Prize:">الجائزة المقدمة:</p>
-              <div class="contest-prize" id="contestPrize" style="font-size: 20px; font-weight: bold; color: var(--gold); background: rgba(255,215,0,0.1); padding: 10px; border-radius: 8px; text-align: center; margin-top: 10px; border: 1px dashed var(--gold);"></div>
+            <h3 id="contestName" class="event-card-question"></h3>
+            <p class="event-prize-label" data-ar="الجائزة المقدمة:" data-en="Prize:">الجائزة المقدمة:</p>
+            <div class="contest-prize" id="contestPrize"></div>
           </div>
+        </div>
+        <div class="event-empty-state" id="contestEmpty" style="display: none;">
+          <div class="event-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4M12 12v5M8 20h8M10 17h4"/></svg></div>
+          <div class="event-empty-copy">
+            <h3 data-ar="مسابقة نشطة" data-en="Active Contest">مسابقة نشطة</h3>
+            <p data-ar="لا توجد مسابقة نشطة حالياً." data-en="No active contest right now.">لا توجد مسابقة نشطة حالياً.</p>
+          </div>
+        </div>
       </div>
+  </div>
+  </section>
+
+  <div id="seasonalBanner" style="display:none;max-width:1200px;width:100%;margin-bottom:20px;"></div>
+
+  <div id="offersMarquee" style="display: none; width: 100%; max-width: 1200px; background: rgba(255, 215, 0, 0.1); border: 1px solid var(--gold); border-radius: 12px; padding: 10px; margin-bottom: 20px; overflow: hidden; white-space: nowrap; position: relative; backdrop-filter: blur(10px);">
+      <div id="offersText" style="display: inline-block; font-size: 18px; font-weight: bold; color: var(--gold); animation: marquee 15s linear infinite; padding-left: 100%;"></div>
   </div>
 
   <div class="header-row">
@@ -464,7 +517,7 @@
       <p class="subtitle" id="subtitle" style="color: var(--subtitle-color);" data-ar="اختر الكويز اللي عايز تلعبه" data-en="Choose the quiz you want to play">اختر الكويز اللي عايز تلعبه</p>
     </div>
     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-      <button class="random-btn" onclick="playRandom()" id="randomBtn" data-ar="🎲 كويز عشوائي" data-en="🎲 Random Quiz">🎲 كويز عشوائي</button>
+      <button class="random-btn" onclick="playRandom()" id="randomBtn"><svg class="dice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="16" cy="8" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8" cy="16" r="1" fill="currentColor"/><circle cx="16" cy="16" r="1" fill="currentColor"/></svg><span data-ar="كويز عشوائي" data-en="Random Quiz">كويز عشوائي</span></button>
     </div>
   </div>
   
@@ -546,6 +599,14 @@
     <a href="Tag Quiz.html" class="quiz-card" data-quiz-key="tag" data-category="egyptian action-eg" style="background-image: url('pic/Tag.jpg');"><h2 class="card-title">تاج</h2></a>
   </div>
 </div>
+
+<nav class="mobile-tabbar" aria-label="Main navigation">
+  <a href="index.html"><span class="tab-icon" aria-hidden="true">🏠</span><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a>
+  <button type="button" onclick="toggleMenu()"><span class="tab-icon" aria-hidden="true">🎮</span><span data-ar="الألعاب" data-en="Games">الألعاب</span></button>
+  <button type="button" class="tab-random" onclick="playRandom()" aria-label="Random quiz"><svg class="tab-dice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="16" cy="8" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8" cy="16" r="1" fill="currentColor"/><circle cx="16" cy="16" r="1" fill="currentColor"/></svg><span class="sr-only" data-ar="عشوائي" data-en="Random">عشوائي</span></button>
+  <a href="leaderboard.html"><span class="tab-icon" aria-hidden="true">🏆</span><span data-ar="المتصدرين" data-en="Ranks">المتصدرين</span></a>
+  <a href="profile.html"><span class="tab-icon" aria-hidden="true">👤</span><span data-ar="حسابي" data-en="Profile">حسابي</span></a>
+</nav>
 
 <!-- نافذة الإعدادات -->
 <div id="settingsModal">
@@ -658,6 +719,31 @@
   });
 
   function loadUserSettings(username) {
+      const playerName = document.getElementById('menuPlayerName');
+      if (playerName) playerName.textContent = username;
+
+      const xpValue = document.getElementById('menuPlayerXp');
+      const levelValue = document.getElementById('menuPlayerLevel');
+      const xpFill = document.getElementById('menuPlayerXpFill');
+      const xpTrack = document.querySelector('.menu-player-xp-track');
+      if (window.onValue && window.ref && window.db && xpValue && levelValue && xpFill) {
+          window.onValue(window.ref(window.db, `users_data/${username}/xp`), snap => {
+              const xp = Math.max(0, Number(snap.val()) || 0);
+              const level = Math.min(1000, Math.floor(xp / 500) + 1);
+              const progress = xp % 500;
+              xpValue.textContent = xp.toLocaleString('en-US');
+              levelValue.textContent = String(level);
+              xpFill.style.width = `${(progress / 500) * 100}%`;
+              if (xpTrack) xpTrack.setAttribute('aria-valuenow', String(progress));
+          });
+      }
+      const coinValue = document.getElementById('navCoinValue');
+      if (window.onValue && window.ref && window.db && coinValue) {
+          window.onValue(window.ref(window.db, `users_data/${username}/coins`), snap => {
+              coinValue.textContent = (Number(snap.val()) || 0).toLocaleString('en-US');
+          });
+      }
+
       if (window.NFSeasonal) {
           window.NFSeasonal.listenActiveSeason(s => {
               window.NFSeasonal.renderSeasonalBanner(document.getElementById('seasonalBanner'), s);
@@ -703,8 +789,12 @@
 
       window.onValue(window.ref(window.db, 'site_events/active_poll'), snap => {
           const pollCard = document.getElementById('pollCard');
+          const pollLiveContent = document.getElementById('pollLiveContent');
+          const pollEmpty = document.getElementById('pollEmpty');
           if (snap.exists()) {
               currentPoll = snap.val();
+              if (pollLiveContent) pollLiveContent.style.display = 'block';
+              if (pollEmpty) pollEmpty.style.display = 'none';
               // ترجمة الاستفتاء: question_en/option1_en/option2_en لو موجودة في الداتابيز
               document.getElementById('pollQuestion').innerText = pollText(currentPoll.question, currentPoll.question_en);
               pollCard.style.display = 'block';
@@ -713,24 +803,33 @@
                   renderPollOptions();
               });
           } else {
-              pollCard.style.display = 'none';
+              currentPoll = null;
+              currentUserVote = null;
+              const pollOptions = document.getElementById('pollOptions');
+              if (pollOptions) pollOptions.innerHTML = '';
+              if (pollLiveContent) pollLiveContent.style.display = 'none';
+              if (pollEmpty) pollEmpty.style.display = 'flex';
+              pollCard.style.display = 'block';
           }
       });
 
       window.onValue(window.ref(window.db, 'site_events/contests'), snap => {
           const contestCard = document.getElementById('contestCard');
-          if (snap.exists()) {
-              const contests = snap.val();
-              const latestKey = Object.keys(contests).pop();
-              const contest = contests[latestKey];
-              if (contest) {
-                  document.getElementById('contestName').innerText = contest.name;
-                  document.getElementById('contestPrize').innerText = contest.prize;
-                  contestCard.style.display = 'block';
-              }
+          const contestLiveContent = document.getElementById('contestLiveContent');
+          const contestEmpty = document.getElementById('contestEmpty');
+          const contests = snap.exists() ? (snap.val() || {}) : {};
+          const latestKey = Object.keys(contests).pop();
+          const contest = latestKey ? contests[latestKey] : null;
+          if (contest) {
+              document.getElementById('contestName').innerText = contest.name || '';
+              document.getElementById('contestPrize').innerText = contest.prize || '';
+              if (contestLiveContent) contestLiveContent.style.display = 'block';
+              if (contestEmpty) contestEmpty.style.display = 'none';
           } else {
-              contestCard.style.display = 'none';
+              if (contestLiveContent) contestLiveContent.style.display = 'none';
+              if (contestEmpty) contestEmpty.style.display = 'flex';
           }
+          contestCard.style.display = 'block';
       });
 
       window.onValue(window.ref(window.db, 'site_events/seasons'), snap => {
@@ -884,6 +983,30 @@
   let currentLang = localStorage.getItem('lang') || 'ar';
   let isSignupMode = false;
 
+  const worldBossWidget = document.getElementById('worldBossWidget');
+  const worldBossEmpty = document.getElementById('worldBossEmpty');
+  if (worldBossWidget && worldBossEmpty) {
+    const syncWorldBossEmptyState = () => {
+      worldBossEmpty.style.display = getComputedStyle(worldBossWidget).display === 'none' ? 'flex' : 'none';
+    };
+    new MutationObserver(syncWorldBossEmptyState).observe(worldBossWidget, { attributes: true, attributeFilter: ['style'] });
+    syncWorldBossEmptyState();
+  }
+
+  document.querySelectorAll('.quiz-card').forEach(card => {
+    const reward = document.createElement('span');
+    reward.className = 'quiz-card-reward';
+    reward.textContent = '🪙 +250';
+    reward.setAttribute('aria-label', '250 coin reward');
+
+    const play = document.createElement('span');
+    play.className = 'quiz-card-play';
+    play.setAttribute('data-ar', 'العب');
+    play.setAttribute('data-en', 'Play');
+    play.textContent = currentLang === 'en' ? 'Play' : 'العب';
+    card.append(reward, play);
+  });
+
   if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
 
   window.selectGender = function(gender) {
@@ -903,6 +1026,7 @@
     const isLight = document.body.classList.toggle('light-mode');
     const icon = isLight ? '🌙' : '☀️';
     if(document.getElementById('themeBtn')) document.getElementById('themeBtn').innerText = icon;
+    if(document.getElementById('drawerThemeBtn')) document.getElementById('drawerThemeBtn').innerText = icon;
     if(document.getElementById('authThemeBtn')) document.getElementById('authThemeBtn').innerText = icon;
     localStorage.setItem('theme', isLight ? 'light' : 'dark');
   }
@@ -924,6 +1048,8 @@
     const authLangBtn = document.getElementById('authLangBtn');
     const textBtn = currentLang === 'ar' ? 'EN' : 'AR';
     if(langBtn) langBtn.innerText = textBtn;
+    const drawerLangBtn = document.getElementById('drawerLangBtn');
+    if (drawerLangBtn) drawerLangBtn.innerText = textBtn;
     if(authLangBtn) authLangBtn.innerText = textBtn;
     const switchAuth = document.getElementById('switchAuth');
     if (switchAuth) switchAuth.innerText = isSignupMode ? 'Already have an account? Login' : "Don't have an account? Sign up";
