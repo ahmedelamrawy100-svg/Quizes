@@ -8,26 +8,26 @@ let currentLang = localStorage.getItem('lang') || 'ar';
 
 const T = {
     ar: {
-        back: "⬅ رجوع", coins: "عملة", title: "قارئ الأفلام",
+        back: "رجوع", coins: "عملة", title: "قارئ الأفلام",
         subtitle: "فكر في فيلم أو مسلسل من القائمة اللي تحت، وأنا هحاول أقرأ أفكارك!",
-        startBtn: "✨ ابدأ التحدي", success: "🏆 قرأها بنجاح:", fail: "😈 هزمها اللاعبين:",
+        startBtn: "ابدأ التحدي", success: "قرأها بنجاح:", fail: "هزمها اللاعبين:",
         yes: "نعم", probably: "على الأرجح", no: "لا", dontknow: "لا أعلم",
-        thinking: "جاري التفكير...", revealTitle: "🕵️ أنا شايف إنك بتفكر في...",
-        isItThis: "هل ده الفيلم اللي كان في دماغك؟", correct: "نعم، أصبت! 🎯", wrong: "لا، أخطأت! 😈",
-        winTitle: "قرأت أفكارك!", winDesc: "أنا فعلاً قارئ أفلام محترف 😎<br>اتفضل خد <b>20 عملة</b> كمكافأة.",
+        thinking: "جاري التفكير...", revealTitle: "أنا شايف إنك بتفكر في...",
+        isItThis: "هل ده الفيلم اللي كان في دماغك؟", correct: "نعم، أصبت!", wrong: "لا، أخطأت!",
+        winTitle: "قرأت أفكارك!", winDesc: "أنا فعلاً قارئ أفلام محترف <br>اتفضل خد <b>20 عملة</b> كمكافأة.",
         loseTitle: "أنت هزمتني!", loseDesc: "أفكارك معقدة جداً، مكنتش هعرف أوصلها.<br>خد <b>60 عملة</b> ووسام \"عصيّ على القراءة\".<br><br><b>عشان أتعلم، إيه الفيلم اللي كان في دماغك؟</b>",
-        submitLearn: "📤 إرسال ومساعدة الجني", playAgain: "🔄 العب تاني", loginFirst: "سجل دخول الأول"
+        submitLearn: "إرسال ومساعدة الجني", playAgain: "العب تاني", loginFirst: "سجل دخول الأول"
     },
     en: {
-        back: "⬅ Back", coins: "Coins", title: "Movie Genie",
+        back: "Back", coins: "Coins", title: "Movie Genie",
         subtitle: "Think of a movie from the list below, and I'll try to read your mind!",
-        startBtn: "✨ Start Challenge", success: "🏆 Guessed correctly:", fail: "😈 Players defeated me:",
+        startBtn: "Start Challenge", success: "Guessed correctly:", fail: "Players defeated me:",
         yes: "Yes", probably: "Probably", no: "No", dontknow: "Don't Know",
-        thinking: "Thinking...", revealTitle: "🕵️ I see you're thinking of...",
-        isItThis: "Is this the movie in your mind?", correct: "Yes, correct! 🎯", wrong: "No, wrong! 😈",
-        winTitle: "I read your mind!", winDesc: "I'm a pro movie genie 😎<br>Here are <b>20 coins</b> as a reward.",
+        thinking: "Thinking...", revealTitle: "I see you're thinking of...",
+        isItThis: "Is this the movie in your mind?", correct: "Yes, correct!", wrong: "No, wrong!",
+        winTitle: "I read your mind!", winDesc: "I'm a pro movie genie <br>Here are <b>20 coins</b> as a reward.",
         loseTitle: "You defeated me!", loseDesc: "Your mind is too complex.<br>Take <b>60 coins</b> and the \"Unreadable\" badge.<br><br><b>To learn, what was the movie?</b>",
-        submitLearn: "📤 Submit & Help Genie", playAgain: "🔄 Play Again", loginFirst: "Please log in first"
+        submitLearn: "Submit & Help Genie", playAgain: "Play Again", loginFirst: "Please log in first"
     }
 };
 const t = () => T[currentLang];
@@ -85,7 +85,7 @@ const MOVIES = [
     MOVIES.forEach(m => {
         const sig = [...m.tags].sort().join('|');
         if (seen[sig]) {
-            console.warn(`🎬 Genie: الفيلمين "${seen[sig]}" و "${m.title_en}" لهم نفس الصفات بالظبط! عدّل الـ tags عشان الجني يقدر يفرق بينهم.`);
+            console.warn(` Genie: الفيلمين "${seen[sig]}" و "${m.title_en}" لهم نفس الصفات بالظبط! عدّل الـ tags عشان الجني يقدر يفرق بينهم.`);
         } else {
             seen[sig] = m.title_en;
         }
@@ -151,7 +151,7 @@ let confidenceThreshold = 0.85; // 85% زي Akinator بالظبط
 const coinsEl = document.getElementById('userCoins');
 if (isLoggedIn() && coinsEl) {
     onValue(ref(db, `users_data/${currentUser}/coins`), (snap) => {
-        coinsEl.textContent = snap.val() || 0;
+        coinsEl.textContent = Number(snap.val() || 0).toLocaleString('en-US');
     });
 }
 
@@ -430,7 +430,7 @@ window._genieResult = async (isCorrect) => {
         if (window.confetti) confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
         
         box.innerHTML = `
-            <div class="result-icon">🎉</div>
+            <div class="result-icon"></div>
             <div class="result-title" style="color:var(--green);">${tr.winTitle}</div>
             <div class="result-desc">${tr.winDesc}</div>
             <button class="action-btn start-btn" onclick="location.reload()">${tr.playAgain}</button>
@@ -439,11 +439,11 @@ window._genieResult = async (isCorrect) => {
         await runTransaction(ref(db, 'genie_stats/success'), (curr) => (curr || 0) + 1);
         if (isLoggedIn()) {
             await runTransaction(ref(db, `users_data/${currentUser}/coins`), (curr) => (curr || 0) + 20);
-            showToast('🪙 +20 ' + tr.coins, 'success');
+            showToast('+20 ' + tr.coins, 'success');
         }
     } else {
         box.innerHTML = `
-            <div class="result-icon">😈</div>
+            <div class="result-icon"></div>
             <div class="result-title" style="color:var(--gold);">${tr.loseTitle}</div>
             <div class="result-desc">${tr.loseDesc}</div>
             <input type="text" class="learn-input" id="actualMovieInput" placeholder="${currentLang === 'ar' ? 'اسم الفيلم...' : 'Movie name...'}">
@@ -454,7 +454,7 @@ window._genieResult = async (isCorrect) => {
         if (isLoggedIn()) {
             await runTransaction(ref(db, `users_data/${currentUser}/coins`), (curr) => (curr || 0) + 60);
             await set(ref(db, `badges/${currentUser}/😈 عصيّ على القراءة`), true);
-            showToast('🪙 +60 ' + tr.coins, 'success');
+            showToast('+60 ' + tr.coins, 'success');
         }
     }
 };

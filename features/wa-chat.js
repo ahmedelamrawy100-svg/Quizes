@@ -88,7 +88,7 @@ const T = {
     starLoc: 'من محادثة', openIt: 'افتح',
     msgDeleted: '🚫 الرسالة دي اتمسحت',
     sysOfficial: 'رسالة رسمية',
-    enc: '🔒 الرسايل متشفرة بين طرفيك — محدش تاني يقدر يقراها',
+    enc: 'الرسايل متشفرة بين طرفيك — محدش تاني يقدر يقراها',
     duration: 'المدة', today2: 'د', hour2: 'س', min2: 'دقيقة',
     attach: 'مرفقات', photosVideos: 'صور وفيديوهات', document: 'مستند', audio: 'ملف صوتي',
     contact: 'بطاقة عضو', poll: 'تصويت', event: 'حدث/موعد', voiceMsg: 'رسالة صوتية',
@@ -171,7 +171,7 @@ const T = {
     starLoc: 'From chat', openIt: 'Open',
     msgDeleted: '🚫 This message was deleted',
     sysOfficial: 'Official message',
-    enc: '🔒 Messages are end-to-end between you two — no one else can read them',
+    enc: 'Messages are end-to-end between you two — no one else can read them',
     duration: 'Duration', today2: 'd', hour2: 'h', min2: 'min',
     attach: 'Attachments', photosVideos: 'Photos & videos', document: 'Document', audio: 'Audio',
     contact: 'Contact card', poll: 'Poll', event: 'Event', voiceMsg: 'Voice message',
@@ -564,11 +564,11 @@ function renderChatsList() {
         ${S.selectingChats ? '' : ''}
         <div class="wa-avatar">${avatarInner(r.p.kind === 'private' ? r.p.other : null, 48)}<span class="wa-presence-dot ${r.p.kind === 'private' && isOnline(r.p.other) ? 'on' : ''}"></span></div>
         <div class="wa-chat-mid">
-          <div class="wa-chat-top"><span class="wa-chat-name">${h(r.name)}${r.p.kind === 'group' ? ' 👥' : ''}</span>
+          <div class="wa-chat-top"><span class="wa-chat-name">${h(r.name)}</span>
             <span class="wa-chat-time ${r.unread ? 'unread' : ''}">${fmtListTime(r.time)}</span></div>
           <div class="wa-chat-bottom">
             <span class="wa-chat-preview">${ticks}${preview}</span>
-            <span class="wa-chat-icons">${r.muted ? '🔇' : ''}${r.fav ? '⭐' : ''}${r.p.kind === 'group' ? '' : ''}</span>
+            
             ${r.unread ? `<span class="wa-chat-unread">${r.unread}</span>` : ''}
           </div>
         </div>
@@ -801,7 +801,7 @@ function renderHeader() {
     <button class="wa-icon-btn wa-back-btn" data-act="back">⬅</button>
     <div class="wa-avatar sm">${avatarInner(avU, 38)}<span class="wa-presence-dot ${p.kind === 'private' && avU && isOnline(avU) ? 'on' : ''}"></span></div>
     <div class="wa-chat-head-info" data-act="info">
-      <div class="wa-chat-head-name">${h(chatName(ck))}${p.kind === 'group' ? ' 👥' : ''}${p.kind === 'private' && avU && isVerified(avU) ? ' ✓' : ''}</div>
+      <div class="wa-chat-head-name">${h(chatName(ck))}${p.kind === 'private' && avU && isVerified(avU) ? ' ✓' : ''}</div>
       <div class="wa-chat-head-sub">${sub || (avU ? h(userRank(avU).text) : '')}</div>
     </div>
     ${blocked ? `<span style="color:var(--wa-text-2);font-size:11px">🚫</span>` : ''}
@@ -877,7 +877,7 @@ function renderMessages() {
   const pinned = meta.pinned;
 
   let html = `<div class="wa-encryption">${t('enc')}</div>`;
-  if (meta.ttl) html += `<div class="wa-encryption">⏱️ ${t('disappearOn')}</div>`;
+  if (meta.ttl) html += `<div class="wa-encryption">${t('disappearOn')}</div>`;
   let lastDay = '';
   shown.forEach(m => {
     if (m.deleted) { /* keep rendering placeholder */ }
@@ -1238,10 +1238,10 @@ function renderInputBar() {
   }
   S.pending = null;
   E.inputBar.innerHTML = `
-    <button class="wa-icon-btn" data-act="emoji" title="😊">😊</button>
+    <button class="wa-icon-btn" data-act="emoji" title="Emoji"></button>
     <button class="wa-icon-btn" data-act="attach" title="${h(t('attach'))}">➕</button>
     <textarea id="waInput" rows="1" placeholder="${h(t('typeMsg'))}"></textarea>
-    <button class="wa-icon-btn" data-act="mic" title="${h(t('voiceMsg'))}">🎤</button>
+    <button class="wa-icon-btn" data-act="mic" title="${h(t('voiceMsg'))}"></button>
     <button class="wa-send-btn" data-act="send" title="➤">➤</button>`;
   const ta = qs('textarea', E.inputBar);
   ta.oninput = () => {
