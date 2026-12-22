@@ -1158,6 +1158,10 @@ window.initQuiz = function(config) {
               @keyframes ptFlash { 0%{opacity:0;transform:scale(.75)} 25%{opacity:1;transform:scale(1.05)} 85%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(1.08)} }
               @keyframes ptShake { 0%,100%{transform:translate(0,0) rotate(0)} 20%{transform:translate(-9px,5px) rotate(-1.5deg)} 40%{transform:translate(8px,-6px) rotate(1.5deg)} 60%{transform:translate(-7px,-4px) rotate(-1deg)} 80%{transform:translate(6px,5px) rotate(1deg)} }
               .pt-glitch { animation: ptShake .45s linear infinite !important; }
+              @keyframes ptQuake { 0%,100%{transform:translate(0,0) rotate(0)} 15%{transform:translate(-14px,9px) rotate(-2deg)} 30%{transform:translate(13px,-10px) rotate(2deg)} 45%{transform:translate(-11px,-8px) rotate(-1.6deg)} 60%{transform:translate(11px,8px) rotate(1.6deg)} 80%{transform:translate(-7px,5px) rotate(-1deg)} }
+              .pt-overlay.pt-quake { animation: ptQuake .5s linear infinite !important; }
+              .pt-overlay.pt-quake h1 { animation: ptFlipText 1.1s ease-in-out infinite alternate !important; }
+              @keyframes ptFlipText { from{transform:rotate(-3deg) scale(1)} to{transform:rotate(3deg) scale(1.05)} }
               .pt-overlay { position:fixed; inset:0; z-index:2147483000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; background: radial-gradient(circle at 50% 40%, #4a0000 0%, #12000a 55%, #000000 100%); direction:rtl; font-family:Cairo,sans-serif; }
               .pt-overlay .pt-sub { color:#ff0000; font-weight:900; letter-spacing:2px; font-size:13px; }
               .pt-overlay h1 { font-size:clamp(26px,7vw,44px); font-weight:900; color:#ffd700; text-shadow:0 0 26px rgba(239,68,68,.95); margin:0; }
@@ -1168,7 +1172,7 @@ window.initQuiz = function(config) {
             document.head.appendChild(st);
         }
 
-        function showPlotTwist(title, text) {
+        function showPlotTwist(title, text, effect) {
             injectTwistStyles();
             const previousOverlay = document.getElementById('quizTwistOverlay');
             if (previousOverlay) previousOverlay.remove();
@@ -1208,6 +1212,12 @@ window.initQuiz = function(config) {
                 document.addEventListener('keydown', onKeydown);
                 overlay.append(label, heading, detail, dismiss);
                 document.body.appendChild(overlay);
+                // The visual-earthquake twist shakes the screen the player is looking at:
+                // the overlay itself, for the six seconds the copy promises.
+                if (effect === 'quake') {
+                    overlay.classList.add('pt-quake');
+                    setTimeout(() => overlay.classList.remove('pt-quake'), 6000);
+                }
                 dismiss.focus();
             });
         }
@@ -1228,7 +1238,7 @@ window.initQuiz = function(config) {
                     twistDismissPromise = showPlotTwist('المنطق اتقلب!', 'السؤال ده معكوس: الإجابة الغلط هي اللي بتكسب، والصح هيخسرك نقطة.');
                 } else {
                     twistType = 'glitch';
-                    twistDismissPromise = showPlotTwist('الزلزال البصري!', 'الشاشة هتتشقلب ٦ ثواني. اقرأ وانت ثابت لو قدرت.');
+                    twistDismissPromise = showPlotTwist('الزلزال البصري!', 'الشاشة هتتشقلب ٦ ثواني. اقرأ وانت ثابت لو قدرت.', 'quake');
                 }
             }
             twistsUsed++;
