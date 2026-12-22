@@ -1588,7 +1588,7 @@ window.initQuiz = function(config) {
                     <div style="margin-top: 20px; background: rgba(255, 255, 255, 0.1); padding: 20px; border-radius: 15px; border: 2px dashed #00bcd4;">
                         <h3 style="color: #00bcd4; font-size: 26px; margin-bottom: 10px;">${persona}</h3>
                         <p style="font-size: 16px; color: #ddd;">${personaDesc}</p>
-                        <p style="font-size: 14px; color: #aaa; margin-top: 10px;">(متوسط سرعة إجابتك: ${avgTime} ثانية)</p>
+                        <p style="font-size: 14px; color: #aaa; margin-top: 10px;">${activeLang === 'en' ? `(Your average answer time: ${avgTime}s)` : `(متوسط سرعة إجابتك: ${avgTime} ثانية)`}</p>
                     </div>
                     
                     ${boostSummaryHtml}
@@ -1601,10 +1601,10 @@ window.initQuiz = function(config) {
                     <div class="share-container" style="margin-top: 10px;">
                         <div class="share-title">${activeLang === 'en' ? 'Share your result with friends!' : 'شارك نتيجتك مع أصحابك!'}</div>
                         <div class="share-buttons">
-                            <button class="share-btn share-wa" onclick="shareResult('whatsapp')">📱 WhatsApp</button>
-                            <button class="share-btn share-tg" onclick="shareResult('telegram')">✈️ Telegram</button>
-                            <button class="share-btn share-fb" onclick="shareResult('facebook')">📘 Facebook</button>
-                            <button class="share-btn share-tw" onclick="shareResult('twitter')">🐦 Twitter</button>
+                            <button class="share-btn share-wa" onclick="shareResult('whatsapp')" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto;"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4 0 1.4 1 2.8 1.2 3 .1.2 1.9 3 4.7 4.1 2.3.9 2.8.8 3.3.7.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.2-.2-.2-.5-.4z"/><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span>WhatsApp</span></button>
+                            <button class="share-btn share-tg" onclick="shareResult('telegram')" aria-label="Telegram"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto;"><path d="M21.9 4.3 19 19.2c-.2 1-.8 1.2-1.6.8l-4.4-3.3-2.1 2c-.2.2-.4.4-.9.4l.3-4.4 8-7.2c.3-.3-.1-.5-.5-.2l-9.9 6.2-4.3-1.3c-.9-.3-.9-.9.2-1.3l16.7-6.4c.8-.3 1.5.2 1.2 1.1z"/></svg><span>Telegram</span></button>
+                            <button class="share-btn share-fb" onclick="shareResult('facebook')" aria-label="Facebook"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto;"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.3-1.5 1.6-1.5h1.6V3.6c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.3H7.6V13h2.7v8h3.2z"/></svg><span>Facebook</span></button>
+                            <button class="share-btn share-tw" onclick="shareResult('twitter')" aria-label="X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto;"><path d="M17.5 3h3l-6.6 7.5L21.7 21h-5.9l-4.1-5.4L6.9 21H3.9l7-8-6.9-10h6l3.7 4.9L17.5 3zm-1 16.2h1.6L7.6 4.7H5.9l10.6 14.5z"/></svg><span>X</span></button>
                         </div>
                     </div>
                                         <div class="share-container" style="margin-top:10px;">
