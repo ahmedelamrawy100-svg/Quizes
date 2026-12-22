@@ -13,7 +13,7 @@ export const STORY_CHAPTERS = [
     id: 'ch1_horror',
     name: 'Horror World',
     nameAr: 'عالم الرعب',
-    icon: '🎃',
+    icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 6.6C11 5 9.4 4.2 7.6 4.2 5 4.2 3 7.6 3 11.8s2 7.6 4.6 7.6c1.8 0 3.4-.8 4.4-2.4 1 1.6 2.6 2.4 4.4 2.4 2.6 0 4.6-3.4 4.6-7.6s-2-7.6-4.6-7.6c-1.8 0-3.4.8-4.4 2.4z"/><path d="M12 6.6v12.8"/><path d="M12 6.6c0-1.5.9-2.7 2.2-3.2"/></svg>',
     desc: 'A journey through horror classics',
     descAr: 'رحلة في أفلام الرعب الكلاسيكية',
     stages: [
@@ -28,7 +28,7 @@ export const STORY_CHAPTERS = [
     id: 'ch2_action',
     name: 'Action Heroes',
     nameAr: 'أبطال الأكشن',
-    icon: '💥',
+    icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 2.6 2 6.2 6-2.4-4.2 5.4 5.6 3.4-6.5.6.9 6.4-3.8-5.2-3.8 5.2.9-6.4-6.5-.6 5.6-3.4L4 6.4l6 2.4z"/></svg>',
     desc: 'Superheroes on a mission',
     descAr: 'الأبطال الخارقون في مهمة',
     stages: [
@@ -43,7 +43,7 @@ export const STORY_CHAPTERS = [
     id: 'ch3_egyptian',
     name: 'Egyptian Cinema',
     nameAr: 'السينما المصرية',
-    icon: '🇪🇬',
+    icon: '',
     desc: 'A comedy journey through Egyptian cinema',
     descAr: 'رحلة كوميدية في السينما المصرية',
     stages: [
@@ -58,7 +58,7 @@ export const STORY_CHAPTERS = [
     id: 'ch4_mystery',
     name: 'Mystery World',
     nameAr: 'عالم الغموض',
-    icon: '🕵️',
+    icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></svg>',
     desc: 'Solving puzzles and crimes',
     descAr: 'حل الألغاز والجرائم',
     stages: [
@@ -72,7 +72,7 @@ export const STORY_CHAPTERS = [
     id: 'ch5_scifi',
     name: 'Sci-Fi',
     nameAr: 'الخيال العلمي',
-    icon: '🚀',
+    icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 2.8c2.6 2.1 4.6 5.7 4.6 9.3 0 2-.7 3.7-1.7 4.9H9.1c-1-1.2-1.7-2.9-1.7-4.9 0-3.6 2-7.2 4.6-9.3z"/><circle cx="12" cy="9.8" r="1.6"/><path d="m9.4 17-1.6 3.8L12 19.4l4.2 1.4L14.6 17"/></svg>',
     desc: 'Futuristic worlds and space',
     descAr: 'عوالم مستقبلية وفضاء',
     stages: [
@@ -102,7 +102,7 @@ export async function completeStage(chapterId, stageIndex, actualScore = null) {
   
   // Check if user met the target
   if (actualScore !== null && actualScore < stage.target) {
-    showToast('🎯', `Need at least ${stage.target} points to pass this stage!`, 'error');
+    showToast('', `Need at least ${stage.target} points to pass this stage!`, 'error');
     return;
   }
   
@@ -112,7 +112,7 @@ export async function completeStage(chapterId, stageIndex, actualScore = null) {
   
   // Only advance if completing the NEXT expected stage
   if (stageIndex > prog.completedStages) {
-    showToast('⚠️', 'Complete previous stages first!', 'error');
+    showToast('', 'Complete previous stages first!', 'error');
     return;
   }
   
@@ -137,11 +137,11 @@ export async function completeStage(chapterId, stageIndex, actualScore = null) {
     });
     await set(ref(db, `badges/${currentUser}/${chapter.reward.badge}`), true);
     
-    showToast('🏆', `Chapter "${chapter.name}" complete! +${chapter.reward.coins} coins, +${chapter.reward.xp} XP`, 'gold', 6000);
+    showToast('', `Chapter "${chapter.name}" complete! +${chapter.reward.coins} coins, +${chapter.reward.xp} XP`, 'gold', 6000);
     
     return { chapterCompleted: true, reward: chapter.reward };
   } else {
-    showToast('✅', `Stage ${stageIndex + 1} complete! On to the next one.`, 'success');
+    showToast('', `Stage ${stageIndex + 1} complete! On to the next one.`, 'success');
   }
   
   return { stageCompleted: true };

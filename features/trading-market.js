@@ -2,7 +2,7 @@ import { db, ref, get, set, update, push, remove, onValue, currentUser, showToas
 
 const COMMISSION = 0.05; // 5%
 
-/* 🌐 رسائل مترجمة حسب اللغة */
+/* رسائل مترجمة حسب اللغة */
 const L = () => localStorage.getItem('lang') || 'ar';
 const M = {
   ar: {

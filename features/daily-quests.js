@@ -10,22 +10,22 @@ import { db, ref, get, set, update, onValue, currentUser, isLoggedIn, showToast 
 
 // ═══ QUESTS with difficulty ═══
 export const DAILY_QUESTS = [
-  { id: 'play_3',           type: 'play_count',    target: 3,   icon: '🎮', difficulty: 'easy',   title: 'العب 3 كويزات',            titleEn: 'Play 3 quizzes',          reward: { coins: 50,  xp: 30 } },
-  { id: 'unique_quizzes_3', type: 'unique_quizzes',target: 3,   icon: '🎯', difficulty: 'easy',   title: 'العب 3 كويزات مختلفة',      titleEn: 'Play 3 different quizzes', reward: { coins: 90,  xp: 60 } },
-  { id: 'speedrun_2',       type: 'speedrun_count',target: 2,   icon: '⚡', difficulty: 'medium', title: 'العب 2 سبيد ران',           titleEn: 'Play 2 speedruns',        reward: { coins: 100, xp: 70 } },
-  { id: 'play_5',           type: 'play_count',    target: 5,   icon: '🎮', difficulty: 'medium', title: 'العب 5 كويزات',            titleEn: 'Play 5 quizzes',          reward: { coins: 100, xp: 60 } },
-  { id: 'coins_earned_100', type: 'coins_earned',  target: 100, icon: '🪙', difficulty: 'medium', title: 'اكسب 100 كوين من اللعب',   titleEn: 'Earn 100 coins',          reward: { coins: 50,  xp: 40 } },
-  { id: 'fast_answers_10',  type: 'fast_answers',  target: 10,  icon: '💨', difficulty: 'medium', title: 'جاوب 10 إجابات سريعة',      titleEn: '10 fast answers',         reward: { coins: 100, xp: 60 } },
-  { id: 'correct_20',       type: 'correct_count', target: 20,  icon: '✅', difficulty: 'medium', title: 'جاوب 20 صح',               titleEn: 'Get 20 correct',          reward: { coins: 80,  xp: 50 } },
-  { id: 'perfect_1',        type: 'perfect_quiz',  target: 1,   icon: '💯', difficulty: 'hard',   title: 'كويز كامل بدون غلط',         titleEn: 'Get a perfect quiz',      reward: { coins: 120, xp: 80 } },
-  { id: 'challenge_win_1',  type: 'challenge_win', target: 1,   icon: '⚔️', difficulty: 'hard',   title: 'اكسب تحدي صديق',            titleEn: 'Win a friend challenge',  reward: { coins: 150, xp: 100 } },
-  { id: 'correct_50',       type: 'correct_count', target: 50,  icon: '✅', difficulty: 'hard',   title: 'جاوب 50 صح',               titleEn: 'Get 50 correct',          reward: { coins: 150, xp: 100 } },
+  { id: 'play_3',           type: 'play_count',    target: 3,   icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></svg>', difficulty: 'easy',   title: 'العب 3 كويزات',            titleEn: 'Play 3 quizzes',          reward: { coins: 50,  xp: 30 } },
+  { id: 'unique_quizzes_3', type: 'unique_quizzes',target: 3,   icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.9"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>', difficulty: 'easy',   title: 'العب 3 كويزات مختلفة',      titleEn: 'Play 3 different quizzes', reward: { coins: 90,  xp: 60 } },
+  { id: 'speedrun_2',       type: 'speedrun_count',target: 2,   icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></svg>', difficulty: 'medium', title: 'العب 2 سبيد ران',           titleEn: 'Play 2 speedruns',        reward: { coins: 100, xp: 70 } },
+  { id: 'play_5',           type: 'play_count',    target: 5,   icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></svg>', difficulty: 'medium', title: 'العب 5 كويزات',            titleEn: 'Play 5 quizzes',          reward: { coins: 100, xp: 60 } },
+  { id: 'coins_earned_100', type: 'coins_earned',  target: 100, icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></svg>', difficulty: 'medium', title: 'اكسب 100 كوين من اللعب',   titleEn: 'Earn 100 coins',          reward: { coins: 50,  xp: 40 } },
+  { id: 'fast_answers_10',  type: 'fast_answers',  target: 10,  icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.2 8.4h10.4a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3.2 12.4h14.4a2.8 2.8 0 1 1-2.8 2.8"/><path d="M3.2 16.4h7.6"/></svg>', difficulty: 'medium', title: 'جاوب 10 إجابات سريعة',      titleEn: '10 fast answers',         reward: { coins: 100, xp: 60 } },
+  { id: 'correct_20',       type: 'correct_count', target: 20,  icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg>', difficulty: 'medium', title: 'جاوب 20 صح',               titleEn: 'Get 20 correct',          reward: { coins: 80,  xp: 50 } },
+  { id: 'perfect_1',        type: 'perfect_quiz',  target: 1,   icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3 4.6 6v5.6c0 4.3 3 7.7 7.4 8.9 4.4-1.2 7.4-4.6 7.4-8.9V6z"/><path d="m8.6 11.6 2.4 2.4 4.4-4.4"/></svg>', difficulty: 'hard',   title: 'كويز كامل بدون غلط',         titleEn: 'Get a perfect quiz',      reward: { coins: 120, xp: 80 } },
+  { id: 'challenge_win_1',  type: 'challenge_win', target: 1,   icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M14.6 4.2 20 3l-1.2 5.4-8 8-1.2-1.2z"/><path d="m9.4 19.8-5.4 1.2 1.2-5.4 8-8 1.2 1.2z"/><path d="m11.6 12.4-1.2 1.2"/><path d="m3 21 2.4-2.4"/><path d="m18.6 15.6 2.4 2.4"/></svg>', difficulty: 'hard',   title: 'اكسب تحدي صديق',            titleEn: 'Win a friend challenge',  reward: { coins: 150, xp: 100 } },
+  { id: 'correct_50',       type: 'correct_count', target: 50,  icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg>', difficulty: 'hard',   title: 'جاوب 50 صح',               titleEn: 'Get 50 correct',          reward: { coins: 150, xp: 100 } },
 ];
 
 export const WEEKLY_QUESTS = [
-  { id: 'w_perfect_3',   type: 'perfect_quiz',  target: 3,   icon: '💎', difficulty: 'easy',   title: '3 كويزات كاملة',   titleEn: '3 perfect quizzes',  reward: { coins: 400, xp: 250 } },
-  { id: 'w_play_20',     type: 'play_count',    target: 20,  icon: '🏆', difficulty: 'medium', title: 'العب 20 كويز',     titleEn: 'Play 20 quizzes',    reward: { coins: 500, xp: 300 } },
-  { id: 'w_correct_200', type: 'correct_count', target: 200, icon: '🌟', difficulty: 'hard',   title: 'جاوب 200 صح',       titleEn: 'Get 200 correct',    reward: { coins: 600, xp: 400 } },
+  { id: 'w_perfect_3',   type: 'perfect_quiz',  target: 3,   icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.4 3.4h11.2l3.4 5.4L12 21 3 8.8z"/><path d="M3 8.8h18"/><path d="m9.2 3.4-2.4 5.4L12 21"/><path d="m14.8 3.4 2.4 5.4L12 21"/></svg>', difficulty: 'easy',   title: '3 كويزات كاملة',   titleEn: '3 perfect quizzes',  reward: { coins: 400, xp: 250 } },
+  { id: 'w_play_20',     type: 'play_count',    target: 20,  icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>', difficulty: 'medium', title: 'العب 20 كويز',     titleEn: 'Play 20 quizzes',    reward: { coins: 500, xp: 300 } },
+  { id: 'w_correct_200', type: 'correct_count', target: 200, icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>', difficulty: 'hard',   title: 'جاوب 200 صح',       titleEn: 'Get 200 correct',    reward: { coins: 600, xp: 400 } },
 ];
 
 const DIFFICULTY_ORDER = { easy: 1, medium: 2, hard: 3 };
@@ -62,10 +62,10 @@ export function sortQuestsByDifficulty(questsObj) {
 
 // ═══ PUSH NOTIFICATION ═══
 function notifyQuestComplete(questDef) {
-  showToast(`🎯 مهمة مكتملة: ${questDef.title}!`, 'gold');
+  showToast(`مهمة مكتملة: ${questDef.title}!`, 'gold');
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
-      new Notification('🎯 مهمة مكتملة!', {
+      new Notification('مهمة مكتملة!', {
         body: `كمّلت: ${questDef.title} — استلم جايزتك الآن!`,
         icon: '/pic/Logo.png',
         badge: '/pic/Logo.png',
@@ -224,7 +224,7 @@ async function checkDailyStreak() {
       xp: (xpSnap.val() || 0) + bonusXP
     });
     await update(ref(db, `daily_quests/${currentUser}`), { streak: newStreak, lastCompletedDay: data.date });
-    showToast(`🔥 ستريك ${newStreak} أيام! +${bonusCoins}🪙 +${bonusXP}XP`, 'gold');
+    showToast(`ستريك ${newStreak} أيام! +${bonusCoins}+${bonusXP}XP`, 'gold');
   }
 }
 
@@ -265,4 +265,4 @@ window.NFDailyQuests = {
   sortQuestsByDifficulty, DIFFICULTY_ORDER,
   DAILY_QUESTS, WEEKLY_QUESTS
 };
-console.log('✅ Daily + Weekly Quests v2 loaded');
+console.log('Daily + Weekly Quests v2 loaded');

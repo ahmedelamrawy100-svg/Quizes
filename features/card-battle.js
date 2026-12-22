@@ -1,14 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ⚔️ CARD BATTLE ARENA v2 — ساحة معارك البطاقات
-   أوضاع اللعب: 🤖 بوت ذكي صعب + 🌐 لاعب حقيقي أونلاين (PvP)
+   CARD BATTLE ARENA v2 — ساحة معارك البطاقات
+   أوضاع اللعب: بوت ذكي صعب + لاعب حقيقي أونلاين (PvP)
    - الفائز بالمعركة (أونلاين): ياخد 300 عملة + 100 XP + بطاقات الخصم الـ3
    - الخسران (أونلاين): يخسر بطاقاته الـ3 اللي لعب بيها
    - تطوير البطاقات بالكوينز (cardLevels): كل تطوير +15 قوة (حد أقصى Lv.5)
    قاعدة البيانات:
-   - users_data/{user}/cards/{cardId}      → عدد البطاقات
-   - users_data/{user}/cardLevels/{cardId} → مستوى تطوير البطاقة
+   - users_data/{user}/cards/{cardId}      عدد البطاقات
+   - users_data/{user}/cardLevels/{cardId} مستوى تطوير البطاقة
    - users_data/{user}/coins | xp
-   - battles/{battleId}                    → غرف المعارك الأونلاين
+   - battles/{battleId}                    غرف المعارك الأونلاين
    ═══════════════════════════════════════════════════════════════════ */
 
 import { db, ref, get, set, remove, push, onValue, currentUser, isLoggedIn, showToast, escapeHtml, openModal } from '../firebase-shared.js';
@@ -22,62 +22,62 @@ let lang = localStorage.getItem('lang') || 'ar';
 
 const T = {
     ar: {
-        title: "⚔️ ساحة معارك البطاقات", back: "⬅ رجوع", coins: "عملة",
-        selectDesc: "🎮 كوّن فريقك: اختار 3 بطاقات — وطور بطاقاتك بالكوينز عشان قوتها تزيد!",
+        title: "ساحة معارك البطاقات", back: "رجوع", coins: "عملة",
+        selectDesc: "كوّن فريقك: اختار 3 بطاقات — وطور بطاقاتك بالكوينز عشان قوتها تزيد!",
         teamLabel: "فريقك", needThree: "لازم تختار 3 بطاقات الأول",
         power: "الطاقة", round: "جولة", chooseCard: "اختار بطاقة تلعب بيها...",
-        botName: "🤖 بوت الساحة الخارق", you: "أنت", vs: "ضد",
-        modeBot: "🤖 العب ضد البوت", modePvp: "🌐 تحدَّ لاعب حقيقي",
-        thinking: "🤖 البوت بيفكر...", oppPicking: "⏳ الخصم بيختار بطاقته...",
-        youWinRound: "✅ كسبت الجولة!", botWinRound: "❌ الخصم كسب الجولة!", drawRound: "⚖️ طاقة متساوية — حسم العشوائية!",
-        winMatch: "🏆 كسبت المعركة!", loseMatch: "💀 خسرت المعركة!",
+        botName: "بوت الساحة الخارق", you: "أنت", vs: "ضد",
+        modeBot: "العب ضد البوت", modePvp: "تحدَّ لاعب حقيقي",
+        thinking: "البوت بيفكر...", oppPicking: "الخصم بيختار بطاقته...",
+        youWinRound: "كسبت الجولة!", botWinRound: "الخصم كسب الجولة!", drawRound: "طاقة متساوية — حسم العشوائية!",
+        winMatch: "كسبت المعركة!", loseMatch: "خسرت المعركة!",
         winDesc: "خدت 300 عملة + 100 XP!", loseDesc: "خدت 25 XP خبرة تعويضية... جرّب تاني!",
-        winPvpDesc: "خدت 300 عملة + 100 XP + بطاقات الخصم الـ 3 🃏!",
+        winPvpDesc: "خدت 300 عملة + 100 XP + بطاقات الخصم الـ 3!",
         losePvpDesc: "بطاقاتك الـ 3 اللي لعبت بيها رحت للخصم! خدت 25 XP تعويض.",
-        stealLine: "🃏 بطاقات الخصم اتضافات لمخزونك", loseCardsLine: "🃏 بطاقاتك الـ 3 رحت للخصم",
-        playAgain: "🔄 معركة جديدة", loginFirst: "سجل دخول الأول عشان تقاتل 🪙",
+        stealLine: "بطاقات الخصم اتضافات لمخزونك", loseCardsLine: "بطاقاتك الـ 3 رحت للخصم",
+        playAgain: "معركة جديدة", loginFirst: "سجل دخول الأول عشان تقاتل",
         needCards: "محتاج 3 بطاقات على الأقل عشان تقاتل!", emptyInv: "مخزونك فاضي!",
-        goBuy: "🎰 روح اشتري بطاقات من المزاد",
-        botTaunt: ["🤖 فريقك ضعيف يا بطل...", "🤖 أنا اتحسنت.. وريني شطارتك!", "🤖 هيجي دمك قريب!", "🤖 بطاقاتي جاهزة للقتل!"],
+        goBuy: "روح اشتري بطاقات من المزاد",
+        botTaunt: ["فريقك ضعيف يا بطل...", "أنا اتحسنت.. وريني شطارتك!", "هيجي دمك قريب!", "بطاقاتي جاهزة للقتل!"],
         // التطوير
-        upBtn: "⬆️ تطوير", upCostSuffix: "🪙", maxLv: "MAX", lvPrefix: "Lv.",
-        upgraded: "⬆️ مبروك! البطاقة بقت Lv.", upFailed: "❌ مشكلة في التطوير",
+        upBtn: "تطوير", upCostSuffix: "", maxLv: "MAX", lvPrefix: "Lv.",
+        upgraded: "مبروك! البطاقة بقت Lv.", upFailed: "مشكلة في التطوير",
         // الأونلاين
-        openChallenges: "🌐 تحديات مفتوحة دلوقتي", joinBtn: "⚔️ انضم", createCh: "🚀 اعمل تحدٍ جديد",
+        openChallenges: "تحديات مفتوحة دلوقتي", joinBtn: "انضم", createCh: "اعمل تحدٍ جديد",
         noChal: "مفيش تحديات مفتوحة دلوقتي. اعمل تحدٍ جديد واستنى لاعب ينضم ليك!",
-        waiting: "⏳ في انتظار لاعب حقيقي يقبل التحدي...", waitHint: "التحدي بيتلغى تلقائياً بعد 10 دقايق",
-        cancelCh: "🗑️ إلغاء التحدي", challengeCanceled: "التحدي اتلغى",
-        forfeitBtn: "🏳️ استسلام", forfeitConfirm: "متأكد؟ استسلامك معناه إن بطاقاتك الـ 3 هتروح للخصم!",
-        oppForfeit: "🏳️ خصمك استسلم — كسبت!",
-        battleGone: "المعركة اتقفلت", joinedOk: "✅ انضممت للمعركة!"
+        waiting: "في انتظار لاعب حقيقي يقبل التحدي...", waitHint: "التحدي بيتلغى تلقائياً بعد 10 دقايق",
+        cancelCh: "إلغاء التحدي", challengeCanceled: "التحدي اتلغى",
+        forfeitBtn: "استسلام", forfeitConfirm: "متأكد؟ استسلامك معناه إن بطاقاتك الـ 3 هتروح للخصم!",
+        oppForfeit: "خصمك استسلم — كسبت!",
+        battleGone: "المعركة اتقفلت", joinedOk: "انضممت للمعركة!"
     },
     en: {
-        title: "⚔️ Card Battle Arena", back: "⬅ Back", coins: "Coins",
-        selectDesc: "🎮 Build Your Team: Pick 3 cards — upgrade them with coins for more power!",
+        title: "Card Battle Arena", back: "Back", coins: "Coins",
+        selectDesc: "Build Your Team: Pick 3 cards — upgrade them with coins for more power!",
         teamLabel: "Your Team", needThree: "You must pick 3 cards first",
         power: "Power", round: "Round", chooseCard: "Choose a card to play...",
-        botName: "🤖 Arena Master Bot", you: "You", vs: "vs",
-        modeBot: "🤖 Play vs Bot", modePvp: "🌐 Challenge a Real Player",
-        thinking: "🤖 Bot is thinking...", oppPicking: "⏳ Opponent is picking...",
-        youWinRound: "✅ You won the round!", botWinRound: "❌ Opponent won the round!", drawRound: "⚖️ Equal power — luck decides!",
-        winMatch: "🏆 You won the battle!", loseMatch: "💀 You lost the battle!",
+        botName: "Arena Master Bot", you: "You", vs: "vs",
+        modeBot: "Play vs Bot", modePvp: "Challenge a Real Player",
+        thinking: "Bot is thinking...", oppPicking: "Opponent is picking...",
+        youWinRound: "You won the round!", botWinRound: "Opponent won the round!", drawRound: "Equal power — luck decides!",
+        winMatch: "You won the battle!", loseMatch: "You lost the battle!",
         winDesc: "You got 300 coins + 100 XP!", loseDesc: "You got 25 XP as consolation... Try again!",
-        winPvpDesc: "You got 300 coins + 100 XP + your opponent's 3 cards 🃏!",
+        winPvpDesc: "You got 300 coins + 100 XP + your opponent's 3 cards!",
         losePvpDesc: "Your 3 battle cards went to your opponent! You got 25 XP consolation.",
-        stealLine: "🃏 Opponent's cards added to your inventory", loseCardsLine: "🃏 Your 3 cards went to your opponent",
-        playAgain: "🔄 New Battle", loginFirst: "Please log in to battle 🪙",
+        stealLine: "Opponent's cards added to your inventory", loseCardsLine: "Your 3 cards went to your opponent",
+        playAgain: "New Battle", loginFirst: "Please log in to battle",
         needCards: "You need at least 3 cards to battle!", emptyInv: "Your inventory is empty!",
-        goBuy: "🎰 Go buy cards from the Auction",
-        botTaunt: ["🤖 Weak team, hero...", "🤖 I got smarter.. show me!", "🤖 Your defeat is near!", "🤖 My cards are ready to kill!"],
-        upBtn: "⬆️ Upgrade", upCostSuffix: "🪙", maxLv: "MAX", lvPrefix: "Lv.",
-        upgraded: "⬆️ Congrats! Card is now Lv.", upFailed: "❌ Upgrade failed",
-        openChallenges: "🌐 Open Challenges", joinBtn: "⚔️ Join", createCh: "🚀 Create New Challenge",
+        goBuy: "Go buy cards from the Auction",
+        botTaunt: ["Weak team, hero...", "I got smarter.. show me!", "Your defeat is near!", "My cards are ready to kill!"],
+        upBtn: "Upgrade", upCostSuffix: "", maxLv: "MAX", lvPrefix: "Lv.",
+        upgraded: "Congrats! Card is now Lv.", upFailed: "Upgrade failed",
+        openChallenges: "Open Challenges", joinBtn: "Join", createCh: "Create New Challenge",
         noChal: "No open challenges right now. Create one and wait for a player to join!",
-        waiting: "⏳ Waiting for a real player to accept...", waitHint: "Challenge auto-cancels after 10 minutes",
-        cancelCh: "🗑️ Cancel Challenge", challengeCanceled: "Challenge canceled",
-        forfeitBtn: "🏳️ Forfeit", forfeitConfirm: "Sure? Forfeiting means your 3 cards go to your opponent!",
-        oppForfeit: "🏳️ Your opponent forfeited — you win!",
-        battleGone: "Battle closed", joinedOk: "✅ You joined the battle!"
+        waiting: "Waiting for a real player to accept...", waitHint: "Challenge auto-cancels after 10 minutes",
+        cancelCh: "Cancel Challenge", challengeCanceled: "Challenge canceled",
+        forfeitBtn: "Forfeit", forfeitConfirm: "Sure? Forfeiting means your 3 cards go to your opponent!",
+        oppForfeit: "Your opponent forfeited — you win!",
+        battleGone: "Battle closed", joinedOk: "You joined the battle!"
     }
 };
 const t = () => T[lang];
@@ -87,7 +87,7 @@ const t = () => T[lang];
 // ═══════════════════════════════════════════════════════════════════
 const RARITY = RARITY_BASE;
 const cardName = (c) => cardNameBase(c, lang);
-const isTopTier = (rarity) => RARITY_ORDER.indexOf(rarity) >= TOP_GLOW_FROM; // من أسطوري وفوق → توهج
+const isTopTier = (rarity) => RARITY_ORDER.indexOf(rarity) >= TOP_GLOW_FROM; // من أسطوري وفوق توهج
 
 // ═══════════════════════════════════════════════════════════════════
 // 3. نظام التطوير (Upgrade System) — التكلفة بتعلى مع التير
@@ -136,7 +136,7 @@ function renderSelect() {
     if (entries.length === 0) {
         grid.innerHTML = `
             <div class="empty-box" style="grid-column:1/-1;">
-                <div style="font-size:50px;">🎴</div>
+                <div style="font-size:50px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg></div>
                 <p>${t().emptyInv}</p>
                 <a href="auctions.html" class="btn-start" style="display:inline-block; text-decoration:none; width:auto; padding:12px 30px;">${t().goBuy}</a>
             </div>`;
@@ -162,11 +162,11 @@ function renderSelect() {
             </div>
             <div class="bc-info">
                 <div class="bc-name">${escapeHtml(cardName(card))}</div>
-                <div class="bc-power">⚡ ${t().power}: <b style="color:${r.color}">${pw}</b> <span class="lv-tag">${t().lvPrefix}${lvl}</span></div>
+                <div class="bc-power"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></svg> ${t().power}: <b style="color:${r.color}">${pw}</b> <span class="lv-tag">${t().lvPrefix}${lvl}</span></div>
                 ${lvl < MAX_LV
                     ? `<button class="up-btn" onclick="event.stopPropagation(); window._upgradeCard('${cardId}')">${t().upBtn} (${cost} ${t().upCostSuffix})</button>`
-                    : `<div class="lv-max">⭐ ${t().maxLv}</div>`}
-                <div class="check-mark">${selected ? '✔' : ''}</div>
+                    : `<div class="lv-max"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg> ${t().maxLv}</div>`}
+                <div class="check-mark">${selected ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg>' : ''}</div>
             </div>
         </div>`;
     }).join('');
@@ -180,15 +180,15 @@ function renderTeamBar() {
         const card = teamIds[i] ? cardById(teamIds[i]) : null;
         return card
             ? `<div class="team-slot filled"><img src="${card.image}" alt=""><span>${escapeHtml(cardName(card))}</span></div>`
-            : `<div class="team-slot">${i + 1}️⃣</div>`;
+            : `<div class="team-slot">${i + 1}⃣</div>`;
     }).join('');
 
     const full = teamIds.length === 3;
     bar.innerHTML = `
         <div class="team-slots">${slots}</div>
         <div class="mode-btns">
-            <button class="btn-start" ${full ? '' : 'disabled'} onclick="window._startBotBattle()">🤖 ${lang === 'ar' ? 'العب ضد البوت' : 'Play vs Bot'}</button>
-            <button class="btn-pvp" ${full ? '' : 'disabled'} onclick="window._startPvp()">🌐 ${lang === 'ar' ? 'تحدَّ لاعب حقيقي' : 'Challenge a Real Player'}</button>
+            <button class="btn-start" ${full ? '' : 'disabled'} onclick="window._startBotBattle()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg> ${lang === 'ar' ? 'العب ضد البوت' : 'Play vs Bot'}</button>
+            <button class="btn-pvp" ${full ? '' : 'disabled'} onclick="window._startPvp()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.8"/><path d="M3.4 12h17.2"/><path d="M12 3.2c2.4 2.4 3.6 5.4 3.6 8.8s-1.2 6.4-3.6 8.8c-2.4-2.4-3.6-5.4-3.6-8.8S9.6 5.6 12 3.2z"/></svg> ${lang === 'ar' ? 'تحدَّ لاعب حقيقي' : 'Challenge a Real Player'}</button>
         </div>
         ${full ? '' : `<div class="hint">${t().needThree}</div>`}`;
     bar.style.display = 'flex';
@@ -198,8 +198,8 @@ window._toggleTeamSelect = (cardId) => {
     if (busy) return;
     const idx = teamIds.indexOf(cardId);
     if (idx >= 0) { teamIds.splice(idx, 1); renderSelect(); return; }
-    if (teamIds.length >= 3) return showToast('⚠️ ' + t().needThree, 'info');
-    // 🛡️ حماية: البطاقة لازم تكون مملوكة (يمنع بناء فريق من بطاقات مش في المخزون)
+    if (teamIds.length >= 3) return showToast('' + t().needThree, 'info');
+    // حماية: البطاقة لازم تكون مملوكة (يمنع بناء فريق من بطاقات مش في المخزون)
     if (!(Number(myCards[cardId]) > 0)) return;
     teamIds.push(cardId);
     renderSelect();
@@ -222,30 +222,30 @@ window._upgradeCard = async (cardId) => {
         if (balance < cost) return; // abort
         return balance - cost;
     });
-    if (!coinRes.committed) return showToast('💸 ' + (lang === 'ar' ? 'عملاتك مش كفاية!' : 'Not enough coins!'), 'error');
+    if (!coinRes.committed) return showToast('' + (lang === 'ar' ? 'عملاتك مش كفاية!' : 'Not enough coins!'), 'error');
 
     // رفع المستوى
     const lvRes = await runTransaction(ref(db, `users_data/${currentUser}/cardLevels/${cardId}`), (curr) => Math.min(MAX_LV, (Number(curr) || 1) + 1));
     if (!lvRes.committed) {
         await runTransaction(ref(db, `users_data/${currentUser}/coins`), (c) => (c || 0) + cost);
-        return showToast('❌ ' + t().upFailed, 'error');
+        return showToast('' + t().upFailed, 'error');
     }
     const newLvl = lvRes.snapshot.val();
-    showToast(`⬆️ ${t().upgraded} ${newLvl}! (+${(newLvl - 1) * POWER_PER_LV} ${t().power})`, 'success');
+    showToast(`${t().upgraded} ${newLvl}! (+${(newLvl - 1) * POWER_PER_LV} ${t().power})`, 'success');
 };
 
 // ═══════════════════════════════════════════════════════════════════
-// 8. وضع البوت — بوت أصعب بكتير 🔥
+// 8. وضع البوت — بوت أصعب بكتير
 // ═══════════════════════════════════════════════════════════════════
 window._startBotBattle = () => {
-    if (teamIds.length < 3) return showToast('⚠️ ' + t().needThree, 'error');
+    if (teamIds.length < 3) return showToast('' + t().needThree, 'error');
     mode = 'bot';
     hideForfeit();
 
     playerHand = teamIds.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
     playerScore = 0; botScore = 0; round = 0; busy = false;
 
-    // 🔥 فريق البوت بقى أقوى: التيرات العالية أوزانها أكبر
+    // فريق البوت بقى أقوى: التيرات العالية أوزانها أكبر
     const pool = [];
     CARDS.forEach(c => {
         const w = { common: 10, rare: 20, epic: 30, legendary: 40, mythic: 45, exotic: 50, immortal: 55, divine: 60, secret: 65, godly: 70, transcendent: 75 }[c.rarity];
@@ -263,19 +263,19 @@ window._startBotBattle = () => {
     nextRound();
 };
 
-// 🧠 عقل البوت الأصعب: عشوائية 5% بس + بيحسم بالأقوى وقت اللزوم
+// عقل البوت الأصعب: عشوائية 5% بس + بيحسم بالأقوى وقت اللزوم
 function smartBotPick() {
     const sorted = [...botHand].sort((a, b) => cardPower(b.id, b.lvl) - cardPower(a.id, a.lvl));
 
     if (Math.random() < 0.05) return sorted[Math.floor(Math.random() * sorted.length)];
 
-    // الجولة الحاسمة → أقوى بطاقة فوراً
+    // الجولة الحاسمة أقوى بطاقة فوراً
     if (playerScore >= 1 || botScore >= 1) return sorted[0];
 
-    // أول جولة → أقوى بطاقة (ضغط مبكر)
+    // أول جولة أقوى بطاقة (ضغط مبكر)
     if (round === 1) return sorted[0];
 
-    // بعدها → قوة متوسطة مع حفظ الأقوى للحسم
+    // بعدها قوة متوسطة مع حفظ الأقوى للحسم
     return sorted.length > 1 ? sorted[1] : sorted[0];
 }
 
@@ -290,7 +290,7 @@ function nextRound() {
     document.getElementById('promptText').textContent = t().chooseCard;
     renderBotHand();
 
-    document.getElementById('botSlot').innerHTML = `<div class="slot-card mystery">❓</div>`;
+    document.getElementById('botSlot').innerHTML = `<div class="slot-card mystery"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg></div>`;
     document.getElementById('playerSlot').innerHTML = `<div class="slot-card empty-slot">${lang === 'ar' ? 'اختر من يدك' : 'Pick from hand'}</div>`;
 }
 
@@ -304,7 +304,7 @@ function renderBotHand() {
         <div class="hand-card ${isTopTier(card.rarity) ? 'leg-glow' : ''}" onclick="window._playCard('${id}')">
             <img src="${card.image}" alt="${escapeHtml(cardName(card))}">
             <div class="hc-name">${escapeHtml(cardName(card))}</div>
-            <div class="hc-power" style="color:${r.color}">⚡ ${pw}</div>
+            <div class="hc-power" style="color:${r.color}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></svg> ${pw}</div>
         </div>`;
     }).join('');
 }
@@ -343,8 +343,8 @@ window._playCard = (cardId) => {
 
             banner.textContent =
                 pPow === bPow ? t().drawRound :
-                roundWinner === 'player' ? `${t().youWinRound} (⚡${pPow} ${t().vs} ⚡${bPow})` :
-                `${t().botWinRound} (⚡${bPow} ${t().vs} ⚡${pPow})`;
+                roundWinner === 'player' ? `${t().youWinRound} (${pPow} ${t().vs}${bPow})` :
+                `${t().botWinRound} (${bPow} ${t().vs}${pPow})`;
             banner.className = 'round-banner show ' + (roundWinner === 'player' ? 'win' : 'lose');
             updateScoreboard();
 
@@ -356,7 +356,7 @@ window._playCard = (cardId) => {
     }, 800);
 };
 
-// 💥 تأثير الارطدام المشترك (بوت + أونلاين)
+// تأثير الارطدام المشترك (بوت + أونلاين)
 function clashAndJudge(pCard, pLvl, bCard, bLvl, onJudge) {
     const arena = document.getElementById('arena');
     arena.classList.add('clashing');
@@ -383,13 +383,13 @@ function slotCardHtml(card, lvl = 1) {
         <div class="slot-card ${isTopTier(card.rarity) ? 'leg-glow' : ''}">
             <img src="${card.image}" alt="${escapeHtml(cardName(card))}">
             <span class="rarity-badge" style="background:${r.color}; ${card.rarity !== 'common' ? 'color:#fff;' : ''}">${lang === 'ar' ? r.label_ar : r.label_en}</span>
-            <div class="power-pop" style="color:${r.color}">⚡ ${cardPower(card, lvl)}</div>
+            <div class="power-pop" style="color:${r.color}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></svg> ${cardPower(card, lvl)}</div>
         </div>`;
 }
 
 function updateScoreboard() {
-    document.getElementById('pScore').textContent = '⭐'.repeat(playerScore) || '—';
-    document.getElementById('bScore').textContent = '⭐'.repeat(botScore) || '—';
+    document.getElementById('pScore').innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(playerScore) || '—';
+    document.getElementById('bScore').innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(botScore) || '—';
 }
 
 function setBattleNames(myName, oppName) {
@@ -410,7 +410,7 @@ async function endBotMatch() {
     if (won) {
         await runTransaction(ref(db, `users_data/${currentUser}/coins`), (c) => (Number(c) || 0) + WIN_COINS);
         await runTransaction(ref(db, `users_data/${currentUser}/xp`), (x) => (Number(x) || 0) + WIN_XP);
-        showToast(`🪙 +${WIN_COINS} | ✨ +${WIN_XP} XP`, 'success');
+        showToast(`+${WIN_COINS} | +${WIN_XP} XP`, 'success');
     } else {
         await runTransaction(ref(db, `users_data/${currentUser}/xp`), (x) => (Number(x) || 0) + LOSE_XP);
     }
@@ -426,13 +426,13 @@ function showResultScreen(won, isPvp, forfeited = false) {
 
     const title = won ? t().winMatch : t().loseMatch;
     const cls = won ? 'win' : 'lose';
-    const icon = won ? '🏆' : '💀';
+    const icon = won ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a7 7 0 0 0-4 12.7V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3.2z"/><circle cx="9.4" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11" r="1.3" fill="currentColor" stroke="none"/><path d="M10.6 15.6h2.8"/></svg>';
     let desc = won ? (isPvp ? t().winPvpDesc : t().winDesc) : (isPvp ? t().losePvpDesc : t().loseDesc);
     if (forfeited && !won) desc = t().oppForfeit;
-    const extra = isPvp ? (won ? `<div class="steal-line">🃏 ${t().stealLine}</div>` : `<div class="steal-line lose-line">🃏 ${t().loseCardsLine}</div>`) : '';
+    const extra = isPvp ? (won ? `<div class="steal-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().stealLine}</div>` : `<div class="steal-line lose-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().loseCardsLine}</div>`) : '';
     const reward = won
-        ? `<div class="reward-line">🪙 +${WIN_COINS} &nbsp;&nbsp; ✨ +${WIN_XP} XP</div>`
-        : `<div class="reward-line dim">✨ +${LOSE_XP} XP</div>`;
+        ? `<div class="reward-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></svg> +${WIN_COINS} &nbsp;&nbsp; <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg> +${WIN_XP} XP</div>`
+        : `<div class="reward-line dim"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg> +${LOSE_XP} XP</div>`;
 
     box.innerHTML = `
         <div class="result-icon">${icon}</div>
@@ -450,7 +450,7 @@ window._resetBattle = () => {
 };
 
 // ═══════════════════════════════════════════════════════════════════
-// 11. 🌐 الأونلاين — إنشاء التحدي + اللوبي
+// 11. الأونلاين — إنشاء التحدي + اللوبي
 // ═══════════════════════════════════════════════════════════════════
 onValue(ref(db, 'battles'), (snap) => {
     openChallenges = snap.val() || {};
@@ -463,10 +463,10 @@ onValue(ref(db, 'battles'), (snap) => {
 });
 
 window._startPvp = () => {
-    if (validTeamIds().length < 3) return showToast('⚠️ ' + t().needThree, 'error');
+    if (validTeamIds().length < 3) return showToast('' + t().needThree, 'error');
     mode = 'pvp';
 
-    // 🛡️ لو أنا أصلاً في معركة شغالة — ارجعليها بدل ما أعمل/أنضم لتانية
+    // لو أنا أصلاً في معركة شغالة — ارجعليها بدل ما أعمل/أنضم لتانية
     const mineActive = Object.entries(openChallenges).find(([id, b]) =>
         b && (b.p1 === currentUser || b.p2 === currentUser) && b.status === 'active');
     if (mineActive) {
@@ -481,7 +481,7 @@ window._startPvp = () => {
     if (fresh.length > 0) {
         const list = fresh.map(([id, b]) => `
             <div style="display:flex; justify-content:space-between; align-items:center; background:#1a1a1a; border:1px solid #444; border-radius:10px; padding:12px 15px; margin-bottom:10px;">
-                <span style="font-weight:900;">👤 ${escapeHtml(b.p1Name || b.p1)}</span>
+                <span style="font-weight:900;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> ${escapeHtml(b.p1Name || b.p1)}</span>
                 <button class="btn-pvp" style="padding:8px 20px;" onclick="window._joinBattle('${id}')">${t().joinBtn}</button>
             </div>`).join('');
         openModal(t().openChallenges, list + `
@@ -492,7 +492,7 @@ window._startPvp = () => {
     }
 };
 
-/* 🧹 إلغاء تحدياتي الواقفة القديمة (عشان ميفضلش غرف ميتة بترجع بعد الـ refresh) */
+/* إلغاء تحدياتي الواقفة القديمة (عشان ميفضلش غرف ميتة بترجع بعد الـ refresh) */
 async function removeMyStaleWaiting() {
     try {
         const snap = await get(ref(db, 'battles'));
@@ -506,7 +506,7 @@ async function removeMyStaleWaiting() {
 }
 
 window._createChallenge = async () => {
-    if (validTeamIds().length < 3) return showToast('⚠️ ' + t().needThree, 'error');
+    if (validTeamIds().length < 3) return showToast('' + t().needThree, 'error');
     document.getElementById('nf-shared-modal')?.classList.remove('active');
     await removeMyStaleWaiting();
     const battleRef = push(ref(db, 'battles'));
@@ -534,11 +534,11 @@ window._cancelChallenge = async () => {
     cleanupPvp();
     showScreen('screen-select');
     renderSelect();
-    showToast('🗑️ ' + t().challengeCanceled, 'info');
+    showToast('' + t().challengeCanceled, 'info');
 };
 
 window._joinBattle = async (id) => {
-    if (validTeamIds().length < 3) return showToast('⚠️ ' + t().needThree, 'error');
+    if (validTeamIds().length < 3) return showToast('' + t().needThree, 'error');
     document.getElementById('nf-shared-modal')?.classList.remove('active');
     await removeMyStaleWaiting(); // بتخلي تحديك الواقف قبل كده
     const team = validTeamIds().map(cid => ({ id: cid, lvl: Number(cardLevels[cid]) || 1 }));
@@ -551,11 +551,11 @@ window._joinBattle = async (id) => {
         b.status = 'active';
         return b;
     });
-    if (!res.committed) return showToast('⚠️ ' + t().battleGone, 'error');
+    if (!res.committed) return showToast('' + t().battleGone, 'error');
 
     myBattleId = id;
     subscribeBattle(id);
-    showToast('⚔️ ' + t().joinedOk, 'success');
+    showToast('' + t().joinedOk, 'success');
 };
 
 function cleanupPvp() {
@@ -566,7 +566,7 @@ function cleanupPvp() {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// 12. 🌐 محرك المعركة الأونلاين (Live Sync)
+// 12. محرك المعركة الأونلاين (Live Sync)
 // ═══════════════════════════════════════════════════════════════════
 function subscribeBattle(id) {
     cleanupPvp();
@@ -578,7 +578,7 @@ function subscribeBattle(id) {
             // لو لسه واقف على شاشة النتيجة — ماتطردش اللاعب ولا toast
             const onResult = document.querySelector('.screen.active')?.id === 'screen-result';
             if (!onResult) {
-                showToast('⚠️ ' + t().battleGone, 'info');
+                showToast('' + t().battleGone, 'info');
                 showScreen('screen-select');
                 renderSelect();
             }
@@ -612,7 +612,7 @@ function handlePvpState(b) {
     const lastKey = b.status === 'done' ? b.round : (b.round - 1);
     const result = b.results ? b.results[lastKey] : null;
 
-    // نتيجة جديدة لم تُعرض بعد → أنيميشن الارطدام
+    // نتيجة جديدة لم تُعرض بعد أنيميشن الارطدام
     if (result && pvpAnim.lastRound < Number(lastKey) && !pvpAnim.busy) {
         pvpAnim.busy = true;
         pvpAnim.lastRound = Number(lastKey);
@@ -635,7 +635,7 @@ function animatePvpRound(result, b) {
     document.getElementById('playerSlot').innerHTML = slotCardHtml(cardById(myCardId), myLvl);
     document.getElementById('botSlot').innerHTML = slotCardHtml(cardById(oppCardId), oppLvl);
     document.getElementById('playerHand').innerHTML = '';
-    document.getElementById('promptText').textContent = '💥 ' + (lang === 'ar' ? 'ارطدمت!' : 'Clash!');
+    document.getElementById('promptText').textContent = (lang === 'ar' ? 'ارطدمت!' : 'Clash!');
     document.querySelector('#playerSlot .slot-card').classList.add('fly-in');
     document.querySelector('#botSlot .slot-card').classList.add('fly-in');
 
@@ -645,8 +645,8 @@ function animatePvpRound(result, b) {
             const banner = document.getElementById('roundBanner');
             banner.textContent =
                 result.tie ? t().drawRound :
-                iWon ? `${t().youWinRound} (⚡${pPow} ${t().vs} ⚡${oPow})` :
-                `${t().botWinRound} (⚡${oPow} ${t().vs} ⚡${pPow})`;
+                iWon ? `${t().youWinRound} (${pPow} ${t().vs}${oPow})` :
+                `${t().botWinRound} (${oPow} ${t().vs}${pPow})`;
             banner.className = 'round-banner show ' + (iWon ? 'win' : 'lose');
         });
 
@@ -685,11 +685,11 @@ function renderPvpTurn(b) {
         const myLvl = findLvl(b, myRole, myPick);
         document.getElementById('playerSlot').innerHTML = slotCardHtml(cardById(myPick), myLvl);
         document.getElementById('playerSlot').querySelector('.slot-card').classList.add('fly-in');
-        document.getElementById('botSlot').innerHTML = `<div class="slot-card mystery">❓</div>`;
+        document.getElementById('botSlot').innerHTML = `<div class="slot-card mystery"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg></div>`;
         document.getElementById('promptText').textContent = t().oppPicking;
     } else {
         document.getElementById('playerSlot').innerHTML = `<div class="slot-card empty-slot">${lang === 'ar' ? 'اختر من يدك' : 'Pick from hand'}</div>`;
-        document.getElementById('botSlot').innerHTML = `<div class="slot-card mystery">❓</div>`;
+        document.getElementById('botSlot').innerHTML = `<div class="slot-card mystery"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg></div>`;
         document.getElementById('promptText').textContent = t().chooseCard;
         handEl.innerHTML = hand.map(({ id, lvl }) => {
             const card = cardById(id);
@@ -698,7 +698,7 @@ function renderPvpTurn(b) {
             <div class="hand-card ${isTopTier(card.rarity) ? 'leg-glow' : ''}" onclick="window._pvpPick('${id}')">
                 <img src="${card.image}" alt="${escapeHtml(cardName(card))}">
                 <div class="hc-name">${escapeHtml(cardName(card))}</div>
-                <div class="hc-power" style="color:${r.color}">⚡ ${cardPower(card, lvl)}</div>
+                <div class="hc-power" style="color:${r.color}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></svg> ${cardPower(card, lvl)}</div>
             </div>`;
         }).join('');
     }
@@ -718,7 +718,7 @@ window._pvpPick = (cardId) => {
 
         b['pick' + roleNum] = cardId;
 
-        // ═══ التحكيم: الاتنين اختاروا → نحسب الجولة ═══
+        // ═══ التحكيم: الاتنين اختاروا نحسب الجولة ═══
         const other = roleNum === 1 ? 2 : 1;
         if (b['pick' + other]) {
             const c1 = cardById(b.pick1), c2 = cardById(b.pick2);
@@ -729,7 +729,7 @@ window._pvpPick = (cardId) => {
             let w;
             if (pw1 > pw2) w = 'p1';
             else if (pw2 > pw1) w = 'p2';
-            // تعادل → حسم ثابت (اسم اللاعب) عشان العميلين يوصلوا لنفس النتيجة
+            // تعادل حسم ثابت (اسم اللاعب) عشان العميلين يوصلوا لنفس النتيجة
             else w = String(b.p1Name || '').toLowerCase() <= String(b.p2Name || '').toLowerCase() ? 'p1' : 'p2';
 
             b.results = b.results || {};
@@ -752,7 +752,7 @@ window._pvpPick = (cardId) => {
 };
 
 // ═══════════════════════════════════════════════════════════════════
-// 13. 🏆 حسم المعركة الأونلاين: مكافآت + سرقة بطاقات الخصم
+// 13. حسم المعركة الأونلاين: مكافآت + سرقة بطاقات الخصم
 // ═══════════════════════════════════════════════════════════════════
 async function finishPvp(b) {
     hideForfeit();
@@ -778,7 +778,7 @@ async function finishPvp(b) {
     await runTransaction(ref(db, `users_data/${winnerUser}/xp`), (x) => (Number(x) || 0) + WIN_XP);
     await runTransaction(ref(db, `users_data/${loserUser}/xp`), (x) => (Number(x) || 0) + LOSE_XP);
 
-    // 2. 🃏 سرقة البطاقات: بطاقات الخسران الـ 3 تروح للفائز
+    // 2. سرقة البطاقات: بطاقات الخسران الـ 3 تروح للفائز
     const loserTeam = (loserRole === 'p1' ? b.team1 : b.team2) || [];
     for (const { id } of loserTeam) {
         const dec = await runTransaction(ref(db, `users_data/${loserUser}/cards/${id}`), (curr) => {
@@ -792,7 +792,7 @@ async function finishPvp(b) {
     }
 
     // 3. تنبيهات
-    if (winnerUser === currentUser) showToast(`🪙 +${WIN_COINS} | ✨ +${WIN_XP} XP | 🃏 بطاقات الخصم!`, 'success');
+    if (winnerUser === currentUser) showToast(`+${WIN_COINS} | +${WIN_XP} XP | بطاقات الخصم!`, 'success');
 
     // 4. مسح غرفة المعركة بعد شوية
     setTimeout(() => remove(ref(db, `battles/${myBattleId}`)).catch(() => {}), 5000);
@@ -800,11 +800,11 @@ async function finishPvp(b) {
 
 window._forfeitPvp = () => {
     openModal(
-        lang === 'ar' ? '🏳️ استسلام' : '🏳️ Forfeit',
+        lang === 'ar' ? 'استسلام' : 'Forfeit',
         `<p style="color:#ccc; margin-bottom:15px;">${t().forfeitConfirm}</p>
          <div style="display:flex; gap:10px;">
-            <button class="btn-pvp" style="flex:1; background:linear-gradient(135deg,#dc3545,#7f1d1d);" onclick="window._confirmForfeit()">✅ ${lang === 'ar' ? 'أيوه، استسلمت' : 'Yes, forfeit'}</button>
-            <button class="btn-start" style="flex:1;" onclick="document.getElementById('nf-shared-modal').classList.remove('active')">❌ ${lang === 'ar' ? 'لأ، هكمّل' : 'No, continue'}</button>
+            <button class="btn-pvp" style="flex:1; background:linear-gradient(135deg,#dc3545,#7f1d1d);" onclick="window._confirmForfeit()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> ${lang === 'ar' ? 'أيوه، استسلمت' : 'Yes, forfeit'}</button>
+            <button class="btn-start" style="flex:1;" onclick="document.getElementById('nf-shared-modal').classList.remove('active')"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg> ${lang === 'ar' ? 'لأ، هكمّل' : 'No, continue'}</button>
          </div>`, '400px');
 };
 

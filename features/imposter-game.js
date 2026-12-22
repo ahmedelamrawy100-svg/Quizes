@@ -216,7 +216,7 @@ function renderWaitingScreen(data) {
     const players = data.players || {};
     listEl.innerHTML = Object.values(players).map(p => `
         <div class="player-item">
-            <span>${esc(p.name)} ${p.isBot ? '🤖' : ''}</span>
+            <span>${esc(p.name)} ${p.isBot ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg>' : ''}</span>
             <span class="player-role role-player">لاعب</span>
         </div>
     `).join('');
@@ -268,9 +268,9 @@ function showRevealScreen(data) {
     if (isImposter) {
         content.innerHTML = `
             <div class="imposter-card">
-                <h2>🕵️ أنت الجاسوس!</h2>
+                <h2><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></svg> أنت الجاسوس!</h2>
                 <p>حاول تخمين الفيلم دون أن ينكشف أمرك!</p>
-                <p style="font-size:14px;margin-top:15px;color:#ffd700;">💡 هتحتاج تخمن الفيلم صح في مرحلة التصويت عشان تكسب</p>
+                <p style="font-size:14px;margin-top:15px;color:#ffd700;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 18.2h5.2"/><path d="M10.4 21h3.2"/><path d="M12 3.2a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.2z"/></svg> هتحتاج تخمن الفيلم صح في مرحلة التصويت عشان تكسب</p>
             </div>
         `;
     } else {
@@ -284,7 +284,7 @@ function showRevealScreen(data) {
     }
     if (readyBtn) {
         readyBtn.style.display = (me === data.host) ? 'inline-block' : 'none';
-        readyBtn.textContent = '🎬 ابدأ الجولات';
+        readyBtn.textContent = 'ابدأ الجولات';
     }
 }
 
@@ -337,7 +337,7 @@ function showQNAScreen(data) {
             const left = Math.max(0, Math.ceil((data.roundEndTime - Date.now()) / 1000));
             const tEl = document.getElementById('roundTimer');
             if (tEl) {
-                tEl.textContent = `⏱️ ${left}`;
+                tEl.textContent = `${left}`;
                 tEl.style.color = left <= 5 ? '#ff0000' : '#ffd700';
             }
             if (left <= 0) {
@@ -353,7 +353,7 @@ function showQNAScreen(data) {
     const nextBtn = document.getElementById('nextRoundBtn');
     if (me === data.host) {
         nextBtn.style.display = 'inline-block';
-        nextBtn.textContent = (currentRound >= 3) ? '🗳️ انتقل للتصويت' : '➡️ الجولة التالية';
+        nextBtn.textContent = (currentRound >= 3) ? 'انتقل للتصويت' : 'الجولة التالية';
     } else {
         nextBtn.style.display = 'none';
     }
@@ -379,7 +379,7 @@ function renderQuestionOptions(question) {
             optionsArea.appendChild(d);
         });
     } else {
-        optionsArea.innerHTML = `<p style="color:#aaa;text-align:center;padding:15px;">أجب في الدردشة أسفله ✍️</p>`;
+        optionsArea.innerHTML = `<p style="color:#aaa;text-align:center;padding:15px;">أجب في الدردشة أسفله<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 20.2h4L20.2 8l-4-4L4 16.2z"/><path d="m14 6.2 4 4"/></svg></p>`;
     }
 }
 
@@ -434,7 +434,7 @@ async function submitQNAAnswer(text, isCorrect) {
             uid: me, round: currentRound, text, isCorrect: !!isCorrect, time: Date.now()
         });
         await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: me, text, time: Date.now() });
-        showToast(isCorrect ? 'إجابة صحيحة! ✅' : 'تم تسجيل إجابتك', isCorrect ? 'success' : 'info');
+        showToast(isCorrect ? 'إجابة صحيحة!' : 'تم تسجيل إجابتك', isCorrect ? 'success' : 'info');
     } catch (e) {
         answeredCurrent = false;
         showToast('فشل الإرسال', 'error');
@@ -471,7 +471,7 @@ function initImposterChat(code) {
         const players = roomData?.players || {};
         box.innerHTML = msgs.map(([id, m]) => {
             const isMine = (m.uid || '').toLowerCase() === me;
-            const senderName = players[m.uid]?.name || (isBot(m.uid) ? '🤖 بوت' : m.uid);
+            const senderName = players[m.uid]?.name || (isBot(m.uid) ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg> بوت' : m.uid);
             return `<div class="chat-msg ${isMine ? 'me' : 'them'}">${isMine ? '' : `<div style="font-size:10px;opacity:0.7;margin-bottom:2px;">${esc(senderName)}</div>`}${esc(m.text)}</div>`;
         }).join('');
         box.scrollTop = box.scrollHeight;
@@ -505,7 +505,7 @@ function showVotingScreen(data) {
                  onclick="${isMine ? '' : `window._selectVote('${uid}', this)`}"
                  style="${isMine ? 'opacity:0.5;cursor:not-allowed;' : ''}">
                 <div style="font-size:18px;font-weight:bold;margin-bottom:5px;">${esc(p.name)}${isMine ? ' (أنت)' : ''}</div>
-                <div style="color:#888;font-size:13px;">${isBot(uid) ? '🤖 بوت' : 'لاعب'}</div>
+                <div style="color:#888;font-size:13px;">${isBot(uid) ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg> بوت' : 'لاعب'}</div>
             </div>
         `;
     }).join('');
@@ -533,14 +533,14 @@ function showImposterGuessUI(data) {
     div.id = 'imposterGuessSection';
     div.style.cssText = 'margin-top:20px;padding:20px;background:rgba(139,0,0,0.3);border:3px dashed #ffd700;border-radius:15px;';
     div.innerHTML = `
-        <h3 style="color:#ffd700;margin-bottom:10px;font-size:20px;text-align:center;">🎬 خمّن الفيلم يا جاسوس!</h3>
+        <h3 style="color:#ffd700;margin-bottom:10px;font-size:20px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></svg> خمّن الفيلم يا جاسوس!</h3>
         <p style="color:#ddd;font-size:14px;margin-bottom:15px;text-align:center;line-height:1.6;">لازم تخمن اسم الفيلم الصح قبل ما اللعبة تخلص.</p>
         <select id="imposterGuessSelect" ${hasGuessed ? 'disabled' : ''} style="width:100%;padding:15px;border-radius:10px;background:#000;color:#fff;border:2px solid #ffd700;font-family:Cairo;margin-bottom:10px;font-size:16px;">
             <option value="">-- اختار الفيلم --</option>
             ${MOVIES.map(m => `<option value="${m.key}" ${hasGuessed && guess.movieKey === m.key ? 'selected' : ''}>${m.title}</option>`).join('')}
         </select>
         <button onclick="window._submitImposterGuessFromUI()" ${hasGuessed ? 'disabled' : ''} style="width:100%;padding:15px;background:${hasGuessed ? '#555' : 'linear-gradient(135deg,#ffd700,#ff8c00)'};color:${hasGuessed ? '#aaa' : '#000'};border:none;border-radius:10px;font-family:Cairo;font-weight:900;cursor:${hasGuessed ? 'not-allowed' : 'pointer'};font-size:16px;">
-            ${hasGuessed ? '✅ تم تسجيل تخمينك' : 'تأكيد التخمين'}
+            ${hasGuessed ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> تم تسجيل تخمينك' : 'تأكيد التخمين'}
         </button>
     `;
     votingContainer.appendChild(div);
@@ -598,7 +598,7 @@ window._submitImposterGuessFromUI = async function() {
         select.disabled = true;
         const btn = document.querySelector('#imposterGuessSection button');
         btn.disabled = true;
-        btn.textContent = '✅ تم تسجيل تخمينك';
+        btn.textContent = 'تم تسجيل تخمينك';
         btn.style.background = '#555';
     }
 };
@@ -658,28 +658,28 @@ async function showResultScreen(data) {
     let winnerText = '';
     let reward = 0;
 
-    if (result.winner === 'imposter') { winnerText = `🎉 الجاسوس ربح! ${result.imposterName}`; reward = 100; }
-    else if (result.winner === 'players_exposed') { winnerText = `🕵️ تم كشف الجاسوس! اللاعبون ربحوا`; reward = 30; }
-    else { winnerText = `😅 الجاسوس فشل في التخمين، اللاعبون ربحوا`; reward = 30; }
+    if (result.winner === 'imposter') { winnerText = `الجاسوس ربح! ${result.imposterName}`; reward = 100; }
+    else if (result.winner === 'players_exposed') { winnerText = `تم كشف الجاسوس! اللاعبون ربحوا`; reward = 30; }
+    else { winnerText = `الجاسوس فشل في التخمين، اللاعبون ربحوا`; reward = 30; }
 
     document.getElementById('resultTitle').textContent = 'انتهت اللعبة!';
     document.getElementById('winnerBadge').textContent = winnerText;
-    document.getElementById('coinsReward').textContent = `جائزة: ${reward} 🪙`;
+    document.getElementById('coinsReward').textContent = `جائزة: ${reward}`;
     document.getElementById('finalMovieTitle').textContent = result.movieTitle;
     document.getElementById('finalImposterName').textContent = result.imposterName;
 
     const posterImg = document.getElementById('finalMoviePoster');
     if (data.movie && data.movie.image) { posterImg.src = data.movie.image; posterImg.style.display = 'block'; }
 
-    // 📊 سجل التصويت (Voting Log)
+    // سجل التصويت (Voting Log)
     const votingLogEl = document.getElementById('votingLogContainer');
     if (votingLogEl && result.votesLog) {
-        let logHtml = '<h4 style="color:#ffd700;margin:20px 0 10px;text-align:center;">🗳️ سجل التصويت</h4><div style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;">';
+        let logHtml = '<h4 style="color:#ffd700;margin:20px 0 10px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></svg> سجل التصويت</h4><div style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;">';
         const logs = Object.values(result.votesLog).sort((a,b) => a.time - b.time);
         logs.forEach(v => {
             const voterName = data.players[v.voter]?.name || '?';
             const targetName = data.players[v.target]?.name || '?';
-            logHtml += `<div style="background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;font-size:14px;">👤 <b style="color:#fff;">${esc(voterName)}</b> صوّت لـ <b style="color:#ffd700;">${esc(targetName)}</b></div>`;
+            logHtml += `<div style="background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;font-size:14px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> <b style="color:#fff;">${esc(voterName)}</b> صوّت لـ <b style="color:#ffd700;">${esc(targetName)}</b></div>`;
         });
         logHtml += '</div>';
         votingLogEl.innerHTML = logHtml;
@@ -709,7 +709,7 @@ async function showResultScreen(data) {
 
         if (shouldReward && reward > 0) {
             await addCoins(me, reward);
-            showToast(`🎉 مبروك! ربحت ${reward} عملة`, 'success');
+            showToast(`مبروك! ربحت ${reward} عملة`, 'success');
         }
     } catch (e) {
         console.warn('Reward error:', e);

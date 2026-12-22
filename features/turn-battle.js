@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚔️ تحدي الأدوار - Quiz Hub</title>
+<title>تحدي الأدوار - Quiz Hub</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="quiz-style.css">
@@ -37,32 +37,32 @@
 <body>
 <div id="stars-bg"></div>
 <div class="top-buttons-container">
-  <a href="index.html" class="back-btn">⬅ رجوع</a>
+  <a href="index.html" class="back-btn"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M19.4 12H5.2"/><path d="m10.8 6.4-5.6 5.6 5.6 5.6"/></svg> رجوع</a>
 </div>
 
 <!-- SETUP -->
 <div id="setupScreen" class="tb-container">
   <div class="tb-header">
-    <h1>⚔️ تحدي الأدوار</h1>
+    <h1><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M14.6 4.2 20 3l-1.2 5.4-8 8-1.2-1.2z"/><path d="m9.4 19.8-5.4 1.2 1.2-5.4 8-8 1.2 1.2z"/><path d="m11.6 12.4-1.2 1.2"/><path d="m3 21 2.4-2.4"/><path d="m18.6 15.6 2.4 2.4"/></svg> تحدي الأدوار</h1>
     <p>كل لاعب بيجاوب سؤال بالتناوب. الأعلى نقاط يفوز!</p>
   </div>
   <div class="tb-input-group">
-    <button class="nf-btn nf-btn-primary" style="padding:16px; font-size:16px; width:100%;" onclick="createTurnRoom()">🎮 إنشاء غرفة جديدة</button>
+    <button class="nf-btn nf-btn-primary" style="padding:16px; font-size:16px; width:100%;" onclick="createTurnRoom()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></svg> إنشاء غرفة جديدة</button>
     <div style="text-align:center; color:#aaa; margin:8px 0;">— أو —</div>
     <input type="text" id="joinCodeInput" class="promo-input" placeholder="XXXXXX" maxlength="6" style="width:100%;">
-    <button class="nf-btn nf-btn-info" style="padding:16px; font-size:16px; width:100%;" onclick="joinTurnRoom()">🚪 انضمام بكود</button>
+    <button class="nf-btn nf-btn-info" style="padding:16px; font-size:16px; width:100%;" onclick="joinTurnRoom()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5 3.5h14v17H5z"/><circle cx="15.2" cy="12" r="1"/></svg> انضمام بكود</button>
   </div>
 </div>
 
 <!-- WAITING -->
 <div id="waitingScreen" class="tb-container" style="display:none;">
   <div class="tb-header">
-    <h1 style="color:#ffd700;">⏳ في انتظار الخصم...</h1>
+    <h1 style="color:#ffd700;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg> في انتظار الخصم...</h1>
   </div>
   <div style="text-align:center; padding:30px;">
     <p style="color:#aaa; margin-bottom:15px; font-size:15px;">ابعت الكود ده لصاحبك:</p>
     <div style="font-size:48px; font-weight:900; color:#fff; background:#000; padding:25px; border:3px dashed #ff0000; border-radius:12px; letter-spacing:10px; font-family:monospace;" id="displayCode">------</div>
-    <p style="color:#aaa; margin-top:20px; animation:pulse 1.5s infinite;">⏱️ جاري الانتظار...</p>
+    <p style="color:#aaa; margin-top:20px; animation:pulse 1.5s infinite;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></svg> جاري الانتظار...</p>
   </div>
 </div>
 
@@ -159,7 +159,7 @@ window.joinTurnRoom = async () => {
   const code = (document.getElementById('joinCodeInput').value || '').trim().toUpperCase();
   if (!code || code.length < 4) return alert('اكتب كود صحيح');
   const snap = await get(ref(db, `turn_rooms/${code}`));
-  if (!snap.exists()) return alert('❌ الكود غير صحيح');
+  if (!snap.exists()) return alert('الكود غير صحيح');
   const room = snap.val();
   if (room.status !== 'waiting') return alert('الغرفة بدأت بالفعل');
   if ((room.player1 || '').toLowerCase() === CU) return alert('انت صاحب الغرفة');
@@ -216,13 +216,13 @@ function renderRoom() {
 
   if (isMyTurn) {
     turnIndicator.className = 'turn-indicator my-turn';
-    turnIndicator.textContent = '🎯 دورك!';
+    turnIndicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.9"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>' + ' دورك!';
     if (!answered || box.dataset.qIndex !== String(currentQ)) {
       showQuestion(currentQ);
     }
   } else {
     turnIndicator.className = 'turn-indicator opponent-turn';
-    turnIndicator.textContent = '⏳ دور الخصم...';
+    turnIndicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg>' + ' دور الخصم...';
     clearInterval(timerInterval);
     box.innerHTML = `<div class="opponent-waiting"><div class="spinner"></div><div>الخصم بيجاوب دلوقتي...</div></div>`;
     box.dataset.qIndex = '';
@@ -237,7 +237,7 @@ function showQuestion(idx) {
   const box = document.getElementById('questionBox');
   box.dataset.qIndex = String(idx);
   box.innerHTML = `
-    <div class="timer" id="tbTimer" style="font-size:20px; color:#ffd700; text-align:center; margin-bottom:15px; font-weight:bold;">⏱️ 20</div>
+    <div class="timer" id="tbTimer" style="font-size:20px; color:#ffd700; text-align:center; margin-bottom:15px; font-weight:bold;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></svg> 20</div>
     <div style="font-size:20px; font-weight:bold; margin-bottom:20px; color:#fff;">${escapeHtml(q.q_ar)}</div>
     <div id="optionsContainer"></div>
   `;
@@ -265,7 +265,7 @@ function startTimer(correctIdx) {
 
 function updateTimerEl() {
   const el = document.getElementById('tbTimer');
-  if (el) el.textContent = `⏱️ ${timeLeft}`;
+  if (el) el.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></svg>' + ` ${timeLeft}`;
 }
 
 // ═══════════ ANSWER ═══════════
@@ -298,17 +298,17 @@ function showResult() {
   const oppScore = myRole === 'player1' ? p2 : p1;
 
   let cls, title;
-  if (myScore > oppScore) { cls = 'win'; title = '🎉 فزت!'; if (window.confetti) window.confetti({ particleCount: 250, spread: 120 }); }
-  else if (myScore < oppScore) { cls = 'lose'; title = '😢 خسرت'; }
-  else { cls = 'tie'; title = '🤝 تعادل'; }
+  if (myScore > oppScore) { cls = 'win'; title = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.2 20.8 8.4 7.2l8.4 8.4z"/><path d="M13.8 3.2c1.2 1.6 1.2 3.8 0 5.4"/><path d="M18.6 4.8c1.7 1.2 2.3 3.4 1.2 5.6"/><path d="M16.2 12.4c1.7-.6 3.9 0 5 1.7"/></svg>' + ' فزت!'; if (window.confetti) window.confetti({ particleCount: 250, spread: 120 }); }
+  else if (myScore < oppScore) { cls = 'lose'; title = 'خسرت'; }
+  else { cls = 'tie'; title = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20.4v-1.6A5 5 0 0 1 7.6 13.8h2.8a5 5 0 0 1 5 5v1.6"/><path d="M16.4 4.9a3.4 3.4 0 0 1 0 6.4"/><path d="M17.4 14.2a5 5 0 0 1 4 4.9v1.3"/></svg>' + ' تعادل'; }
 
   document.getElementById('resultBox').className = 'tb-result ' + cls;
   document.getElementById('resultBox').innerHTML = `
     <h2>${title}</h2>
     <p>نتيجتك: ${myScore} — الخصم: ${oppScore}</p>
     <div style="margin-top:25px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-      <button class="nf-btn nf-btn-primary" onclick="location.href='turn-battle.html'" style="font-size:15px; padding:14px 30px;">🔄 العب تاني</button>
-      <button class="nf-btn nf-btn-ghost" onclick="location.href='index.html'" style="font-size:15px; padding:14px 30px;">🏠 الرئيسية</button>
+      <button class="nf-btn nf-btn-primary" onclick="location.href='turn-battle.html'" style="font-size:15px; padding:14px 30px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.4 4.2v4.6h-4.6"/></svg> العب تاني</button>
+      <button class="nf-btn nf-btn-ghost" onclick="location.href='index.html'" style="font-size:15px; padding:14px 30px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.6 10.2 12 3.4l8.4 6.8V20a1.4 1.4 0 0 1-1.4 1.4H5a1.4 1.4 0 0 1-1.4-1.4z"/><path d="M9.4 21.4v-7h5.2v7"/></svg> الرئيسية</button>
     </div>
   `;
 

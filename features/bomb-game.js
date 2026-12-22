@@ -1,18 +1,18 @@
 /* ════════════════════════════════════════════════════════════════════
-   💣 PASS THE BOMB — القنبلة الموقوتة (لعبة جماعية 4-6 لاعبين)
+   PASS THE BOMB — القنبلة الموقوتة (لعبة جماعية 4-6 لاعبين)
    ════════════════════════════════════════════════════════════════════
    الفلو:
    1) المضيف يعمل غرفة بكود دعوة — اللاعبين ينضموا (4-6) — بوتات للمضيف
    2) كل جولة: النظام يحدد وقت انفجار سري عشوائي (20-45 ثانية) لا يُرى!
    3) القنبلة تلف بالدور — صاحبها يجاوب سؤال سينمائي سريع:
-      صح → القنبلة تمرر فورًا لللي بعده ❌ غلط → يتجمد ثانيتين
+      صح القنبلة تمرر فورًا لللي بعده غلط يتجمد ثانيتين
    4) عند الانفجار: صاحب القنبلة يُقصى — أنيميشن انفجار + اهتزاز شاشة
-   5) آخر لاعب يصمد يكسب 400 🪙 + 100 XP 💰
+   5) آخر لاعب يصمد يكسب 400 + 100 XP
 
    الداتابيز: bomb_rooms/{code} = {
      code, host, status: 'waiting'|'playing'|'ended',
      players: { uid: { name, isBot, alive, frozenUntil, joinedAt } },
-     round, order: [uids], turn, bombStartedAt, explodeAt,   ← سري!
+     round, order: [uids], turn, bombStartedAt, explodeAt,   سري!
      currentQuestion: { q, options[4], answer }, explosion, finalResult }
    سجل الجوائز: bomb_rewards/{code}/{uid} = { claimedBy }
    ════════════════════════════════════════════════════════════════════ */
@@ -35,33 +35,33 @@ let lang = localStorage.getItem('lang') || 'ar';
 const T = {
     ar: {
         enterName: "الرجاء إدخال اسمك", needLogin: "سجل دخول الأول", badCode: "كود الغرفة غير صحيح",
-        joined: "انضممت إلى الغرفة 🎮", roomFull: "الغرفة ممتلئة (6 لاعبين كحد أقصى)", gameStarted: "اللعبة بدأت خلاص!",
+        joined: "انضممت إلى الغرفة", roomFull: "الغرفة ممتلئة (6 لاعبين كحد أقصى)", gameStarted: "اللعبة بدأت خلاص!",
         roomMade: (c) => `الغرفة جاهزة! الكود: ${c}`, botAdded: (n) => `تم إضافة البوت: ${n}`,
-        needPlayers: (n) => `محتاجين ${n} لاعبين على الأقل — ضيف بوتات!`, litFuse: "🔥 الفتيلة اتشالت!",
-        round: "الجولة", holderIs: "💣 القنبلة في يد", yourTurn: "إيدك فيها! جاوب صح عشان تمررها",
-        answerCorrect: "✅ صح! القنبلة اتمررت", answerWrong: "❌ غلط! مجمّد ثانيتين ❄️",
-        frozen: "❄️ إنت مجمّد — استنى ثانيتين", frozenLeft: (s) => `❄️ هتفك بعد ${s} ثانية`, spectate: "استعد... ممكن توصلك في أي لحظة 😱",
-        boomAt: (n) => `💥 انفجرت في إيد ${n}!`, passedTo: (a, b) => `✅ ${a} مرر القنبلة لـ ${b}`,
-        frozeSelf: (n) => `❄️ ${n} غلط ومجمّد`, bombPassHint: "جاوب صح = تمرير فوري",
-        winnerIs: (n) => `🏆 ${n} هو الناجي الوحيد!`, youWin: (c, x) => `🎉 مبروك! كسبت ${c} 🪙 + ${x} XP!`,
-        someoneWon: (n, c, x) => `🎉 ${n} كسب ${c} 🪙 + ${x} XP!`, eliminatedTitle: "💀 المسقطين:",
+        needPlayers: (n) => `محتاجين ${n} لاعبين على الأقل — ضيف بوتات!`, litFuse: "الفتيلة اتشالت!",
+        round: "الجولة", holderIs: "القنبلة في يد", yourTurn: "إيدك فيها! جاوب صح عشان تمررها",
+        answerCorrect: "صح! القنبلة اتمررت", answerWrong: "غلط! مجمّد ثانيتين",
+        frozen: "إنت مجمّد — استنى ثانيتين", frozenLeft: (s) => `هتفك بعد ${s} ثانية`, spectate: "استعد... ممكن توصلك في أي لحظة",
+        boomAt: (n) => `انفجرت في إيد ${n}!`, passedTo: (a, b) => `${a} مرر القنبلة لـ ${b}`,
+        frozeSelf: (n) => `${n} غلط ومجمّد`, bombPassHint: "جاوب صح = تمرير فوري",
+        winnerIs: (n) => `${n} هو الناجي الوحيد!`, youWin: (c, x) => `مبروك! كسبت ${c} + ${x} XP!`,
+        someoneWon: (n, c, x) => `${n} كسب ${c} + ${x} XP!`, eliminatedTitle: "المسقطين:",
         roundOf: (r) => `الجولة ${r}`, eliminated: "خارج", hostOnly: "المضيف بس",
-        soundOn: "🔊", soundOff: "🔇", playing: "بيلعب", bot: "🤖", waitingPlayers: "استنى باقي اللاعبين..."
+        soundOn: "", soundOff: "", playing: "بيلعب", bot: "", waitingPlayers: "استنى باقي اللاعبين..."
     },
     en: {
         enterName: "Please enter your name", needLogin: "Please log in first", badCode: "Invalid room code",
-        joined: "Joined the room 🎮", roomFull: "Room is full (6 players max)", gameStarted: "Game already started!",
+        joined: "Joined the room", roomFull: "Room is full (6 players max)", gameStarted: "Game already started!",
         roomMade: (c) => `Room ready! Code: ${c}`, botAdded: (n) => `Bot added: ${n}`,
-        needPlayers: (n) => `Need at least ${n} players — add bots!`, litFuse: "🔥 Fuse lit!",
-        round: "Round", holderIs: "💣 Bomb is in", yourTurn: "You have it! Answer correctly to pass it",
-        answerCorrect: "✅ Correct! Bomb passed", answerWrong: "❌ Wrong! Frozen for 2 seconds ❄️",
-        frozen: "❄️ You're frozen — wait 2 seconds", frozenLeft: (s) => `❄️ unfreezes in ${s}s`, spectate: "Get ready... it could reach you any second 😱",
-        boomAt: (n) => `💥 Blew up in ${n}'s hands!`, passedTo: (a, b) => `✅ ${a} passed the bomb to ${b}`,
-        frozeSelf: (n) => `❄️ ${n} got it wrong and is frozen`, bombPassHint: "Correct answer = instant pass",
-        winnerIs: (n) => `🏆 ${n} is the sole survivor!`, youWin: (c, x) => `🎉 Congrats! You won ${c} 🪙 + ${x} XP!`,
-        someoneWon: (n, c, x) => `🎉 ${n} won ${c} 🪙 + ${x} XP!`, eliminatedTitle: "💀 Eliminated:",
+        needPlayers: (n) => `Need at least ${n} players — add bots!`, litFuse: "Fuse lit!",
+        round: "Round", holderIs: "Bomb is in", yourTurn: "You have it! Answer correctly to pass it",
+        answerCorrect: "Correct! Bomb passed", answerWrong: "Wrong! Frozen for 2 seconds",
+        frozen: "You're frozen — wait 2 seconds", frozenLeft: (s) => `unfreezes in ${s}s`, spectate: "Get ready... it could reach you any second",
+        boomAt: (n) => `Blew up in ${n}'s hands!`, passedTo: (a, b) => `${a} passed the bomb to ${b}`,
+        frozeSelf: (n) => `${n} got it wrong and is frozen`, bombPassHint: "Correct answer = instant pass",
+        winnerIs: (n) => `${n} is the sole survivor!`, youWin: (c, x) => `Congrats! You won ${c} + ${x} XP!`,
+        someoneWon: (n, c, x) => `${n} won ${c} + ${x} XP!`, eliminatedTitle: "Eliminated:",
         roundOf: (r) => `Round ${r}`, eliminated: "out", hostOnly: "Host only",
-        soundOn: "🔊", soundOff: "🔇", playing: "playing", bot: "🤖", waitingPlayers: "Waiting for others..."
+        soundOn: "", soundOff: "", playing: "playing", bot: "", waitingPlayers: "Waiting for others..."
     }
 };
 const t = () => T[lang] || T.ar;
@@ -69,7 +69,7 @@ const t = () => T[lang] || T.ar;
 /* تطبيق الترجمة على العناصر الثابتة */
 function applyBombLang() {
     document.body.dir = lang === 'en' ? 'ltr' : 'rtl';
-    document.title = lang === 'en' ? '💣 Pass the Bomb - Plot Twist' : '💣 القنبلة الموقوتة - Plot Twist';
+    document.title = lang === 'en' ? 'Pass the Bomb - Plot Twist' : 'القنبلة الموقوتة - Plot Twist';
     document.querySelectorAll('[data-ar]').forEach(el => {
         const v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = v; else el.innerText = v;
@@ -168,15 +168,15 @@ const MCQ_BANK = [
 
 /* صياغات متنوعة لتحدي التصنيف */
 const CATS = {
-    horror: { ar: 'رعب', en: 'HORROR', emoji: '👻' },
-    egyptian: { ar: 'مصري', en: 'EGYPTIAN', emoji: '🇪🇬' },
-    action: { ar: 'أكشن', en: 'ACTION', emoji: '💥' },
-    foreign: { ar: 'أجنبي (مش مصري)', en: 'FOREIGN (not Egyptian)', emoji: '🌍' }
+    horror: { ar: 'رعب', en: 'HORROR', emoji: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg>' },
+    egyptian: { ar: 'مصري', en: 'EGYPTIAN', emoji: '' },
+    action: { ar: 'أكشن', en: 'ACTION', emoji: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 2.6 2 6.2 6-2.4-4.2 5.4 5.6 3.4-6.5.6.9 6.4-3.8-5.2-3.8 5.2.9-6.4-6.5-.6 5.6-3.4L4 6.4l6 2.4z"/></svg>' },
+    foreign: { ar: 'أجنبي (مش مصري)', en: 'FOREIGN (not Egyptian)', emoji: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.8"/><path d="M3.4 12h17.2"/><path d="M12 3.2c2.4 2.4 3.6 5.4 3.6 8.8s-1.2 6.4-3.6 8.8c-2.4-2.4-3.6-5.4-3.6-8.8S9.6 5.6 12 3.2z"/></svg>' }
 };
 const CH_TEMPLATES = [
     { ar: (c) => `أنهي فيلم فيهم فيلم ${c.ar}؟ ${c.emoji}`, en: (c) => `Which one is a ${c.en} movie? ${c.emoji}` },
     { ar: (c) => `دوس على فيلم ${c.ar} من الأفلام دي ${c.emoji}`, en: (c) => `Tap the ${c.en} movie among these ${c.emoji}` },
-    { ar: (c) => `اختر فيلم ${c.ar} 👇 ${c.emoji}`, en: (c) => `Pick a ${c.en} movie 👇 ${c.emoji}` }
+    { ar: (c) => `اختر فيلم ${c.ar} ${c.emoji}`, en: (c) => `Pick a ${c.en} movie ${c.emoji}` }
 ];
 
 /* توليد سؤال سريع واضح: ~45% تحدي تصنيف + ~55% بنك الأسئلة السينمائية */
@@ -233,7 +233,7 @@ let lastRenderedTurn = null;
 let lastRenderedRound = 0;
 let lastLogCount = 0;
 let tickTimer = null;
-let uiInterval = null;   // ⏱️ محدّث الواجهة الحي (توهج + فك تجميد)
+let uiInterval = null;   // محدّث الواجهة الحي (توهج + فك تجميد)
 let boomInterval = null;
 let botTurnTimer = null;
 let botTurnKey = null;
@@ -245,7 +245,7 @@ const BOT_NAMES = ["أحمد", "سارة", "محمد", "ليلى", "علي", "ن
 const isBot = (uid) => String(uid).startsWith('bot_');
 const esc = (s) => escapeHtml(s ?? '');
 
-/* ─── 🔊 الصوت (Web Audio — من غير ملفات) ─── */
+/* ─── الصوت (Web Audio — من غير ملفات) ─── */
 function ensureAudio() {
     if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* لا صوت */ } }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
@@ -366,11 +366,11 @@ function listenRoom(code) {
         lang = localStorage.getItem('lang') || 'ar';
         if (lang !== prevLang) applyBombLang(); // لو اللغة اتغيرت من تبويب تاني، طبّقها فورًا
 
-        // 🚫 زر الرجوع مختفي طول ما اللعبة شغالة — مفيش خروج في نص اللعب
+        // زر الرجوع مختفي طول ما اللعبة شغالة — مفيش خروج في نص اللعب
         const backBtn = document.getElementById('bombBackBtn');
         if (backBtn) backBtn.style.display = data.status === 'playing' ? 'none' : '';
 
-        // 💥 رصد انفجار جديد
+        // رصد انفجار جديد
         if (data.explosion && data.explosion.at && data.explosion.at !== lastExplosionAt) {
             lastExplosionAt = data.explosion.at;
             playExplosionFX(data.explosion);
@@ -398,7 +398,7 @@ function renderWaiting(data) {
     const players = data.players || {};
     listEl.innerHTML = Object.values(players).map(p => `
         <div class="player-item">
-            <span>${esc(p.name)} ${p.isBot ? '🤖' : ''}</span>
+            <span>${esc(p.name)} ${p.isBot ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg>' : ''}</span>
             <span style="color:#4caf50;font-size:13px;">${t().playing}</span>
         </div>`).join('');
 
@@ -416,7 +416,7 @@ window._addBombBot = async function () {
     const players = roomData.players || {};
     if (Object.keys(players).length >= MAX_PLAYERS) return showToast(t().roomFull, 'error');
     const used = new Set(Object.values(players).map(p => p.name));
-    const botName = BOT_NAMES.find(n => !used.has(n)) || ('🤖 ' + Math.floor(Math.random() * 1000));
+    const botName = BOT_NAMES.find(n => !used.has(n)) || ('Bot ' + Math.floor(Math.random() * 1000));
     const botUid = 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     await update(ref(db, `bomb_rooms/${roomCode}/players/${botUid}`), {
         name: botName, isBot: true, alive: true, frozenUntil: 0, joinedAt: Date.now()
@@ -433,7 +433,7 @@ window._startBombGame = async function () {
     showToast(t().litFuse, 'success');
 };
 
-/* بدء جولة جديدة — الفتيلة السرية هنا 🔥 */
+/* بدء جولة جديدة — الفتيلة السرية هنا */
 async function startRound(code, players, round, extra) {
     const alive = Object.keys(players).filter(uid => players[uid].alive !== false);
     const order = [...alive].sort(() => Math.random() - 0.5);
@@ -442,7 +442,7 @@ async function startRound(code, players, round, extra) {
     const now = Date.now();
     const upd = {
         status: 'playing', round, order, turn: first,
-        bombStartedAt: now, explodeAt: now + fuse,   // ⚠️ سري — مفيش عنصر UI بيعرضه
+        bombStartedAt: now, explodeAt: now + fuse,   // سري — مفيش عنصر UI بيعرضه
         currentQuestion: generateQuestion(),
         explosion: null, finalResult: null,
         ...extra
@@ -481,22 +481,22 @@ function renderGame(data) {
             + (uid === me ? ' me' : '');
         seat.style.left = x + '%';
         seat.style.top = y + '%';
-        const initial = isBot(uid) ? '🤖' : (p.name || '?').charAt(0).toUpperCase();
+        const initial = isBot(uid) ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg>' : (p.name || '?').charAt(0).toUpperCase();
         seat.innerHTML = `
-            <div class="seat-avatar">${p.alive === false ? '💀' : esc(initial)}</div>
+            <div class="seat-avatar">${p.alive === false ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a7 7 0 0 0-4 12.7V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3.2z"/><circle cx="9.4" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11" r="1.3" fill="currentColor" stroke="none"/><path d="M10.6 15.6h2.8"/></svg>' : esc(initial)}</div>
             <div class="seat-name">${esc(p.name || '?')}</div>`;
         arena.appendChild(seat);
     });
 
-    // 🔥 القنبلة: كل ما الوقت يعدي بتتوهج أكتر (من غير ما نكشف الانفجار)
+    // القنبلة: كل ما الوقت يعدي بتتوهج أكتر (من غير ما نكشف الانفجار)
     updateBombGlow(data);
 
     renderHolderPanel(data);
     renderLog(data);
     startTickLoop(data);
-    startUIInterval(); // ⏱️ محدّث واجهة حي: توهج القنبلة + فك التجميد بالثانية
+    startUIInterval(); // محدّث واجهة حي: توهج القنبلة + فك التجميد بالثانية
     scheduleBotTurn(data);
-    startBoomLoop(); // 💥 حلقة المضيف لتنفيذ الانفجار عند نهاية الفتيلة السرية
+    startBoomLoop(); // حلقة المضيف لتنفيذ الانفجار عند نهاية الفتيلة السرية
 }
 
 /* توهج القنبلة حسب شدة الوقت المنقضي — بيتحدث حي كل 200ms */
@@ -504,13 +504,13 @@ function updateBombGlow(data) {
     const bombEl = document.getElementById('bombCenter');
     if (!bombEl || !data || !data.bombStartedAt) return;
     const elapsed = (Date.now() - data.bombStartedAt) / 1000;
-    const intensity = Math.min(1, Math.max(0, elapsed / FUSE_MAX)); // 0 → 1 على مدار أقصى فتيلة
+    const intensity = Math.min(1, Math.max(0, elapsed / FUSE_MAX)); // 0 1 على مدار أقصى فتيلة
     bombEl.classList.toggle('danger', intensity > 0.45);
     bombEl.classList.toggle('critical', intensity > 0.75);
     bombEl.style.animationDuration = (1.1 - intensity * 0.9) + 's';
 }
 
-/* ⏱️ محدّث الواجهة الحي — بيعالج مشكلة بقاء التجميد أكتر من ثانيتين:
+/* محدّث الواجهة الحي — بيعالج مشكلة بقاء التجميد أكتر من ثانيتين:
    اللوحة بتترسم بس لما الـ snapshot يوصل، فمن غير المحدّث ده مفيش write
    وقت التجميد يعمل re-render واللوحة تفضل مجمّدة للأبد! */
 function startUIInterval() {
@@ -569,7 +569,7 @@ function renderHolderPanel(data) {
             panel.dataset.pstate = 'mine-options';
             panel.innerHTML = `
                 <div class="q-panel">
-                    <div class="q-hint">💣 ${t().yourTurn}</div>
+                    <div class="q-hint"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="10.6" cy="14.2" r="6.6"/><path d="m14.4 7.4 1.9-1.9a1.9 1.9 0 0 1 2.7 0l1.4 1.4a1.9 1.9 0 0 1 0 2.7l-1.9 1.9"/><path d="m21.4 2.6-1.4 1.4"/></svg> ${t().yourTurn}</div>
                     <div class="q-title">${esc(q.q)}</div>
                     <div class="options-grid">
                         ${q.options.map((opt, i) => `<div class="option" onclick="window._bombAnswer(${i})">${esc(opt)}</div>`).join('')}
@@ -653,7 +653,7 @@ async function pushLog(entry) {
     try { await push(ref(db, `bomb_rooms/${roomCode}/log`), entry); } catch (e) { /* تجاهل */ }
 }
 
-/* ─── 🔥 حلقة التكتكة (الكل) ─── */
+/* ─── حلقة التكتكة (الكل) ─── */
 function startTickLoop(data) {
     if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     if (data.status !== 'playing' || !data.bombStartedAt) return;
@@ -667,13 +667,13 @@ function startTickLoop(data) {
     schedule();
 }
 
-/* ─── 💥 المضيف بينفذ الانفجار لما الفتيلة توصل ─── */
+/* ─── المضيف بينفذ الانفجار لما الفتيلة توصل ─── */
 function startBoomLoop() {
     if (boomInterval) return;
     boomInterval = setInterval(async () => {
         if (!roomCode || !roomData || roomData.status !== 'playing' || me !== roomData.host) return;
         if (Date.now() < (roomData.explodeAt || 0)) return;
-        // 💥 الانفجار — transaction واحدة ذرية: إقصاء + جولة جديدة أو إنهاء
+        // الانفجار — transaction واحدة ذرية: إقصاء + جولة جديدة أو إنهاء
         const roomRef = ref(db, `bomb_rooms/${roomCode}`);
         await runTransaction(roomRef, (room) => {
             if (!room || room.status !== 'playing' || Date.now() < (room.explodeAt || 0)) return room;
@@ -708,7 +708,7 @@ function startBoomLoop() {
     }, 300);
 }
 
-/* ─── 💥 مؤثرات الانفجار (كل العملاء) ─── */
+/* ─── مؤثرات الانفجار (كل العملاء) ─── */
 function playExplosionFX(ex) {
     boomSound();
     const overlay = document.getElementById('explosionOverlay');
@@ -719,10 +719,10 @@ function playExplosionFX(ex) {
     document.body.classList.add('shake');
     setTimeout(() => document.body.classList.remove('shake'), 650);
     const victimName = ex.name || '?';
-    showToast(ex.uid === me ? `💔 ${t().boomAt(victimName)}` : t().boomAt(victimName), 'error');
+    showToast(ex.uid === me ? `${t().boomAt(victimName)}` : t().boomAt(victimName), 'error');
 }
 
-/* ─── 🤖 منطق البوتات (المضيف) — إجابة واقعية بعد 1.5-4 ثواني ─── */
+/* ─── منطق البوتات (المضيف) — إجابة واقعية بعد 1.5-4 ثواني ─── */
 function scheduleBotTurn(data) {
     if (me !== data.host || data.status !== 'playing') return;
     const holder = data.turn;
@@ -748,7 +748,7 @@ function scheduleBotTurn(data) {
             // بعد الذوبان يحاول تاني
             setTimeout(() => { if (roomData && roomData.status === 'playing') scheduleBotTurn(roomData); }, FREEZE_MS + 300);
         }
-    }, 1500 + Math.random() * 2500); // 1.5 → 4 ثواني
+    }, 1500 + Math.random() * 2500); // 1.5 4 ثواني
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -764,12 +764,12 @@ function renderResult(data) {
     const players = data.players || {};
     const eliminated = Object.values(players).filter(p => p.alive === false);
     elimEl.innerHTML = `<div style="color:var(--bomb-gold);font-weight:900;">${t().eliminatedTitle}</div>`
-        + (eliminated.length ? eliminated.map(p => `<div class="elim-row">${esc(p.name)} ${p.isBot ? '🤖' : ''} — ${t().eliminated}</div>`).join('') : `<div class="elim-row">—</div>`);
+        + (eliminated.length ? eliminated.map(p => `<div class="elim-row">${esc(p.name)} ${p.isBot ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg>' : ''} — ${t().eliminated}</div>`).join('') : `<div class="elim-row">—</div>`);
 
     const newBtn = document.getElementById('newGameBtn');
     if (newBtn) newBtn.style.display = (me === data.host) ? 'flex' : 'none';
 
-    // 🎉 كونفيتي للفائز
+    // كونفيتي للفائز
     if (result.winnerUid === me && typeof confetti === 'function') {
         confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 } });
     }

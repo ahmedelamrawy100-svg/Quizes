@@ -10,35 +10,35 @@ const unsubscribers = {};
 // الترجمات الخاصة بالتقييمات
 const T = {
   ar: {
-    titleWebsite: '🌟 إيه رأيك في Quiz Hub ككل؟',
+    titleWebsite: 'إيه رأيك في Quiz Hub ككل؟',
     subtitleWebsite: 'رأيك بيهمنا جداً عشان نطور الموقع!',
-    titleQuiz: '🌟 قيّم الكويز ده',
+    titleQuiz: 'قيّم الكويز ده',
     subtitleQuiz: 'شاركنا رأيك في الكويز',
     totalRatings: 'من إجمالي {count} تقييم',
     ratePrompt: 'إنت بتدي كام نجمة؟',
     placeholder: 'اكتب تعليقك أو اقتراحك لتطوير الموقع (اختياري)...',
-    saveBtn: '💾 احفظ تقييمك',
+    saveBtn: 'احفظ تقييمك',
     loginPrompt: 'سجل دخول الأول عشان تقدر تقيّم',
-    reviewsTitle: '💬 آراء اللاعبين:',
+    reviewsTitle: 'آراء اللاعبين:',
     errLogin: 'سجل دخول الأول',
     errStars: 'اختر عدد النجوم الأول',
-    success: '⭐ تم حفظ تقييمك بنجاح! شكراً ليك.',
+    success: 'تم حفظ تقييمك بنجاح! شكراً ليك.',
     errGeneral: 'حدث خطأ، حاول تاني'
   },
   en: {
-    titleWebsite: '🌟 How do you like Quiz Hub overall?',
+    titleWebsite: 'How do you like Quiz Hub overall?',
     subtitleWebsite: 'Your feedback is very important to us!',
-    titleQuiz: '🌟 Rate this quiz',
+    titleQuiz: 'Rate this quiz',
     subtitleQuiz: 'Share your opinion about the quiz',
     totalRatings: 'From {count} total ratings',
     ratePrompt: 'How many stars do you give?',
     placeholder: 'Write your comment or suggestion to improve the site (optional)...',
-    saveBtn: '💾 Save your rating',
+    saveBtn: 'Save your rating',
     loginPrompt: 'Log in first to rate',
-    reviewsTitle: '💬 Players\' Reviews:',
+    reviewsTitle: 'Players\' Reviews:',
     errLogin: 'Log in first',
     errStars: 'Choose number of stars first',
-    success: '⭐ Rating saved successfully! Thank you.',
+    success: 'Rating saved successfully! Thank you.',
     errGeneral: 'An error occurred, please try again'
   }
 };
@@ -87,14 +87,14 @@ function renderRatingsUI(quizKey, container) {
 
       <div class="rating-summary" style="background:rgba(0,0,0,0.2); padding:15px; border-radius:12px; margin-bottom:20px; text-align:center;">
         <div class="rating-average" style="font-size:42px; font-weight:900; color:var(--gold); display:flex; justify-content:center; align-items:center; gap:10px;">
-          <span>⭐</span><span>${avg}</span>
+          <span><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg></span><span>${avg}</span>
         </div>
         <div style="font-size:14px; color:#ccc; margin-top:5px;">${totalRatingsText}</div>
       </div>
 
       <div style="text-align:center; margin-bottom:10px; font-weight:bold; color:#fff;">${t.ratePrompt}</div>
       <div class="rating-stars" id="rating-stars-${quizKey}" style="display:flex; justify-content:center; gap:10px; margin-bottom:20px;">
-        ${[1,2,3,4,5].map(i => `<span class="rating-star ${i <= myRating.stars ? 'active' : ''}" data-star="${i}" onclick="window._nfSetRating('${quizKey}', ${i})" style="font-size:40px; cursor:pointer; color:${i <= myRating.stars ? '#ffd700' : '#444'}; transition:0.2s;">★</span>`).join('')}
+        ${[1,2,3,4,5].map(i => `<span class="rating-star ${i <= myRating.stars ? 'active' : ''}" data-star="${i}" onclick="window._nfSetRating('${quizKey}', ${i})" style="font-size:40px; cursor:pointer; color:${i <= myRating.stars ? '#ffd700' : '#444'}; transition:0.2s;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg></span>`).join('')}
       </div>
 
       ${isLoggedIn() ? `
@@ -112,8 +112,8 @@ function renderRatingsUI(quizKey, container) {
             ${comments.map(([uid, r]) => `
               <div class="rating-comment-item" style="background:rgba(255,255,255,0.03); border:1px solid #333; border-radius:12px; padding:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-                  <div class="rating-comment-user" style="font-weight:bold; color:#00bcd4; font-size:14px;">👤 ${escapeHtml(uid)}</div>
-                  <div class="rating-comment-stars" style="color:#ffd700; font-size:14px;">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div>
+                  <div class="rating-comment-user" style="font-weight:bold; color:#00bcd4; font-size:14px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> ${escapeHtml(uid)}</div>
+                  <div class="rating-comment-stars" style="color:#ffd700; font-size:14px;">${'<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(r.stars)}${'<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(5 - r.stars)}</div>
                 </div>
                 <div class="rating-comment-text" style="font-size:13px; color:#ddd; line-height:1.5;">${escapeHtml(r.comment)}</div>
               </div>
@@ -169,4 +169,4 @@ window._nfSubmitRating = async (quizKey) => {
 };
 
 window.NFRatings = { initRatings };
-console.log('✅ Ratings loaded');
+console.log('Ratings loaded');

@@ -18,15 +18,15 @@ export async function redeemCode(code) {
   if (!code) return { error: L('اكتب الكود', 'Enter a code') };
 
   const codeSnap = await get(ref(db, `promo_codes/${code}`));
-  if (!codeSnap.exists()) return { error: L('❌ الكود غير صحيح', '❌ Invalid code') };
+  if (!codeSnap.exists()) return { error: L('الكود غير صحيح', 'Invalid code') };
   const promo = codeSnap.val();
 
-  if (!promo.active) return { error: L('❌ الكود متوقف', '❌ Code is disabled') };
-  if (promo.expiresAt && Date.now() > promo.expiresAt) return { error: L('❌ الكود انتهت صلاحيته', '❌ Code expired') };
-  if (promo.usedCount >= promo.maxUses) return { error: L('❌ الكود استُنفد', '❌ Code fully used') };
+  if (!promo.active) return { error: L('الكود متوقف', 'Code is disabled') };
+  if (promo.expiresAt && Date.now() > promo.expiresAt) return { error: L('الكود انتهت صلاحيته', 'Code expired') };
+  if (promo.usedCount >= promo.maxUses) return { error: L('الكود استُنفد', 'Code fully used') };
 
   const myRedemptions = await get(ref(db, `redeemed_codes/${CU}/${code}`));
-  if (myRedemptions.exists()) return { error: L('❌ استخدمت الكود ده قبل كده', '❌ You already used this code') };
+  if (myRedemptions.exists()) return { error: L('استخدمت الكود ده قبل كده', 'You already used this code') };
 
   // تطبيق المكافأة
   const updates = {};
@@ -61,7 +61,7 @@ export function renderPromoSection(container) {
     <div class="promo-section" style="background:transparent; border:none; padding:0; margin:0;">
       <div class="promo-input-row">
         <input type="text" class="promo-input" id="promo-code-input" placeholder="PROMO2026" maxlength="30">
-        <button class="promo-btn" onclick="window._redeemPromo()" data-ar="🎁 استخدم" data-en="🎁 Use">🎁 ${L('استخدم', 'Use')}</button>
+        <button class="promo-btn" onclick="window._redeemPromo()" data-ar="<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 8.5h17v3.2h-17z"/><path d="M5 11.7h14v8.8H5z"/><path d="M12 8.5v12"/><path d="M12 8.5C10 8.5 7.3 8 7.3 6a2.4 2.4 0 0 1 4.7-.5A2.4 2.4 0 0 1 16.7 6c0 2-2.7 2.5-4.7 2.5z"/></svg> استخدم" data-en="<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 8.5h17v3.2h-17z"/><path d="M5 11.7h14v8.8H5z"/><path d="M12 8.5v12"/><path d="M12 8.5C10 8.5 7.3 8 7.3 6a2.4 2.4 0 0 1 4.7-.5A2.4 2.4 0 0 1 16.7 6c0 2-2.7 2.5-4.7 2.5z"/></svg> Use"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 8.5h17v3.2h-17z"/><path d="M5 11.7h14v8.8H5z"/><path d="M12 8.5v12"/><path d="M12 8.5C10 8.5 7.3 8 7.3 6a2.4 2.4 0 0 1 4.7-.5A2.4 2.4 0 0 1 16.7 6c0 2-2.7 2.5-4.7 2.5z"/></svg> ${L('استخدم', 'Use')}</button>
       </div>
     </div>
   `;
@@ -74,7 +74,7 @@ window._redeemPromo = async () => {
   const r = await redeemCode(code);
   if (r.error) return showToast(r.error, 'error');
   input.value = '';
-  showToast(L('🎉 مبروك! تم استلام الهدية بنجاح', '🎉 Congrats! Gift received successfully'), 'gold');
+  showToast(L('مبروك! تم استلام الهدية بنجاح', 'Congrats! Gift received successfully'), 'gold');
 };
 
 function showToast(msg, type = 'success') {

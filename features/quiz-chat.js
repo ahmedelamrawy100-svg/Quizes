@@ -14,14 +14,14 @@ const translations = {
     ar: {
         chatTitle: "شات التحدي",
         placeholder: "اكتب رسالتك هنا...",
-        send: "📤",
+        send: "",
         empty: "لا توجد رسائل بعد. كن الأول!",
         newMsg: "رسالة جديدة!"
     },
     en: {
         chatTitle: "Match Chat",
         placeholder: "Type your message...",
-        send: "📤",
+        send: "",
         empty: "No messages yet. Be the first!",
         newMsg: "New message!"
     }
@@ -153,7 +153,7 @@ function createChatUI() {
     // زرار الشات
     const btn = document.createElement('button');
     btn.id = 'quizChatBtn';
-    btn.innerHTML = `💬<span id="chatUnreadBadge">0</span>`;
+    btn.innerHTML = `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20.4 11.4a7.9 7.9 0 0 1-8.4 7.9c-1 0-2-.2-2.9-.6l-5.5 1.7 1.8-4.9a7.7 7.7 0 0 1-1-3.9 7.9 7.9 0 0 1 8.4-7.9 8 8 0 0 1 7.6 7.7z"/></svg><span id="chatUnreadBadge">0</span>`;
     btn.title = t.chatTitle;
     btn.onclick = toggleChat;
     document.body.appendChild(btn);
@@ -163,8 +163,8 @@ function createChatUI() {
     panel.id = 'quizChatPanel';
     panel.innerHTML = `
         <div class="chat-header">
-            <span>💬 <span id="chatHeaderTitle">${t.chatTitle}</span></span>
-            <button class="chat-close-btn" onclick="window._toggleQuizChat(false)">✖</button>
+            <span><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20.4 11.4a7.9 7.9 0 0 1-8.4 7.9c-1 0-2-.2-2.9-.6l-5.5 1.7 1.8-4.9a7.7 7.7 0 0 1-1-3.9 7.9 7.9 0 0 1 8.4-7.9 8 8 0 0 1 7.6 7.7z"/></svg> <span id="chatHeaderTitle">${t.chatTitle}</span></span>
+            <button class="chat-close-btn" onclick="window._toggleQuizChat(false)"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="chat-messages" id="chatMessagesBox">
             <div class="chat-empty" id="chatEmptyMsg">${t.empty}</div>
@@ -246,7 +246,7 @@ function loadChat() {
             
             return `
                 <div class="chat-msg ${isMine ? 'mine' : 'theirs'}">
-                    ${!isMine ? `<div class="chat-msg-sender">👤 ${escapeHtml(m.user)}</div>` : ''}
+                    ${!isMine ? `<div class="chat-msg-sender"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> ${escapeHtml(m.user)}</div>` : ''}
                     <div>${escapeHtml(m.text)}</div>
                     <div class="chat-msg-time">${time}</div>
                 </div>

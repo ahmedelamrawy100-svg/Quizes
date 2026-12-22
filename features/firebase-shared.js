@@ -61,7 +61,7 @@ export function openModal(title, htmlContent, maxWidth = '600px') {
     modal.className = 'nf-modal';
     modal.innerHTML = `
       <div class="nf-modal-box" style="max-width:${maxWidth};">
-        <button class="nf-modal-close" onclick="document.getElementById('nf-shared-modal').classList.remove('active')">✖</button>
+        <button class="nf-modal-close" onclick="document.getElementById('nf-shared-modal').classList.remove('active')"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         <div class="nf-modal-title" id="nf-modal-title"></div>
         <div id="nf-modal-content"></div>
       </div>

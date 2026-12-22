@@ -1,24 +1,24 @@
 /* ═══════════════════════════════════════════════════════════════════
-   🔄 CARD & ASSET TRADING — غرفة تبادل حية (ستايل Brawl Stars)
+   CARD & ASSET TRADING — غرفة تبادل حية (ستايل Brawl Stars)
    ═══════════════════════════════════════════════════════════════════
    الفلو:
-   1) تكتب اسم صاحبك → "ابدأ" → الغرفة تفتح فاضية (زي اللعبة)
+   1) تكتب اسم صاحبك "ابدأ" الغرفة تفتح فاضية (زي اللعبة)
    2) كل طرف يملا عرضه هو من زرار "+" (مودال اختيار من أصوله هو)
       — الشاشة مفيهاش غير اللي اتعلّم عليه، مش المخزون الكامل
-   3) Accept من الطرفين → عدّاد 5 ثواني (للتراجع لو حد قبل بالغلط)
-   4) Cancel من أي حد في أي وقت قبل التنفيذ → التبادل يتلغى للطرفين
-   5) خلص العدّاد → التبادل ينفذ 🎉
+   3) Accept من الطرفين عدّاد 5 ثواني (للتراجع لو حد قبل بالغلط)
+   4) Cancel من أي حد في أي وقت قبل التنفيذ التبادل يتلغى للطرفين
+   5) خلص العدّاد التبادل ينفذ
    - كل تعديل يظهر للطرف التاني لحظياً (Firebase live)
    - العروض مش بتنتهي
 
    المسارات في الداتابيز:
    - card_trades/{tradeId} = {
        from, to,
-       fromOffer: { cards, items, coins, themes },  ← اللي from علّم عليه (بيتحدث لحظياً)
-       toOffer:   { cards, items, coins, themes },  ← اللي to علّم عليه (بيتحدث لحظياً)
-       accFrom: bool, accTo: bool,                  ← Accept لكل طرف
+       fromOffer: { cards, items, coins, themes },  اللي from علّم عليه (بيتحدث لحظياً)
+       toOffer:   { cards, items, coins, themes },  اللي to علّم عليه (بيتحدث لحظياً)
+       accFrom: bool, accTo: bool,                  Accept لكل طرف
        status: 'pending'|'accepted'|'cancelled', createdAt, respondedAt }
-   ⚠️ RTDB بيمسح العناصر الفاضية — دايماً || {} / || []
+   RTDB بيمسح العناصر الفاضية — دايماً || {} / || []
    ═══════════════════════════════════════════════════════════════════ */
 
 import { db, ref, get, set, update, push, onValue, currentUser, isLoggedIn, showToast, escapeHtml, openModal } from '../firebase-shared.js';
@@ -32,12 +32,12 @@ const cardName = (c) => cardNameBase(c, lang);
 
 /* كتالوج المساعدات (زي shop.html) */
 const ITEMS = [
-    { id: 'fifty',         icon: '🎲', name_ar: '50/50',        name_en: '50/50' },
-    { id: 'shield',        icon: '🛡️', name_ar: 'درع',          name_en: 'Shield' },
-    { id: 'freeze10',      icon: '❄️', name_ar: 'تجميد 10ث',    name_en: 'Freeze 10s' },
-    { id: 'add30',         icon: '⏱️', name_ar: '+30ث',         name_en: '+30s' },
-    { id: 'box_gold',      icon: '🟡', name_ar: 'صندوق ذهبي',   name_en: 'Gold Box' },
-    { id: 'box_legendary', icon: '🔴', name_ar: 'صندوق أسطوري', name_en: 'Legendary Box' }
+    { id: 'fifty',         icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor" stroke="none"/></svg>', name_ar: '50/50',        name_en: '50/50' },
+    { id: 'shield',        icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3 4.6 6v5.8c0 4.4 3.1 7.8 7.4 9 4.3-1.2 7.4-4.6 7.4-9V6z"/></svg>', name_ar: 'درع',          name_en: 'Shield' },
+    { id: 'freeze10',      icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 2.6v18.8"/><path d="m3.9 7.3 16.2 9.4"/><path d="m20.1 7.3-16.2 9.4"/><path d="m9.2 4.4 2.8 2.4 2.8-2.4"/><path d="m9.2 19.6 2.8-2.4 2.8 2.4"/></svg>', name_ar: 'تجميد 10ث',    name_en: 'Freeze 10s' },
+    { id: 'add30',         icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></svg>', name_ar: '+30ث',         name_en: '+30s' },
+    { id: 'box_gold',      icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="5.6" fill="#FFD166" stroke="none"/></svg>', name_ar: 'صندوق ذهبي',   name_en: 'Gold Box' },
+    { id: 'box_legendary', icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="5.6" fill="#FF3D5E" stroke="none"/></svg>', name_ar: 'صندوق أسطوري', name_en: 'Legendary Box' }
 ];
 const itemName = (id) => {
     const it = ITEMS.find(x => x.id === id);
@@ -46,14 +46,14 @@ const itemName = (id) => {
 
 /* كتالوج الثيمات (زي profile-themes.js) — الافتراضي مينفعش يتبادل */
 const THEMES = [
-    { id: 'neon',      icon: '💠', name_ar: 'نيون',    name_en: 'Neon' },
-    { id: 'gold',      icon: '👑', name_ar: 'ذهبي',    name_en: 'Gold' },
-    { id: 'ocean',     icon: '🌊', name_ar: 'محيط',    name_en: 'Ocean' },
-    { id: 'forest',    icon: '🌲', name_ar: 'غابة',    name_en: 'Forest' },
-    { id: 'sunset',    icon: '🌅', name_ar: 'غروب',    name_en: 'Sunset' },
-    { id: 'blood',     icon: '🩸', name_ar: 'دم',      name_en: 'Blood' },
-    { id: 'galaxy',    icon: '🌌', name_ar: 'مجرة',    name_en: 'Galaxy' },
-    { id: 'legendary', icon: '💎', name_ar: 'أسطوري',  name_en: 'Legendary' }
+    { id: 'neon',      icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.4 3.4h11.2l3.4 5.4L12 21 3 8.8z"/><path d="M3 8.8h18"/><path d="m9.2 3.4-2.4 5.4L12 21"/><path d="m14.8 3.4 2.4 5.4L12 21"/></svg>', name_ar: 'نيون',    name_en: 'Neon' },
+    { id: 'gold',      icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 17.5h16"/><path d="M5.2 17.5 3.4 7.6l4.9 3.5L12 5.4l3.7 5.7 4.9-3.5-1.8 9.9"/></svg>', name_ar: 'ذهبي',    name_en: 'Gold' },
+    { id: 'ocean',     icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M2.4 8.2c2-1.9 4-1.9 6 0s4 1.9 6 0 4-1.9 6 0"/><path d="M2.4 14c2-1.9 4-1.9 6 0s4 1.9 6 0 4-1.9 6 0"/><path d="M2.4 19.8c2-1.9 4-1.9 6 0s4 1.9 6 0 4-1.9 6 0"/></svg>', name_ar: 'محيط',    name_en: 'Ocean' },
+    { id: 'forest',    icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 2.8 6.6 10h3.2L5.4 16.4h13.2L14.2 10h3.2z"/><path d="M12 16.4v4.8"/></svg>', name_ar: 'غابة',    name_en: 'Forest' },
+    { id: 'sunset',    icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.6"/><path d="M12 19v2.6"/><path d="m4.9 4.9 1.9 1.9"/><path d="m17.2 17.2 1.9 1.9"/><path d="M2.4 12h2.6"/><path d="M19 12h2.6"/><path d="m6.8 17.2-1.9 1.9"/><path d="m19.1 4.9-1.9 1.9"/></svg>', name_ar: 'غروب',    name_en: 'Sunset' },
+    { id: 'blood',     icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2c3.4 4.2 5.6 7 5.6 9.8a5.6 5.6 0 0 1-11.2 0c0-2.8 2.2-5.6 5.6-9.8z"/></svg>', name_ar: 'دم',      name_en: 'Blood' },
+    { id: 'galaxy',    icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg>', name_ar: 'مجرة',    name_en: 'Galaxy' },
+    { id: 'legendary', icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.4 3.4h11.2l3.4 5.4L12 21 3 8.8z"/><path d="M3 8.8h18"/><path d="m9.2 3.4-2.4 5.4L12 21"/><path d="m14.8 3.4 2.4 5.4L12 21"/></svg>', name_ar: 'أسطوري',  name_en: 'Legendary' }
 ];
 const themeName = (id) => {
     const th = THEMES.find(x => x.id === id);
@@ -65,78 +65,78 @@ const themeName = (id) => {
 // ═══════════════════════════════════════════════════════════════════
 const T = {
     ar: {
-        friendLabel: "🔄 ابدأ تبادل مع صاحبك", friendPh: "مثال: ahmed1",
-        startBtn: "🚀 ابدأ",
-        myOffer: "🎬 عرضك", hisOffer: "🎬 عرضه",
+        friendLabel: "ابدأ تبادل مع صاحبك", friendPh: "مثال: ahmed1",
+        startBtn: "ابدأ",
+        myOffer: "عرضك", hisOffer: "عرضه",
         pickHint: "دوس على أي حاجة تختارها — دوسة تانية عليها تحدد الكمية",
         editHint: "دوس على أي حاجة تعدل كميتها أو تشيلها",
         coinsPh: "0", coinsUnit: "كوينز",
-        incoming: "📥 تبادلاتك النشطة",
-        openBtn: "افتح", closeBtn: "تمام", backBtn: "⬅ رجوع",
-        noneActive: "مفيش تبادلات نشطة — ابدأ واحد من فوق ⬆",
-        noLogin: "سجل دخول الأول 🪙", noFriend: "اكتب اسم صاحبك الأول",
-        selfTrade: "مينفعش تعمل تبادل مع نفسك 😅", friendNotFound: "❌ اللاعب ده مش موجود",
+        incoming: "تبادلاتك النشطة",
+        openBtn: "افتح", closeBtn: "تمام", backBtn: "رجوع",
+        noneActive: "مفيش تبادلات نشطة — ابدأ واحد من فوق",
+        noLogin: "سجل دخول الأول", noFriend: "اكتب اسم صاحبك الأول",
+        selfTrade: "مينفعش تعمل تبادل مع نفسك", friendNotFound: "اللاعب ده مش موجود",
         myEmpty: "فضي — دوس + واختار",
         needSomething: "اختار حاجة واحدة على الأقل في عرضك الأول",
         emptyTrade: "مفيش حاجة تتتبادل!",
         qtyAll: "الكل",
-        notOwned: "مش مملوكك أو مش متاح", startedOk: "✅ الغرفة جاهزة — اختار من + وابعت له!",
-        acceptedToast: "🎉 التبادل تم بنجاح!", cancelledToast: "🗑️ التبادل اتلغى",
-        stale: "⚠️ حصل تغيير في الملكية — التبادل اتلغى",
-        themeOwnedMe: "⚠️ عندك الثيم ده أصلاً! مش هتنفع تستلمه",
-        themeOwnedHim: "⚠️ صاحبك معاه الثيم ده أصلاً!",
-        stWaitingHim: "⏳ في انتظاره...",
-        listYou: "✅ انت وافقت", listHe: "✅ هو وافق", listTo: "📤 لـ", listHis: "عرضه:",
-        stHeAccepted: "✅ هو وافق! دوس Accept",
-        stCountdown: "🔥 التنفيذ خلال",
+        notOwned: "مش مملوكك أو مش متاح", startedOk: "الغرفة جاهزة — اختار من + وابعت له!",
+        acceptedToast: "التبادل تم بنجاح!", cancelledToast: "التبادل اتلغى",
+        stale: "حصل تغيير في الملكية — التبادل اتلغى",
+        themeOwnedMe: "عندك الثيم ده أصلاً! مش هتنفع تستلمه",
+        themeOwnedHim: "صاحبك معاه الثيم ده أصلاً!",
+        stWaitingHim: "في انتظاره...",
+        listYou: "انت وافقت", listHe: "هو وافق", listTo: "لـ", listHis: "عرضه:",
+        stHeAccepted: "هو وافق! دوس Accept",
+        stCountdown: "التنفيذ خلال",
         stCountdownHint: "ثواني — لو وافقت بالغلط اعمل Cancel",
-        stDone: "🎉 تم التبادل بنجاح!",
-        stCancelled: "🗑️ التبادل اتلغى",
+        stDone: "تم التبادل بنجاح!",
+        stCancelled: "التبادل اتلغى",
         acceptBtn: "Accept", cancelBtn: "Cancel",
-        pickerTitle: "🧺 اختار من عندك", pickerCards: "🎴 كارتات", pickerItems: "🧰 مساعدات", pickerThemes: "🎨 ثيمات",
-        pickerDone: "✅ تمام",
-        qtyTitle: "🔢 الكمية", qtyMax: "الحد الأقصى", qtyRemove: "🗑️ شيله من العرض", qtyDone: "✅ تمام",
-        notifNewTrade: "🔄 دعوة تبادل", notifNewTradeBody: "بدأ معك تبادل! افتح السوق وافتح الغرفة.",
-        notifHeAccepted: "✅ Accepted", notifHeAcceptedBody: "وافق على التبادل! افتح الغرفة ودوس Accept.",
-        notifDone: "🤝 تم التبادل!", notifDoneBody: "الاتنين وافقوا — كل الأصول اتبادلت!",
-        notifCancelled: "🗑️ التبادل اتلغى", notifCancelledBody: "اتلغى التبادل."
+        pickerTitle: "اختار من عندك", pickerCards: "كارتات", pickerItems: "مساعدات", pickerThemes: "ثيمات",
+        pickerDone: "تمام",
+        qtyTitle: "الكمية", qtyMax: "الحد الأقصى", qtyRemove: "شيله من العرض", qtyDone: "تمام",
+        notifNewTrade: "دعوة تبادل", notifNewTradeBody: "بدأ معك تبادل! افتح السوق وافتح الغرفة.",
+        notifHeAccepted: "Accepted", notifHeAcceptedBody: "وافق على التبادل! افتح الغرفة ودوس Accept.",
+        notifDone: "تم التبادل!", notifDoneBody: "الاتنين وافقوا — كل الأصول اتبادلت!",
+        notifCancelled: "التبادل اتلغى", notifCancelledBody: "اتلغى التبادل."
     },
     en: {
-        friendLabel: "🔄 Start a trade with a friend", friendPh: "e.g. ahmed1",
-        startBtn: "🚀 Start",
-        myOffer: "🎬 Your Offer", hisOffer: "🎬 Their Offer",
+        friendLabel: "Start a trade with a friend", friendPh: "e.g. ahmed1",
+        startBtn: "Start",
+        myOffer: "Your Offer", hisOffer: "Their Offer",
         pickHint: "Tap to pick — tap it again to set the quantity",
         editHint: "Tap any tile to change qty or remove it",
         coinsPh: "0", coinsUnit: "coins",
-        incoming: "📥 Your active trades",
-        openBtn: "Open", closeBtn: "Done", backBtn: "⬅ Back",
-        noneActive: "No active trades — start one above ⬆",
-        noLogin: "Please log in first 🪙", noFriend: "Enter your friend's name first",
-        selfTrade: "You can't trade with yourself 😅", friendNotFound: "❌ Player not found",
+        incoming: "Your active trades",
+        openBtn: "Open", closeBtn: "Done", backBtn: "Back",
+        noneActive: "No active trades — start one above",
+        noLogin: "Please log in first", noFriend: "Enter your friend's name first",
+        selfTrade: "You can't trade with yourself", friendNotFound: "Player not found",
         myEmpty: "Empty — tap + to pick",
         needSomething: "Pick at least one asset in your offer first",
         emptyTrade: "Nothing to trade!",
         qtyAll: "All",
-        notOwned: "Not owned or unavailable", startedOk: "✅ Room ready — pick from + and send!",
-        acceptedToast: "🎉 Trade completed!", cancelledToast: "🗑️ Trade cancelled",
-        stale: "⚠️ Ownership changed — trade cancelled",
-        themeOwnedMe: "⚠️ You already own this theme!",
-        themeOwnedHim: "⚠️ Your friend already owns this theme!",
-        stWaitingHim: "⏳ Waiting for him...",
-        listYou: "✅ You accepted", listHe: "✅ He accepted", listTo: "📤 To", listHis: "His offer:",
-        stHeAccepted: "✅ He accepted! Press Accept",
-        stCountdown: "🔥 Executing in",
+        notOwned: "Not owned or unavailable", startedOk: "Room ready — pick from + and send!",
+        acceptedToast: "Trade completed!", cancelledToast: "Trade cancelled",
+        stale: "Ownership changed — trade cancelled",
+        themeOwnedMe: "You already own this theme!",
+        themeOwnedHim: "Your friend already owns this theme!",
+        stWaitingHim: "Waiting for him...",
+        listYou: "You accepted", listHe: "He accepted", listTo: "To", listHis: "His offer:",
+        stHeAccepted: "He accepted! Press Accept",
+        stCountdown: "Executing in",
         stCountdownHint: "seconds — press Cancel if you accepted by mistake",
-        stDone: "🎉 Trade completed!",
-        stCancelled: "🗑️ Trade cancelled",
+        stDone: "Trade completed!",
+        stCancelled: "Trade cancelled",
         acceptBtn: "Accept", cancelBtn: "Cancel",
-        pickerTitle: "🧺 Pick from your assets", pickerCards: "🎴 Cards", pickerItems: "🧰 Power-ups", pickerThemes: "🎨 Themes",
-        pickerDone: "✅ Done",
-        qtyTitle: "🔢 Quantity", qtyMax: "Max", qtyRemove: "🗑️ Remove from offer", qtyDone: "✅ Done",
-        notifNewTrade: "🔄 Trade invite", notifNewTradeBody: "started a trade with you! Open the market and open the room.",
-        notifHeAccepted: "✅ Accepted", notifHeAcceptedBody: "accepted the trade! Open the room and press Accept.",
-        notifDone: "🤝 Trade completed!", notifDoneBody: "Both accepted — all assets traded!",
-        notifCancelled: "🗑️ Trade cancelled", notifCancelledBody: "The trade was cancelled."
+        pickerTitle: "Pick from your assets", pickerCards: "Cards", pickerItems: "Power-ups", pickerThemes: "Themes",
+        pickerDone: "Done",
+        qtyTitle: "Quantity", qtyMax: "Max", qtyRemove: "Remove from offer", qtyDone: "Done",
+        notifNewTrade: "Trade invite", notifNewTradeBody: "started a trade with you! Open the market and open the room.",
+        notifHeAccepted: "Accepted", notifHeAcceptedBody: "accepted the trade! Open the room and press Accept.",
+        notifDone: "Trade completed!", notifDoneBody: "Both accepted — all assets traded!",
+        notifCancelled: "Trade cancelled", notifCancelledBody: "The trade was cancelled."
     }
 };
 const t = () => T[lang] || T.ar;
@@ -148,7 +148,7 @@ let allTrades = {};
 let myAssets = {};        // أصولي أنا (اللي باختار منه في الـ +)
 let pickedMine = emptyPick();  // عرضي الجاري تعديله (بيتحفظ في الداتابيز لحظياً)
 let roomTarget = null;    // tradeId الغرفة المفتوحة
-let execTimers = {};      // tradeId → timer التنفيذ بعد العدّاد
+let execTimers = {};      // tradeId timer التنفيذ بعد العدّاد
 let countdownInt = null;  // interval رقم العدّاد
 let tradesSubscribed = false;
 
@@ -274,8 +274,8 @@ window._tradeCoinsBlur = () => {
     if (pendingRoomRender) { const id = pendingRoomRender; pendingRoomRender = null; renderRoom(id); }
 };
 
-/* دوس على تايلة في عرضي → عدّل الكمية أو شيلها
-   fromPicker=true معناها اتفتح من جوه مودال الاختيار → نرجع له بعد الحفظ */
+/* دوس على تايلة في عرضي عدّل الكمية أو شيلها
+   fromPicker=true معناها اتفتح من جوه مودال الاختيار نرجع له بعد الحفظ */
 let qtyFromPicker = false;
 window._editTile = (type, id, fromPicker) => {
     qtyFromPicker = !!fromPicker;
@@ -375,7 +375,7 @@ function renderPickerModal() {
     const chipTile = (type, id, label, icon) => `
         <div class="trade-tile asset ${type === 'themes' ? (pickedMine.themes.includes(id) ? 'selected' : '') : (pickedMine.items[id] ? 'selected' : '')}"
              onclick="window._pickToggle('${type}','${id}')" style="min-height:56px;">
-            ${type === 'themes' && pickedMine.themes.includes(id) ? '<span class="tq-sel">✔</span>' : ''}
+            ${type === 'themes' && pickedMine.themes.includes(id) ? '<span class="tq-sel"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg></span>' : ''}
             ${type === 'items' && pickedMine.items[id] ? `<span class="tq-sel">×${pickedMine.items[id]}</span>` : ''}
             <span class="ticon">${icon}</span>
             <span>${escapeHtml(label)}</span>
@@ -401,7 +401,7 @@ window._pickToggle = async (type, id) => {
         const owned = type === 'cards' ? (Number(myAssets.cards[id]) || 0) : (Number(myAssets.items[id]) || 0);
         if (owned < 1) return showToast(t().notOwned, 'error');
         if (pickedMine[type][id]) {
-            // مختار خلاص → افتح محرر الكمية (وزرار الشيل موجود جواه)
+            // مختار خلاص افتح محرر الكمية (وزرار الشيل موجود جواه)
             return window._editTile(type, id, true);
         }
         else pickedMine[type][id] = 1;
@@ -425,7 +425,7 @@ window._roomAccept = async (tradeId) => {
     const iAmFrom = tr.from === currentUser;
     if (iAmFrom ? tr.accFrom : tr.accTo) return;
 
-    // 💝 التبادل ممكن يكون من طرف واحد (هبة) — بس لو الاتنين فاضيين مفيش معنى
+    // التبادل ممكن يكون من طرف واحد (هبة) — بس لو الاتنين فاضيين مفيش معنى
     const hisOffer = iAmFrom ? offerFromDb(tr.toOffer) : offerFromDb(tr.fromOffer);
     if (pickCount(pickedMine) === 0 && pickCount(hisOffer) === 0) return showToast(t().emptyTrade, 'error');
 
@@ -449,7 +449,7 @@ window._roomAccept = async (tradeId) => {
     }
 };
 
-/* Cancel — أي طرف في أي وقت قبل التنفيذ → يتلغى للطرفين */
+/* Cancel — أي طرف في أي وقت قبل التنفيذ يتلغى للطرفين */
 window._roomCancel = async (tradeId) => {
     const tr = (allTrades || {})[tradeId];
     if (!tr || tr.status !== 'pending') return;
@@ -477,7 +477,7 @@ function scheduleExec(tradeId) {
 
 /* التنفيذ بعد العدّاد — بقفل ضد التكرار + تحقق مزدوج + تراجع كامل */
 window._executeTrade = async (tradeId) => {
-    // 🔒 قفل: واحد بس ينفذ (لو التابات الاتنين عدّت العدّاد مع بعض)
+    // قفل: واحد بس ينفذ (لو التابات الاتنين عدّت العدّاد مع بعض)
     const lockRes = await runTransaction(ref(db, `card_trades/${tradeId}`), (tr) => {
         if (!tr || tr.status !== 'pending' || tr.lock) return tr;
         return { ...tr, lock: currentUser };
@@ -485,8 +485,8 @@ window._executeTrade = async (tradeId) => {
     const tr = lockRes.snapshot.val();
     if (!tr || tr.lock !== currentUser || tr.status !== 'pending') return;
 
-    const give = tr.fromOffer || {};   // من from → إلى to
-    const want = tr.toOffer || {};     // من to → إلى from
+    const give = tr.fromOffer || {};   // من from إلى to
+    const want = tr.toOffer || {};     // من to إلى from
 
     // ═══ تحقق مزدوج من الملكية وقت التنفيذ ═══
     const meData = (await get(ref(db, `users_data/${currentUser}`))).val() || {};
@@ -508,9 +508,9 @@ window._executeTrade = async (tradeId) => {
     const okWant = (Number(want.coins) || 0) <= (Number(receiver.coins) || 0)
         && Object.entries(want.cards || {}).every(([id, q]) => (Number((receiver.cards || {})[id]) || 0) >= q)
         && Object.entries(want.items || {}).every(([id, q]) => (Number((receiver.inventory || {})[id]) || 0) >= q);
-    // 💝 طرف واحد ممكن يكون فاضي (هبة) — بس مش الاتنين
+    // طرف واحد ممكن يكون فاضي (هبة) — بس مش الاتنين
     if (pickCount(offerFromDb(give)) === 0 && pickCount(offerFromDb(want)) === 0) { await failTrade(tradeId, t().emptyTrade); return; }
-    // 🎨 الثيم مينفعش يوصل حد عنده أصلاً
+    // الثيم مينفعش يوصل حد عنده أصلاً
     for (const tid of give.themes || []) if (takerThemes[tid]) { await failTrade(tradeId, t().themeOwnedMe); return; }
     for (const tid of want.themes || []) if (receiverThemes[tid]) { await failTrade(tradeId, t().themeOwnedHim); return; }
     if (!okGive || !okWant) { await failTrade(tradeId, t().stale); return; }
@@ -519,7 +519,7 @@ window._executeTrade = async (tradeId) => {
     const fromPath = `users_data/${tr.from}`;
     const toPath = `users_data/${tr.to}`;
     const done = [];
-    /* ⚠️ runTransaction ممنوع نرجّع undefined منه: أول استدعاء بييجي بالقيمة الـ cached
+    /* runTransaction ممنوع نرجّع undefined منه: أول استدعاء بييجي بالقيمة الـ cached
        (null غالباً) والـ return undefined بيقطع الـ transaction فوراً.
        الصح: نرجّع القيمة الجديدة دايماً (السيرفر بيعيد التنفيذ على القيمة الحقيقية)،
        وبعدها نتأكد إن النتيجة النهائية ≥ 0. */
@@ -529,13 +529,13 @@ window._executeTrade = async (tradeId) => {
         return dec;
     }
     try {
-        // 1) كارتات from → to
+        // 1) كارتات from to
         for (const [id, q] of Object.entries(give.cards || {})) {
             await takeAsset(`${fromPath}/cards/${id}`, q, 'card');
             done.push(() => runTransaction(ref(db, `${fromPath}/cards/${id}`), (c) => (Number(c) || 0) + q));
             await runTransaction(ref(db, `${toPath}/cards/${id}`), (c) => (Number(c) || 0) + q);
         }
-        // 2) كارتات to → from
+        // 2) كارتات to from
         for (const [id, q] of Object.entries(want.cards || {})) {
             await takeAsset(`${toPath}/cards/${id}`, q, 'card');
             done.push(() => runTransaction(ref(db, `${toPath}/cards/${id}`), (c) => (Number(c) || 0) + q));
@@ -577,14 +577,14 @@ window._executeTrade = async (tradeId) => {
             done.push(() => set(ref(db, `purchased_themes/${tr.to}/${tid}`), meta));
         }
     } catch (e) {
-        console.error('❌ TRADE EXEC ERROR:', e);
+        console.error('TRADE EXEC ERROR:', e);
         for (const undo of done.reverse()) { try { await undo(); } catch (e2) { /* best effort */ } }
         await update(ref(db, `card_trades/${tradeId}`), { status: 'cancelled', respondedAt: Date.now() });
         showToast(t().stale, 'error');
         return;
     }
 
-    // 🏁 القفل النهائي: لو حد عمل Cancel أثناء التنفيذ → نتراجع
+    // القفل النهائي: لو حد عمل Cancel أثناء التنفيذ نتراجع
     const fin = await runTransaction(ref(db, `card_trades/${tradeId}/status`), (s) => s === 'pending' ? 'accepted' : s);
     if (fin.snapshot.val() !== 'accepted') {
         for (const undo of done.reverse()) { try { await undo(); } catch (e2) { /* best effort */ } }
@@ -597,7 +597,7 @@ window._executeTrade = async (tradeId) => {
     showToast(t().acceptedToast, 'success');
 };
 
-/* فشل التنفيذ (ملكية اتغيرت) → إلغاء + رسالة واضحة */
+/* فشل التنفيذ (ملكية اتغيرت) إلغاء + رسالة واضحة */
 async function failTrade(tradeId, msg) {
     await update(ref(db, `card_trades/${tradeId}`), { status: 'cancelled', respondedAt: Date.now() });
     showToast(msg, 'error');
@@ -621,7 +621,7 @@ function myOfferTile(type, id, qty, editable) {
         </div>`;
     }
     const label = type === 'items' ? itemName(id) : themeName(id);
-    const icon = type === 'items' ? '🧰' : '🎨';
+    const icon = type === 'items' ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="8.2" width="18" height="12" rx="2.2"/><path d="M9 8.2V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2.2"/><path d="M3 13.4h18"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.1-1 2.1-1.9 0-1-.8-1.4-.8-2.3 0-.9.8-1.6 1.8-1.6h1.3a4.4 4.4 0 0 0 4.4-4.4c0-4.2-3.9-7.4-8.8-7.4z"/><circle cx="7.8" cy="12.2" r="1" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="7.4" r="1" fill="currentColor" stroke="none"/><circle cx="17.4" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg>';
     return `
     <div class="trade-tile asset" style="cursor:${cur};" ${onclick ? `onclick="${onclick}"` : ''}>
         <span class="ticon">${icon}</span>
@@ -648,7 +648,7 @@ function myOfferPanel(tr, editable) {
             <div style="text-align:center; color:#94a3b8; font-size:11px; margin-bottom:8px;">${editable ? t().editHint : ''}</div>
             <div class="trade-tiles" id="trade-my-tiles">${tiles.join('') || `<div class="empty">${t().myEmpty}</div>`}</div>
             <div class="trade-coins-bar">
-                <span class="cicon">🪙</span>
+                <span class="cicon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></svg></span>
                 ${coinsInput}
                 <span style="color:#888; font-size:13px; font-weight:bold;">${t().coinsUnit}</span>
             </div>
@@ -673,14 +673,14 @@ function hisOfferPanel(tr) {
     for (const [id, q] of Object.entries((hisOffer || {}).items || {})) {
         tiles.push(`
         <div class="trade-tile asset" style="cursor:default;">
-            <span class="ticon">🧰</span>
+            <span class="ticon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="8.2" width="18" height="12" rx="2.2"/><path d="M9 8.2V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2.2"/><path d="M3 13.4h18"/></svg></span>
             <span>${escapeHtml(itemName(id))} ×${Number(q)}</span>
         </div>`);
     }
     for (const tid of (hisOffer || {}).themes || []) {
         tiles.push(`
         <div class="trade-tile asset" style="cursor:default;">
-            <span class="ticon">🎨</span>
+            <span class="ticon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.1-1 2.1-1.9 0-1-.8-1.4-.8-2.3 0-.9.8-1.6 1.8-1.6h1.3a4.4 4.4 0 0 0 4.4-4.4c0-4.2-3.9-7.4-8.8-7.4z"/><circle cx="7.8" cy="12.2" r="1" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="7.4" r="1" fill="currentColor" stroke="none"/><circle cx="17.4" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg></span>
             <span>${escapeHtml(themeName(tid))}</span>
         </div>`);
     }
@@ -690,14 +690,14 @@ function hisOfferPanel(tr) {
     return `
         <div class="trade-panel" style="border-color:#a855f7; position:relative; overflow:hidden;">
             <div class="trade-panel-title">${t().hisOffer}</div>
-            <div style="text-align:center; color:#c4b5fd; font-weight:bold; margin-bottom:8px;">👤 ${escapeHtml(hisName)}</div>
+            <div style="text-align:center; color:#c4b5fd; font-weight:bold; margin-bottom:8px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> ${escapeHtml(hisName)}</div>
             <div class="trade-tiles">${tiles.join('') || `<div class="empty">${t().stWaitingHim}</div>`}</div>
             <div class="trade-coins-bar" style="opacity:0.85;">
-                <span class="cicon">🪙</span>
+                <span class="cicon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></svg></span>
                 <input type="number" value="${coins}" disabled style="opacity:0.7;">
                 <span style="color:#888; font-size:13px; font-weight:bold;">${t().coinsUnit}</span>
             </div>
-            ${hisAcc ? '<div class="trade-stamp">✅ Accepted</div>' : ''}
+            ${hisAcc ? '<div class="trade-stamp"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> Accepted</div>' : ''}
         </div>`;
 }
 
@@ -705,7 +705,7 @@ function hisOfferPanel(tr) {
 function renderRoom(tradeId) {
     const box = document.getElementById('tradeBuilder');
     if (!box) return;
-    // 🚫 متترسمش وانت بتكتب في بوكس الكوينز — بنأجل الرسم لحد ما تخرج منه
+    // متترسمش وانت بتكتب في بوكس الكوينز — بنأجل الرسم لحد ما تخرج منه
     if (document.activeElement && document.activeElement.id === 'trade-coins-input') {
         pendingRoomRender = tradeId;
         return;
@@ -733,28 +733,28 @@ function renderRoom(tradeId) {
         statusHtml = `<div class="trade-status dead">${t().stCancelled}</div>`;
         actionsHtml = `<button class="btn-accept gold" onclick="window._closeRoom()">${t().closeBtn}</button>`;
     } else if (bothAcc) {
-        // 🔥 الاتنين وافقوا — عدّاد 5 ثواني والتنفيذ
+        // الاتنين وافقوا — عدّاد 5 ثواني والتنفيذ
         scheduleExec(tradeId);
         statusHtml = `<div class="trade-status fire">${t().stCountdown} <span id="trade-count">${FINAL_COUNTDOWN}</span> ${t().stCountdownHint}</div>`;
-        actionsHtml = `<button class="btn-deny" onclick="window._roomCancel('${tradeId}')">🚫 ${t().cancelBtn}</button>`;
+        actionsHtml = `<button class="btn-deny" onclick="window._roomCancel('${tradeId}')"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.8"/><path d="m5.8 5.8 12.4 12.4"/></svg> ${t().cancelBtn}</button>`;
         startCountdownDisplay();
     } else if (myAcc) {
         statusHtml = `<div class="trade-status wait">${t().stWaitingHim}</div>`;
         actionsHtml = `
-            <button class="btn-deny" onclick="window._roomCancel('${tradeId}')">🚫 ${t().cancelBtn}</button>
+            <button class="btn-deny" onclick="window._roomCancel('${tradeId}')"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.8"/><path d="m5.8 5.8 12.4 12.4"/></svg> ${t().cancelBtn}</button>
             <button class="btn-deny" style="background:linear-gradient(180deg,#475569,#334155); border-color:#1e293b; box-shadow:0 4px 0 #1e293b;" onclick="window._closeRoom()">${t().backBtn}</button>`;
     } else {
         statusHtml = hisAcc
             ? `<div class="trade-status ready">${t().stHeAccepted}</div>`
             : `<div class="trade-status wait">${t().stWaitingHim}</div>`;
         actionsHtml = `
-            <button class="btn-accept" onclick="window._roomAccept('${tradeId}')">✅ ${t().acceptBtn}</button>
-            <button class="btn-deny" onclick="window._roomCancel('${tradeId}')">🚫 ${t().cancelBtn}</button>
+            <button class="btn-accept" onclick="window._roomAccept('${tradeId}')"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> ${t().acceptBtn}</button>
+            <button class="btn-deny" onclick="window._roomCancel('${tradeId}')"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.8"/><path d="m5.8 5.8 12.4 12.4"/></svg> ${t().cancelBtn}</button>
             <button class="btn-deny" style="background:linear-gradient(180deg,#475569,#334155); border-color:#1e293b; box-shadow:0 4px 0 #1e293b;" onclick="window._closeRoom()">${t().backBtn}</button>`;
     }
 
     box.innerHTML = `
-        <div class="trade-panel-title" style="font-size:22px; margin-bottom:10px;">🤝 ${escapeHtml(tr.from)} ↔ ${escapeHtml(tr.to)}</div>
+        <div class="trade-panel-title" style="font-size:22px; margin-bottom:10px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20.4v-1.6A5 5 0 0 1 7.6 13.8h2.8a5 5 0 0 1 5 5v1.6"/><path d="M16.4 4.9a3.4 3.4 0 0 1 0 6.4"/><path d="M17.4 14.2a5 5 0 0 1 4 4.9v1.3"/></svg> ${escapeHtml(tr.from)} <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.6 12h16.8"/><path d="m7.4 8.2-3.8 3.8 3.8 3.8"/><path d="m16.6 8.2 3.8 3.8-3.8 3.8"/></svg> ${escapeHtml(tr.to)}</div>
         <div class="trade-cols">
             ${myOfferPanel(tr, pending && !myAcc)}
             ${hisOfferPanel(tr)}
@@ -782,7 +782,7 @@ function pickText(p) {
     const parts = [];
     for (const [id, q] of Object.entries(p.cards || {})) parts.push(`${q}× ${cardName(cardById(id) || {})}`);
     for (const [id, q] of Object.entries(p.items || {})) parts.push(`${q}× ${itemName(id)}`);
-    if ((Number(p.coins) || 0) > 0) parts.push(`🪙 ${Number(p.coins)}`);
+    if ((Number(p.coins) || 0) > 0) parts.push(`${Number(p.coins)}`);
     for (const tid of p.themes || []) parts.push(themeName(tid));
     return parts.join(' + ') || '—';
 }
@@ -799,18 +799,18 @@ function renderTrades() {
         const myAcc = isIncoming ? !!tr.accTo : !!tr.accFrom;
         const hisAcc = isIncoming ? !!tr.accFrom : !!tr.accTo;
         const myOffer = isIncoming ? tr.fromOffer : tr.toOffer;
-        const state = myAcc && hisAcc ? '🔥' : myAcc ? t().listYou : hisAcc ? t().listHe : '⏳';
+        const state = myAcc && hisAcc ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3c3.2 4 5.6 6.2 5.6 9.7A5.6 5.6 0 0 1 6.4 12.7C6.4 9.6 8 7.6 9.4 5.6c.4 2 1.4 3 2.5 3.6.7-2 .4-4.1.1-6.2z"/></svg>' : myAcc ? t().listYou : hisAcc ? t().listHe : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg>';
         return `
         <div class="listing">
             <div class="listing-info">
                 <div class="listing-title">${isIncoming
-                    ? `👤 ${escapeHtml(tr.from)} — ${t().hisOffer.replace('🎬 ', '')}: ${escapeHtml(pickText(tr.fromOffer || {}))}`
-                    : `${t().listTo} ${escapeHtml(tr.to)} — ${t().myOffer.replace('🎬 ', '')}: ${escapeHtml(pickText(tr.toOffer || {}))}`}</div>
+                    ? `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> ${escapeHtml(tr.from)} — ${t().hisOffer}: ${escapeHtml(pickText(tr.fromOffer || {}))}`
+                    : `${t().listTo} ${escapeHtml(tr.to)} — ${t().myOffer}: ${escapeHtml(pickText(tr.toOffer || {}))}`}</div>
                 <div class="listing-seller">${state} — ${t().listHis} ${escapeHtml(pickText(myOffer || {}))}</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn-accept" style="padding:10px 25px; font-size:15px;" onclick="window._openRoom('${id}')">${t().openBtn}</button>
-                <button class="btn-deny" style="padding:10px 25px; font-size:15px;" onclick="window._roomCancel('${id}')">🚫 ${t().cancelBtn}</button>
+                <button class="btn-deny" style="padding:10px 25px; font-size:15px;" onclick="window._roomCancel('${id}')"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.8"/><path d="m5.8 5.8 12.4 12.4"/></svg> ${t().cancelBtn}</button>
             </div>
         </div>`;
     };

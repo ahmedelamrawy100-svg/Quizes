@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   🌐 COMMUNITY MATCH — دعم Quick Match في كويزات المجتمع
+   COMMUNITY MATCH — دعم Quick Match في كويزات المجتمع
    play-community-quiz.html?id=..&room=CODE&role=player1|player2
    ═══════════════════════════════════════════════════════════════════
    - player1 (اللي بعت التحدي): لما صاحبه يقبل، الغرفة تبقى playing — هنا
@@ -26,7 +26,7 @@ async function joinRoom() {
     const room = snap.val();
 
     if (myRole === 'player2') {
-        if (!room) return window.showToast?.('❌ الغرفة مش موجودة', 'error');
+        if (!room) return window.showToast?.('الغرفة مش موجودة', 'error');
         if (room.status === 'waiting' && !room.player2_name) {
             await update(ref(db, 'rooms/' + roomCode), { status: 'playing', player2_name: me });
         }
@@ -67,19 +67,19 @@ function renderDuelBanner(room) {
     const foeName = myRole === 'player1' ? (room.player2_name || 'صاحبك') : (room.player1_name || 'صاحبك');
 
     if (myScore == null) {
-        if (foeScore != null) showBanner(`⚔️ ${foeName} خلّص بسكور ${foeScore.score}/${foeScore.total} — كمّل وانت شوف مين الفايز!`, '#f59e0b');
+        if (foeScore != null) showBanner(`${foeName} خلّص بسكور ${foeScore.score}/${foeScore.total} — كمّل وانت شوف مين الفايز!`, '#f59e0b');
         return;
     }
 
     let msg, color;
     if (foeScore == null) {
-        msg = `⚔️ سكورك اتحفظ في التحدي (${myScore.score}/${myScore.total}) — نستنى نتيجة ${foeName}...`;
+        msg = `سكورك اتحفظ في التحدي (${myScore.score}/${myScore.total}) — نستنى نتيجة ${foeName}...`;
         color = '#f59e0b';
     } else {
         const a = myScore.score, b = foeScore.score;
-        msg = a > b ? `🏆 كسبت التحدي! أنت ${a} — ${foeName} ${b}`
-            : a < b ? `😢 خسرت التحدي! أنت ${a} — ${foeName} ${b}`
-                : `🤝 تعادل! أنت ${a} — ${foeName} ${b}`;
+        msg = a > b ? `كسبت التحدي! أنت ${a} — ${foeName} ${b}`
+            : a < b ? `خسرت التحدي! أنت ${a} — ${foeName} ${b}`
+                : `تعادل! أنت ${a} — ${foeName} ${b}`;
         color = a > b ? '#10b981' : a < b ? '#ef4444' : '#00bcd4';
     }
     showBanner(msg, color);

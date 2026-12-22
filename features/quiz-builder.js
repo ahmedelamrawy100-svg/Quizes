@@ -7,17 +7,17 @@ import { db, ref, get, set, update, remove, push, onValue, currentUser, isLogged
 const IMGBB_API_KEY = "3e7c71a0a091350d70363ef5909198d7";
 
 export const QUIZ_CATEGORIES = {
-  horror:   { name: 'Horror',   nameAr: 'رعب',         icon: '🎃', color: '#ff4757' },
-  action:   { name: 'Action',   nameAr: 'أكشن',        icon: '💥', color: '#ffa502' },
-  thriller: { name: 'Thriller', nameAr: 'تشويق',       icon: '🎬', color: '#1e90ff' },
-  mystery:  { name: 'Mystery',  nameAr: 'غموض',        icon: '🕵️', color: '#a55eea' },
-  egyptian: { name: 'Egyptian', nameAr: 'مصري',        icon: '🇪🇬', color: '#eccc68' },
-  anime:    { name: 'Anime',    nameAr: 'أنيمي',       icon: '🇯🇵', color: '#ff69b4' },
-  gaming:   { name: 'Gaming',   nameAr: 'ألعاب',       icon: '🎮', color: '#00bcd4' },
-  sports:   { name: 'Sports',   nameAr: 'رياضة',       icon: '⚽', color: '#10b981' },
-  music:    { name: 'Music',    nameAr: 'موسيقى',      icon: '🎵', color: '#e91e63' },
-  tech:     { name: 'Tech',     nameAr: 'تكنولوجيا',   icon: '💻', color: '#3b82f6' },
-  general:  { name: 'General',  nameAr: 'عام',         icon: '🎯', color: '#888' },
+  horror:   { name: 'Horror',   nameAr: 'رعب',         icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 6.6C11 5 9.4 4.2 7.6 4.2 5 4.2 3 7.6 3 11.8s2 7.6 4.6 7.6c1.8 0 3.4-.8 4.4-2.4 1 1.6 2.6 2.4 4.4 2.4 2.6 0 4.6-3.4 4.6-7.6s-2-7.6-4.6-7.6c-1.8 0-3.4.8-4.4 2.4z"/><path d="M12 6.6v12.8"/><path d="M12 6.6c0-1.5.9-2.7 2.2-3.2"/></svg>', color: '#ff4757' },
+  action:   { name: 'Action',   nameAr: 'أكشن',        icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 2.6 2 6.2 6-2.4-4.2 5.4 5.6 3.4-6.5.6.9 6.4-3.8-5.2-3.8 5.2.9-6.4-6.5-.6 5.6-3.4L4 6.4l6 2.4z"/></svg>', color: '#ffa502' },
+  thriller: { name: 'Thriller', nameAr: 'تشويق',       icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></svg>', color: '#1e90ff' },
+  mystery:  { name: 'Mystery',  nameAr: 'غموض',        icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></svg>', color: '#a55eea' },
+  egyptian: { name: 'Egyptian', nameAr: 'مصري',        icon: '', color: '#eccc68' },
+  anime:    { name: 'Anime',    nameAr: 'أنيمي',       icon: '', color: '#ff69b4' },
+  gaming:   { name: 'Gaming',   nameAr: 'ألعاب',       icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></svg>', color: '#00bcd4' },
+  sports:   { name: 'Sports',   nameAr: 'رياضة',       icon: '', color: '#10b981' },
+  music:    { name: 'Music',    nameAr: 'موسيقى',      icon: '', color: '#e91e63' },
+  tech:     { name: 'Tech',     nameAr: 'تكنولوجيا',   icon: '', color: '#3b82f6' },
+  general:  { name: 'General',  nameAr: 'عام',         icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.9"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>', color: '#888' },
 };
 
 export const QUIZ_ICONS = [
@@ -116,13 +116,13 @@ function isAdminUser() {
 }
 
 /* ─── CRUD ─── */
-export async function createQuiz({ title, titleEn = '', icon = '🎬', category = 'general', description = '', coverImage = null, questions = [], status = 'draft' }, lang = 'ar') {
+export async function createQuiz({ title, titleEn = '', icon = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></svg>', category = 'general', description = '', coverImage = null, questions = [], status = 'draft' }, lang = 'ar') {
   if (!isLoggedIn()) return { error: lang === 'ar' ? 'سجل دخول الأول' : 'Please login first' };
 
   const cleanData = {
     title: sanitize(title, MAX_TITLE_LEN),
     titleEn: sanitize(titleEn, MAX_TITLE_LEN),
-    icon: sanitize(icon, 8) || '🎬',
+    icon: sanitize(icon, 8) || '',
     category: QUIZ_CATEGORIES[category] ? category : 'general',
     description: sanitize(description, 200),
     coverImage: coverImage || null,

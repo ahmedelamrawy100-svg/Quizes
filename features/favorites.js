@@ -20,7 +20,7 @@ export function initFavorites() {
       const key = btn.dataset.favQuiz;
       const active = !!cache[key];
       btn.classList.toggle('active', active);
-      btn.innerHTML = active ? '❤️' : '🤍';
+      btn.innerHTML = active ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>';
       btn.title = active ? 'إزالة من المفضلة' : 'إضافة للمفضلة';
     });
   });
@@ -46,14 +46,14 @@ export function renderFavoriteButton(container, quizKey, quizName) {
   const btn = document.createElement('button');
   btn.className = 'fav-btn';
   btn.dataset.favQuiz = quizKey;
-  btn.innerHTML = cache[quizKey] ? '❤️' : '🤍';
+  btn.innerHTML = cache[quizKey] ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>';
   btn.title = cache[quizKey] ? 'إزالة من المفضلة' : 'إضافة للمفضلة';
   btn.onclick = async (e) => {
     e.stopPropagation();
     e.preventDefault();
     const result = await toggleFavorite(quizKey, quizName);
     if (result.error) return showToast(result.error, 'error');
-    showToast(result.added ? '❤️ اتضاف للمفضلة' : '💔 اتشال من المفضلة', result.added ? 'gold' : 'info');
+    showToast(result.added ? 'اتضاف للمفضلة' : 'اتشال من المفضلة', result.added ? 'gold' : 'info');
   };
   container.appendChild(btn);
 }
@@ -62,7 +62,7 @@ export function renderFavoritesList(container, allQuizzes) {
   if (!CU) { container.innerHTML = '<p style="color:#aaa;">سجل دخول الأول</p>'; return; }
   const favs = Object.keys(cache);
   if (favs.length === 0) {
-    container.innerHTML = '<p style="text-align:center; padding:30px; color:#aaa;">مفيش كويزات في المفضلة. اضغط 🤍 على أي كويز!</p>';
+    container.innerHTML = '<p style="text-align:center; padding:30px; color:#aaa;">مفيش كويزات في المفضلة. اضغط <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg> على أي كويز!</p>';
     return;
   }
   container.innerHTML = favs.map(key => {
@@ -70,7 +70,7 @@ export function renderFavoritesList(container, allQuizzes) {
     return `
       <div class="list-item" style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--nf-surface); border:1px solid var(--nf-border); border-radius:10px; margin-bottom:8px;">
         <a href="${data.href}" style="color:var(--nf-gold); text-decoration:none; font-weight:bold;">${data.title}</a>
-        <button class="nf-btn nf-btn-danger" onclick="window._removeFav('${key}', this)" style="padding:6px 12px; font-size:12px;">🗑️ إزالة</button>
+        <button class="nf-btn nf-btn-danger" onclick="window._removeFav('${key}', this)" style="padding:6px 12px; font-size:12px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 6.6h16"/><path d="M9.4 6.6V4.4h5.2v2.2"/><path d="M6.4 6.6 7.4 20a1.4 1.4 0 0 0 1.4 1.3h6.4a1.4 1.4 0 0 0 1.4-1.3l1-13.4"/><path d="M10.2 10.4v7"/><path d="M13.8 10.4v7"/></svg> إزالة</button>
       </div>
     `;
   }).join('');
@@ -79,7 +79,7 @@ export function renderFavoritesList(container, allQuizzes) {
 window._removeFav = async (key, btn) => {
   await remove(ref(db, `favorites/${CU}/${key}`));
   btn.closest('.list-item').remove();
-  showToast('🗑️ تم الحذف', 'info');
+  showToast('تم الحذف', 'info');
 };
 
 function showToast(msg, type = 'success') {

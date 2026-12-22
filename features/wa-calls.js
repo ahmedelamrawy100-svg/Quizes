@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════
-   📞 WA-CALLS — مكالمات صوتية حية WebRTC + Firebase Signaling
+   WA-CALLS — مكالمات صوتية حية WebRTC + Firebase Signaling
    شات خاص 1:1 + مكالمات جماعية (Mesh) + تسجيل الصوت + سجل الأونر
-   بيتحمل في أي صفحة → الرنين والإشعار بيظهروا في أي مكان بالموقع
+   بيتحمل في أي صفحة الرنين والإشعار بيظهروا في أي مكان بالموقع
    ═══════════════════════════════════════════════════════════════════
    الاستخدام: window.WACalls.start(username) / WACalls.startGroup(gid)
    سجل الأونر: owner_call_logs + owner_call_recordings
@@ -19,18 +19,18 @@ const t = (k) => ({
     calling: 'جاري الاتصال...', incoming: 'مكالمة واردة', connecting: 'جاري التوصيل...',
     declined: 'رُفضت', missed: 'فاتت', ended: 'انتهت', inCall: 'مكالمة جارية',
     mute: 'كتم', unmute: 'إلغاء الكتم', speaker: 'مكبر الصوت', end: 'إنهاء',
-    accept: 'رد', decline: 'رفض', micDenied: '🚫 مفيش صلاحية مايك — افتح الإعدادات واسمح بالمايكروفون',
+    accept: 'رد', decline: 'رفض', micDenied: 'مفيش صلاحية مايك — افتح الإعدادات واسمح بالمايكروفون',
     callBusy: 'في مكالمة شغالة دلوقتي', groupCall: 'مكالمة جماعية', joining: 'جاري الانضمام...',
-    recOn: '● تسجيل', offline: 'العضو غير متصل — هيبان ليه الرنين لما يفتح',
+    recOn: 'تسجيل', offline: 'العضو غير متصل — هيبان ليه الرنين لما يفتح',
     connFailed: 'فشل الاتصال — جرب تاني', participants: 'المشاركين'
   },
   en: {
     calling: 'Calling...', incoming: 'Incoming call', connecting: 'Connecting...',
     declined: 'Declined', missed: 'Missed', ended: 'Ended', inCall: 'In call',
     mute: 'Mute', unmute: 'Unmute', speaker: 'Speaker', end: 'End',
-    accept: 'Accept', decline: 'Decline', micDenied: '🚫 No microphone permission — allow mic in settings',
+    accept: 'Accept', decline: 'Decline', micDenied: 'No microphone permission — allow mic in settings',
     callBusy: 'A call is already active', groupCall: 'Group call', joining: 'Joining...',
-    recOn: '● Rec', offline: 'User is offline — they will see the ring when they open',
+    recOn: 'Rec', offline: 'User is offline — they will see the ring when they open',
     connFailed: 'Connection failed — try again', participants: 'Participants'
   }
 })[EN() ? 'en' : 'ar'][k] || k;
@@ -47,8 +47,8 @@ const state = {
   callId: null,
   status: 'idle',         // idle | ringing | active | ended
   startedAt: 0,
-  pcs: {},                // group: userLower → pc
-  remoteAudios: {},       // user → audio element
+  pcs: {},                // group: userLower pc
+  remoteAudios: {},       // user audio element
   localStream: null,
   recorder: null, chunks: [], mixedDest: null, audioCtx: null,
   ringInt: null, timeout: null, timer: null,
@@ -97,7 +97,7 @@ function renderOverlay() {
   if (!state || state.status === 'idle') { if (ov) ov.remove(); return; }
   if (!ov) { ov = document.createElement('div'); ov.className = 'wa-call-ov'; document.body.appendChild(ov); }
   const isGroup = !!state.group;
-  const name = isGroup ? `${t('groupCall')} 👥` : (state.role === 'caller' ? state.peerName : state.peerName);
+  const name = isGroup ? `${t('groupCall')}` : (state.role === 'caller' ? state.peerName : state.peerName);
   const sub = state.status === 'ringing'
     ? (state.role === 'caller' ? t('calling') : t('incoming'))
     : state.status === 'connecting' ? t('connecting')
@@ -108,7 +108,7 @@ function renderOverlay() {
     ? `<div style="position:absolute;bottom:120px;font-size:12.5px;color:#9fb3bb">${t('participants')}: ${Object.keys(state.participants).length + 1}</div>` : '';
   ov.innerHTML = `
     ${rec}${parts}
-    <div class="wa-call-avatar ${isGroup ? '' : ''}">${isGroup ? '👥' : avHTML(name)}</div>
+    <div class="wa-call-avatar ${isGroup ? '' : ''}">${isGroup ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20.4v-1.6A5 5 0 0 1 7.6 13.8h2.8a5 5 0 0 1 5 5v1.6"/><path d="M16.4 4.9a3.4 3.4 0 0 1 0 6.4"/><path d="M17.4 14.2a5 5 0 0 1 4 4.9v1.3"/></svg>' : avHTML(name)}</div>
     <div class="wa-call-name">${h(name)}</div>
     <div class="wa-call-status" id="waCallStatus">${sub}</div>
     <div class="wa-call-actions" id="waCallActions"></div>`;
@@ -116,16 +116,16 @@ function renderOverlay() {
   const acts = document.getElementById('waCallActions');
   if (state.status === 'ringing' && state.role === 'callee') {
     ov.classList.add('ringing');
-    acts.innerHTML = `<button class="wa-call-btn red" data-ca="decline" title="${t('decline')}">✖</button>
-                      <button class="wa-call-btn green" data-ca="accept" title="${t('accept')}">✔</button>`;
+    acts.innerHTML = `<button class="wa-call-btn red" data-ca="decline" title="${t('decline')}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                      <button class="wa-call-btn green" data-ca="accept" title="${t('accept')}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg></button>`;
     acts.querySelector('[data-ca="accept"]').onclick = acceptCall;
     acts.querySelector('[data-ca="decline"]').onclick = declineCall;
   } else if (state.status === 'active') {
     ov.classList.remove('ringing');
     acts.innerHTML = `
-      <button class="wa-call-btn gray small" data-ca="mute" title="${t('mute')}">🔇</button>
-      <button class="wa-call-btn red" data-ca="end" title="${t('end')}">📵</button>
-      <button class="wa-call-btn gray small" data-ca="speaker" title="${t('speaker')}">🔊</button>`;
+      <button class="wa-call-btn gray small" data-ca="mute" title="${t('mute')}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 9.6h3.2L12.6 5v14L7.2 14.4H4z"/><path d="m16.6 9.4 4.8 5.2"/><path d="m21.4 9.4-4.8 5.2"/></svg></button>
+      <button class="wa-call-btn red" data-ca="end" title="${t('end')}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M10.6 6.2a2 2 0 0 1 3.2 0l1.4 1.6a2 2 0 0 0 1.6.7l2.2-.2a1.6 1.6 0 0 1 1.6 1.9l-.3 1.6a2 2 0 0 1-2.2 1.6"/><path d="M6.4 6.6a2 2 0 0 0-.6 2.6l1 1.6a2 2 0 0 1-.2 2.3l-1.4 1.5a1.6 1.6 0 0 0 .5 2.4l1.4.8a2 2 0 0 0 2.4-.6"/><path d="m3 3 18 18"/></svg></button>
+      <button class="wa-call-btn gray small" data-ca="speaker" title="${t('speaker')}"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 9.6h3.2L12.6 5v14L7.2 14.4H4z"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8"/><path d="M19 6a8.4 8.4 0 0 1 0 12"/></svg></button>`;
     acts.querySelector('[data-ca="mute"]').onclick = toggleMute;
     acts.querySelector('[data-ca="end"]').onclick = endCall;
     acts.querySelector('[data-ca="speaker"]').onclick = toggleSpeaker;
@@ -147,14 +147,15 @@ function toggleMute() {
   const track = state.localStream.getAudioTracks()[0];
   if (track) track.enabled = !track.enabled;
   const b = document.querySelector('[data-ca="mute"]');
-  if (b) b.textContent = track.enabled ? '🔇' : '🔊';
+  if (b) b.innerHTML = track.enabled ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 9.6h3.2L12.6 5v14L7.2 14.4H4z"/><path d="m16.6 9.4 4.8 5.2"/><path d="m21.4 9.4-4.8 5.2"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 9.6h3.2L12.6 5v14L7.2 14.4H4z"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8"/><path d="M19 6a8.4 8.4 0 0 1 0 12"/></svg>';
 }
 function toggleSpeaker() {
   const b = document.querySelector('[data-ca="speaker"]');
   if (!b) return;
-  const boost = b.textContent === '🔊';
+  const boost = b.dataset.boost !== '1';
   Object.values(state.remoteAudios).forEach(a => a.volume = boost ? 1 : 0.6);
-  b.textContent = boost ? '🔉' : '🔊';
+  b.dataset.boost = boost ? '1' : '0';
+  b.innerHTML = boost ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 9.6h3.2L12.6 5v14L7.2 14.4H4z"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8"/><path d="M19 6a8.4 8.4 0 0 1 0 12"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 9.6h3.2L12.6 5v14L7.2 14.4H4z"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8"/></svg>';
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -295,7 +296,7 @@ async function start(other) {
   });
   state.offs['cand'] = () => candOff();
 
-  // مهلة 35 ثانية → فايتة
+  // مهلة 35 ثانية فايتة
   state.timeout = setTimeout(async () => {
     if (state.status === 'ringing') {
       await set(ref(db, 'wa_live_calls/' + otherL), null).catch(() => { });
@@ -433,7 +434,7 @@ function finishCall(data) { // من الطرف المؤقت (missed)
 async function saveMySideLog(withUser, dir, status, dur, notify) {
   try { await push(ref(db, 'wa_calls/' + ME), { with: withUser, dir, status, dur: dur || 0, ts: now() }); } catch (e) { }
   if (notify && window.triggerNotification) {
-    try { window.triggerNotification(withUser, '📞 ' + (dir === 'out' ? 'Call' : 'Call'), (status === 'completed' ? 'Dur: ' + fmtDur(dur) : status), 'info'); } catch (e) { }
+    try { window.triggerNotification(withUser, (dir === 'out' ? 'Call' : 'Call'), (status === 'completed' ? 'Dur: ' + fmtDur(dur) : status), 'info'); } catch (e) { }
   }
 }
 
@@ -460,7 +461,7 @@ async function startGroup(gid) {
   if (state.status !== 'idle') return toast(t('callBusy'), 'error');
   const gsnap = await get(ref(db, 'wa_groups/' + gid));
   const g = gsnap.val();
-  if (!g || !g.members) return toast('❌ group', 'error');
+  if (!g || !g.members) return toast('group', 'error');
   const members = Object.keys(g.members).filter(u => u !== ME);
   if (!members.length) return toast(EN() ? 'No members to call' : 'مفيش أعضاء للمكالمة', 'error');
   state.role = 'caller'; state.group = gid; state.callId = push(ref(db, 'wa_gcalls')).key;
@@ -518,7 +519,7 @@ async function connectToPeer(u, peers) {
   state.pcs[u] = pc;
   pc.onicecandidate = (ev) => { if (ev.candidate) push(ref(db, path + (iAmNewer ? '/candA' : '/candB')), { ...ev.candidate.toJSON(), _u: ME }).catch(() => { }); };
   if (iAmNewer) {
-    // أنا الأحدث → أعمل offer
+    // أنا الأحدث أعمل offer
     try {
       const offer = await pc.createOffer({ offerToReceiveAudio: true });
       await pc.setLocalDescription(offer);
@@ -536,7 +537,7 @@ async function connectToPeer(u, peers) {
       state.offs['cand_' + u] = () => cOff();
     } catch (e) { console.warn('goffer', e); }
   } else {
-    // أنا الأقدم → استني offer وأعمل answer
+    // أنا الأقدم استني offer وأعمل answer
     const offO = onValue(ref(db, path + '/offer'), async (snap) => {
       const offer = snap.val();
       if (!offer) return;

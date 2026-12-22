@@ -11,7 +11,7 @@ export function listenUserProgress(seasonId, callback) {
     if (!isLoggedIn() || !seasonId) return () => {};
     return onValue(ref(db, `users_data/${currentUser}/season_pass/${seasonId}`), snap => {
         const data = snap.val() || {};
-        // 🔴 إصلاح مشكلة الـ undefined
+        // إصلاح مشكلة الـ undefined
         const safeData = {
             xp: data.xp || 0,
             isVip: data.isVip || false,

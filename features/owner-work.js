@@ -1,15 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════
-   👑 OWNER WORK HUB — شات الإدارة الحي + صندوق رسايل الشغل + الإشعارات
+    OWNER WORK HUB — شات الإدارة الحي + صندوق رسايل الشغل + الإشعارات
    ═══════════════════════════════════════════════════════════════════
-   1) 💬 شات الإدارة: نفس admin_chat/{room} اللي بتكتب فيه لوحات
+   1)  شات الإدارة: نفس admin_chat/{room} اللي بتكتب فيه لوحات
       الشركاء/المديرين/الأدمنز — فالكلام بيوصلهما ويردوا عليه.
-   2) 📬 رسايل الشغل: بيcollect رسايل الشغل اللي بتتبعت للأونر:
+   2)  رسايل الشغل: بيcollect رسايل الشغل اللي بتتبعت للأونر:
       - messages/owner_inbox (رسايل الشركاء والمديرين والبيلدرز)
       - partner_requests/* (ملاحظات سريعة + طلبات اجتماع + تقارير أسبوعية + أفكار + بلاغات)
       - partner_ideas (قديم)
       وبيعرضها في تريدات لكل مُرسِل + رد فوري بيوصل لـ messages/{user}
       (وده نفس المكان اللي بتقرأ منه لوحات الشركاء "الردود من الأونر").
-   3) 🔔 إشعارات: توست + صوت + بادج على التاب + عداد في عنوان الصفحة.
+   3)  إشعارات: توست + صوت + بادج على التاب + عداد في عنوان الصفحة.
    ═══════════════════════════════════════════════════════════════════ */
 
 import { db, ref, get, update, push, onValue, remove, escapeHtml } from './firebase-shared.js';
@@ -18,7 +18,7 @@ const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 const esc = (s) => escapeHtml(s ?? '');
 const escAttr = (s) => esc(String(s ?? '')).replace(/'/g, '&#39;').replace(/"/g, '&quot;');
 
-/* ═══════════ 🔔 صوت الإشعار (Web Audio — ملفات صفر) ═══════════ */
+/* ═══════════  صوت الإشعار (Web Audio — ملفات صفر) ═══════════ */
 let _audioCtx = null;
 function ping() {
     try {
@@ -38,16 +38,16 @@ function ping() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   💬 الجزء الأول: شات الإدارة الحي (admin_chat)
+    الجزء الأول: شات الإدارة الحي (admin_chat)
    ═══════════════════════════════════════════════════════════════════ */
 const ADMIN_ROOMS = [
-    { key: 'group', emoji: '👥', name: 'الجميع (جماعي)' },
-    { key: 'owner', emoji: '👑', name: 'الأونر' },
-    { key: 'partner', emoji: '🤝', name: 'الشركاء' },
-    { key: 'manager', emoji: '📋', name: 'المديرين' },
-    { key: 'tester', emoji: '🧪', name: 'التسترات' },
-    { key: 'builder', emoji: '🏗️', name: 'البيلدرز' },
-    { key: 'admin', emoji: '🛡️', name: 'الأدمنز' }
+    { key: 'group', emoji: '', name: 'الجميع (جماعي)' },
+    { key: 'owner', emoji: '', name: 'الأونر' },
+    { key: 'partner', emoji: '', name: 'الشركاء' },
+    { key: 'manager', emoji: '', name: 'المديرين' },
+    { key: 'tester', emoji: '', name: 'التسترات' },
+    { key: 'builder', emoji: '', name: 'البيلدرز' },
+    { key: 'admin', emoji: '', name: 'الأدمنز' }
 ];
 const ROOMS_BY_KEY = Object.fromEntries(ADMIN_ROOMS.map(r => [r.key, r]));
 
@@ -60,26 +60,26 @@ const roomNew = {};         // الجديد غير المشوف (للبادج)
 window._ownerWorkChatHTML = () => `
   <div class="chat-layout">
     <div class="chat-sidebar">
-      <div class="chat-sidebar-title">💬 غرف الإدارة</div>
+      <div class="chat-sidebar-title"> غرف الإدارة</div>
       <div id="ocRoomsList"></div>
       <div style="margin-top:auto; padding-top:10px; border-top:1px solid var(--border); font-size:11px; color:var(--text-3); line-height:1.8;">
-        ⚡ الشات ده مشترك مع لوحات الشركاء والمديرين والأدمنز — أي حد يكتب هتشوفه فورًا وترد عليه.
+         الشات ده مشترك مع لوحات الشركاء والمديرين والأدمنز — أي حد يكتب هتشوفه فورًا وترد عليه.
       </div>
     </div>
     <div class="chat-main">
       <div class="chat-main-header">
-        <span id="ocChatHeader">💬 اختر غرفة للبدء</span>
+        <span id="ocChatHeader"> اختر غرفة للبدء</span>
         <div style="display:flex; gap:8px; align-items:center;">
-          <input type="text" id="ocChatSearch" class="chat-search" placeholder="🔍 بحث في الرسايل..." oninput="window.filterOwnerChat()">
-          <button class="chat-stats-btn" onclick="window.ownerChatStats()" title="إحصائيات الغرف">📊</button>
+          <input type="text" id="ocChatSearch" class="chat-search" placeholder="بحث في الرسايل..." oninput="window.filterOwnerChat()">
+          <button class="chat-stats-btn" onclick="window.ownerChatStats()" title="إحصائيات الغرف"></button>
         </div>
       </div>
       <div class="chat-main-messages" id="ocChatMessages">
-        <div class="chat-empty"><div class="chat-empty-icon">💬</div><div>اختر غرفة من القائمة عشان تبدأ الشات مع الإدارة</div></div>
+        <div class="chat-empty"><div class="chat-empty-icon"></div><div>اختر غرفة من القائمة عشان تبدأ الشات مع الإدارة</div></div>
       </div>
       <div class="chat-main-input">
         <input type="text" id="ocChatInput" placeholder="اكتب رسالتك كأونر..." disabled onkeypress="if(event.key==='Enter') window.sendOwnerChatMessage()">
-        <button id="ocChatSend" onclick="window.sendOwnerChatMessage()" disabled>📤</button>
+        <button id="ocChatSend" onclick="window.sendOwnerChatMessage()" disabled></button>
       </div>
     </div>
   </div>`;
@@ -116,7 +116,7 @@ function renderOcMessages(key) {
     const q = qEl ? qEl.value.trim().toLowerCase() : '';
     const filtered = q ? msgs.filter(([, m]) => ((m.text || '') + ' ' + (m.sender || '')).toLowerCase().includes(q)) : msgs;
     if (!filtered.length) {
-        box.innerHTML = `<div class="chat-empty"><div class="chat-empty-icon">💬</div><div>${q ? 'مفيش نتايج للبحث' : 'لا توجد رسائل. كن الأول!'}</div></div>`;
+        box.innerHTML = `<div class="chat-empty"><div class="chat-empty-icon"></div><div>${q ? 'مفيش نتايج للبحث' : 'لا توجد رسائل. كن الأول!'}</div></div>`;
         return;
     }
     box.innerHTML = filtered.map(([id, m]) => {
@@ -124,9 +124,9 @@ function renderOcMessages(key) {
         const time = m.time ? new Date(m.time).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
         return `
           <div class="chat-msg ${isMine ? 'mine' : 'theirs'}" data-id="${id}">
-            ${!isMine ? `<div class="chat-msg-sender">👤 ${esc(m.sender || '?')}</div>` : ''}
+            ${!isMine ? `<div class="chat-msg-sender"> ${esc(m.sender || '?')}</div>` : ''}
             <div>${esc(m.text || '')}</div>
-            <div class="chat-msg-time"><span>${time}</span><button class="msg-delete" onclick="event.stopPropagation(); window.deleteOwnerChatMsg('${key}', '${id}')" title="حذف">🗑️</button></div>
+            <div class="chat-msg-time"><span>${time}</span><button class="msg-delete" onclick="event.stopPropagation(); window.deleteOwnerChatMsg('${key}', '${id}')" title="حذف"></button></div>
           </div>`;
     }).join('');
     box.scrollTop = box.scrollHeight;
@@ -170,7 +170,7 @@ window.deleteOwnerChatMsg = async function (key, id) {
 window.ownerChatStats = function () {
     const mt = document.getElementById('modalTitle'), mc = document.getElementById('modalContent'), ov = document.getElementById('modalOverlay');
     if (!mt || !mc || !ov) return;
-    mt.textContent = '📊 إحصائيات غرف الشات';
+    mt.textContent = ' إحصائيات غرف الشات';
     mc.innerHTML = ADMIN_ROOMS.map(r => {
         const c = Object.keys(roomDataCache[r.key] || {}).length;
         return `<div class="list-item"><span>${r.emoji} ${r.name}</span><b style="color:var(--gold);">${c} رسالة</b></div>`;
@@ -196,7 +196,7 @@ window._ownerChatInit = function () {
                     // مين آخر واحد بعت؟
                     const newest = Object.values(data).sort((a, b) => (b.time || 0) - (a.time || 0))[0];
                     if (newest && (newest.sender || '').toLowerCase() !== CU) {
-                        window.toast(`💬 رسالة جديدة في شات ${r.name} من ${newest.sender || '?'}`, 'info');
+                        window.toast(` رسالة جديدة في شات ${r.name} من ${newest.sender || '?'}`, 'info');
                         ping();
                     }
                 }
@@ -209,16 +209,16 @@ window._ownerChatInit = function () {
 };
 
 /* ═══════════════════════════════════════════════════════════════════
-   📬 الجزء الثاني: صندوق رسايل الشغل (owner_inbox + partner_requests)
+    الجزء الثاني: صندوق رسايل الشغل (owner_inbox + partner_requests)
    ═══════════════════════════════════════════════════════════════════ */
 const REQ_TYPES = {
-    quick_notes: { icon: '✏️', label: 'ملاحظة سريعة' },
-    meeting_requests: { icon: '📅', label: 'طلب اجتماع' },
-    weekly_reports: { icon: '📝', label: 'تقرير أسبوعي' },
-    ideas: { icon: '💡', label: 'فكرة' },
-    bug_reports: { icon: '🐞', label: 'بلاغ مشكلة' },
-    event_ideas: { icon: '🎁', label: 'اقتراح فعالية' },
-    sponsor_ideas: { icon: '🤝', label: 'اقتراح شريك' }
+    quick_notes: { icon: '', label: 'ملاحظة سريعة' },
+    meeting_requests: { icon: '', label: 'طلب اجتماع' },
+    weekly_reports: { icon: '', label: 'تقرير أسبوعي' },
+    ideas: { icon: '', label: 'فكرة' },
+    bug_reports: { icon: '', label: 'بلاغ مشكلة' },
+    event_ideas: { icon: '', label: 'اقتراح فعالية' },
+    sponsor_ideas: { icon: '', label: 'اقتراح شريك' }
 };
 
 const work = {
@@ -250,26 +250,26 @@ function extractUser(from) {
 window._ownerWorkInboxHTML = () => `
   <div class="chat-layout">
     <div class="chat-sidebar">
-      <div class="chat-sidebar-title">📬 مرسِلين رسايل الشغل</div>
+      <div class="chat-sidebar-title"> مرسِلين رسايل الشغل</div>
       <div id="ocThreadsList"></div>
       <div style="margin-top:auto; padding-top:10px; border-top:1px solid var(--border); font-size:11px; color:var(--text-3); line-height:1.8;">
-        📩 رسايل مباشرة + ✏️ ملاحظات + 📅 اجتماعات + 📝 تقارير + 💡 أفكار + 🐞 بلاغات — كلها في مكان واحد، وردك بيوصلهم في لوحتهم فورًا.
+         رسايل مباشرة +  ملاحظات +  اجتماعات +  تقارير +  أفكار +  بلاغات — كلها في مكان واحد، وردك بيوصلهم في لوحتهم فورًا.
       </div>
     </div>
     <div class="chat-main">
       <div class="chat-main-header">
-        <span id="ocWorkHeader">📬 اختر مُرسِل لعرض رسايله</span>
+        <span id="ocWorkHeader"> اختر مُرسِل لعرض رسايله</span>
         <div style="display:flex; gap:8px; align-items:center;">
-          <button class="chat-stats-btn" onclick="window.markWorkHandled()" title="علّم كل طلبات المُرسِل كمت handled">✅ تم التعامل</button>
-          <button class="chat-stats-btn" onclick="window.ownerInboxStats()" title="إحصائيات">📊</button>
+          <button class="chat-stats-btn" onclick="window.markWorkHandled()" title="علّم كل طلبات المُرسِل كمت handled"> تم التعامل</button>
+          <button class="chat-stats-btn" onclick="window.ownerInboxStats()" title="إحصائيات"></button>
         </div>
       </div>
       <div class="chat-main-messages" id="ocWorkMessages">
-        <div class="chat-empty"><div class="chat-empty-icon">📬</div><div>هنا بتوصلك رسايل الشغل من الشركاء والمديرين والأدمنز والبيلدرز — اختار مُرسِل وشوف ورد</div></div>
+        <div class="chat-empty"><div class="chat-empty-icon"></div><div>هنا بتوصلك رسايل الشغل من الشركاء والمديرين والأدمنز والبيلدرز — اختار مُرسِل وشوف ورد</div></div>
       </div>
       <div class="chat-main-input">
         <input type="text" id="ocWorkInput" placeholder="اكتب ردك للأونر..." disabled onkeypress="if(event.key==='Enter') window.sendWorkReply()">
-        <button id="ocWorkSend" onclick="window.sendWorkReply()" disabled>↩️ رد</button>
+        <button id="ocWorkSend" onclick="window.sendWorkReply()" disabled>↩ رد</button>
       </div>
     </div>
   </div>`;
@@ -284,11 +284,11 @@ function rebuildThreads() {
     // 1) رسايل owner_inbox المباشرة
     Object.entries(work.inboxData).forEach(([id, m]) => {
         const user = extractUser(m.from);
-        add(user, { source: 'inbox', id, icon: '📩', label: 'رسالة', text: m.text || '', from: m.from || '', time: m.time || 0, status: null, replyable: user !== '__system__' });
+        add(user, { source: 'inbox', id, icon: '', label: 'رسالة', text: m.text || '', from: m.from || '', time: m.time || 0, status: null, replyable: user !== '__system__' });
     });
     // 2) طلبات الشريك partner_requests/*
     Object.entries(work.reqData).forEach(([node, arr]) => {
-        const meta = REQ_TYPES[node] || { icon: '📋', label: node };
+        const meta = REQ_TYPES[node] || { icon: '', label: node };
         Object.entries(arr || {}).forEach(([id, r]) => {
             add(r.from, {
                 source: 'req:' + node, path: `partner_requests/${node}/${id}`, id,
@@ -301,7 +301,7 @@ function rebuildThreads() {
     // 3) partner_ideas (قديم)
     Object.entries(work.ideasData || {}).forEach(([id, r]) => {
         add(r.from || r.name, {
-            source: 'ideas', path: `partner_ideas/${id}`, id, icon: '💡', label: 'فكرة',
+            source: 'ideas', path: `partner_ideas/${id}`, id, icon: '', label: 'فكرة',
             text: r.title || r.text || r.desc || r.idea || '', from: r.from || '', time: r.time || 0, status: null, replyable: !!r.from
         });
     });
@@ -328,7 +328,7 @@ function renderThreads() {
     }
     box.innerHTML = work.threads.map(th => `
       <button class="chat-room-item ${work.activeThread === th.user ? 'active' : ''}" onclick="window.openWorkThread('${escAttr(th.user)}')">
-        <span class="chat-room-emoji">${th.user === '__system__' ? '🤖' : '👤'}</span>
+        <span class="chat-room-emoji">${th.user === '__system__' ? '' : ''}</span>
         <span style="flex:1; min-width:0; text-align:right;">
           <span class="chat-room-name" style="display:block;">${th.user === '__system__' ? 'النظام (تقارير)' : esc(th.user)}</span>
           <span style="display:block; font-size:10px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(th.lastText)}</span>
@@ -344,19 +344,19 @@ function renderThreadMessages(user) {
     const items = th ? [...th.items] : [];
     // ردود الأونر السابقة من messages/{user}
     const replies = Object.entries(work.replyCache[user] || {})
-        .filter(([, m]) => /👑|owner/i.test(m.from || ''))
-        .map(([id, m]) => ({ mine: true, icon: '👑', text: m.text || '', time: m.time || 0, status: null, label: 'رد' }));
+        .filter(([, m]) => /|owner/i.test(m.from || ''))
+        .map(([id, m]) => ({ mine: true, icon: '', text: m.text || '', time: m.time || 0, status: null, label: 'رد' }));
     const all = [
         ...items.map(i => ({ mine: false, icon: i.icon, text: i.text, time: i.time, status: i.status, label: i.label, source: i.source, path: i.path, replyable: i.replyable })),
         ...replies
     ].sort((a, b) => (a.time || 0) - (b.time || 0));
     if (!all.length) {
-        box.innerHTML = '<div class="chat-empty"><div class="chat-empty-icon">📬</div><div>مفيش رسايل في التريد ده</div></div>';
+        box.innerHTML = '<div class="chat-empty"><div class="chat-empty-icon"></div><div>مفيش رسايل في التريد ده</div></div>';
         return;
     }
     box.innerHTML = all.map(m => `
       <div class="chat-msg ${m.mine ? 'mine' : 'theirs'}">
-        ${!m.mine ? `<div class="chat-msg-sender">${m.icon || '📩'} ${esc(m.label || 'رسالة')}${m.status === 'handled' ? ' <span class="work-tag done">تم ✅</span>' : (m.status === 'pending' ? ' <span class="work-tag">جديد</span>' : '')}</div>` : ''}
+        ${!m.mine ? `<div class="chat-msg-sender">${m.icon || ''} ${esc(m.label || 'رسالة')}${m.status === 'handled' ? ' <span class="work-tag done">تم </span>' : (m.status === 'pending' ? ' <span class="work-tag">جديد</span>' : '')}</div>` : ''}
         <div>${esc(m.text || '')}</div>
         <div class="chat-msg-time"><span>${m.time ? new Date(m.time).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : ''}</span></div>
       </div>`).join('');
@@ -370,7 +370,7 @@ window.openWorkThread = function (user) {
     updateInboxBadge();
     const th = work.threads.find(t => t.user === user);
     const header = document.getElementById('ocWorkHeader');
-    if (header) header.innerHTML = `📬 رسايل ${user === '__system__' ? 'النظام (مش بيرد)' : esc(user)}`;
+    if (header) header.innerHTML = ` رسايل ${user === '__system__' ? 'النظام (مش بيرد)' : esc(user)}`;
     const replyable = !!(th && th.items.some(i => i.replyable));
     const input = document.getElementById('ocWorkInput');
     const send = document.getElementById('ocWorkSend');
@@ -395,9 +395,9 @@ window.sendWorkReply = async function () {
     const text = (input.value || '').trim();
     if (!text) return;
     try {
-        await push(ref(db, 'messages/' + user), { from: '👑 Owner', text, time: Date.now() });
+        await push(ref(db, 'messages/' + user), { from: 'Owner', text, time: Date.now() });
         input.value = '';
-        window.toast('✅ الرد اتبعت — هيوصله في "الردود من الأونر" في لوحته فورًا');
+        window.toast('الرد اتبعت — هيوصله في "الردود من الأونر" في لوحته فورًا');
         renderThreadMessages(user);
     } catch (e) { window.toast('خطأ: ' + e.message, 'error'); }
 };
@@ -413,21 +413,21 @@ window.markWorkHandled = async function () {
             try { await update(ref(db, it.path), { status: 'handled', handledAt: Date.now(), handledBy: CU }); n++; } catch (e) { /* تجاهل */ }
         }
     }
-    window.toast(n ? `✅ اتعلّمت ${n} طلب كـ "تم"` : 'مفيش طلبات جديدة للتعليم');
+    window.toast(n ? ` اتعلّمت ${n} طلب كـ "تم"` : 'مفيش طلبات جديدة للتعليم');
 };
 
 window.ownerInboxStats = function () {
     const mt = document.getElementById('modalTitle'), mc = document.getElementById('modalContent'), ov = document.getElementById('modalOverlay');
     if (!mt || !mc || !ov) return;
-    mt.textContent = '📊 إحصائيات رسايل الشغل';
+    mt.textContent = ' إحصائيات رسايل الشغل';
     const reqCount = Object.values(work.reqData).reduce((s, arr) => s + Object.keys(arr || {}).length, 0);
     const pending = Object.values(work.reqData).flatMap(arr => Object.values(arr || {})).filter(r => (r.status || 'pending') !== 'handled').length;
     mc.innerHTML = `
-      <div class="list-item"><span>📩 رسايل مباشرة (owner_inbox)</span><b style="color:var(--gold);">${Object.keys(work.inboxData).length}</b></div>
-      <div class="list-item"><span>📋 طلبات الشركاء (partner_requests)</span><b style="color:var(--gold);">${reqCount}</b></div>
+      <div class="list-item"><span> رسايل مباشرة (owner_inbox)</span><b style="color:var(--gold);">${Object.keys(work.inboxData).length}</b></div>
+      <div class="list-item"><span> طلبات الشركاء (partner_requests)</span><b style="color:var(--gold);">${reqCount}</b></div>
       <div class="list-item"><span>⏳ طلبات لسه متعملتش</span><b style="color:var(--danger);">${pending}</b></div>
-      <div class="list-item"><span>💡 أفكار قديمة (partner_ideas)</span><b style="color:var(--gold);">${Object.keys(work.ideasData || {}).length}</b></div>
-      <div class="list-item"><span>👥 عدد المرسِلين</span><b style="color:var(--gold);">${work.threads.length}</b></div>`;
+      <div class="list-item"><span> أفكار قديمة (partner_ideas)</span><b style="color:var(--gold);">${Object.keys(work.ideasData || {}).length}</b></div>
+      <div class="list-item"><span> عدد المرسِلين</span><b style="color:var(--gold);">${work.threads.length}</b></div>`;
     ov.classList.add('active');
 };
 
@@ -445,7 +445,7 @@ window._ownerInboxInit = function () {
             work.lastInboxCount = total;
             const newest = Object.values(work.inboxData).sort((a, b) => (b.time || 0) - (a.time || 0))[0];
             if (newest && extractUser(newest.from) !== CU) {
-                window.toast(`📬 رسالة شغل جديدة من ${newest.from || 'مجهول'}`, 'info');
+                window.toast(` رسالة شغل جديدة من ${newest.from || 'مجهول'}`, 'info');
                 ping();
             }
         }
@@ -458,7 +458,7 @@ window._ownerInboxInit = function () {
         if (work.lastReqCount === undefined) work.lastReqCount = total;
         else if (total > work.lastReqCount) {
             work.lastReqCount = total;
-            window.toast('📬 طلب جديد من الشريك في صندوق رسايل الشغل', 'info');
+            window.toast('طلب جديد من الشريك في صندوق رسايل الشغل', 'info');
             ping();
         }
         rebuildThreads();
@@ -471,7 +471,7 @@ window._ownerInboxInit = function () {
 };
 
 /* ═══════════════════════════════════════════════════════════════════
-   🔔 البادجات على القائمة الجانبية + عداد العنوان
+    البادجات على القائمة الجانبية + عداد العنوان
    ═══════════════════════════════════════════════════════════════════ */
 function ensureNavBadges() {
     ['chat', 'work_inbox'].forEach(tab => {
@@ -501,7 +501,7 @@ function updateNavBadges() {
     if (wb) { wb.style.display = w > 0 ? 'inline-block' : 'none'; wb.textContent = w; }
     // عداد في عنوان التاب
     const total = c + w;
-    document.title = (total > 0 ? `(${total}) ` : '') + '👑 لوحة الأونر - Plot Twist';
+    document.title = (total > 0 ? `(${total}) ` : '') + ' لوحة الأونر - Plot Twist';
 }
 function updateInboxBadge() { updateNavBadges(); }
 
