@@ -2,7 +2,7 @@
    QUIZ HUB — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v4.3.15'; // Homepage defect pass: header, cards, notice bar
+const CACHE_VERSION = 'v4.3.16'; // Homepage defect pass: header, cards, notice bar
 const STATIC_CACHE = `quizhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `quizhub-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `quizhub-images-${CACHE_VERSION}`;
@@ -63,7 +63,12 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then(cache => {
       console.log('[SW] Pre-caching app shell');
-      return cache.addAll(PRECACHE_ASSETS).catch(err => {
+      // cache: 'reload' so a new version never precaches a stale copy out of the
+      // HTTP cache (GitHub Pages serves assets with a 10 minute max-age).
+      const freshRequests = PRECACHE_ASSETS.map(function (url) {
+        return new Request(url, { cache: 'reload' });
+      });
+      return cache.addAll(freshRequests).catch(err => {
         console.warn('[SW] Precache partial fail:', err);
       });
     })
