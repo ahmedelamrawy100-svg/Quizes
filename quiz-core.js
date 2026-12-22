@@ -1,11 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, set, onValue, update, get, remove, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-// ✅ استدعاء الزعيم العالمي
+// استدعاء الزعيم العالمي
 import { sendDamageToBoss } from './world_boss.js';
 import './quiz-cinematic.js';
-// 🎯 المهام اليومية والأسبوعية
+// المهام اليومية والأسبوعية
 import './features/daily-quests.js';
-// 🎟️ تذاكر الموسم (Season Pass)
+// تذاكر الموسم (Season Pass)
 import './features/season-pass.js';
 
 const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
@@ -105,13 +105,13 @@ window.initQuiz = function(config) {
         let currentFreezeTick = null;
         const activeBoosts = { double_xp: false, double_coins: false, double_lb: false, ghost_mode: false };
         const itemMeta = {
-            freeze10: { icon: '⏱️', name: 'تجميد 10ث' }, freeze20: { icon: '⏱️', name: 'تجميد 20ث' },
-            add10: { icon: '➕', name: 'إضافة 10ث' }, add30: { icon: '➕', name: 'إضافة 30ث' },
-            stop_timer: { icon: '🛑', name: 'إيقاف العداد' }, fifty: { icon: '✂️', name: '50/50' },
-            skip: { icon: '⏭️', name: 'تخطي' }, hint_half: { icon: '💡', name: 'تلميح' },
-            reveal: { icon: '👁️', name: 'إظهار' }, second_chance: { icon: '🎲', name: 'فرصة تانية' },
-            double_xp: { icon: '✨', name: 'مضاعف XP' }, double_coins: { icon: '💰', name: 'مضاعف كوينز' },
-            double_lb: { icon: '🏆', name: 'مضاعف ليدربورد' }, ghost_mode: { icon: '👻', name: 'وضع الشبح' }
+            freeze10: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></svg>', name: 'تجميد 10ث' }, freeze20: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></svg>', name: 'تجميد 20ث' },
+            add10: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 5.2v13.6"/><path d="M5.2 12h13.6"/></svg>', name: 'إضافة 10ث' }, add30: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 5.2v13.6"/><path d="M5.2 12h13.6"/></svg>', name: 'إضافة 30ث' },
+            stop_timer: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.8"/><rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1"/></svg>', name: 'إيقاف العداد' }, fifty: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="6.6" cy="17.6" r="2.6"/><circle cx="6.6" cy="6.4" r="2.6"/><path d="m8.8 8.2 11.2 11.2"/><path d="m8.8 15.8 11.2-11.2"/></svg>', name: '50/50' },
+            skip: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m5.4 4.8 9.4 7.2-9.4 7.2z"/><path d="M18.6 4.8v14.4"/></svg>', name: 'تخطي' }, hint_half: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 18.2h5.2"/><path d="M10.4 21h3.2"/><path d="M12 3.2a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.2z"/></svg>', name: 'تلميح' },
+            reveal: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="3.1"/></svg>', name: 'إظهار' }, second_chance: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor" stroke="none"/></svg>', name: 'فرصة تانية' },
+            double_xp: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg>', name: 'مضاعف XP' }, double_coins: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 3h5.2l-1.4 3.2h-2.4z"/><path d="M7.8 6.2h8.4l1.8 4.2a7 7 0 0 1-6 10h-.1a7 7 0 0 1-6-10z"/></svg>', name: 'مضاعف كوينز' },
+            double_lb: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>', name: 'مضاعف ليدربورد' }, ghost_mode: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg>', name: 'وضع الشبح' }
         };
         const timeQuestionItems = ['freeze10','freeze20','add10','add30','stop_timer','fifty','skip','hint_half','reveal'];
         const boostItems = ['double_xp','double_coins','double_lb','ghost_mode'];
@@ -226,7 +226,7 @@ window.initQuiz = function(config) {
                 isListening = true;
                 const btn = document.getElementById('voiceBtn');
                 if(btn) { 
-                    btn.innerText = currentLang === 'en' ? '🔴 Listening...' : '🔴 جاري الاستماع...'; 
+                    btn.innerText = currentLang === 'en' ? 'Listening...' : 'جاري الاستماع...'; 
                     btn.classList.add('listening'); 
                 }
             };
@@ -253,21 +253,21 @@ window.initQuiz = function(config) {
                     }
                 });
 
-                if (!matched) showToastMessage(currentLang === 'en' ? '❌ Didn\'t catch that, try again!' : '❌ مفهمتش إجابتك، حاول تاني!');
+                if (!matched) showToastMessage(currentLang === 'en' ? 'Didn\'t catch that, try again!' : 'مفهمتش إجابتك، حاول تاني!');
             };
 
             voiceRecognition.onend = function() {
                 isListening = false;
                 const btn = document.getElementById('voiceBtn');
                 if(btn) { 
-                    btn.innerText = currentLang === 'en' ? '🎙️ Speak Answer' : '🎙️ اضغط للتحدث'; 
+                    btn.innerText = currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث'; 
                     btn.classList.remove('listening'); 
                 }
             };
 
             voiceRecognition.onerror = function(event) {
                 console.warn("Voice Error:", event.error);
-                showToastMessage(currentLang === 'en' ? '⚠️ Mic issue. Please allow microphone access.' : '⚠️ حصلت مشكلة في المايك، تأكد من السماح للموقع.');
+                showToastMessage(currentLang === 'en' ? 'Mic issue. Please allow microphone access.' : 'حصلت مشكلة في المايك، تأكد من السماح للموقع.');
             };
 
             voiceRecognition.start();
@@ -325,7 +325,7 @@ window.initQuiz = function(config) {
 
             const voiceBtn = document.getElementById('voiceBtn');
             if (voiceBtn && !isListening) {
-                voiceBtn.innerText = currentLang === 'en' ? '🎙️ Speak Answer' : '🎙️ اضغط للتحدث';
+                voiceBtn.innerText = currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث';
             }
         }
 
@@ -352,7 +352,7 @@ window.initQuiz = function(config) {
             const btn = document.createElement('button');
             btn.id = 'quizHelperBtn';
             const initialBubble = inventoryLoaded ? Object.keys(userInventory).filter(k => userInventory[k] > 0).length : '...';
-            btn.innerHTML = `🎒<span class="count-bubble" id="helperCountBubble">${initialBubble}</span>`;
+            btn.innerHTML = `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.2 9.4a5.8 5.8 0 0 1 11.6 0V21H6.2z"/><path d="M9.2 9.4V6.8a2.8 2.8 0 0 1 5.6 0v2.6"/><path d="M6.2 13.6h11.6"/></svg><span class="count-bubble" id="helperCountBubble">${initialBubble}</span>`;
             if (!inventoryLoaded) btn.classList.add('loading');
             btn.title = currentLang === 'en' ? 'Assistants' : 'المساعدات';
             btn.onclick = toggleHelperPanel;
@@ -360,7 +360,7 @@ window.initQuiz = function(config) {
             
             const panel = document.createElement('div');
             panel.id = 'quizHelperPanel';
-            panel.innerHTML = `<h3>🎒 ${currentLang === 'en' ? 'Your Assistants' : 'مساعداتك'}</h3><div id="helperItemsList"></div><button class="helper-close" onclick="toggleHelperPanel()">${currentLang === 'en' ? 'Close' : 'إغلاق'}</button>`;
+            panel.innerHTML = `<h3><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.2 9.4a5.8 5.8 0 0 1 11.6 0V21H6.2z"/><path d="M9.2 9.4V6.8a2.8 2.8 0 0 1 5.6 0v2.6"/><path d="M6.2 13.6h11.6"/></svg> ${currentLang === 'en' ? 'Your Assistants' : 'مساعداتك'}</h3><div id="helperItemsList"></div><button class="helper-close" onclick="toggleHelperPanel()">${currentLang === 'en' ? 'Close' : 'إغلاق'}</button>`;
             playScreen.appendChild(panel);
             
             const indicator = document.createElement('div');
@@ -371,7 +371,7 @@ window.initQuiz = function(config) {
             if (!document.getElementById('voice-controls')) {
                 const vcHtml = `
                     <div id="voice-controls">
-                        <button id="voiceBtn" class="vc-btn voice" onclick="window.startVoiceRecognition()">🎙️ ${currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث'}</button>
+                        <button id="voiceBtn" class="vc-btn voice" onclick="window.startVoiceRecognition()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="9" y="2.8" width="6" height="10.4" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0"/><path d="M12 18v3.2"/><path d="M8.8 21.2h6.4"/></svg> ${currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث'}</button>
                     </div>
                 `;
                 document.getElementById('playScreen').insertAdjacentHTML('beforeend', vcHtml);
@@ -420,7 +420,7 @@ window.initQuiz = function(config) {
                 const btn = document.createElement('button');
                 btn.className = 'helper-item' + (isActive ? ' active-boost' : '');
                 btn.disabled = isBlockedAfterAnswer;
-                btn.innerHTML = `<span class="h-left">${meta.icon} ${meta.name}${isActive ? ' ✅' : ''}</span><span class="h-right">x${count}</span>`;
+                btn.innerHTML = `<span class="h-left">${meta.icon} ${meta.name}${isActive ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg>' : ''}</span><span class="h-right">x${count}</span>`;
                 btn.onclick = () => useItem(itemId);
                 list.appendChild(btn);
             });
@@ -439,19 +439,19 @@ window.initQuiz = function(config) {
         }
         
         function freezeTimer(seconds) {
-            if (isFrozen) { showToastMessage('⏱️ العداد متجمد بالفعل!'); return; }
+            if (isFrozen) { showToastMessage('العداد متجمد بالفعل!'); return; }
             isFrozen = true;
             clearInterval(timerInterval);
             timerInterval = null;
             const timerEl = document.getElementById('timer');
             let remaining = seconds;
-            timerEl.innerText = `❄️ ${remaining}s`;
+            timerEl.innerText = `${remaining}s`;
             timerEl.style.color = '#00bcd4';
             playSound(sndTick);
             currentFreezeTick = setInterval(() => {
                 remaining--;
                 if (remaining > 0) {
-                    timerEl.innerText = `❄️ ${remaining}s`;
+                    timerEl.innerText = `${remaining}s`;
                 } else {
                     clearInterval(currentFreezeTick);
                     currentFreezeTick = null;
@@ -466,15 +466,15 @@ window.initQuiz = function(config) {
         function addTime(seconds) {
             timeLeft += seconds;
             setTimerFace(formatTimerDisplay(timeLeft), timeLeft, isSpeedrun ? 5 : 20);
-            showToastMessage(`➕ +${seconds} ثانية!`);
+            showToastMessage(`+${seconds} ثانية!`);
         }
         
         function stopTimer() {
             if (currentFreezeTick) { clearInterval(currentFreezeTick); currentFreezeTick = null; }
             isFrozen = false;
             clearInterval(timerInterval);
-            setTimerFace('🛑 متوقف');
-            showToastMessage('🛑 العداد اتوقف للسؤال ده!');
+            setTimerFace('متوقف');
+            showToastMessage('العداد اتوقف للسؤال ده!');
         }
         
         function useFifty() {
@@ -487,7 +487,7 @@ window.initQuiz = function(config) {
             const wrongOpts = allOpts.filter(o => o.innerText !== correctText && !o.classList.contains('disabled'));
             wrongOpts.sort(() => Math.random() - 0.5);
             wrongOpts.slice(0, 2).forEach(o => { o.classList.add('disabled'); o.style.opacity = '0.25'; });
-            showToastMessage('✂️ اتحذفت إجابتين غلط!');
+            showToastMessage('اتحذفت إجابتين غلط!');
         }
         
         function skipQuestion() {
@@ -495,7 +495,7 @@ window.initQuiz = function(config) {
             isFrozen = false;
             clearInterval(timerInterval);
             answered = true;
-            showToastMessage('⏭️ تم تخطي السؤال');
+            showToastMessage('تم تخطي السؤال');
             setTimeout(() => { current++; if (current < currentQuestions.length) loadQuestion(); else showFinal(); }, 800);
         }
         
@@ -506,7 +506,7 @@ window.initQuiz = function(config) {
             if (!opts) opts = q.options_en || q.options_ar;
             const correctText = opts[q.answer];
             const half = correctText.substring(0, Math.ceil(correctText.length / 2));
-            showToastMessage(`💡 الإجابة بتبدأ بـ "${half}..."`);
+            showToastMessage(`الإجابة بتبدأ بـ "${half}..."`);
         }
         
         function useReveal() {
@@ -521,7 +521,7 @@ window.initQuiz = function(config) {
                     o.style.boxShadow = '0 0 15px #4caf50';
                 }
             });
-            showToastMessage('👁️ الإجابة الصحيحة اتوضحت!');
+            showToastMessage('الإجابة الصحيحة اتوضحت!');
         }
         
         function activateSecondChance() {
@@ -531,38 +531,38 @@ window.initQuiz = function(config) {
             }
             if (secondChanceActive) { showToastMessage('مفعلة بالفعل!'); return; }
             secondChanceActive = true;
-            showToastMessage('🎲 لو غلطت في السؤال ده، عندك فرصة تانية!');
+            showToastMessage('لو غلطت في السؤال ده، عندك فرصة تانية!');
         }
         
-        function activateDoubleXP() { activeBoosts.double_xp = true; showToastMessage('✨ XP هيتضاعف في الكويز ده!'); updateBoostIndicator(); }
-        function activateDoubleCoins() { activeBoosts.double_coins = true; showToastMessage('💰 الكوينز هتتضاعف!'); updateBoostIndicator(); }
-        function activateDoubleLB() { activeBoosts.double_lb = true; showToastMessage('🏆 نقاط الليدربورد هتتضاعف!'); updateBoostIndicator(); }
-        function activateGhostMode() { activeBoosts.ghost_mode = true; showToastMessage('👻 وضع الشبح: اسمك مش هيظهر في الليدربورد!'); updateBoostIndicator(); }
+        function activateDoubleXP() { activeBoosts.double_xp = true; showToastMessage('XP هيتضاعف في الكويز ده!'); updateBoostIndicator(); }
+        function activateDoubleCoins() { activeBoosts.double_coins = true; showToastMessage('الكوينز هتتضاعف!'); updateBoostIndicator(); }
+        function activateDoubleLB() { activeBoosts.double_lb = true; showToastMessage('نقاط الليدربورد هتتضاعف!'); updateBoostIndicator(); }
+        function activateGhostMode() { activeBoosts.ghost_mode = true; showToastMessage('وضع الشبح: اسمك مش هيظهر في الليدربورد!'); updateBoostIndicator(); }
         
         function updateBoostIndicator() {
             const indicator = document.getElementById('boostIndicator');
             if (!indicator) return;
             const actives = [];
-            if (activeBoosts.double_xp) actives.push('✨x2');
-            if (activeBoosts.double_coins) actives.push('💰x2');
-            if (activeBoosts.double_lb) actives.push('🏆x2');
-            if (activeBoosts.ghost_mode) actives.push('👻');
+            if (activeBoosts.double_xp) actives.push('x2');
+            if (activeBoosts.double_coins) actives.push('x2');
+            if (activeBoosts.double_lb) actives.push('x2');
+            if (activeBoosts.ghost_mode) actives.push('');
             if (actives.length > 0) { indicator.innerText = actives.join(' | '); indicator.style.display = 'block'; }
             else indicator.style.display = 'none';
         }
         
         window.useItem = async function(itemId) {
             if (!inventoryLoaded) {
-                showToastMessage(currentLang === 'en' ? '⏳ Loading inventory...' : '⏳ جاري تحميل المخزون...');
+                showToastMessage(currentLang === 'en' ? 'Loading inventory...' : 'جاري تحميل المخزون...');
                 await loadInventory();
             }
             
             if (answered && timeQuestionItems.includes(itemId)) {
-                showToastMessage('⚠️ مينفعش تستخدم الأداة دي بعد ما جاوبت!');
+                showToastMessage('مينفعش تستخدم الأداة دي بعد ما جاوبت!');
                 return;
             }
             if (isChallengeMode && ['double_xp','double_coins','double_lb'].includes(itemId)) {
-                showToastMessage('⚠️ مضاعفات المكافآت مش بتشتغل في التحدي!');
+                showToastMessage('مضاعفات المكافآت مش بتشتغل في التحدي!');
                 return;
             }
             if ((userInventory[itemId] || 0) <= 0) {
@@ -1007,7 +1007,7 @@ window.initQuiz = function(config) {
                     exitButton.id = 'quizExitButton';
                     exitButton.type = 'button';
                     exitButton.className = 'quiz-exit-button';
-                    exitButton.textContent = '↩';
+                    exitButton.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 5.6 3.8 11.2l5.6 5.6"/><path d="M3.8 11.2h9.6a6.6 6.6 0 0 1 0 13.2h-2"/></svg>';
                     exitButton.setAttribute('aria-label', currentLang === 'en' ? 'Exit quiz' : 'خروج من الكويز');
                     exitButton.addEventListener('click', () => {
                         const message = currentLang === 'en'
@@ -1044,7 +1044,7 @@ window.initQuiz = function(config) {
                 strip.className = 'quiz-bottom-strip';
                 strip.setAttribute('role', 'group');
                 strip.setAttribute('aria-label', currentLang === 'en' ? 'Quiz controls and status' : 'حالة وأدوات الكويز');
-                strip.appendChild(createQuizInertChip('تخطي السؤال', 'Skip question', '⏭', '150 عملة', '150 coins', 'quiz-skip-preview'));
+                strip.appendChild(createQuizInertChip('تخطي السؤال', 'Skip question', '', '150 عملة', '150 coins', 'quiz-skip-preview'));
 
                 const lives = document.createElement('div');
                 lives.className = 'quiz-lives-preview';
@@ -1057,18 +1057,18 @@ window.initQuiz = function(config) {
                 const hearts = document.createElement('span');
                 hearts.className = 'quiz-heart-icons';
                 hearts.setAttribute('aria-hidden', 'true');
-                hearts.textContent = '♥ ♥ ♥';
+                hearts.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>' + '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>' + '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>';
                 lives.append(livesLabel, hearts);
                 strip.appendChild(lives);
-                strip.appendChild(createQuizInertChip('تعزيز', 'Booster', '⚡', '2×', '2×', 'quiz-boost-preview'));
+                strip.appendChild(createQuizInertChip('تعزيز', 'Booster', '', '2×', '2×', 'quiz-boost-preview'));
 
                 const lifelineRow = document.createElement('div');
                 lifelineRow.id = 'quizLifelineRow';
                 lifelineRow.className = 'quiz-lifeline-row';
                 const lifelines = [
-                    { icon: '✂️', ar: '50/50', en: '50/50', price: '60 🪙', ariaAr: '50/50، 60 عملة، غير مفعل', ariaEn: '50/50, 60 coins, inactive' },
-                    { icon: '❄️', ar: 'تجميد', en: 'Freeze', price: '50 / 100 🪙', ariaAr: 'تجميد، 50 أو 100 عملة حسب المدة، غير مفعل', ariaEn: 'Freeze, 50 or 100 coins by duration, inactive' },
-                    { icon: '🛡️', ar: 'درع', en: 'Shield', price: '300 🪙', ariaAr: 'درع، 300 عملة، غير مفعل', ariaEn: 'Shield, 300 coins, inactive' }
+                    { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="6.6" cy="17.6" r="2.6"/><circle cx="6.6" cy="6.4" r="2.6"/><path d="m8.8 8.2 11.2 11.2"/><path d="m8.8 15.8 11.2-11.2"/></svg>', ar: '50/50', en: '50/50', price: '60', ariaAr: '50/50، 60 عملة، غير مفعل', ariaEn: '50/50, 60 coins, inactive' },
+                    { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 2.6v18.8"/><path d="m3.9 7.3 16.2 9.4"/><path d="m20.1 7.3-16.2 9.4"/><path d="m9.2 4.4 2.8 2.4 2.8-2.4"/><path d="m9.2 19.6 2.8-2.4 2.8 2.4"/></svg>', ar: 'تجميد', en: 'Freeze', price: '50 / 100', ariaAr: 'تجميد، 50 أو 100 عملة حسب المدة، غير مفعل', ariaEn: 'Freeze, 50 or 100 coins by duration, inactive' },
+                    { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3 4.6 6v5.8c0 4.4 3.1 7.8 7.4 9 4.3-1.2 7.4-4.6 7.4-9V6z"/></svg>', ar: 'درع', en: 'Shield', price: '300', ariaAr: 'درع، 300 عملة، غير مفعل', ariaEn: 'Shield, 300 coins, inactive' }
                 ];
                 lifelines.forEach(item => {
                     const button = document.createElement('button');
@@ -1138,7 +1138,7 @@ window.initQuiz = function(config) {
           }
           
           if (type === 'true_false') {
-            ['صح ✓', 'غلط ✗'].forEach((label, i) => {
+            ['صح', 'غلط'].forEach((label, i) => {
               const isCorrect = (i === 0) === q.answer;
               const div = document.createElement('div');
               div.className = 'option answer-option';
@@ -1158,7 +1158,7 @@ window.initQuiz = function(config) {
             container.appendChild(inp);
             const btn = document.createElement('button');
             btn.className = 'option';
-            btn.innerText = activeLang === 'ar' ? 'تحقق ✓' : 'Check ✓';
+            btn.innerText = activeLang === 'ar' ? 'تحقق' : 'Check';
             btn.style.background = '#4caf50';
             btn.onclick = () => {
               const answers = q.acceptedAnswers || [q.answer];
@@ -1171,7 +1171,7 @@ window.initQuiz = function(config) {
               } else {
                 const msg = document.createElement('div');
                 msg.className = 'option wrong';
-                msg.innerText = `❌ الصح: ${q.answer}`;
+                msg.innerText = `الصح: ${q.answer}`;
                 container.appendChild(msg);
                 checkAnswer(false, btn);
               }
@@ -1197,7 +1197,7 @@ window.initQuiz = function(config) {
             });
             const submitBtn = document.createElement('button');
             submitBtn.className = 'option';
-            submitBtn.innerText = 'تحقق ✓';
+            submitBtn.innerText = 'تحقق';
             submitBtn.style.background = '#4caf50';
             submitBtn.onclick = () => {
               const correct = new Set(q.answers || []);
@@ -1223,14 +1223,14 @@ window.initQuiz = function(config) {
               item.className = 'option';
               item.draggable = true;
               item.dataset.text = ev;
-              item.innerText = `☰ ${ev}`;
+              item.innerText = `${ev}`;
               item.style.cssText += '; cursor:grab; user-select:none;';
               list.appendChild(item);
             });
             container.appendChild(list);
             const btn = document.createElement('button');
             btn.className = 'option';
-            btn.innerText = 'تحقق ✓';
+            btn.innerText = 'تحقق';
             btn.style.background = '#4caf50';
             btn.onclick = () => {
               const order = [...list.children].map(c => c.dataset.text);
@@ -1239,7 +1239,7 @@ window.initQuiz = function(config) {
               if (!isCorrect) {
                 const msg = document.createElement('div');
                 msg.className = 'option wrong';
-                msg.innerText = `❌ الصح: ${q.events.join(' ← ')}`;
+                msg.innerText = `الصح: ${q.events.join(' ')}`;
                 container.appendChild(msg);
               }
               checkAnswer(isCorrect, btn);
@@ -1384,9 +1384,9 @@ window.initQuiz = function(config) {
             saveProgress();
             
             let scoreText = activeLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
-            if (activeBoosts.double_xp) scoreText += ' ✨x2';
-            if (activeBoosts.double_coins) scoreText += ' 💰x2';
-            if (activeBoosts.double_lb) scoreText += ' 🏆x2';
+            if (activeBoosts.double_xp) scoreText += 'x2';
+            if (activeBoosts.double_coins) scoreText += 'x2';
+            if (activeBoosts.double_lb) scoreText += 'x2';
             document.getElementById('score').innerText = scoreText; 
             
             document.getElementById('next').style.display = 'none'; document.getElementById('progress').style.width = ((current + 1) / currentQuestions.length * 100) + '%';
@@ -1433,7 +1433,7 @@ window.initQuiz = function(config) {
                     try {
                         if (twistType === 'allin' && allInStake > 0) {
                             score = Math.max(0, score - allInStake);
-                            showToastMessage('💸 الوقت خلص وخسرت الرهان: -' + allInStake + ' نقطة');
+                            showToastMessage('الوقت خلص وخسرت الرهان: -' + allInStake + ' نقطة');
                             let tl2 = localStorage.getItem('lang') === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
                             document.getElementById('score').innerText = tl2;
                         }
@@ -1463,7 +1463,7 @@ window.initQuiz = function(config) {
                     el.classList.add('wrong');
                     setTimeout(() => el.classList.remove('wrong'), 800);
                     el.classList.add('disabled');
-                    showToastMessage('🎲 فرصة تانية! جرب تاني!');
+                    showToastMessage('فرصة تانية! جرب تاني!');
                     playSound(sndWrong);
                     return;
                 } else {
@@ -1484,7 +1484,7 @@ window.initQuiz = function(config) {
             let timeTaken = 20 - timeLeft;
             playerAnswers.push(timeTaken); 
 
-            // ✅ حساب الإجابات السريعة (existing)
+            // حساب الإجابات السريعة (existing)
             if (isCorrect && timeTaken <= 3) {
                 window.get(window.ref(window.db, 'users_data/' + currentUser + '/fast_answers')).then(snap => {
                     let fast = snap.exists() ? snap.val() : 0;
@@ -1492,18 +1492,18 @@ window.initQuiz = function(config) {
                 });
             }
 
-            // 🎯 DAILY QUESTS: fast_answers tracking
+            // DAILY QUESTS: fast_answers tracking
             if (isCorrect && timeTaken <= 5 && window.NFDailyQuests) {
                 try { window.NFDailyQuests.trackProgress('fast_answers', 1); } catch(e) {}
             }
 
             try {
             if (twistType === 'reverse') {
-                if (isCorrect) { score = Math.max(0, score - 1); showToastMessage('⚠️ التويست: الإجابة الصح خسرتك نقطة!'); }
-                else { score += 2; showToastMessage('🔥 التويست في صفك: +2 نقطة!'); }
+                if (isCorrect) { score = Math.max(0, score - 1); showToastMessage('التويست: الإجابة الصح خسرتك نقطة!'); }
+                else { score += 2; showToastMessage('التويست في صفك: +2 نقطة!'); }
             } else if (twistType === 'allin') {
-                if (isCorrect) { score += allInStake; showToastMessage('💰 كسبت الرهان: +' + allInStake + ' نقطة!'); }
-                else { score = Math.max(0, score - allInStake); showToastMessage('💸 خسرت الرهان: -' + allInStake + ' نقطة'); }
+                if (isCorrect) { score += allInStake; showToastMessage('كسبت الرهان: +' + allInStake + ' نقطة!'); }
+                else { score = Math.max(0, score - allInStake); showToastMessage('خسرت الرهان: -' + allInStake + ' نقطة'); }
             }
             } catch (e) { console.warn('twist-score', e); }
 
@@ -1523,9 +1523,9 @@ window.initQuiz = function(config) {
             } 
             
             let scoreText = activeLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
-            if (activeBoosts.double_xp) scoreText += ' ✨x2';
-            if (activeBoosts.double_coins) scoreText += ' 💰x2';
-            if (activeBoosts.double_lb) scoreText += ' 🏆x2';
+            if (activeBoosts.double_xp) scoreText += 'x2';
+            if (activeBoosts.double_coins) scoreText += 'x2';
+            if (activeBoosts.double_lb) scoreText += 'x2';
             document.getElementById('score').innerText = scoreText;
             
             document.getElementById('next').style.display = 'inline-block'; 
@@ -1546,14 +1546,14 @@ window.initQuiz = function(config) {
             let persona = "", personaDesc = "";
             const isAr = (localStorage.getItem('lang') || 'ar') === 'ar';
             if (score >= (total * 0.8)) {
-                if (avgTime <= 6) { persona = isAr ? "⚡ الأسطورة" : "⚡ The Legend"; personaDesc = isAr ? "بتجاوب بسرعة رهيبة ودقة عالية جداً. أنت عبقري!" : "You answer incredibly fast with high accuracy. You're a genius!"; }
-                else { persona = isAr ? "🧠 المفكر الاستراتيجي" : "🧠 The Strategist"; personaDesc = isAr ? "بتاخد وقتك في التفكير وبتطلع دايماً صح. ذكاء خارق!" : "You take your time thinking and always get it right. Brilliant!"; }
+                if (avgTime <= 6) { persona = isAr ? "الأسطورة" : "The Legend"; personaDesc = isAr ? "بتجاوب بسرعة رهيبة ودقة عالية جداً. أنت عبقري!" : "You answer incredibly fast with high accuracy. You're a genius!"; }
+                else { persona = isAr ? "المفكر الاستراتيجي" : "The Strategist"; personaDesc = isAr ? "بتاخد وقتك في التفكير وبتطلع دايماً صح. ذكاء خارق!" : "You take your time thinking and always get it right. Brilliant!"; }
             } else if (score >= (total * 0.5)) {
-                if (avgTime <= 6) { persona = isAr ? "🔥 المتهور" : "🔥 The Reckless"; personaDesc = isAr ? "بتجاوب بسرعة جداً، لكن ساعات بتغلط بسبب التسرع. خد وقتك شوية!" : "You answer very fast, but sometimes make mistakes due to haste. Take your time!"; }
-                else { persona = isAr ? "🎯 المتوازن" : "🎯 The Balanced"; personaDesc = isAr ? "أداءك حلو ومتوازن، محتاج شوية تدريب عشان تبقى أسطورة." : "Your performance is good and balanced, needs a little training to be a legend."; }
+                if (avgTime <= 6) { persona = isAr ? "المتهور" : "The Reckless"; personaDesc = isAr ? "بتجاوب بسرعة جداً، لكن ساعات بتغلط بسبب التسرع. خد وقتك شوية!" : "You answer very fast, but sometimes make mistakes due to haste. Take your time!"; }
+                else { persona = isAr ? "المتوازن" : "The Balanced"; personaDesc = isAr ? "أداءك حلو ومتوازن، محتاج شوية تدريب عشان تبقى أسطورة." : "Your performance is good and balanced, needs a little training to be a legend."; }
             } else {
-                if (avgTime <= 6) { persona = isAr ? "🎲 المخاطر" : "🎲 The Gambler"; personaDesc = isAr ? "بتخمن بسرعة من غير ما تفكر كتير. جرب تقرا السؤال كويس!" : "You guess quickly without thinking much. Try reading the question well!"; }
-                else { persona = isAr ? "🐢 المتأمل" : "🐢 The Contemplator"; personaDesc = isAr ? "بتاخد وقتك جداً في التفكير وبتغلط كتير. محتاج تراجع معلوماتك." : "You take a very long time thinking and make many mistakes. You need to review your info."; }
+                if (avgTime <= 6) { persona = isAr ? "المخاطر" : "The Gambler"; personaDesc = isAr ? "بتخمن بسرعة من غير ما تفكر كتير. جرب تقرا السؤال كويس!" : "You guess quickly without thinking much. Try reading the question well!"; }
+                else { persona = isAr ? "المتأمل" : "The Contemplator"; personaDesc = isAr ? "بتاخد وقتك جداً في التفكير وبتغلط كتير. محتاج تراجع معلوماتك." : "You take a very long time thinking and make many mistakes. You need to review your info."; }
             }
             return { persona, personaDesc };
         }
@@ -1588,7 +1588,7 @@ window.initQuiz = function(config) {
                 const [chId, idx] = storyStage.split('|');
                 import('./features/story-mode.js').then(m => m.completeStage(chId, parseInt(idx))).catch(e => {});
                 localStorage.removeItem('story_stage');
-                showToastMessage('🎉 أنجزت مرحلة في القصة!');
+                showToastMessage('أنجزت مرحلة في القصة!');
             }
 
             if (isChallengeMode && myRoomCode) { 
@@ -1597,7 +1597,7 @@ window.initQuiz = function(config) {
                 else updateData.player2_score = score; 
                 
                 window.update(window.ref(window.db, 'rooms/' + myRoomCode), updateData).then(() => { 
-                    document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><h2 style="color:#ff0000; font-size:30px; margin-bottom:15px;">${activeLang === 'en' ? 'Waiting for friend... ⏳' : 'في انتظار صديقك... ⏳'}</h2><p style="color:#aaa; font-size:18px;">${activeLang === 'en' ? 'Please wait for them to finish.' : 'رجاءً استنى لحد ما يخلص الكويز.'}</p></div>`; 
+                    document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><h2 style="color:#ff0000; font-size:30px; margin-bottom:15px;">${activeLang === 'en' ? 'Waiting for friend...<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg>' : 'في انتظار صديقك...<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg>'}</h2><p style="color:#aaa; font-size:18px;">${activeLang === 'en' ? 'Please wait for them to finish.' : 'رجاءً استنى لحد ما يخلص الكويز.'}</p></div>`; 
                     document.getElementById('options').innerHTML = ''; 
                     document.getElementById('timer').style.display = 'none'; 
                     document.getElementById('score').innerText = ''; 
@@ -1612,11 +1612,11 @@ window.initQuiz = function(config) {
                             const opScore = myRole === 'player1' ? data.player2_score : data.player1_score; 
                             
                             let resultMsg = ""; 
-                            if (myScore > opScore) resultMsg = activeLang === 'en' ? "🎉 You Won!" : "🎉 أنت الفائز!"; 
-                            else if (myScore < opScore) resultMsg = activeLang === 'en' ? "😢 You Lost!" : "😢 خسرت التحدي!"; 
-                            else resultMsg = activeLang === 'en' ? "🤝 Draw!" : "🤝 تعادل!"; 
+                            if (myScore > opScore) resultMsg = activeLang === 'en' ? "You Won!" : "أنت الفائز!"; 
+                            else if (myScore < opScore) resultMsg = activeLang === 'en' ? "You Lost!" : "خسرت التحدي!"; 
+                            else resultMsg = activeLang === 'en' ? "Draw!" : "تعادل!"; 
 
-                            // 🎯 DAILY QUESTS: challenge_win tracking
+                            // DAILY QUESTS: challenge_win tracking
                             if (myScore > opScore && window.NFDailyQuests) {
                                 try { window.NFDailyQuests.trackProgress('challenge_win', 1); } catch(e) {}
                             }
@@ -1681,12 +1681,12 @@ window.initQuiz = function(config) {
                 let boostSummaryHtml = '';
                 if (activeBoosts.double_xp || activeBoosts.double_coins || activeBoosts.double_lb || activeBoosts.ghost_mode || seasonalMultiplier > 1) {
                     let parts = [];
-                    if (seasonalMultiplier > 1) parts.push(`🎉 حدث موسمي: ×${seasonalMultiplier}`);
-                    if (activeBoosts.double_xp) parts.push(`✨ XP: +${xpGain}`);
-                    if (activeBoosts.double_coins) parts.push(`💰 ${activeLang === 'en' ? 'Coins' : 'كوينز'}: +${coinGain}`);
-                    if (activeBoosts.double_lb) parts.push(`🏆 ${activeLang === 'en' ? 'Leaderboard' : 'ليدربورد'}: +${lbScore}`);
-                    if (activeBoosts.ghost_mode) parts.push(`👻 ${activeLang === 'en' ? 'Name hidden' : 'الاسم مخفي'}`);
-                    boostSummaryHtml = `<div style="margin-top: 15px; padding: 12px; background: rgba(255,215,0,0.1); border: 1px solid #ffd700; border-radius: 10px;"><h4 style="color:#ffd700; margin-bottom:8px; font-size:16px;">⚡ ${activeLang === 'en' ? 'Boosts Applied' : 'التعزيزات المطبقة'}</h4>${parts.map(p=>`<p style="font-size:14px; color:#ddd; margin:4px 0;">${p}</p>`).join('')}</div>`;
+                    if (seasonalMultiplier > 1) parts.push(`حدث موسمي: ×${seasonalMultiplier}`);
+                    if (activeBoosts.double_xp) parts.push(`XP: +${xpGain}`);
+                    if (activeBoosts.double_coins) parts.push(`${activeLang === 'en' ? 'Coins' : 'كوينز'}: +${coinGain}`);
+                    if (activeBoosts.double_lb) parts.push(`${activeLang === 'en' ? 'Leaderboard' : 'ليدربورد'}: +${lbScore}`);
+                    if (activeBoosts.ghost_mode) parts.push(`${activeLang === 'en' ? 'Name hidden' : 'الاسم مخفي'}`);
+                    boostSummaryHtml = `<div style="margin-top: 15px; padding: 12px; background: rgba(255,215,0,0.1); border: 1px solid #ffd700; border-radius: 10px;"><h4 style="color:#ffd700; margin-bottom:8px; font-size:16px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></svg> ${activeLang === 'en' ? 'Boosts Applied' : 'التعزيزات المطبقة'}</h4>${parts.map(p=>`<p style="font-size:14px; color:#ddd; margin:4px 0;">${p}</p>`).join('')}</div>`;
                 }
 
                 const playScreen = document.getElementById('playScreen');
@@ -1828,7 +1828,7 @@ window.initQuiz = function(config) {
                 if (window.db && currentUser !== 'Unknown') { 
                     window.set(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey + '/' + Date.now()), { score: score, total: currentQuestions.length, time: new Date().toISOString() }); 
                     
-                    // 🎟️ تذاكر الموسم: إضافة نقاط (نضرب السكور في 2)
+                    // تذاكر الموسم: إضافة نقاط (نضرب السكور في 2)
                     if (window.NFSeasonPass) {
                         window.NFSeasonPass.addSeasonXP(score * 2);
                     }
@@ -1873,7 +1873,7 @@ window.initQuiz = function(config) {
                             let bonusXP = currentStreak * 5; 
                             window.get(window.ref(window.db, 'users_data/' + currentUser + '/xp')).then(xpSnap => {
                                 let xp = xpSnap.exists() ? xpSnap.val() : 0; window.set(window.ref(window.db, 'users_data/' + currentUser + '/xp'), xp + bonusXP);
-                                showToastMessage(`🔥 ستريك ${currentStreak} أيام! خدت ${bonusXP} XP مكافأة!`);
+                                showToastMessage(`ستريك ${currentStreak} أيام! خدت ${bonusXP} XP مكافأة!`);
                             });
                         }
                     });
@@ -1885,17 +1885,17 @@ window.initQuiz = function(config) {
                             let sr = snap.exists() ? snap.val() : 0;
                             window.set(window.ref(window.db, 'users_data/' + currentUser + '/speedruns_played'), sr + 1);
                         });
-                        showToastMessage(`⏱️ أنهيت السبيد ران في ${totalTime} ثانية!`);
+                        showToastMessage(`أنهيت السبيد ران في ${totalTime} ثانية!`);
                     }
                     
                     window.set(window.ref(window.db, 'users_data/' + currentUser + '/persona'), persona);
 
-                    // ✅ ضرب الزعيم العالمي
+                    // ضرب الزعيم العالمي
                     if (!isChallengeMode && !isSpeedrun) {
                         sendDamageToBoss(score);
                     }
 
-                    // 🎯 DAILY QUESTS TRACKING — بعد حفظ كل حاجة
+                    // DAILY QUESTS TRACKING — بعد حفظ كل حاجة
                     if (window.NFDailyQuests) {
                         try {
                             window.NFDailyQuests.trackProgress('play_count', 1);
@@ -1943,13 +1943,13 @@ window.initQuiz = function(config) {
             if (helperBtn) helperBtn.style.display = 'none';
             if (helperPanel) helperPanel.style.display = 'none';
             
-            document.getElementById('question').innerHTML = `<h2 style="color:var(--blue); text-align:center;">👻 ${activeLang === 'en' ? 'Ghost Mode' : 'وضع الشبح'}</h2><p style="text-align:center; color:#aaa;">${activeLang === 'en' ? 'Answer before your ghost!' : 'جاوب قبل الشبح بتاعك!'}</p>`;
+            document.getElementById('question').innerHTML = `<h2 style="color:var(--blue); text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg> ${activeLang === 'en' ? 'Ghost Mode' : 'وضع الشبح'}</h2><p style="text-align:center; color:#aaa;">${activeLang === 'en' ? 'Answer before your ghost!' : 'جاوب قبل الشبح بتاعك!'}</p>`;
             document.getElementById('options').innerHTML = ''; document.getElementById('next').style.display = 'none'; document.getElementById('score').innerText = ''; document.getElementById('backBtn').style.display = 'none'; document.getElementById('timer').style.display = 'none';
             let ghostInterval;
             function runGhost() {
                 if (current >= currentQuestions.length) {
                     clearInterval(ghostInterval);
-                    document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><h2 style="color:var(--blue); font-size:36px;">👻 ${activeLang === 'en' ? 'Ghost Mode Over!' : 'انتهى وضع الشبح!'}</h2><p style="font-size:22px;">${activeLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${ghostScore} / ${currentQuestions.length}</p><button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background:#0088cc; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px;">${activeLang === 'en' ? 'Play Again' : 'العب تاني'}</button></div>`;
+                    document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><h2 style="color:var(--blue); font-size:36px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg> ${activeLang === 'en' ? 'Ghost Mode Over!' : 'انتهى وضع الشبح!'}</h2><p style="font-size:22px;">${activeLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${ghostScore} / ${currentQuestions.length}</p><button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background:#0088cc; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px;">${activeLang === 'en' ? 'Play Again' : 'العب تاني'}</button></div>`;
                     document.getElementById('options').innerHTML = ''; return;
                 }
                 let currentGhostTime = ghostTimes[current] !== undefined ? ghostTimes[current] : 20; if (currentGhostTime <= 0) currentGhostTime = 1;
@@ -1976,7 +1976,7 @@ window.initQuiz = function(config) {
                         clearInterval(ghostInterval);
                         if (!answeredGhost) {
                             answeredGhost = true; document.querySelectorAll('.option').forEach(o => o.classList.add('disabled')); document.querySelectorAll('.option').forEach(o => { if (o.innerText === opts[q.answer]) o.classList.add('correct'); });
-                            showToastMessage(`👻 ${activeLang === 'en' ? 'Ghost answered first!' : 'الشبح جاوب الأول!'}`);
+                            showToastMessage(`${activeLang === 'en' ? 'Ghost answered first!' : 'الشبح جاوب الأول!'}`);
                             setTimeout(() => { current++; runGhost(); }, 1500);
                         }
                     }

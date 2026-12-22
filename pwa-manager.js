@@ -21,7 +21,7 @@
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     
     if (isLocalhost) {
-      console.log('[PWA] ⚠️ Service Worker disabled on localhost to avoid caching/Live Server conflicts.');
+      console.log('[PWA] Service Worker disabled on localhost to avoid caching/Live Server conflicts.');
       // إلغاء أي Service Worker قديم متسجل على اللوكال
       navigator.serviceWorker.getRegistrations().then(function(registrations) {
         for(let registration of registrations) {
@@ -34,7 +34,7 @@
         navigator.serviceWorker.register('./service-worker.js', { scope: './' })
           .then(reg => {
             swRegistration = reg;
-            console.log('[PWA] ✅ SW registered:', reg.scope);
+            console.log('[PWA] SW registered:', reg.scope);
             
             // Cache الـ essentials
             setTimeout(() => {
@@ -53,7 +53,7 @@
               });
             });
           })
-          .catch(err => console.warn('[PWA] ❌ SW registration failed:', err));
+          .catch(err => console.warn('[PWA] SW registration failed:', err));
       });
       
       // Handle controller change
@@ -72,15 +72,15 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    console.log('[PWA] 📲 Install prompt ready');
+    console.log('[PWA] Install prompt ready');
     showInstallButton();
   });
   
   window.addEventListener('appinstalled', () => {
-    console.log('[PWA] ✅ App installed!');
+    console.log('[PWA] App installed!');
     deferredPrompt = null;
     hideInstallButton();
-    showToast('🎉 تم تثبيت التطبيق بنجاح!');
+    showToast('تم تثبيت التطبيق بنجاح!');
   });
   
   // ═══════════════════════════════════════════════════════════════════
@@ -91,7 +91,7 @@
     
     const btn = document.createElement('button');
     btn.id = 'pwa-install-btn';
-    btn.innerHTML = '📲 ثبّت التطبيق';
+    btn.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M21 3 10.4 13.6"/><path d="M21 3 14.6 21l-4.2-7.4L3 9.4z"/></svg> ثبّت التطبيق';
     btn.onclick = promptInstall;
     btn.style.cssText = `
       position: fixed;
@@ -145,7 +145,7 @@
     setTimeout(() => {
       if (btn && !btn.classList.contains('dismissed')) {
         btn.style.opacity = '0.7';
-        btn.innerHTML = '📲 ثبّت';
+        btn.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M21 3 10.4 13.6"/><path d="M21 3 14.6 21l-4.2-7.4L3 9.4z"/></svg> ثبّت';
       }
     }, 30000);
   }
@@ -157,7 +157,7 @@
   
   async function promptInstall() {
     if (!deferredPrompt) {
-      showToast('⚠️ التثبيت مش متاح — جرب من قائمة المتصفح', 'warn');
+      showToast('التثبيت مش متاح — جرب من قائمة المتصفح', 'warn');
       return;
     }
     
@@ -166,7 +166,7 @@
     console.log('[PWA] Install choice:', outcome);
     
     if (outcome === 'accepted') {
-      showToast('🎉 جاري تثبيت التطبيق...');
+      showToast('جاري تثبيت التطبيق...');
     }
     
     deferredPrompt = null;
@@ -179,19 +179,25 @@
   function showUpdateBanner() {
     if (document.getElementById('pwa-update-banner')) return;
     
+    // Dock clear of the sticky top bar: sit above the mobile tab bar when the page
+    // has one, otherwise just above the bottom edge. The top of the screen belongs
+    // to the header, so nothing here is allowed to cover it.
+    const bottomOffset = document.querySelector('.mobile-tabbar') ? 84 : 20;
+
     const banner = document.createElement('div');
     banner.id = 'pwa-update-banner';
     banner.innerHTML = `
       <div style="
-        position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+        position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + ${bottomOffset}px);
+        left: 50%; transform: translateX(-50%);
         z-index: 99999; background: linear-gradient(135deg, #4caf50, #2e7d32);
-        color: #fff; padding: 15px 25px; border-radius: 12px;
+        color: #fff; padding: 12px 16px; border-radius: 12px;
         font-family: 'Cairo'; font-weight: 900; font-size: 14px;
         box-shadow: 0 10px 30px rgba(76, 175, 80, 0.5);
-        display: flex; align-items: center; gap: 15px;
-        max-width: 90%; direction: rtl;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+        max-width: calc(100% - 24px); box-sizing: border-box; direction: rtl;
       ">
-        <span>🔄 فيه إصدار جديد!</span>
+        <span><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.4 4.2v4.6h-4.6"/></svg> فيه إصدار جديد!</span>
         <button onclick="window.NFPWA.applyUpdate()" style="
           background: #fff; color: #2e7d32; border: none;
           padding: 8px 18px; border-radius: 8px; font-family: 'Cairo';
@@ -201,7 +207,7 @@
           background: transparent; color: #fff; border: 1px solid #fff;
           width: 30px; height: 30px; border-radius: 50%;
           cursor: pointer; font-weight: 900; font-size: 14px;
-        ">✖</button>
+        "><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
     `;
     document.body.appendChild(banner);
@@ -219,7 +225,7 @@
       indicator.id = 'pwa-online-indicator';
       indicator.style.cssText = `
         position: fixed;
-        top: 10px;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + ${document.querySelector('.mobile-tabbar') ? 84 : 20}px + 64px);
         left: 50%;
         transform: translateX(-50%);
         z-index: 99999;
@@ -238,7 +244,7 @@
       indicator.style.background = 'linear-gradient(135deg, #10b981, #059669)';
       indicator.style.color = '#fff';
       indicator.style.border = '2px solid #fff';
-      indicator.innerHTML = '✅ متصل بالإنترنت';
+      indicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> متصل بالإنترنت';
       indicator.style.display = 'block';
       setTimeout(() => indicator.style.display = 'none', 2500);
       
@@ -248,7 +254,7 @@
       indicator.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
       indicator.style.color = '#000';
       indicator.style.border = '2px solid #fff';
-      indicator.innerHTML = '📴 أوفلاين — الكويزات شغالة';
+      indicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M10.6 6.2a2 2 0 0 1 3.2 0l1.4 1.6a2 2 0 0 0 1.6.7l2.2-.2a1.6 1.6 0 0 1 1.6 1.9l-.3 1.6a2 2 0 0 1-2.2 1.6"/><path d="M6.4 6.6a2 2 0 0 0-.6 2.6l1 1.6a2 2 0 0 1-.2 2.3l-1.4 1.5a1.6 1.6 0 0 0 .5 2.4l1.4.8a2 2 0 0 0 2.4-.6"/><path d="m3 3 18 18"/></svg> أوفلاين — الكويزات شغالة';
       indicator.style.display = 'block';
       // متخفيهاش لما يبقى أوفلاين
     }
@@ -289,7 +295,7 @@
           await set(ref(db, `scores/${score.user}/${score.quizKey}/${score.timestamp}`), {
             score: score.score, total: score.total, time: score.time
           });
-          console.log('[PWA] ✅ Synced:', score.quizKey);
+          console.log('[PWA] Synced:', score.quizKey);
         } catch (e) {
           console.warn('[PWA] Sync failed, keeping for later:', e);
           remaining.push(score);
@@ -298,7 +304,7 @@
       
       localStorage.setItem('pending_scores', JSON.stringify(remaining));
       if (remaining.length === 0) {
-        showToast('🔄 تمت مزامنة النتائج الأوفلاين');
+        showToast('تمت مزامنة النتائج الأوفلاين');
       }
     } catch (e) {
       console.warn('[PWA] Sync error:', e);
@@ -338,8 +344,8 @@
     }
     
     try {
-      // ⚠️ محتاج VAPID key من Firebase Console
-      // Firebase Console → Project Settings → Cloud Messaging → Web Push certificates
+      // محتاج VAPID key من Firebase Console
+      // Firebase Console Project Settings Cloud Messaging Web Push certificates
       const VAPID_PUBLIC_KEY = localStorage.getItem('vapid_key') || '';
       
       if (!VAPID_PUBLIC_KEY) {
@@ -373,7 +379,7 @@
         const db = getDatabase(app);
         
         await set(ref(db, `push_subscriptions/${CURRENT_USER}`), subscription.toJSON());
-        console.log('[PWA] ✅ Subscription saved');
+        console.log('[PWA] Subscription saved');
       }
     } catch (e) {
       console.warn('[PWA] Push subscription failed:', e);
@@ -422,7 +428,7 @@
   // ═══════════════════════════════════════════════════════════════════
   async function notifyWarStart(kingdom1Name, kingdom2Name, endTime) {
     return showLocalNotification(
-      '⚔️ حرب الأسبوع بدأت!',
+      'حرب الأسبوع بدأت!',
       `${kingdom1Name} VS ${kingdom2Name} — انضم واكسب الجوايز!`,
       './world-map.html',
       { tag: 'war-start' }
@@ -431,7 +437,7 @@
   
   async function notifyWarEnd(winnerName) {
     return showLocalNotification(
-      '🏆 انتهت حرب الأسبوع!',
+      'انتهت حرب الأسبوع!',
       `الفايز: ${winnerName} — مبروك للمحاربين!`,
       './world-map.html',
       { tag: 'war-end', requireInteraction: true }
@@ -512,6 +518,7 @@
     notifyWarEnd: notifyWarEnd,
     getCacheStatus: getCacheStatus,
     cacheAllQuizzes: cacheAllQuizzes,
+    showUpdateBanner: showUpdateBanner,
     applyUpdate: () => {
       if (swRegistration && swRegistration.waiting) {
         swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -586,7 +593,7 @@
     // إشعار حقيقي على الجهاز (ويندوز/أندرويد) لو المستخدم سمح
     if ('Notification' in window && Notification.permission === 'default') {
       const bell = document.createElement('button');
-      bell.textContent = '🔔 فعّل الإشعارات';
+      bell.textContent = 'فعّل الإشعارات';
       bell.style.cssText = 'border:none; border-radius:20px; padding:7px 14px; font-family:Cairo,sans-serif; font-weight:900; font-size:12px; color:#fff; background:rgba(0,0,0,0.25); cursor:pointer;';
       bell.onclick = async function () {
         try {
@@ -623,7 +630,7 @@
   }
 
   // رقم النسخة اللي الملف ده اتبني بيها. بيتغير مع كل رفعة، وبيتقارن
-  // بـ version.json: لو مختلف يبقى الصفحة اللي مفتوحة قديمة → نطلع الباند.
+  // بـ version.json: لو مختلف يبقى الصفحة اللي مفتوحة قديمة نطلع الباند.
   const SITE_BUILD = '2026-12-22T04:57';
 
   async function check() {
@@ -647,7 +654,7 @@
   window.__checkSiteUpdate = check;
 })();
 
-  console.log('[PWA] ✅ Manager loaded');
+  console.log('[PWA] Manager loaded');
   updateOnlineStatus();
   
 })();

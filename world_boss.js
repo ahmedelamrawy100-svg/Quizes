@@ -20,11 +20,11 @@ function injectWorldBossUI() {
 
     const widgetHTML = `
     <div id="worldBossWidget" style="display: none; width: 100%; max-width: 1200px; margin: 0 auto 20px auto; background: linear-gradient(135deg, #1a0000, #330000); border: 2px solid #ff0000; border-radius: 15px; padding: 20px; box-shadow: 0 0 30px rgba(255,0,0,0.3); position: relative; overflow: hidden; direction: rtl;">
-        <div style="position: absolute; top: -50px; right: -50px; font-size: 150px; opacity: 0.05; pointer-events: none;">👹</div>
+        <div style="position: absolute; top: -50px; right: -50px; font-size: 150px; opacity: 0.05; pointer-events: none;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.2 9.2 3 4.2l4.8 1.5"/><path d="M18.8 9.2 21 4.2l-4.8 1.5"/><path d="M4.8 11.8a7.2 7.2 0 0 1 14.4 0c0 4.6-2.7 8.6-7.2 8.6s-7.2-4-7.2-8.6z"/><circle cx="9.4" cy="11.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11.6" r="1.1" fill="currentColor" stroke="none"/><path d="M9.2 15.6h5.6"/></svg></div>
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: relative; z-index: 2;">
             <div>
                 <h2 style="color: #ff0000; margin: 0; font-size: 24px; display: flex; align-items: center; gap: 10px; font-family: Cairo, sans-serif;">
-                    <span style="animation: pulse 2s infinite;">👹</span> الزعيم العالمي: <span id="bossName" style="color: #ffd700;">جاري التحميل...</span>
+                    <span style="animation: pulse 2s infinite;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.2 9.2 3 4.2l4.8 1.5"/><path d="M18.8 9.2 21 4.2l-4.8 1.5"/><path d="M4.8 11.8a7.2 7.2 0 0 1 14.4 0c0 4.6-2.7 8.6-7.2 8.6s-7.2-4-7.2-8.6z"/><circle cx="9.4" cy="11.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11.6" r="1.1" fill="currentColor" stroke="none"/><path d="M9.2 15.6h5.6"/></svg></span> الزعيم العالمي: <span id="bossName" style="color: #ffd700;">جاري التحميل...</span>
                 </h2>
                 <p style="color: #aaa; margin: 5px 0 0 0; font-size: 14px; font-family: Cairo, sans-serif;">اتحد مع باقي اللاعبين عشان تهزموه!</p>
             </div>
@@ -37,8 +37,8 @@ function injectWorldBossUI() {
             <div style="position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px #000; font-family: Cairo, sans-serif;" id="bossPercent">100%</div>
         </div>
         <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: #aaa; font-family: Cairo, sans-serif; position: relative; z-index: 2;">
-            <span>⚔️ ضررك: <b id="myBossDamage" style="color: #ff9800;">0</b></span>
-            <span>⏳ ينتهي: <b id="bossTimeLeft" style="color: #00bcd4;">--</b></span>
+            <span><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M14.6 4.2 20 3l-1.2 5.4-8 8-1.2-1.2z"/><path d="m9.4 19.8-5.4 1.2 1.2-5.4 8-8 1.2 1.2z"/><path d="m11.6 12.4-1.2 1.2"/><path d="m3 21 2.4-2.4"/><path d="m18.6 15.6 2.4 2.4"/></svg> ضررك: <b id="myBossDamage" style="color: #ff9800;">0</b></span>
+            <span><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></svg> ينتهي: <b id="bossTimeLeft" style="color: #00bcd4;">--</b></span>
         </div>
     </div>
     `;

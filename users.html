@@ -3,86 +3,214 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>👥 المستخدمين - Plot Twist</title>
+<script>
+  // direction follows the site language instead of being fixed
+  (function () {
+    try {
+      var l = localStorage.getItem('lang');
+      if (l === 'ar' || l === 'en') {
+        document.documentElement.lang = l;
+        document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
+      }
+    } catch (e) {}
+  })();
+</script>
+<title>المستخدمين - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
+<meta name="theme-color" content="#0B0D14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plot Twist">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
+<meta name="msapplication-TileColor" content="#0B0D14">
 <meta name="msapplication-tap-highlight" content="no">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
 <link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
+<link rel="stylesheet" href="subpages.css?v=3">
 <link rel="stylesheet" href="pwa-native.css">
 <style>
-  :root { --bg-color: #000; --text-color: #fff; --subtitle-color: #aaa; --card-bg: #111; --card-border: #333; --accent: #ff0000; }
-  body.light-mode { --bg-color: #f4f4f4; --text-color: #111; --subtitle-color: #555; --card-bg: #fff; --card-border: #ccc; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background-color: var(--bg-color); color: var(--text-color); font-family: 'Cairo', sans-serif; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-  
-  .top-bar { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .back-btn { background: #222; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
-  .lang-btn { background: #333; color: #fff; border: 2px solid #555; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: 'Cairo'; }
-  
-  .users-container { width: 100%; max-width: 800px; }
-  .header-title { text-align: center; color: var(--accent); font-size: 36px; margin-bottom: 20px; }
-  
-  .search-box { width: 100%; margin-bottom: 20px; position: relative; }
-  .search-box input { width: 100%; padding: 15px 45px 15px 15px; border-radius: 10px; border: 2px solid var(--card-border); background: var(--card-bg); color: var(--text-color); font-family: 'Cairo'; font-size: 16px; outline: none; transition: 0.3s; }
-  .search-box input:focus { border-color: var(--accent); box-shadow: 0 0 15px rgba(255,0,0,0.2); }
-  .search-box::before { content: '🔍'; position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--subtitle-color); }
-  
-  .users-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
-  .user-card { background: var(--card-bg); border: 2px solid var(--card-border); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; transition: 0.3s; position: relative; overflow: hidden; text-align: center; }
-  .user-card:hover { border-color: var(--accent); transform: translateY(-5px); box-shadow: 0 10px 20px rgba(255,0,0,0.2); }
-  
-  .owner-card { border-color: #ffd700; box-shadow: 0 0 20px rgba(255,215,0,0.15); }
-  .owner-card .user-avatar { background: #ffd700; color: #000; }
-  
-  .user-info { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
-  .user-avatar { width: 70px; height: 70px; background: var(--accent); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; color: #fff; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.3); overflow: hidden; }
-  .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
-  
-  .user-name { font-weight: bold; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; word-break: break-all; }
-  .owner-badge { color: #000; font-size: 12px; background: #ffd700; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
-  
-  /* ✅ علامة التوثيق */
-  .verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; background: #1DA1F2; color: #fff; border-radius: 50%; font-size: 10px; font-weight: bold; margin-right: 4px; vertical-align: middle; }
+  /* keep the shell top bar on one line even with a long coin count */
+  .pt-topbar { flex-wrap: nowrap; gap: 8px; }
+  .pt-brand { white-space: nowrap; flex: 0 0 auto; }
+  .pt-back { white-space: nowrap; }
+  .pt-coin { flex: 0 1 auto; min-width: 0; }
+  .pt-coin b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .action-buttons { display: flex; gap: 8px; width: 100%; margin-top: auto; flex-wrap: wrap; }
-  .action-btn { flex: 1; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; font-family: 'Cairo'; text-decoration: none; color: #fff; font-size: 14px; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 100px; }
-  .action-btn:hover { transform: scale(1.05); }
-  .btn-visit { background: #9c27b0; }
-  .btn-add { background: var(--accent); }
-  .btn-msg { background: #0088cc; }
-  .btn-pending { background: #555; cursor: not-allowed; }
-  
-  .no-data { text-align: center; color: var(--subtitle-color); padding: 30px; background: var(--card-bg); border-radius: 15px; width: 100%; grid-column: 1 / -1; }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .back-arrow::before { content: "\2192"; }
+  [dir="ltr"] .back-arrow::before { content: "\2190"; }
+  .pt-ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+
+  /* light theme keeps working (theme-engine / stored preference) */
+  body.pt-section-page.light-mode {
+    color-scheme: light;
+    --pt-night: #F4F1FB;
+    --pt-surface: #FFFFFF;
+    --pt-surface-2: #ECE7F7;
+    --pt-line: rgba(20, 12, 40, 0.10);
+    --pt-line-strong: rgba(20, 12, 40, 0.18);
+    --pt-text: #17102B;
+    --pt-muted: #5E5675;
+    background:
+      radial-gradient(900px 480px at 78% -10%, rgba(124, 58, 237, 0.12), transparent 62%),
+      var(--pt-night);
+  }
+  body.pt-section-page.light-mode .pt-topbar { background: rgba(255, 255, 255, 0.9); }
+
+  /* --- head row ------------------------------------------------------- */
+  .us-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .us-lang {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 9px 14px;
+    border: 1px solid var(--pt-line-strong);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--pt-text);
+    font-family: inherit; font-size: 12px; font-weight: 900;
+    cursor: pointer;
+  }
+  .us-lang:hover { border-color: rgba(167, 139, 250, 0.6); }
+
+  /* --- search --------------------------------------------------------- */
+  .search-box { position: relative; margin: 14px 0; }
+  .search-box input {
+    width: 100%;
+    padding: 12px 40px 12px 14px;
+    border: 1px solid var(--pt-line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--pt-text);
+    font-family: inherit; font-size: 13px;
+    outline: none;
+  }
+  .search-box input:focus { border-color: rgba(167, 139, 250, 0.65); }
+  .search-box input::placeholder { color: var(--pt-muted); }
+  .search-box .s-ico { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-end: 14px; color: var(--pt-muted); pointer-events: none; }
+  [dir="ltr"] .search-box input { padding: 12px 14px 12px 40px; }
+
+  /* --- user cards ----------------------------------------------------- */
+  .users-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+
+  .user-card {
+    display: flex; align-items: center; gap: 11px;
+    padding: 12px;
+    border: 1px solid var(--pt-line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .user-card:hover { border-color: rgba(167, 139, 250, 0.45); }
+  .user-card.owner-card { border-color: rgba(255, 209, 102, 0.45); background: rgba(255, 209, 102, 0.06); }
+
+  .user-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .user-avatar {
+    display: grid; place-items: center;
+    width: 42px; height: 42px; flex: 0 0 auto;
+    border: 1px solid var(--pt-line-strong);
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7C3AED, #4C1D95);
+    color: #fff; font-size: 16px; font-weight: 900;
+    overflow: hidden;
+  }
+  .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .owner-card .user-avatar { background: linear-gradient(135deg, #FFD166, #C08A1E); color: #241B08; }
+
+  .user-name {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    min-width: 0;
+    font-size: 13px; font-weight: 900;
+    word-break: break-all;
+  }
+  .verified-badge {
+    display: inline-grid; place-items: center;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #1D9BF0;
+    color: #fff; font-size: 9px; font-weight: 900;
+    line-height: 1;
+  }
+  .owner-badge {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 209, 102, 0.18);
+    color: var(--pt-gold);
+    font-size: 9.5px; font-weight: 900;
+  }
+
+  .action-buttons { display: flex; gap: 5px; flex: 0 0 auto; }
+  .action-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 7px 10px;
+    border: 1px solid var(--pt-line-strong);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--pt-text);
+    font-family: inherit; font-size: 10.5px; font-weight: 900;
+    text-decoration: none; cursor: pointer;
+    white-space: nowrap;
+  }
+  .action-btn:hover { border-color: rgba(167, 139, 250, 0.6); }
+  .btn-visit { color: var(--pt-muted); }
+  .btn-msg { border-color: rgba(52, 211, 153, 0.4); color: var(--pt-green); }
+  .btn-add { border-color: transparent; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .btn-pending { color: var(--pt-muted); opacity: 0.75; cursor: not-allowed; }
+
+  .no-data {
+    grid-column: 1 / -1;
+    padding: 26px 16px;
+    border: 1px dashed var(--pt-line-strong);
+    border-radius: 14px;
+    color: var(--pt-muted);
+    font-size: 12.5px; font-weight: 700;
+    text-align: center;
+  }
+
+  @media (max-width: 460px) {
+    .user-card { flex-wrap: wrap; }
+    .action-buttons { width: 100%; }
+    .action-btn { flex: 1; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
 
-<div class="top-bar">
-  <a href="index.html" class="back-btn" id="backBtn">⬅ رجوع</a>
-  <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">EN</button>
+<svg class="pt-sprite" aria-hidden="true" focusable="false">
+  <symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></symbol>
+  <symbol id="pt-ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></symbol>
+  <symbol id="pt-ico-languages" viewBox="0 0 24 24"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></symbol>
+</svg>
+
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html" id="backBtn"><span class="back-arrow" aria-hidden="true"></span>رجوع</a>
+  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<div class="users-container">
-  <h1 class="header-title" id="pageTitle">👥 كل اللاعبين</h1>
-  
-  <div class="search-box">
-    <input type="text" id="searchInput" placeholder="ابحث عن لاعب بالاسم..." onkeyup="window.filterUsers()">
+<main class="pt-wrap">
+  <div class="pt-page-head us-head">
+    <div>
+      <h1 id="pageTitle">كل اللاعبين</h1>
+      <p id="pageSub">ابحث، زور البروفايل، ابعت رسالة، أو ضيف صديق.</p>
+    </div>
+    <button class="us-lang" onclick="toggleLanguage()" id="langBtn" type="button">
+      <svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-languages"></use></svg>
+      <span id="langBtnLabel">EN</span>
+    </button>
   </div>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="ابحث عن لاعب بالاسم..." onkeyup="window.filterUsers()" autocomplete="off">
+    <svg class="pt-ico s-ico" aria-hidden="true"><use href="#pt-ico-search"></use></svg>
+  </div>
+
   <div class="users-list" id="usersList">
     <div class="no-data" id="loadingMsg">جاري تحميل اللاعبين...</div>
   </div>
-</div>
+</main>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -97,17 +225,19 @@
 
   let currentLang = localStorage.getItem('lang') || 'ar';
   const translations = {
-    ar: { back: "⬅ رجوع", title: "👥 كل اللاعبين", placeholder: "ابحث عن لاعب بالاسم...", noUsers: "مفيش مستخدمين تانيين متاحين حالياً.", noResults: "مفيش لاعبين بالاسم ده.", add: "➕ إضافة صديق", msg: "💬 رسالة", visit: "👤 زيارة", pending: "⏳ في الانتظار", owner: "👑 الأونر" },
-    en: { back: "⬅ Back", title: "👥 All Players", placeholder: "Search by username...", noUsers: "No other players available.", noResults: "No players with this name.", add: "➕ Add Friend", msg: "💬 Message", visit: "👤 Visit", pending: "⏳ Pending", owner: "👑 Owner" }
+    ar: { back: "رجوع", title: "كل اللاعبين", sub: "ابحث، زور البروفايل، ابعت رسالة، أو ضيف صديق.", placeholder: "ابحث عن لاعب بالاسم...", noUsers: "مفيش مستخدمين تانيين متاحين حالياً.", noResults: "مفيش لاعبين بالاسم ده.", add: "إضافة صديق", msg: "رسالة", visit: "زيارة", pending: "في الانتظار", owner: "الأونر" },
+    en: { back: "Back", title: "All Players", sub: "Search, open a profile, send a message, or add a friend.", placeholder: "Search by username...", noUsers: "No other players available.", noResults: "No players with this name.", add: "Add Friend", msg: "Message", visit: "Visit", pending: "Pending", owner: "Owner" }
   };
 
   function applyLanguage() {
     const t = translations[currentLang];
     document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.getElementById('backBtn').innerText = t.back;
+    document.documentElement.lang = currentLang;
+    document.getElementById('backBtn').innerHTML = '<span class="back-arrow" aria-hidden="true"></span>' + t.back;
     document.getElementById('pageTitle').innerText = t.title;
+    document.getElementById('pageSub').innerText = t.sub;
     document.getElementById('searchInput').placeholder = t.placeholder;
-    document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
+    document.getElementById('langBtnLabel').innerText = currentLang === 'ar' ? 'EN' : 'AR';
     window.renderUsers();
   }
 
@@ -117,7 +247,7 @@
     applyLanguage();
   }
 
-  let allUsers = [], myFriends = {}, sentRequests = {}, allUsersData = {}, verifiedUsers = {}; // ✅ ضفنا verifiedUsers
+  let allUsers = [], myFriends = {}, sentRequests = {}, allUsersData = {}, verifiedUsers = {};
 
   window.onValue(window.ref(window.db, 'verified_users'), (snapshot) => {
     verifiedUsers = snapshot.val() || {};
@@ -202,12 +332,11 @@
 
       const isOwner = (user.toLowerCase() === 'ahmed'); 
       
-      // ✅ التحقق من التوثيق
       let isVerified = false;
       for(let v in verifiedUsers) {
           if(v.toLowerCase() === user.toLowerCase()) { isVerified = true; break; }
       }
-      const badge = isVerified ? '<span class="verified-badge">✓</span>' : '';
+      const badge = isVerified ? '<span class="verified-badge" title="verified">&#10003;</span>' : '';
 
       const div = document.createElement('div');
       div.className = `user-card ${isOwner ? 'owner-card' : ''}`; 

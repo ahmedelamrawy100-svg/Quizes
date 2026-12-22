@@ -3,66 +3,169 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>💾 النسخ الاحتياطي - Plot Twist</title>
+<script>
+  // direction follows the site language instead of being fixed
+  (function () {
+    try {
+      var l = localStorage.getItem('lang');
+      if (l === 'ar' || l === 'en') {
+        document.documentElement.lang = l;
+        document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
+      }
+    } catch (e) {}
+  })();
+</script>
+<title>النسخ الاحتياطي - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <!-- PWA Meta Tags -->
-<meta name="theme-color" content="#ff0000">
+<meta name="theme-color" content="#0B0D14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plot Twist">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#ff0000">
+<meta name="msapplication-TileColor" content="#0B0D14">
 <meta name="msapplication-tap-highlight" content="no">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
 <link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
+<link rel="stylesheet" href="subpages.css?v=3">
 <link rel="stylesheet" href="pwa-native.css">
 <style>
-  :root { --bg: #0a0a0a; --card: #151515; --gold: #ffd700; --green: #4caf50; --red: #ff0000; --text: #fff; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
-  
-  .backup-box { background: var(--card); border: 2px solid var(--gold); border-radius: 20px; padding: 40px; max-width: 600px; width: 100%; text-align: center; box-shadow: 0 0 40px rgba(255,215,0,0.15); }
-  .backup-icon { font-size: 80px; margin-bottom: 20px; animation: float 3s infinite ease-in-out; }
-  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
-  
-  h1 { color: var(--gold); font-size: 32px; margin-bottom: 10px; }
-  p { color: #aaa; font-size: 16px; line-height: 1.6; margin-bottom: 30px; }
-  
-  .btn-download { background: linear-gradient(135deg, #4caf50, #2e7d32); color: #fff; border: none; padding: 20px 40px; border-radius: 15px; font-family: 'Cairo'; font-weight: 900; font-size: 22px; cursor: pointer; transition: 0.3s; width: 100%; display: flex; justify-content: center; align-items: center; gap: 15px; box-shadow: 0 10px 20px rgba(76,175,80,0.3); }
-  .btn-download:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(76,175,80,0.5); }
-  .btn-download:disabled { background: #333; color: #888; cursor: not-allowed; transform: none; box-shadow: none; }
-  
-  .status-text { margin-top: 20px; font-weight: bold; font-size: 16px; color: var(--green); display: none; }
-  .status-text.error { color: var(--red); }
-  
-  .warning-box { background: rgba(255,0,0,0.1); border: 1px solid var(--red); border-radius: 10px; padding: 15px; margin-top: 30px; text-align: right; font-size: 14px; color: #ff8888; line-height: 1.6; }
-  .warning-box b { color: var(--red); }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .back-arrow::before { content: "\2192"; }
+  [dir="ltr"] .back-arrow::before { content: "\2190"; }
+  /* keep the shell top bar on one line even with a long coin count */
+  .pt-topbar { flex-wrap: nowrap; gap: 8px; }
+  .pt-brand { white-space: nowrap; flex: 0 0 auto; }
+  .pt-back { white-space: nowrap; }
+  .pt-coin { flex: 0 1 auto; min-width: 0; }
+  .pt-coin b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .pt-ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+
+  .bk-wrap { max-width: 640px; margin: 0 auto; }
+
+  .bk-card { padding: 22px; text-align: center; }
+
+  .bk-glyph {
+    display: grid; place-items: center;
+    width: 58px; height: 58px; margin: 0 auto 14px;
+    border: 1px solid rgba(255, 209, 102, 0.4);
+    border-radius: 16px;
+    background: rgba(255, 209, 102, 0.10);
+    color: var(--pt-gold);
+  }
+  .bk-glyph .pt-ico { width: 26px; height: 26px; stroke-width: 1.7; }
+
+  .bk-card > p { margin: 0 auto 18px; max-width: 460px; color: var(--pt-muted); font-size: 13px; line-height: 1.75; }
+
+  .bk-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    width: 100%; max-width: 420px;
+    padding: 14px 18px;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6);
+    color: #fff;
+    font-family: inherit; font-size: 14px; font-weight: 900;
+    cursor: pointer;
+  }
+  .bk-btn:hover { background: linear-gradient(135deg, #8B5CF6, #6D28D9); }
+  .bk-btn:disabled { background: var(--pt-surface-2); border-color: var(--pt-line); color: var(--pt-muted); cursor: not-allowed; }
+
+  .bk-status {
+    display: none;
+    margin: 14px auto 0;
+    padding: 11px 14px;
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    border-radius: 12px;
+    background: rgba(52, 211, 153, 0.10);
+    color: var(--pt-green);
+    font-size: 12.5px; font-weight: 800; line-height: 1.6;
+  }
+  .bk-status.error {
+    border-color: rgba(255, 61, 94, 0.42);
+    background: rgba(255, 61, 94, 0.10);
+    color: #FF8FA3;
+  }
+
+  .bk-warn {
+    display: flex; gap: 11px;
+    margin-top: 18px; padding: 14px;
+    border: 1px solid rgba(255, 61, 94, 0.34);
+    border-radius: 13px;
+    background: rgba(255, 61, 94, 0.07);
+    text-align: start;
+  }
+  .bk-warn .pt-ico { width: 18px; height: 18px; margin-top: 2px; color: var(--pt-red); }
+  .bk-warn b { display: block; margin-bottom: 5px; color: #FF8FA3; font-size: 12.5px; }
+  .bk-warn p { margin: 0; color: var(--pt-muted); font-size: 12.5px; line-height: 1.75; }
+  .bk-warn p + p { margin-top: 7px; }
+
+  .bk-meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 18px; }
+  .bk-chip {
+    padding: 6px 11px;
+    border: 1px solid var(--pt-line-strong);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--pt-muted);
+    font-size: 11.5px; font-weight: 800;
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
 
-<div class="backup-box">
-    <div class="backup-icon">🛡️</div>
-    <h1>النسخ الاحتياطي الشامل</h1>
-    <p>هنا تقدر تنزل نسخة كاملة من قاعدة بيانات الموقع على جهازك عشان تحمي نفسك من أي مشاكل.</p>
-    
-    <button id="downloadBtn" class="btn-download" onclick="downloadBackup()">
-        📥 تحميل نسخة احتياطية (JSON)
-    </button>
-    
-    <div id="status" class="status-text"></div>
+<svg class="pt-sprite" aria-hidden="true" focusable="false">
+  <symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></symbol>
+  <symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
+  <symbol id="pt-ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol>
+  <symbol id="pt-ico-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M4.929 4.929 19.07 19.071" /></symbol>
+</svg>
 
-    <div class="warning-box">
-        <b>⚠️ تحذير هام جداً:</b><br>
-        هذا الملف يحتوي على كل بيانات الموقع (اللاعبين، النقاط، الإعدادات). احتفظ به في مكان آمن على جهازك. 
-        <br><br>
-        <b>لا تحاول رفعه (Import) في فايربيز إلا إذا كنت متأكداً تماماً، لأن فايربيز سيقوم بمسح كل شيء حالي واستبداله بالبيانات الموجودة في الملف.</b>
-    </div>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html"><span class="back-arrow" aria-hidden="true"></span>رجوع للرئيسية</a>
+  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
+
+<main class="pt-wrap">
+  <div class="bk-wrap">
+    <div class="pt-page-head">
+      <h1>النسخ الاحتياطي</h1>
+      <p>نزّل نسخة كاملة من قاعدة بيانات الموقع على جهازك.</p>
+    </div>
+
+    <div class="feature-card bk-card">
+      <div class="bk-glyph"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-layers"></use></svg></div>
+      <p>هنا تقدر تنزل نسخة كاملة من قاعدة بيانات الموقع على جهازك عشان تحمي نفسك من أي مشاكل.</p>
+
+      <div class="bk-meta">
+        <span class="bk-chip">كل بيانات الموقع</span>
+        <span class="bk-chip">ملف JSON</span>
+        <span class="bk-chip">بيتنزل على جهازك</span>
+      </div>
+
+      <button id="downloadBtn" class="bk-btn" onclick="downloadBackup()">
+        <svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-inbox"></use></svg>
+        <span id="downloadBtnLabel">تحميل نسخة احتياطية (JSON)</span>
+      </button>
+
+      <div id="status" class="bk-status"></div>
+
+      <div class="bk-warn">
+        <svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-ban"></use></svg>
+        <div>
+          <b>تحذير هام جداً</b>
+          <p>هذا الملف يحتوي على كل بيانات الموقع (اللاعبين، النقاط، الإعدادات). احتفظ به في مكان آمن على جهازك.</p>
+          <p>لا تحاول رفعه (Import) في فايربيز إلا إذا كنت متأكداً تماماً، لأن فايربيز سيقوم بمسح كل شيء حالي واستبداله بالبيانات الموجودة في الملف.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
 
 <script type="module">
     import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -83,10 +186,11 @@
 
     window.downloadBackup = async function() {
         const btn = document.getElementById('downloadBtn');
+        const label = document.getElementById('downloadBtnLabel');
         const status = document.getElementById('status');
         
         btn.disabled = true;
-        btn.innerHTML = '⏳ جاري تجميع البيانات...';
+        label.textContent = 'جاري تجميع البيانات...';
         status.style.display = 'none';
 
         try {
@@ -115,18 +219,18 @@
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
 
-            status.innerText = '✅ تم تحميل النسخة بنجاح! احتفظ بالملف في مكان آمن.';
-            status.className = 'status-text';
+            status.innerText = 'تم تحميل النسخة بنجاح. احتفظ بالملف في مكان آمن.';
+            status.className = 'bk-status';
             status.style.display = 'block';
 
         } catch (error) {
             console.error(error);
-            status.innerText = '❌ حدث خطأ: ' + error.message;
-            status.className = 'status-text error';
+            status.innerText = 'حدث خطأ: ' + error.message;
+            status.className = 'bk-status error';
             status.style.display = 'block';
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '📥 تحميل نسخة احتياطية (JSON)';
+            label.textContent = 'تحميل نسخة احتياطية (JSON)';
         }
     };
 </script>

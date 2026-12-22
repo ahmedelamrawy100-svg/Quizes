@@ -3,155 +3,343 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🏰 Story Mode - Plot Twist</title>
+<title>وضع القصة - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#ff0000">
+<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="pic/Logo.png">
+<link rel="stylesheet" href="subpages.css?v=3">
 <link rel="stylesheet" href="pwa-native.css">
 <style>
-  :root { --bg:#080810; --card:#111; --border:#333; --text:#fff; --text-2:#aaa; --gold:#ffd700; --green:#10b981; --red:#ef4444; --purple:#a855f7; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:radial-gradient(circle at 50% 0%, #1a0a2e 0%, #080810 60%); background-attachment:fixed; color:var(--text); font-family:'Cairo',sans-serif; min-height:100vh; padding:20px; display:flex; flex-direction:column; align-items:center; }
-  .container { max-width:1000px; width:100%; }
-  .btn { padding:10px 18px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-family:'Cairo'; font-weight:700; font-size:14px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; transition:0.2s; }
-  .btn:hover { background:var(--gold); color:#000; }
-  
-  .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
-  h1 { text-align:center; color:var(--gold); font-size:34px; margin-bottom:8px; font-weight:900; }
-  .subtitle { text-align:center; color:var(--text-2); font-size:15px; margin-bottom:30px; }
-  
-  .chapter { background:var(--card); border:2px solid var(--border); border-radius:16px; padding:20px; margin-bottom:20px; transition:0.3s; }
-  .chapter.locked { opacity:0.6; }
-  .chapter.completed { border-color:var(--green); background:rgba(16,185,129,0.03); }
-  .chapter-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; gap:15px; flex-wrap:wrap; }
-  .chapter-icon { font-size:48px; flex-shrink:0; }
-  .chapter-title { font-size:22px; font-weight:900; color:var(--gold); margin-bottom:5px; }
-  .chapter-desc { font-size:13px; color:var(--text-2); }
-  .chapter-status { font-size:13px; font-weight:900; padding:6px 14px; border-radius:10px; flex-shrink:0; }
-  .chapter-status.done { background:var(--green); color:#fff; }
-  .chapter-status.progress { background:rgba(255,215,0,0.15); color:var(--gold); border:1px solid var(--gold); }
-  .chapter-status.locked { background:rgba(255,255,255,0.05); color:var(--text-2); border:1px solid var(--border); }
-  
-  .stages { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
-  .stage { background:rgba(0,0,0,0.3); border:1px solid var(--border); border-radius:12px; padding:14px; display:flex; align-items:center; gap:14px; transition:0.2s; }
-  .stage.completed { border-color:var(--green); background:rgba(16,185,129,0.08); }
-  .stage.current { border-color:var(--gold); background:rgba(255,215,0,0.05); }
-  .stage.locked { opacity:0.5; }
-  .stage-status { font-size:22px; flex-shrink:0; }
-  .stage-info { flex:1; min-width:0; }
-  .stage-title { font-weight:900; font-size:15px; margin-bottom:3px; }
-  .stage-meta { font-size:12px; color:var(--text-2); }
-  .stage-target { font-size:11px; color:var(--gold); font-weight:700; margin-top:3px; }
-  .stage-btn { padding:10px 20px; border-radius:10px; border:none; font-family:'Cairo'; font-weight:900; font-size:13px; cursor:pointer; text-decoration:none; flex-shrink:0; }
-  .stage-btn.play { background:var(--gold); color:#000; }
-  .stage-btn.play:hover { background:#ffcc00; }
-  .stage-btn.replay { background:var(--green); color:#fff; }
-  .stage-btn.replay:hover { background:#059669; }
-  .stage-btn.disabled { background:#333; color:#666; cursor:not-allowed; }
-  
-  .chapter-reward { background:linear-gradient(135deg, rgba(255,215,0,0.1), rgba(168,85,247,0.05)); border:2px dashed var(--gold); border-radius:12px; padding:14px; text-align:center; }
-  .chapter-reward-title { font-size:13px; color:var(--text-2); margin-bottom:6px; font-weight:700; }
-  .chapter-reward-value { font-size:16px; font-weight:900; color:var(--gold); }
-  
-  .loading { text-align:center; padding:60px 20px; color:var(--text-2); }
-  .spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--gold); border-radius:50%; margin:0 auto 15px; animation:spin 0.9s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .back-arrow::before { content: "\2192"; }
+  [dir="ltr"] .back-arrow::before { content: "\2190"; }
+  .pt-ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+
+  .story-summary { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 14px; margin: 0 0 14px; }
+  .story-summary .sum-val { font-size: 15px; font-weight: 900; color: var(--pt-gold); }
+  .story-summary .sum-lbl { font-size: 12px; font-weight: 800; color: var(--pt-muted); }
+  .story-summary .sum-sep { width: 1px; height: 22px; background: var(--pt-line-strong); }
+
+  .chapters { display: flex; flex-direction: column; gap: 14px; }
+
+  .chapter { padding: 15px; }
+  .chapter.is-locked { opacity: 0.7; }
+  .chapter.is-done { border-color: rgba(52, 211, 153, 0.38); }
+
+  .chapter-head { display: flex; align-items: flex-start; gap: 12px; }
+  .ch-glyph {
+    display: grid; place-items: center;
+    width: 44px; height: 44px; flex: 0 0 auto;
+    border-radius: 13px;
+    border: 1px solid rgba(167, 139, 250, 0.34);
+    background: rgba(124, 58, 237, 0.16);
+    color: #C4B5FD;
+  }
+  .ch-glyph svg { width: 22px; height: 22px; }
+  .chapter.is-done .ch-glyph { border-color: rgba(52, 211, 153, 0.42); background: rgba(52, 211, 153, 0.12); color: #6EE7B7; }
+  .ch-text { min-width: 0; }
+  .ch-name { margin: 0; font-size: 15px; font-weight: 900; color: #fff; }
+  .ch-desc { margin: 3px 0 0; font-size: 12px; line-height: 1.6; color: var(--pt-muted); }
+
+  .ch-status {
+    margin-inline-start: auto; flex: 0 0 auto;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 900; white-space: nowrap;
+  }
+  .ch-status.done { border: 1px solid rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.14); color: #6EE7B7; }
+  .ch-status.prog { border: 1px solid rgba(167, 139, 250, 0.5); background: rgba(124, 58, 237, 0.16); color: #D8CCFF; }
+  .ch-status.locked { border: 1px solid var(--pt-line-strong); color: var(--pt-muted); }
+
+  .stages { display: flex; flex-direction: column; gap: 8px; margin: 13px 0 0; }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--pt-line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .stage.done { border-color: rgba(52, 211, 153, 0.34); background: rgba(52, 211, 153, 0.06); }
+  .stage.current { border-color: rgba(255, 209, 102, 0.45); background: rgba(255, 209, 102, 0.06); }
+  .stage.locked { opacity: 0.58; }
+
+  .st-no {
+    display: grid; place-items: center;
+    width: 24px; height: 24px;
+    border: 1px solid var(--pt-line-strong); border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 11px; font-weight: 900; color: var(--pt-muted);
+  }
+  .st-title { font-size: 12.5px; font-weight: 800; color: #fff; }
+  .st-meta { margin-top: 2px; font-size: 11px; color: var(--pt-muted); }
+  .st-meta .st-target { color: var(--pt-gold); font-weight: 800; }
+
+  .st-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 10px; border: 0;
+    font-family: inherit; font-size: 12px; font-weight: 900;
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+  }
+  .st-btn.play { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .st-btn.replay { border: 1px solid rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.14); color: #6EE7B7; }
+  .st-btn.off { border: 1px solid var(--pt-line); background: rgba(255, 255, 255, 0.04); color: var(--pt-muted); cursor: not-allowed; }
+
+  .ch-reward {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 11px; padding: 9px 12px;
+    border: 1px dashed rgba(255, 209, 102, 0.45);
+    border-radius: 12px;
+    background: rgba(255, 209, 102, 0.06);
+    font-size: 12px; font-weight: 800; color: var(--pt-gold);
+  }
+  .ch-reward .rw-lbl { color: var(--pt-muted); font-weight: 800; }
+  .ch-reward .rw-sep { color: rgba(255, 209, 102, 0.45); }
+
+  .story-loading { padding: 46px 16px; text-align: center; color: var(--pt-muted); font-size: 13px; }
+  .spinner {
+    width: 34px; height: 34px; margin: 0 auto 12px;
+    border: 3px solid var(--pt-line-strong);
+    border-top-color: var(--pt-gold);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 768px) {
+    .chapter { padding: 13px; }
+    .ch-glyph { width: 38px; height: 38px; border-radius: 11px; }
+    .ch-glyph svg { width: 19px; height: 19px; }
+    .ch-name { font-size: 14px; }
+    .stage { grid-template-columns: 26px minmax(0, 1fr); row-gap: 8px; }
+    .st-btn { grid-column: 1 / -1; justify-content: center; }
+  }
 </style>
 </head>
-<body>
+<body class="pt-section-page">
+<svg class="pt-sprite" aria-hidden="true" focusable="false">
+  <symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></symbol>
+  <symbol id="pt-ico-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+  <symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6" /><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /><path d="m16 16 4 4" /><path d="m19 21 2-2" /><path d="m5 14 4 4" /><path d="m5 21-2-2" /><path d="M7.5 16.5 4 20" /></symbol>
+  <symbol id="pt-ico-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /><path d="M14 6h.01" /><path d="M18 6h.01" /><path d="M6.5 13.1h.01" /><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /><path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol>
+  <symbol id="pt-ico-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /><path d="M14 13.12c0 2.38 0 6.38-1 8.88" /><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" /><path d="M2 12a10 10 0 0 1 18-6" /><path d="M2 16h.01" /><path d="M21.8 16c.2-2 .131-5.354 0-6" /><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" /><path d="M8.65 22c.21-.66.45-1.32.57-2" /><path d="M9 6.8a6 6 0 0 1 9 5.2v2" /></symbol>
+  <symbol id="pt-ico-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol>
+  <symbol id="pt-ico-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" /><path d="M11 12 5.12 2.2" /><path d="m13 12 5.88-9.8" /><path d="M8 7h8" /><circle cx="12" cy="17" r="5" /><path d="M12 18v-2h-.5" /></symbol>
+  <symbol id="pt-ico-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M4.929 4.929 19.07 19.071" /></symbol>
+  <symbol id="pt-ico-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" /></symbol>
+  <symbol id="pt-ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" /></symbol>
+</svg>
 
-<div class="container">
-  <div class="top-bar">
-    <a href="index.html" class="btn">⬅ Back</a>
-  </div>
-  
-  <h1>🏰 Story Mode</h1>
-  <p class="subtitle">Complete stages in order. Earn epic rewards.</p>
-  
-  <div id="chaptersContainer">
-    <div class="loading"><div class="spinner"></div><span>Loading...</span></div>
-  </div>
+<div class="pt-topbar">
+  <a class="pt-back" href="index.html"><span class="back-arrow" aria-hidden="true"></span><span id="backLbl">رجوع للرئيسية</span></a>
+  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
+  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
+
+<main class="pt-wrap">
+  <div class="pt-page-head">
+    <h1 id="pageTitle">وضع القصة</h1>
+    <p id="pageSub">خلّص مراحل كل فصل بالترتيب، وكل فصل بتخلصه بيفتح اللي بعده وبياخد مكافأته.</p>
+  </div>
+
+  <div class="feature-card story-summary" id="storySummary" style="display:none">
+    <div><span class="sum-val" id="sumChapters">0</span> <span class="sum-lbl" id="sumChaptersLbl">فصل</span></div>
+    <div class="sum-sep" aria-hidden="true"></div>
+    <div><span class="sum-val" id="sumStages">0</span> <span class="sum-lbl" id="sumStagesLbl">مرحلة مكتملة</span></div>
+    <div class="sum-sep" aria-hidden="true"></div>
+    <div><span class="sum-val" id="sumCoins">0</span> <span class="sum-lbl" id="sumCoinsLbl">كوين متاح</span></div>
+  </div>
+
+  <div id="chaptersContainer">
+    <div class="story-loading"><div class="spinner"></div><span id="loadingLbl">جاري تحميل الفصول...</span></div>
+  </div>
+</main>
 
 <script type="module">
 import './features/story-mode.js';
 
-async function renderChapters() {
-  const container = document.getElementById('chaptersContainer');
-  
-  if (!window.NFStory) {
-    container.innerHTML = '<div class="loading">Error loading story mode</div>';
-    return;
+const L = {
+  ar: {
+    title: 'وضع القصة',
+    sub: 'خلّص مراحل كل فصل بالترتيب، وكل فصل بتخلصه بيفتح اللي بعده وبياخد مكافأته.',
+    back: 'رجوع للرئيسية',
+    loading: 'جاري تحميل الفصول...',
+    error: 'مش قادرين نحمّل وضع القصة دلوقتي. جرّب تحدّث الصفحة.',
+    chapters: 'فصل',
+    stagesDone: 'مرحلة مكتملة',
+    coins: 'كوين متاح',
+    done: 'خلصت',
+    locked: 'مقفول',
+    stage: 'مرحلة',
+    target: 'الهدف:',
+    correct: 'إجابات صحيحة',
+    play: 'العب',
+    replay: 'أعد اللعب',
+    stageLocked: 'مقفول',
+    reward: 'مكافأة الفصل',
+    xp: 'XP',
+    lockedNote: 'افتح الفصل اللي قبله الأول'
+  },
+  en: {
+    title: 'Story Mode',
+    sub: 'Clear every stage in order. Finishing a chapter unlocks the next one and pays its reward.',
+    back: 'Back to home',
+    loading: 'Loading chapters...',
+    error: 'Could not load Story Mode right now. Try reloading the page.',
+    chapters: 'chapters',
+    stagesDone: 'stages cleared',
+    coins: 'coins available',
+    done: 'Completed',
+    locked: 'Locked',
+    stage: 'Stage',
+    target: 'Target:',
+    correct: 'correct answers',
+    play: 'Play',
+    replay: 'Replay',
+    stageLocked: 'Locked',
+    reward: 'Chapter reward',
+    xp: 'XP',
+    lockedNote: 'Finish the previous chapter first'
   }
-  
-  const chapters = await window.NFStory.getChapterAvailability();
-  
-  container.innerHTML = chapters.map((ch, chIdx) => {
-    const stages = ch.stages.map((st, i) => {
-      const completed = i < ch.progress.completedStages;
-      const isCurrent = !ch.locked && i === ch.progress.completedStages && !ch.completed;
-      const locked = ch.locked || (!completed && !isCurrent);
-      
-      let statusClass = '';
-      let statusIcon = '';
-      let btnHtml = '';
-      
-      if (completed) {
-        statusClass = 'completed';
-        statusIcon = '✅';
-        btnHtml = `<a href="${st.file}?story=${ch.id}&stage=${i}" class="stage-btn replay" onclick="localStorage.setItem('story_stage','${ch.id}|${i}')">🔄 Replay</a>`;
-      } else if (isCurrent) {
-        statusClass = 'current';
-        statusIcon = '🎯';
-        btnHtml = `<a href="${st.file}?story=${ch.id}&stage=${i}" class="stage-btn play" onclick="localStorage.setItem('story_stage','${ch.id}|${i}')">▶️ Play</a>`;
-      } else {
-        statusClass = 'locked';
-        statusIcon = '🔒';
-        btnHtml = `<button class="stage-btn disabled" disabled>🔒 Locked</button>`;
-      }
-      
-      return `
-        <div class="stage ${statusClass}">
-          <div class="stage-status">${statusIcon}</div>
-          <div class="stage-info">
-            <div class="stage-title">Stage ${i + 1}: ${st.title}</div>
-            <div class="stage-meta">${st.quizKey} — ${st.part}</div>
-            <div class="stage-target">🎯 Target: ${st.target} correct answers</div>
-          </div>
-          ${btnHtml}
-        </div>
-      `;
-    }).join('');
-    
-    let statusBadge = '';
-    if (ch.completed) statusBadge = '<span class="chapter-status done">✅ Completed</span>';
-    else if (ch.locked) statusBadge = '<span class="chapter-status locked">🔒 Locked</span>';
-    else statusBadge = `<span class="chapter-status progress">${ch.progress.completedStages}/${ch.stages.length}</span>`;
-    
-    return `
-      <div class="chapter ${ch.locked ? 'locked' : ''} ${ch.completed ? 'completed' : ''}">
-        <div class="chapter-header">
-          <div style="display:flex; gap:15px; align-items:flex-start;">
-            <div class="chapter-icon">${ch.locked ? '🔒' : ch.icon}</div>
-            <div>
-              <div class="chapter-title">${ch.name}</div>
-              <div class="chapter-desc">${ch.desc}</div>
-            </div>
-          </div>
-          ${statusBadge}
-        </div>
-        <div class="stages">${stages}</div>
-        <div class="chapter-reward">
-          <div class="chapter-reward-title">🎁 Chapter Reward</div>
-          <div class="chapter-reward-value">${ch.reward.coins} 🪙 • ${ch.reward.xp} XP • ${ch.reward.badge}</div>
-        </div>
-      </div>
-    `;
-  }).join('');
+};
+
+const GLYPHS = {
+  ch1_horror: 'pt-ico-moon',
+  ch2_action: 'pt-ico-swords',
+  ch3_egyptian: 'pt-ico-drama',
+  ch4_mystery: 'pt-ico-fingerprint',
+  ch5_scifi: 'pt-ico-compass'
+};
+
+let lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+const t = () => L[lang];
+
+function glyph(id, cls) {
+  return `<svg class="pt-ico ${cls || ''}" aria-hidden="true"><use href="#${id}"></use></svg>`;
 }
 
+/* The story data carries emoji in its badge names; keep the words only. */
+function stripEmoji(s) {
+  return String(s || '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function applyChrome() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('pageTitle').textContent = t().title;
+  document.getElementById('pageSub').textContent = t().sub;
+  document.getElementById('backLbl').textContent = t().back;
+  document.getElementById('loadingLbl').textContent = t().loading;
+  document.getElementById('sumChaptersLbl').textContent = t().chapters;
+  document.getElementById('sumStagesLbl').textContent = t().stagesDone;
+  document.getElementById('sumCoinsLbl').textContent = t().coins;
+}
+
+function renderSummary(chapters) {
+  const doneChapters = chapters.filter(ch => ch.completed).length;
+  const doneStages = chapters.reduce((n, ch) => n + Math.min(ch.progress.completedStages || 0, ch.stages.length), 0);
+  const coins = chapters.filter(ch => !ch.completed).reduce((n, ch) => n + ch.reward.coins, 0);
+  document.getElementById('sumChapters').textContent = `${doneChapters}/${chapters.length}`;
+  document.getElementById('sumStages').textContent = String(doneStages);
+  document.getElementById('sumCoins').textContent = coins.toLocaleString('en-US');
+  document.getElementById('storySummary').style.display = 'inline-flex';
+}
+
+async function renderChapters() {
+  const container = document.getElementById('chaptersContainer');
+
+  if (!window.NFStory) {
+    container.innerHTML = `<div class="pt-empty">${t().error}</div>`;
+    return;
+  }
+
+  let chapters = [];
+  try {
+    chapters = await window.NFStory.getChapterAvailability();
+  } catch (e) {
+    container.innerHTML = `<div class="pt-empty">${t().error}</div>`;
+    return;
+  }
+
+  renderSummary(chapters);
+
+  container.innerHTML = `<div class="chapters">${chapters.map((ch, chIdx) => {
+    const stages = ch.stages.map((st, i) => {
+      const completed = i < (ch.progress.completedStages || 0);
+      const isCurrent = !ch.locked && i === (ch.progress.completedStages || 0) && !ch.completed;
+      const locked = ch.locked || (!completed && !isCurrent);
+      const cls = completed ? 'done' : isCurrent ? 'current' : 'locked';
+      let btn;
+      if (completed) {
+        btn = `<a href="${st.file}?story=${ch.id}&stage=${i}" class="st-btn replay" onclick="localStorage.setItem('story_stage','${ch.id}|${i}')">${glyph('pt-ico-medal')}${t().replay}</a>`;
+      } else if (isCurrent) {
+        btn = `<a href="${st.file}?story=${ch.id}&stage=${i}" class="st-btn play" onclick="localStorage.setItem('story_stage','${ch.id}|${i}')">${glyph('pt-ico-ticket')}${t().play}</a>`;
+      } else {
+        btn = `<button class="st-btn off" type="button" disabled>${glyph('pt-ico-ban')}${t().stageLocked}</button>`;
+      }
+      return `<div class="stage ${cls}">
+        <div class="st-no">${i + 1}</div>
+        <div class="st-info">
+          <div class="st-title">${st.title}</div>
+          <div class="st-meta">${t().target} <span class="st-target">${st.target}</span> ${t().correct}</div>
+        </div>
+        ${btn}
+      </div>`;
+    }).join('');
+
+    let statusBadge;
+    if (ch.completed) statusBadge = `<span class="ch-status done">${t().done}</span>`;
+    else if (ch.locked) statusBadge = `<span class="ch-status locked">${t().locked}</span>`;
+    else statusBadge = `<span class="ch-status prog">${(ch.progress.completedStages || 0)}/${ch.stages.length}</span>`;
+
+    const name = lang === 'ar' ? (ch.nameAr || ch.name) : ch.name;
+    const desc = lang === 'ar' ? (ch.descAr || ch.desc) : ch.desc;
+    const glyphId = GLYPHS[ch.id] || 'pt-ico-clapperboard';
+
+    return `<section class="feature-card chapter ${ch.locked ? 'is-locked' : ''} ${ch.completed ? 'is-done' : ''}">
+      <div class="chapter-head">
+        <span class="ch-glyph" aria-hidden="true">${glyph(glyphId, '')}</span>
+        <div class="ch-text">
+          <h2 class="ch-name">${name}</h2>
+          <p class="ch-desc">${desc}${ch.locked ? ` — ${t().lockedNote}` : ''}</p>
+        </div>
+        ${statusBadge}
+      </div>
+      <div class="stages">${stages}</div>
+      <div class="ch-reward">
+        <span class="rw-lbl">${t().reward}</span>
+        ${glyph('pt-ico-coin')}
+        <b>${ch.reward.coins.toLocaleString('en-US')}</b>
+        <span class="rw-sep">·</span>
+        <b><bdi>${ch.reward.xp} ${t().xp}</bdi></b>
+        <span class="rw-sep">·</span>
+        <span>${stripEmoji(ch.reward.badge)}</span>
+      </div>
+    </section>`;
+  }).join('')}</div>`;
+}
+
+applyChrome();
 renderChapters();
+
+const cu = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+if (cu) {
+  const { db, ref, onValue } = await import('./firebase-shared.js');
+  onValue(ref(db, 'users_data/' + cu + '/coins'), (snap) => {
+    const n = Number(snap.val()) || 0;
+    const el = document.getElementById('navCoinValue');
+    if (el) el.textContent = n >= 1e12 ? (n / 1e12).toFixed(0) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(0) + 'B' : n >= 1e4 ? (n / 1e3).toFixed(0) + 'K' : n.toLocaleString('en-US');
+    const pill = document.getElementById('navCoinDisplay');
+    if (pill) pill.title = n.toLocaleString('en-US') + ' كوين';
+  });
+}
 </script>
 <script type="module" src="notifications.js"></script>
 <script type="module" src="theme-engine.js"></script>
