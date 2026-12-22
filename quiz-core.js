@@ -1580,26 +1580,108 @@ window.initQuiz = function(config) {
                 const playScreen = document.getElementById('playScreen');
                 if (playScreen) playScreen.classList.remove('cinema-difficulty-easy', 'cinema-difficulty-medium', 'cinema-difficulty-hard');
 
-                document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;">
-                    <h2 style="color:#ffd700; font-size:36px;">${activeLang === 'en' ? 'Congratulations! 🎉' : 'مبروك! خلصت الكويز 🎉'}</h2>
-                    <p style="color:var(--text-color); font-size:22px;">${activeLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${score} / ${currentQuestions.length}</p>
-                    <p style="color:#ffcc00; font-size:18px; margin-top:10px; font-weight:bold;">${activeLang === 'en' ? 'High Score' : 'أعلى نتيجة'}: ${realHighScore}</p>
-                    
-                    <div style="margin-top: 20px; background: rgba(255, 255, 255, 0.1); padding: 20px; border-radius: 15px; border: 2px dashed #00bcd4;">
-                        <h3 style="color: #00bcd4; font-size: 26px; margin-bottom: 10px;">${persona}</h3>
-                        <p style="font-size: 16px; color: #ddd;">${personaDesc}</p>
-                        <p style="font-size: 14px; color: #aaa; margin-top: 10px;">${activeLang === 'en' ? `(Your average answer time: ${avgTime}s)` : `(متوسط سرعة إجابتك: ${avgTime} ثانية)`}</p>
+                // ── victory summary ────────────────────────────────────────────
+                // Built to the reference end screen: crest, headline, big score, level/XP
+                // row, reward chips, four stat cards, actions. Every number comes from
+                // something the quiz really tracks; nothing is invented.
+                let userXp = 0;
+                try {
+                    if (window.db && currentUser && currentUser !== 'Unknown') {
+                        const xpSnap = await window.get(window.ref(window.db, 'users_data/' + currentUser + '/xp'));
+                        userXp = Number(xpSnap.val() || 0);
+                    }
+                } catch (e) {}
+                const isEn = activeLang === 'en';
+                const V = (ar, en) => (isEn ? en : ar);
+                const totalQ = currentQuestions.length || 1;
+                const correctCount = Math.max(0, Math.min(score, totalQ));
+                const pct = Math.round((correctCount / totalQ) * 100);
+                const levelNow = Math.floor(userXp / 1000) + 1;
+                const xpInLevel = Math.max(0, userXp - (levelNow - 1) * 1000);
+                const xpPct = Math.max(3, Math.min(100, Math.round((xpInLevel / 1000) * 100)));
+                const xpAfter = userXp + Math.max(0, xpGain);
+                const levelAfter = Math.floor(xpAfter / 1000) + 1;
+                const boostsApplied = Object.keys(activeBoosts || {}).filter(k => activeBoosts[k]).length;
+                const bonus = Number(allInStake || 0);
+                const verdict = pct >= 80 ? V('نصر ساحق!', 'Crushing victory!')
+                              : pct >= 50 ? V('أداء محترم!', 'Solid run!')
+                              : V('محاولة شجاعة!', 'Brave attempt!');
+                const verdictSub = pct >= 80 ? V('تم حل حبكة القصة بالكامل', 'You cracked the whole plot')
+                                 : pct >= 50 ? V('حبكة القصة بدأت تتضح', 'The plot is taking shape')
+                                 : V('لسه في حاجات مخفية في القصة', 'There are still twists hidden');
+
+                const IC = {
+                    trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 5H5v2a3 3 0 0 0 3 3"/><path d="M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4"/><path d="M9 21h6"/><path d="M10 17h4l1 4H9l1-4Z"/></svg>',
+                    laurel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20c-2-3-2.5-7-1-11"/><path d="M5 9c1.6.2 2.6 1.2 3 2.6"/><path d="M4.6 13c1.7 0 2.9.9 3.4 2.3"/><path d="M18 20c2-3 2.5-7 1-11"/><path d="M19 9c-1.6.2-2.6 1.2-3 2.6"/><path d="M19.4 13c-1.7 0-2.9.9-3.4 2.3"/></svg>',
+                    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6"/><path d="M9.7 10.2h3.4a1.7 1.7 0 0 1 0 3.4H9.7"/></svg>',
+                    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>',
+                    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>',
+                    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+                    flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c3.6 0 6-2.3 6-5.4 0-4.2-4.2-5.9-4.2-9.6C10.2 7.4 9 9.4 9 11.2c0 1.2.6 2 .6 2.8 0 1.1-.9 1.6-1.6 1.6-.9 0-1.4-.6-1.6-1.3-.3.9-.4 1.6-.4 2.3C6 18.7 8.4 21 12 21Z"/></svg>',
+                    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5L11.8 7"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0L6 13a3.5 3.5 0 0 0 5 5l1.2-1.2"/></svg>',
+                    replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4h4"/></svg>',
+                    trophySmall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M12 13v4"/><path d="M9.5 21h5"/></svg>',
+                    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 10v9h12v-9"/></svg>',
+                    userPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="8" r="3.5"/><path d="M3.5 20c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M18 8v6"/><path d="M15 11h6"/></svg>'
+                };
+
+                document.getElementById('question').innerHTML = `<div class="ptv-wrap" dir="${isEn ? 'ltr' : 'rtl'}">
+                    <div class="ptv-crest">
+                        <span class="ptv-laurel">${IC.laurel}</span>
+                        <span class="ptv-trophy">${IC.trophy}</span>
+                        <span class="ptv-laurel">${IC.laurel}</span>
                     </div>
-                    
+                    <h1 class="ptv-title">${verdict}</h1>
+                    <p class="ptv-sub">${verdictSub}</p>
+
+                    <div class="ptv-score"><b>${correctCount}</b><span>/</span><i>${totalQ}</i></div>
+                    <div class="ptv-score-label">${V('النقاط الإجمالية', 'Total score')}</div>
+                    ${bonus > 0 ? `<div class="ptv-bonus">+${bonus} ${V('مكافأة الماتش', 'match bonus')}</div>` : ''}
+
+                    <div class="ptv-level">
+                        <div class="ptv-level-badge">${levelNow}</div>
+                        <div class="ptv-xp">
+                            <div class="ptv-xp-head">
+                                <span>${levelAfter > levelNow ? V('مستوى جديد: ', 'New level: ') + levelAfter : V('مستواك: ', 'Level: ') + levelNow}</span>
+                                <span class="ptv-xp-num">${xpInLevel.toLocaleString('en-US')} / 1,000 XP (+${Math.max(0, xpGain)} XP)</span>
+                            </div>
+                            <div class="ptv-bar"><i style="width:${xpPct}%"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="ptv-rewards">
+                        <div class="ptv-chip">${IC.coin}<b>+${coinGain}</b><small>${V('عملة', 'coins')}</small></div>
+                        ${lbScore > 0 ? `<div class="ptv-chip">${IC.trophySmall}<b>+${lbScore}</b><small>${V('نقاط الصدارة', 'leaderboard')}</small></div>` : ''}
+                    </div>
+
+                    <div class="ptv-stats">
+                        <div class="ptv-stat">${IC.target}<b>${correctCount} / ${totalQ}</b><small>${V('نسبة الإجابة', 'Answer rate')}</small></div>
+                        <div class="ptv-stat">${IC.bolt}<b>${boostsApplied}</b><small>${V('التعزيزات المطبقة', 'Boosts used')}</small></div>
+                        <div class="ptv-stat">${IC.clock}<b>${avgTime}s</b><small>${V('متوسط الوقت', 'Average time')}</small></div>
+                        <div class="ptv-stat">${IC.flame}<b>${realHighScore}</b><small>${V('أعلى نتيجة', 'Best score')}</small></div>
+                    </div>
+
+                    <div class="ptv-actions">
+                        <button class="ptv-btn ptv-red" onclick="window.NFChallengeLink && window.NFChallengeLink.share()">${IC.link}<span>${V('تحدِّ صديقك 1v1', 'Challenge a friend 1v1')}</span></button>
+                        <button class="ptv-btn ptv-purple" onclick="location.reload()">${IC.replay}<span>${V('لعب مجدداً', 'Play again')}</span></button>
+                    </div>
+
+                    <div class="ptv-links">
+                        <a href="#" onclick="window.NFChallengeLink && window.NFChallengeLink.share(); return false;">${IC.userPlus}${V('دعوة صديقك', 'Invite a friend')}</a>
+                        <a href="leaderboard.html">${IC.trophySmall}${V('عرض لوحة الصدارة', 'View leaderboard')}</a>
+                        <a href="index.html">${IC.home}${V('العودة للرئيسية', 'Back home')}</a>
+                    </div>
+
+                    <div class="ptv-persona">
+                        <div class="ptv-persona-name">${persona}</div>
+                        <p class="ptv-persona-desc">${personaDesc}</p>
+                        <p class="ptv-persona-time">${V('(متوسط سرعة إجابتك: ' + avgTime + ' ثانية)', '(Your average answer time: ' + avgTime + 's)')}</p>
+                    </div>
+
                     ${boostSummaryHtml}
 
-                    <div style="margin-top: 20px; border-top: 1px dashed #333; padding-top: 20px;">
-                        <div id="ghostV2Container"></div>
-                        <button onclick="window.startGhostQuiz()" style="padding:15px 30px; background:#0088cc; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px; font-weight:bold; width:100%; max-width:300px; margin: 10px auto; display:block;">👻 ${activeLang === 'en' ? 'Play Against Your Ghost' : 'العب ضد شبحك'}</button>
-                    </div>
-
-                    <div class="share-container" style="margin-top: 10px;">
-                        <div class="share-title">${activeLang === 'en' ? 'Share your result with friends!' : 'شارك نتيجتك مع أصحابك!'}</div>
+                    <div class="share-container" style="margin-top: 14px;">
+                        <div class="share-title">${V('شارك نتيجتك مع أصحابك!', 'Share your result with friends!')}</div>
                         <div class="share-buttons">
                             <button class="share-btn share-wa" onclick="shareResult('whatsapp')" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto;"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4 0 1.4 1 2.8 1.2 3 .1.2 1.9 3 4.7 4.1 2.3.9 2.8.8 3.3.7.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.2-.2-.2-.5-.4z"/><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span>WhatsApp</span></button>
                             <button class="share-btn share-tg" onclick="shareResult('telegram')" aria-label="Telegram"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto;"><path d="M21.9 4.3 19 19.2c-.2 1-.8 1.2-1.6.8l-4.4-3.3-2.1 2c-.2.2-.4.4-.9.4l.3-4.4 8-7.2c.3-.3-.1-.5-.5-.2l-9.9 6.2-4.3-1.3c-.9-.3-.9-.9.2-1.3l16.7-6.4c.8-.3 1.5.2 1.2 1.1z"/></svg><span>Telegram</span></button>
@@ -1607,12 +1689,7 @@ window.initQuiz = function(config) {
                             <button class="share-btn share-tw" onclick="shareResult('twitter')" aria-label="X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto;"><path d="M17.5 3h3l-6.6 7.5L21.7 21h-5.9l-4.1-5.4L6.9 21H3.9l7-8-6.9-10h6l3.7 4.9L17.5 3zm-1 16.2h1.6L7.6 4.7H5.9l10.6 14.5z"/></svg><span>X</span></button>
                         </div>
                     </div>
-                                        <div class="share-container" style="margin-top:10px;">
-                        <div class="share-title">${activeLang === 'en' ? 'Challenge a friend with this score!' : 'تحدى صاحبك بالنتيجة دي!'}</div>
-                        <button onclick="window.NFChallengeLink && window.NFChallengeLink.share()" style="width:100%; max-width:340px; padding:14px; background:#ff9800; color:#000; border:none; border-radius:10px; font-family:Cairo,sans-serif; font-weight:bold; font-size:17px; cursor:pointer;">⚔️ ${activeLang === 'en' ? 'Challenge a friend' : 'تحدي صاحبك'}</button>
-                        <div id="nfChallengeResult" style="margin-top:12px;"></div>
-                    </div>
-<button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background:#8b0000; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px; width:100%; max-width:250px; display:block; margin-left:auto; margin-right:auto;">${activeLang === 'en' ? 'Play Again' : 'العب تاني'}</button>
+                    <div id="ghostV2Container" style="margin-top:12px;"></div>
                 </div>`;
                 
                 document.getElementById('options').innerHTML = ''; document.getElementById('timer').style.display = 'none';
