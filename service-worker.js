@@ -2,7 +2,7 @@
    QUIZ HUB — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v4.3.4'; // Mobile timer face and answer sizing
+const CACHE_VERSION = 'v4.3.5'; // Refresh corrected mobile quiz stylesheet
 const STATIC_CACHE = `quizhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `quizhub-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `quizhub-images-${CACHE_VERSION}`;
