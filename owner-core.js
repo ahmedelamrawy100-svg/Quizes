@@ -215,7 +215,7 @@ const H = {
         <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${plays}</div><div class="stat-label">مرات اللعب</div></div>
         <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${players.size}</div><div class="stat-label">لاعبين فريدين</div></div>
         <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${avgScore}</div><div class="stat-label">متوسط النقاط</div></div>
-        <div class="stat-card"><div class="stat-icon">⏱</div><div class="stat-value">${avgTime}s</div><div class="stat-label">متوسط الوقت</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${avgTime}s</div><div class="stat-label">متوسط الوقت</div></div>
       </div>
       <h4 style="color:var(--gold); margin-bottom:10px;"> أعلى 5 لاعبين</h4>
     `;
@@ -348,7 +348,7 @@ FEATURES.settings = { title: 'الإعدادات', sub: '50 خاصية — 25 إ
 FEATURES.messages = {
   title: 'الرسائل', sub: '9 خصائص — صندوق الأونر + شات الشركاء + إجراءات',
   sections: [
-    { title: 'صندوق الأونر (4)', items: [FQ(cid++,'','عرض الرسائل','viewOwnerInbox'),FQ(cid++,'','مسح الصندوق','clearOwnerInbox','danger'),FQ(cid++,'','تصدير الصندوق','exportOwnerInbox'),FQ(cid++,'↩','رد على لاعب','replyToPlayer')] },
+    { title: 'صندوق الأونر (4)', items: [FQ(cid++,'','عرض الرسائل','viewOwnerInbox'),FQ(cid++,'','مسح الصندوق','clearOwnerInbox','danger'),FQ(cid++,'','تصدير الصندوق','exportOwnerInbox'),FQ(cid++,'','رد على لاعب','replyToPlayer')] },
     { title: 'رسائل الشركاء (3)', items: [FQ(cid++,'','عرض شات الشركاء','viewPartnerChat'),FQ(cid++,'','مسح الشات','clearPartnerChat','danger'),FQ(cid++,'','تصدير الشات','exportPartnerChat')] },
     { title: 'إجراءات سريعة (2)', items: [FQ(cid++,'','رسالة للكل','sendBulkMessage'),FQ(cid++,'','عدد الرسائل الكلي','countAllMessages')] }
   ]
@@ -445,9 +445,9 @@ FEATURES.analytics = {
   title: 'تحليلات متقدمة', sub: '30 خاصية — لوحة + تحليل + تنبؤات',
   sections: [
     { title: 'لوحة مباشرة (4)', items: [FQ(cid++,'','عرض لوحة التحليلات','showAnalyticsDashboard'),FQ(cid++,'','تصدير','exportAnalytics'),FQ(cid++,'','مسح','clearAnalytics','danger'),FQ(cid++,'','تحديث تلقائي','toggleAutoRefresh')] },
-    { title: 'تحليل اللاعبين (6)', items: [FQ(cid++,'','معدل الاحتفاظ','showRetention'),FQ(cid++,'','معدل التسرب','showChurn'),FQ(cid++,'','DAU','showDAU'),FQ(cid++,'','MAU','showMAU'),FQ(cid++,'⏱','متوسط وقت الجلسة','showAvgSession'),FQ(cid++,'','أعمق 20 تفاعلاً','showTop20Active')] },
-    { title: 'تحليل الكويزات (5)', items: [FQ(cid++,'','معدل الإتمام','showCompletionRate'),FQ(cid++,'⏱','متوسط وقت الإجابة','showAvgAnswerTime'),FQ(cid++,'','أكثر الكويزات فشلاً','showMostFailed'),FQ(cid++,'','الأسئلة الصعبة','showHardQuestions'),FQ(cid++,'','الأسئلة السهلة','showEasyQuestions')] },
-    { title: 'تحليل السلوك (5)', items: [FQ(cid++,'','خريطة حرارة','showHeatmap'),FQ(cid++,'','مسار اللاعب','showUserJourney'),FQ(cid++,'⏰','الأوقات النشطة','showPeakTimes'),FQ(cid++,'','الأجهزة','showDevices'),FQ(cid++,'','الدول','showCountries')] },
+    { title: 'تحليل اللاعبين (6)', items: [FQ(cid++,'','معدل الاحتفاظ','showRetention'),FQ(cid++,'','معدل التسرب','showChurn'),FQ(cid++,'','DAU','showDAU'),FQ(cid++,'','MAU','showMAU'),FQ(cid++,'','متوسط وقت الجلسة','showAvgSession'),FQ(cid++,'','أعمق 20 تفاعلاً','showTop20Active')] },
+    { title: 'تحليل الكويزات (5)', items: [FQ(cid++,'','معدل الإتمام','showCompletionRate'),FQ(cid++,'','متوسط وقت الإجابة','showAvgAnswerTime'),FQ(cid++,'','أكثر الكويزات فشلاً','showMostFailed'),FQ(cid++,'','الأسئلة الصعبة','showHardQuestions'),FQ(cid++,'','الأسئلة السهلة','showEasyQuestions')] },
+    { title: 'تحليل السلوك (5)', items: [FQ(cid++,'','خريطة حرارة','showHeatmap'),FQ(cid++,'','مسار اللاعب','showUserJourney'),FQ(cid++,'','الأوقات النشطة','showPeakTimes'),FQ(cid++,'','الأجهزة','showDevices'),FQ(cid++,'','الدول','showCountries')] },
     { title: 'تحليل مالي (5)', items: [FQ(cid++,'','توزيع الكوينز','showCoinsDistribution'),FQ(cid++,'','استهلاك الكوينز','showCoinsConsumption'),FQ(cid++,'','توزيع XP','showXPDistribution'),FQ(cid++,'','نمو XP','showXPGrowth'),FQ(cid++,'','اقتصاد كامل','showFullEconomy')] },
     { title: 'تنبؤات (5)', items: [FQ(cid++,'','تنبؤ بالنمو','predictGrowth'),FQ(cid++,'','تنبؤ بالجدد','predictNewPlayers'),FQ(cid++,'','تنبؤ بالمحظورين','predictBans'),FQ(cid++,'','كشف الشذوذ','detectAnomalies'),FQ(cid++,'','ذكاء تحليلي','aiInsights')] }
   ]
@@ -456,8 +456,8 @@ FEATURES.analytics = {
 FEATURES.marketing = {
   title: 'التسويق', sub: '30 خاصية — حملات + كوبونات + إحالات + SEO',
   sections: [
-    { title: 'الحملات (5)', items: [FQ(cid++,'','حملة جديدة','createCampaign'),FQ(cid++,'','عرض الحملات','viewCampaigns'),FQ(cid++,'','مسح','clearCampaigns','danger'),FQ(cid++,'','تصدير','exportCampaigns'),FQ(cid++,'⏰','جدولة حملة','scheduleCampaign')] },
-    { title: 'كوبونات (5)', items: [FQ(cid++,'','كود جديد','createCoupon'),FQ(cid++,'','عرض','viewCoupons'),FQ(cid++,'','مسح','clearCoupons','danger'),FQ(cid++,'⏸','تعطيل','disableCoupon'),FQ(cid++,'','تصدير','exportCoupons')] },
+    { title: 'الحملات (5)', items: [FQ(cid++,'','حملة جديدة','createCampaign'),FQ(cid++,'','عرض الحملات','viewCampaigns'),FQ(cid++,'','مسح','clearCampaigns','danger'),FQ(cid++,'','تصدير','exportCampaigns'),FQ(cid++,'','جدولة حملة','scheduleCampaign')] },
+    { title: 'كوبونات (5)', items: [FQ(cid++,'','كود جديد','createCoupon'),FQ(cid++,'','عرض','viewCoupons'),FQ(cid++,'','مسح','clearCoupons','danger'),FQ(cid++,'','تعطيل','disableCoupon'),FQ(cid++,'','تصدير','exportCoupons')] },
     { title: 'الإحالات (5)', items: [FQ(cid++,'','إعداد النظام','setupReferrals'),FQ(cid++,'','عرض','viewReferrals'),FQ(cid++,'','مكافآت','referralRewards'),FQ(cid++,'','الناجحة','viewSuccessfulReferrals'),FQ(cid++,'','مسح','clearReferrals','danger')] },
     { title: 'الربط الخارجي (5)', items: [FQ(cid++,'','إعدادات SEO','setupSEO'),FQ(cid++,'','Meta Tags','editMetaTags'),FQ(cid++,'','Sitemap','generateSitemap'),FQ(cid++,'','Robots.txt','editRobots')] },
     { title: 'Popups (5)', items: [FQ(cid++,'','Popup جديد','createPopup'),FQ(cid++,'','عرض','viewPopups'),FQ(cid++,'','مسح','clearPopups','danger'),FQ(cid++,'','Push','sendPushNotification'),FQ(cid++,'','تخصيص','customizeNotification')] },
@@ -472,7 +472,7 @@ FEATURES.economy = {
     { title: 'المتجر (5)', items: [FQ(cid++,'','منتج جديد','createProduct'),FQ(cid++,'','عرض','viewProducts'),FQ(cid++,'','مسح','deleteProduct','danger'),FQ(cid++,'','تصدير','exportProducts'),FQ(cid++,'','تفعيل/تعطيل','toggleProduct')] },
     { title: 'الصناديق (5)', items: [FQ(cid++,'','صندوق جديد','createLootBox'),FQ(cid++,'','عرض','viewLootBoxes'),FQ(cid++,'','توزيع عشوائي','randomDistribution'),FQ(cid++,'','افتتاح صندوق','openLootBox'),FQ(cid++,'','مسح','clearLootBoxes','danger')] },
     { title: 'المكافآت اليومية (5)', items: [FQ(cid++,'','إعداد','setupDailyRewards'),FQ(cid++,'','عرض','viewDailyRewards'),FQ(cid++,'','مسح','clearDailyRewards','danger'),FQ(cid++,'','تصدير','exportDailyRewards'),FQ(cid++,'','مضاعفة','doubleDailyRewards')] },
-    { title: 'المشتريات (5)', items: [FQ(cid++,'','عرض','viewPurchases'),FQ(cid++,'','مسح','clearPurchases','danger'),FQ(cid++,'↩','استرداد','refundPurchase'),F(0,'','تصدير',['export','users_data','purchases']),FQ(cid++,'','سجل المعاملات','viewTransactions')] },
+    { title: 'المشتريات (5)', items: [FQ(cid++,'','عرض','viewPurchases'),FQ(cid++,'','مسح','clearPurchases','danger'),FQ(cid++,'','استرداد','refundPurchase'),F(0,'','تصدير',['export','users_data','purchases']),FQ(cid++,'','سجل المعاملات','viewTransactions')] },
     { title: 'المزادات (5)', items: [FQ(cid++,'','مزاد جديد','createAuction'),FQ(cid++,'','عرض','viewAuctions'),FQ(cid++,'','إنهاء','endAuction'),FQ(cid++,'','مسح','clearAuctions','danger'),FQ(cid++,'','تصدير','exportAuctions')] }
   ]
 };
@@ -484,14 +484,14 @@ FEATURES.automation = {
     { title: 'Triggers (5)', items: [FQ(cid++,'','عند التسجيل','triggerSignup'),FQ(cid++,'','عند مستوى X','triggerLevelUp'),FQ(cid++,'','عند الحظر','triggerBan'),FQ(cid++,'','عند الشراء','triggerPurchase'),FQ(cid++,'','عند تقرير','triggerReport')] },
     { title: 'Actions (5)', items: [FQ(cid++,'','رسالة تلقائية','actionSendMessage'),FQ(cid++,'','XP تلقائي','actionGiveXP'),FQ(cid++,'','بادج تلقائي','actionGiveBadge'),FQ(cid++,'','تحذير تلقائي','actionAutoWarn'),FQ(cid++,'','حظر تلقائي','actionAutoBan')] },
     { title: 'Webhooks (5)', items: [FQ(cid++,'','Webhook جديد','createWebhook'),FQ(cid++,'','عرض','viewWebhooks'),FQ(cid++,'','اختبار','testWebhook'),FQ(cid++,'','مسح','clearWebhooks','danger'),FQ(cid++,'','تصدير','exportWebhooks')] },
-    { title: '⏰ الجدولة (5)', items: [FQ(cid++,'','مهمة جديدة','createScheduledTask'),FQ(cid++,'','عرض','viewScheduledTasks'),FQ(cid++,'▶','تشغيل فوري','runTaskNow'),FQ(cid++,'','مسح','clearScheduledTasks','danger'),FQ(cid++,'','تصدير','exportScheduledTasks')] }
+    { title: 'الجدولة (5)', items: [FQ(cid++,'','مهمة جديدة','createScheduledTask'),FQ(cid++,'','عرض','viewScheduledTasks'),FQ(cid++,'','تشغيل فوري','runTaskNow'),FQ(cid++,'','مسح','clearScheduledTasks','danger'),FQ(cid++,'','تصدير','exportScheduledTasks')] }
   ]
 };
 
 FEATURES.adv_security = {
   title: 'أمان متقدم', sub: '30 خاصية — حماية + سجلات + فحص + استرداد',
   sections: [
-    { title: 'الحماية (5)', items: [FQ(cid++,'','2FA للأدمنز','enable2FA'),FQ(cid++,'','IP Whitelist','addIPWhitelist'),FQ(cid++,'','IP Blacklist','addIPBlacklist'),FQ(cid++,'⏱','Rate Limiting','enableRateLimit'),FQ(cid++,'','CAPTCHA','enableCaptcha')] },
+    { title: 'الحماية (5)', items: [FQ(cid++,'','2FA للأدمنز','enable2FA'),FQ(cid++,'','IP Whitelist','addIPWhitelist'),FQ(cid++,'','IP Blacklist','addIPBlacklist'),FQ(cid++,'','Rate Limiting','enableRateLimit'),FQ(cid++,'','CAPTCHA','enableCaptcha')] },
     { title: 'السجلات (5)', items: [FQ(cid++,'','سجل الدخول','viewLoginLog'),FQ(cid++,'','سجل العمليات','viewOperationsLog'),FQ(cid++,'','سجل التغييرات','viewChangesLog'),FQ(cid++,'','سجل الحظر','viewBanLog'),F(0,'','تصدير السجلات',['export','admin_logs','admin_logs'])] },
     { title: 'الفحص (5)', items: [FQ(cid++,'','فحص الثغرات','scanVulnerabilities'),FQ(cid++,'','فحص كلمات المرور','scanPasswords'),FQ(cid++,'','فحص الجلسات','scanSessions'),FQ(cid++,'','فحص الملفات','scanFiles'),FQ(cid++,'','تقرير الأمان','securityReport')] },
     { title: 'الحظر المتقدم (5)', items: [FQ(cid++,'','حظر IP','banIP'),FQ(cid++,'','حظر الجهاز','banDevice'),FQ(cid++,'','حظر النطاق','banDomain'),FQ(cid++,'','رفع حظر IP','unbanIP'),FQ(cid++,'','قائمة الحظر','viewBanList')] },
@@ -527,9 +527,9 @@ FEATURES.themes = {
 FEATURES.backup = {
   title: 'النسخ الاحتياطي', sub: '25 خاصية — نسخ + استعادة + مزامنة + طوارئ',
   sections: [
-    { title: 'النسخ (5)', items: [FQ(cid++,'','نسخة جديدة','createBackup'),FQ(cid++,'','عرض','viewBackups'),FQ(cid++,'','تحميل','downloadBackup'),FQ(cid++,'','مسح','deleteBackup','danger'),FQ(cid++,'⏰','جدولة','scheduleBackups')] },
+    { title: 'النسخ (5)', items: [FQ(cid++,'','نسخة جديدة','createBackup'),FQ(cid++,'','عرض','viewBackups'),FQ(cid++,'','تحميل','downloadBackup'),FQ(cid++,'','مسح','deleteBackup','danger'),FQ(cid++,'','جدولة','scheduleBackups')] },
     { title: 'الاستعادة (5)', items: [FQ(cid++,'','استعادة','restoreBackup'),FQ(cid++,'','جزئية','restorePartial'),FQ(cid++,'','كاملة','restoreFull'),FQ(cid++,'','رفع','uploadBackup'),FQ(cid++,'','تحقق','validateBackup')] },
-    { title: 'المزامنة (5)', items: [FQ(cid++,'','مزامنة يدوية','manualSync'),FQ(cid++,'⏰','مزامنة تلقائية','autoSync'),FQ(cid++,'','Firebase','syncFirebase'),FQ(cid++,'','خارجية','externalSync'),FQ(cid++,'','سجل','viewSyncLog')] },
+    { title: 'المزامنة (5)', items: [FQ(cid++,'','مزامنة يدوية','manualSync'),FQ(cid++,'','مزامنة تلقائية','autoSync'),FQ(cid++,'','Firebase','syncFirebase'),FQ(cid++,'','خارجية','externalSync'),FQ(cid++,'','سجل','viewSyncLog')] },
     { title: 'الإحصائيات (5)', items: [FQ(cid++,'','حجم البيانات','showDataSize'),FQ(cid++,'','عدد Nodes','countNodes'),FQ(cid++,'','تقرير','backupReport'),FQ(cid++,'','أقدم نسخة','showOldestBackup'),FQ(cid++,'','أحدث نسخة','showNewestBackup')] },
     { title: 'الطوارئ (5)', items: [FQ(cid++,'','نسخة طوارئ','emergencyBackup'),FQ(cid++,'','استرداد','emergencyRestore'),FQ(cid++,'','مسح','clearEmergencyBackups','danger'),FQ(cid++,'','تصدير شامل','fullExport'),FQ(cid++,'','فحص','validateBackup')] }
   ]
@@ -553,8 +553,8 @@ FEATURES.cms = {
     { title: 'الصفحات (5)', items: [FQ(cid++,'','صفحة جديدة','createPage'),FQ(cid++,'','عرض','viewPages'),FQ(cid++,'','تعديل','editPage'),FQ(cid++,'','حذف','deletePage','danger'),FQ(cid++,'','نشر','publishPage')] },
     { title: 'البلوج (5)', items: [FQ(cid++,'','مقال جديد','createArticle'),FQ(cid++,'','عرض','viewArticles'),FQ(cid++,'','تعديل','editArticle'),FQ(cid++,'','حذف','deleteArticle','danger'),FQ(cid++,'','تصدير','exportArticles')] },
     { title: 'FAQ (5)', items: [FQ(cid++,'','سؤال جديد','createFAQ'),FQ(cid++,'','عرض','viewFAQs'),FQ(cid++,'','تصنيف','categorizeFAQ'),FQ(cid++,'','تعديل','editFAQ'),FQ(cid++,'','حذف','deleteFAQ','danger')] },
-    { title: 'التعليقات (5)', items: [FQ(cid++,'','عرض','viewCommentsCMS'),FQ(cid++,'','موافقة','approveComment'),FQ(cid++,'','رفض','rejectComment'),FQ(cid++,'↩','رد','replyComment'),FQ(cid++,'','مسح','clearCommentsCMS','danger')] },
-    { title: 'الإشعارات (5)', items: [FQ(cid++,'','إشعار جديد','createNotification'),FQ(cid++,'','عرض','viewNotifications'),FQ(cid++,'','مسح','clearNotifications','danger'),F(0,'','تصدير',['export','notifications','notifications']),FQ(cid++,'⏰','جدولة','scheduleNotification')] }
+    { title: 'التعليقات (5)', items: [FQ(cid++,'','عرض','viewCommentsCMS'),FQ(cid++,'','موافقة','approveComment'),FQ(cid++,'','رفض','rejectComment'),FQ(cid++,'','رد','replyComment'),FQ(cid++,'','مسح','clearCommentsCMS','danger')] },
+    { title: 'الإشعارات (5)', items: [FQ(cid++,'','إشعار جديد','createNotification'),FQ(cid++,'','عرض','viewNotifications'),FQ(cid++,'','مسح','clearNotifications','danger'),F(0,'','تصدير',['export','notifications','notifications']),FQ(cid++,'','جدولة','scheduleNotification')] }
   ]
 };
 
@@ -629,7 +629,7 @@ async function renderTab(tabKey) {
 
   let dynamicSectionHTML = '';
   if (tabKey === 'content') {
-    toast('⏳ جاري جلب الكويزات...', 'info');
+    toast('جاري جلب الكويزات...', 'info');
 
     const scores = await all('scores');
 

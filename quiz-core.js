@@ -1196,7 +1196,7 @@ window.initQuiz = function(config) {
                     const icon = document.createElement('span');
                     icon.className = 'quiz-lifeline-icon';
                     icon.setAttribute('aria-hidden', 'true');
-                    icon.textContent = item.icon;
+                    icon.innerHTML = item.icon;
                     const label = document.createElement('span');
                     label.className = 'quiz-lifeline-label';
                     label.dataset.ar = item.ar;

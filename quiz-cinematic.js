@@ -54,7 +54,7 @@
     const toggle = document.createElement('button');
     toggle.className = 'cinema-toggle-btn';
     toggle.id = 'cinemaToggleBtn';
-    toggle.innerHTML = isCinemaActive ? '🎬 سينمائي' : '🎬 عادي';
+    toggle.innerHTML = isCinemaActive ? 'سينمائي' : 'عادي';
     if (!isCinemaActive) toggle.classList.add('off');
     toggle.onclick = toggleCinema;
     document.body.appendChild(toggle);
@@ -66,7 +66,7 @@
     document.body.classList.toggle('cinema-active', isCinemaActive);
     const toggle = document.getElementById('cinemaToggleBtn');
     if (toggle) {
-      toggle.innerHTML = isCinemaActive ? '🎬 سينمائي' : '🎬 عادي';
+      toggle.innerHTML = isCinemaActive ? 'سينمائي' : 'عادي';
       toggle.classList.toggle('off', !isCinemaActive);
     }
     if (!isCinemaActive) {
@@ -99,9 +99,9 @@
     const badge = document.getElementById('cinemaDifficultyBadge');
     if (badge) {
       const labels = {
-        easy:   { emoji: '🟢', text: 'سهل' },
-        medium: { emoji: '🟡', text: 'متوسط' },
-        hard:   { emoji: '🔴', text: 'صعب' }
+        easy:   { emoji: '', text: 'سهل' },
+        medium: { emoji: '', text: 'متوسط' },
+        hard:   { emoji: '', text: 'صعب' }
       };
       badge.innerHTML = `${labels[diff].emoji} ${labels[diff].text}`;
       badge.classList.add('show');
@@ -230,7 +230,7 @@
     if (stats.fastestAnswer) {
       items += `
         <div class="cinema-highlight-item">
-          <div class="cinema-highlight-label">⚡ أسرع إجابة</div>
+          <div class="cinema-highlight-label">أسرع إجابة</div>
           <div class="cinema-highlight-value">${stats.fastestAnswer.timeTaken} ثانية</div>
           <div class="cinema-highlight-sublabel">${escapeHtml(stats.fastestAnswer.text)}...</div>
         </div>`;
@@ -238,14 +238,14 @@
     if (stats.maxStreak >= 3) {
       items += `
         <div class="cinema-highlight-item">
-          <div class="cinema-highlight-label">🔥 أطول streak</div>
+          <div class="cinema-highlight-label">أطول streak</div>
           <div class="cinema-highlight-value">${stats.maxStreak} إجابات متتالية صح</div>
         </div>`;
     }
     if (stats.worstQuestion) {
       items += `
         <div class="cinema-highlight-item">
-          <div class="cinema-highlight-label">🎯 أصعب سؤال عليك</div>
+          <div class="cinema-highlight-label">أصعب سؤال عليك</div>
           <div class="cinema-highlight-value">${stats.worstQuestion.timeTaken} ثانية</div>
           <div class="cinema-highlight-sublabel">${escapeHtml(stats.worstQuestion.text)}...</div>
         </div>`;
@@ -255,19 +255,19 @@
       : 0;
     items += `
       <div class="cinema-highlight-item">
-        <div class="cinema-highlight-label">⏱️ متوسط سرعتك</div>
+        <div class="cinema-highlight-label">متوسط سرعتك</div>
         <div class="cinema-highlight-value">${avg} ثانية / سؤال</div>
       </div>`;
 
     const speedrunBadge = isSpeedrun
-      ? `<div style="display:inline-block;margin-top:8px;padding:4px 12px;background:linear-gradient(135deg,#ff9800,#ffd700);color:#000;border-radius:15px;font-weight:900;font-size:12px;">⚡ Speedrun Mode</div>`
+      ? `<div style="display:inline-block;margin-top:8px;padding:4px 12px;background:linear-gradient(135deg,#ff9800,#ffd700);color:#000;border-radius:15px;font-weight:900;font-size:12px;"> Speedrun Mode</div>`
       : '';
 
     const overlay = document.createElement('div');
     overlay.className = 'cinema-highlights';
     overlay.innerHTML = `
       <div class="cinema-highlights-inner">
-        <div class="cinema-highlights-title">🎬 النهاية</div>
+        <div class="cinema-highlights-title"> النهاية</div>
         <div style="text-align:center;margin-bottom:25px;">
           <div style="font-size:56px;color:${rating.color};text-shadow:0 0 30px ${rating.color}80;margin-bottom:8px;letter-spacing:8px;">
             ${starsStr}
@@ -283,7 +283,7 @@
         ${items}
         <button onclick="this.closest('.cinema-highlights').remove()"
                 style="margin-top:20px;padding:12px 35px;background:linear-gradient(135deg,#ffd700,#ff8c00);color:#000;border:none;border-radius:12px;font-family:Cairo,sans-serif;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 5px 20px rgba(255,215,0,0.3);">
-          ✨ إغلاق
+           إغلاق
         </button>
       </div>
     `;

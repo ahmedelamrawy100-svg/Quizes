@@ -172,7 +172,7 @@ Object.assign(window, {
       }
     }
     const avg = sessions.length ? Math.round(sessions.reduce((a, b) => a + b, 0) / sessions.length) : 0;
-    T(`⏱ متوسط الجلسة: ${avg} دقيقة`);
+    T(`متوسط الجلسة: ${avg} دقيقة`);
   },
   showTop20Active: async () => {
     const s = await all('scores');
@@ -200,7 +200,7 @@ Object.assign(window, {
       const d = s[u][q][a].duration;
       if (d) { n++; sum += d; }
     }
-    T(`⏱ متوسط: ${n ? Math.round(sum/n) : 0}s`);
+    T(`متوسط: ${n ? Math.round(sum/n) : 0}s`);
   },
   showMostFailed: async () => {
     const s = await all('scores');
@@ -272,7 +272,7 @@ Object.assign(window, {
     const h = Array(24).fill(0);
     for (const u in s) for (const q in s[u]) for (const a in s[u][q]) h[new Date(s[u][q][a].time || 0).getHours()]++;
     const top = h.map((v,i) => [i, v]).sort((a,b) => b[1]-a[1]).slice(0,5);
-    M('⏰ الأوقات النشطة', table(['الساعة','عدد'], top.map(([h,v]) => [`${h}:00`, v])));
+    M('الأوقات النشطة', table(['الساعة','عدد'], top.map(([h,v]) => [`${h}:00`, v])));
   },
   showDevices: async () => {
     const p = await all('presence');
@@ -845,7 +845,7 @@ Object.assign(window, {
   },
   viewScheduledTasks: async () => {
     const s = await all('automation/scheduled');
-    M('⏰ المهام المجدولة', table(['الاسم','الفاصل (دقيقة)','آخر تشغيل'], Object.entries(s).map(([id,v]) => [E(v.name||id), v.interval||0, v.lastRun ? new Date(v.lastRun).toLocaleString('ar-EG') : '—'])));
+    M('المهام المجدولة', table(['الاسم','الفاصل (دقيقة)','آخر تشغيل'], Object.entries(s).map(([id,v]) => [E(v.name||id), v.interval||0, v.lastRun ? new Date(v.lastRun).toLocaleString('ar-EG') : '—'])));
   },
   runTaskNow: async () => {
     const id = prompt('ID المهمة:');
@@ -1702,7 +1702,7 @@ const BACKUP_NODES = ['usernames','users_data','scores','leaderboard','badges','
 
 Object.assign(window, {
   createBackup: async () => {
-    T('⏳ جاري الإنشاء...', 'info');
+    T('جاري الإنشاء...', 'info');
     const data = {};
     for (const n of BACKUP_NODES) data[n] = await all(n);
     const id = 'bk_' + NOW();
@@ -1854,7 +1854,7 @@ Object.assign(window, {
     T('تم');
   },
   fullExport: async () => {
-    T('⏳ تصدير شامل...', 'info');
+    T('تصدير شامل...', 'info');
     const data = {};
     for (const n of BACKUP_NODES) data[n] = await all(n);
     exportJSON(data, 'full-export');
