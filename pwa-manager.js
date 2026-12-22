@@ -91,7 +91,7 @@
     
     const btn = document.createElement('button');
     btn.id = 'pwa-install-btn';
-    btn.innerHTML = '📲 ثبّت التطبيق';
+    btn.innerHTML = window.innerWidth <= 768 ? '📲 ثبّت' : '📲 ثبّت التطبيق';
     btn.onclick = promptInstall;
     btn.style.cssText = `
       position: fixed;
