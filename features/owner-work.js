@@ -269,7 +269,7 @@ window._ownerWorkInboxHTML = () => `
       </div>
       <div class="chat-main-input">
         <input type="text" id="ocWorkInput" placeholder="اكتب ردك للأونر..." disabled onkeypress="if(event.key==='Enter') window.sendWorkReply()">
-        <button id="ocWorkSend" onclick="window.sendWorkReply()" disabled>↩ رد</button>
+        <button id="ocWorkSend" onclick="window.sendWorkReply()" disabled>رد</button>
       </div>
     </div>
   </div>`;
@@ -425,7 +425,7 @@ window.ownerInboxStats = function () {
     mc.innerHTML = `
       <div class="list-item"><span> رسايل مباشرة (owner_inbox)</span><b style="color:var(--gold);">${Object.keys(work.inboxData).length}</b></div>
       <div class="list-item"><span> طلبات الشركاء (partner_requests)</span><b style="color:var(--gold);">${reqCount}</b></div>
-      <div class="list-item"><span>⏳ طلبات لسه متعملتش</span><b style="color:var(--danger);">${pending}</b></div>
+      <div class="list-item"><span>طلبات لسه متعملتش</span><b style="color:var(--danger);">${pending}</b></div>
       <div class="list-item"><span> أفكار قديمة (partner_ideas)</span><b style="color:var(--gold);">${Object.keys(work.ideasData || {}).length}</b></div>
       <div class="list-item"><span> عدد المرسِلين</span><b style="color:var(--gold);">${work.threads.length}</b></div>`;
     ov.classList.add('active');

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   💬 WA-CHAT ENGINE — شات بتصميم WhatsApp Web
+   WA-CHAT ENGINE — شات بتصميم WhatsApp Web
    الشات العام + الخاص + المكالمات + الحالات + المجموعات
    (مش بيلمس شات الإدارة — admin_chat / owner_work منفصلين تمامًا)
    ═══════════════════════════════════════════════════════════════════
@@ -21,6 +21,15 @@ const qs = (s, r = document) => r.querySelector(s);
 const qsa = (s, r = document) => [...r.querySelectorAll(s)];
 const now = () => Date.now();
 const EN = () => localStorage.getItem('lang') === 'en';
+/* أيقونات SVG مشتركة (pt-icons.js) بدل الإيموجي */
+const ICO = (n) => (typeof window.ICO === 'function' ? window.ICO(n) : '');
+/* رسايل الإدارة الرسمية في الشات الجماعي بتتبعت باسم فيه رمز قبل الاسم */
+const isOfficialSender = (s) => {
+  const raw = String(s || '');
+  if (!/[^\p{L}\p{M}\s]/u.test(raw)) return false;
+  const name = raw.replace(/[^\p{L}\p{M}\s]/gu, '').trim();
+  return name === 'إدارة' || name === 'تنبيه';
+};
 
 const DAY = 86400000;
 
@@ -36,8 +45,8 @@ const T = {
     searchAll: 'ابحث أو ابدأ محادثة جديدة...', searchMsgs: 'ابحث في هذه المحادثة...',
     filterAll: 'الكل', filterUnread: 'غير مقروءة', filterFav: 'المفضلة', filterArchived: 'مؤرشفة',
     typeMsg: 'اكتب رسالة...', today: 'اليوم', yesterday: 'أمس',
-    emptyList: 'مفيش محادثات هنا — ابدأ واحدة من زرار ➕',
-    noMsgs: 'مفيش رسايل بعد — قول لأول سلام 👋',
+    emptyList: 'مفيش محادثات هنا — ابدأ واحدة جديدة',
+    noMsgs: 'مفيش رسايل بعد — قول لأول سلام',
     noCalls: 'مفيش سجل مكالمات', noStatus: 'مفيش حالات لسه', noGroups: 'مفيش مجتمعات — اعمل واحدة!',
     contactInfo: 'معلومات العضو', groupInfo: 'معلومات المجموعة', searchIn: 'البحث في الرسائل',
     selectMsgs: 'تحديد الرسائل', mute: 'كتم الإشعارات', unmute: 'إلغاء الكتم',
@@ -56,14 +65,14 @@ const T = {
     wallDefault: 'النمط الافتراضي', wallPlain: 'سادة', wallDark: 'ليلي', wallWarm: 'دافي',
     off: 'إيقاف', d24: '24 ساعة', d7: '7 أيام', d90: '90 يوم',
     disappearOn: 'الرسائل ذاتية الاختفاء مفعّلة — رسايل جديدة بتختفي بعد المدة المحددة',
-    confirmClear: '⚠️ هتمسح كل رسايل المحادثة دي. متأكد؟',
-    confirmClearGlobal: '⚠️ ده الشات الجماعي — المسح هيشيل الرسايل عند كل اللاعبين! متأكد؟',
+    confirmClear: 'هتمسح كل رسايل المحادثة دي. متأكد؟',
+    confirmClearGlobal: 'ده الشات الجماعي — المسح هيشيل الرسايل عند كل اللاعبين! متأكد؟',
     blockedYou: 'مش تقدر تبعث — ده حظرك', blockedMe: 'تم حظرك من إرسال الرسائل لهذا المستخدم',
     unblocked: 'تم إلغاء الحظر', blocked: 'تم الحظر — مش هيقدر يبعتلك تاني',
-    reported: 'تم إرسال البلاغ للإدارة 🛡️', copied: 'تم النسخ ✓',
-    exported: 'تم تصدير المحادثة 📤', cleared: 'تم مسح المحادثة 🧹',
+    reported: 'تم إرسال البلاغ للإدارة', copied: 'تم النسخ ✓',
+    exported: 'تم تصدير المحادثة', cleared: 'تم مسح المحادثة',
     mutedChat: 'تم كتم إشعارات المحادثة', unmutedChat: 'رجعت إشعارات المحادثة',
-    favAdd: 'اتضافت للمفضلة ⭐', favRemove: 'اتشالت من المفضلة',
+    favAdd: 'اتضافت للمفضلة', favRemove: 'اتشالت من المفضلة',
     selectHint: 'حدد الرسايل اللي عايزها',
     selDelete: 'حذف', selStar: 'نجمة', selForward: 'إعادة توجيه', selCancel: 'إلغاء',
     deleteConfirm: 'هتحذف الرسايل المحددة. متأكد؟',
@@ -74,7 +83,7 @@ const T = {
     callOut: 'صادرة', callIn: 'واردة', callVoice: 'مكالمة صوتية',
     callSelf: 'مفيش مكالمات جماعية — افتح محادثة خاصة الأول',
     callBusy: 'في مكالمة شغالة دلوقتي — استنى شوية',
-    callNow: 'اتصل الآن', back: '⬅ رجوع', redial: 'إعادة اتصال',
+    callNow: 'اتصل الآن', back: 'رجوع', redial: 'إعادة اتصال',
     myStatus: 'حالتي', addStatus: 'إضاف حالة نصية...', statusEmpty: 'اكتب حالتك...',
     statusPosted: 'حالتك اتعرضت ✓', status24: 'الحالات بتختفي بعد 24 ساعة',
     seen: 'شوفت', groupName: 'اسم المجموعة', groupMembers: 'اختار الأعضاء (أصحابك)',
@@ -86,7 +95,7 @@ const T = {
     noUsers: 'مفيش نتايج', loggedIn: 'لازم تسجل دخول الأول!',
     archivedEmpty: 'مفيش محادثات مؤرشفة', starredEmpty: 'مفيش رسايل مميزة بنجمة',
     starLoc: 'من محادثة', openIt: 'افتح',
-    msgDeleted: '🚫 الرسالة دي اتمسحت',
+    msgDeleted: 'الرسالة دي اتمسحت',
     sysOfficial: 'رسالة رسمية',
     enc: 'الرسايل متشفرة بين طرفيك — محدش تاني يقدر يقراها',
     duration: 'المدة', today2: 'د', hour2: 'س', min2: 'دقيقة',
@@ -103,8 +112,8 @@ const T = {
     voteTap: 'اضغط على خيار للتصويت', voted: 'صوّت', votes: 'صوت',
     eventTitle: 'عنوان الحدث', eventWhen: 'الموعد', eventCreated: 'الحدث اتبعت ✓',
     going: 'هحضر ✓', notGoing: 'حضور؟', goingCnt: 'حاضر',
-    voiceSent: 'الرسالة الصوتية اتبعتت 🎤', micDeniedShort: 'مفيش صلاحية مايك 🚫',
-    callLink: 'إرسال رابط مكالمة', joinCall: 'اضغط للانضمام للمكالمة 📞',
+    voiceSent: 'الرسالة الصوتية اتبعتت', micDeniedShort: 'مفيش صلاحية مايك',
+    callLink: 'إرسال رابط مكالمة', joinCall: 'اضغط للانضمام للمكالمة',
     groupCallTitle: 'مكالمة جماعية', callLinkSent: 'دعوة المكالمة اتبعتت ✓',
     photo: 'صورة', video: 'فيديو', sticker: 'ملصق', file: 'ملف',
     backSite: 'رجوع', langToggle: 'EN'
@@ -119,8 +128,8 @@ const T = {
     searchAll: 'Search or start a new chat...', searchMsgs: 'Search in this chat...',
     filterAll: 'All', filterUnread: 'Unread', filterFav: 'Favourites', filterArchived: 'Archived',
     typeMsg: 'Type a message...', today: 'Today', yesterday: 'Yesterday',
-    emptyList: 'No chats here — start one from ➕',
-    noMsgs: 'No messages yet — say hi 👋',
+    emptyList: 'No chats here — start a new one',
+    noMsgs: 'No messages yet — say hi',
     noCalls: 'No call history', noStatus: 'No statuses yet', noGroups: 'No communities — create one!',
     contactInfo: 'Contact info', groupInfo: 'Group info', searchIn: 'Search messages',
     selectMsgs: 'Select messages', mute: 'Mute notifications', unmute: 'Unmute',
@@ -139,14 +148,14 @@ const T = {
     wallDefault: 'Default pattern', wallPlain: 'Plain', wallDark: 'Night', wallWarm: 'Warm',
     off: 'Off', d24: '24 hours', d7: '7 days', d90: '90 days',
     disappearOn: 'Disappearing messages are on — new messages vanish after the selected time',
-    confirmClear: '⚠️ This will delete ALL messages in this chat. Sure?',
-    confirmClearGlobal: '⚠️ This is the GLOBAL chat — clearing removes messages for everyone! Sure?',
+    confirmClear: 'This will delete ALL messages in this chat. Sure?',
+    confirmClearGlobal: 'This is the GLOBAL chat — clearing removes messages for everyone! Sure?',
     blockedYou: "Can't send — you blocked them", blockedMe: 'You are blocked from messaging this user',
     unblocked: 'Unblocked', blocked: 'Blocked — they can no longer message you',
-    reported: 'Report sent to admins 🛡️', copied: 'Copied ✓',
-    exported: 'Chat exported 📤', cleared: 'Chat cleared 🧹',
+    reported: 'Report sent to admins', copied: 'Copied ✓',
+    exported: 'Chat exported', cleared: 'Chat cleared',
     mutedChat: 'Chat notifications muted', unmutedChat: 'Chat notifications restored',
-    favAdd: 'Added to favourites ⭐', favRemove: 'Removed from favourites',
+    favAdd: 'Added to favourites', favRemove: 'Removed from favourites',
     selectHint: 'Select the messages you want',
     selDelete: 'Delete', selStar: 'Star', selForward: 'Forward', selCancel: 'Cancel',
     deleteConfirm: 'Selected messages will be deleted. Sure?',
@@ -157,7 +166,7 @@ const T = {
     callOut: 'Outgoing', callIn: 'Incoming', callVoice: 'Voice call',
     callSelf: 'No group calls — open a private chat first',
     callBusy: 'A call is already active — wait a moment',
-    callNow: 'Call now', back: '⬅ Back', redial: 'Redial',
+    callNow: 'Call now', back: 'Back', redial: 'Redial',
     myStatus: 'My status', addStatus: 'Add a text status...', statusEmpty: 'Write your status...',
     statusPosted: 'Status posted ✓', status24: 'Statuses disappear after 24h',
     seen: 'Seen', groupName: 'Group name', groupMembers: 'Pick members (your friends)',
@@ -169,7 +178,7 @@ const T = {
     noUsers: 'No results', loggedIn: 'You must log in first!',
     archivedEmpty: 'No archived chats', starredEmpty: 'No starred messages',
     starLoc: 'From chat', openIt: 'Open',
-    msgDeleted: '🚫 This message was deleted',
+    msgDeleted: 'This message was deleted',
     sysOfficial: 'Official message',
     enc: 'Messages are end-to-end between you two — no one else can read them',
     duration: 'Duration', today2: 'd', hour2: 'h', min2: 'min',
@@ -186,8 +195,8 @@ const T = {
     voteTap: 'Tap an option to vote', voted: 'voted', votes: 'votes',
     eventTitle: 'Event title', eventWhen: 'Date & time', eventCreated: 'Event sent ✓',
     going: 'Going ✓', notGoing: 'Join?', goingCnt: 'going',
-    voiceSent: 'Voice message sent 🎤', micDeniedShort: 'No microphone permission 🚫',
-    callLink: 'Send call link', joinCall: 'Tap to join the voice call 📞',
+    voiceSent: 'Voice message sent', micDeniedShort: 'No microphone permission',
+    callLink: 'Send call link', joinCall: 'Tap to join the voice call',
     groupCallTitle: 'Group call', callLinkSent: 'Call link sent ✓',
     photo: 'Photo', video: 'Video', sticker: 'Sticker', file: 'File',
     backSite: 'Back', langToggle: 'ع'
@@ -405,16 +414,16 @@ function renderRail() {
   const stSeenAt = LS.get('wa_statusSeen_' + ME, 0);
   Object.keys(S.statuses).forEach(u => { if (u !== ME && (S.statuses[u].ts || 0) > stSeenAt) stUnseen++; });
   const tabs = [
-    { id: 'chats', icon: '💬', title: t('chats'), badge: totalUnread() },
-    { id: 'calls', icon: '📞', title: t('calls'), badge: callsUnseen },
-    { id: 'status', icon: '⭕', title: t('status'), badge: stUnseen },
-    { id: 'groups', icon: '👥', title: t('groups'), badge: 0 }
+    { id: 'chats', icon: '', title: t('chats'), badge: totalUnread() },
+    { id: 'calls', icon: '', title: t('calls'), badge: callsUnseen },
+    { id: 'status', icon: '', title: t('status'), badge: stUnseen },
+    { id: 'groups', icon: '', title: t('groups'), badge: 0 }
   ];
   E.rail.innerHTML = tabs.map(tb =>
     `<button class="wa-rail-btn ${S.rail === tb.id ? 'active' : ''}" data-rail="${tb.id}" title="${h(tb.title)}">${tb.icon}${railBadgeHTML(tb.badge)}</button>`
   ).join('') + `
     <div class="wa-rail-sep"></div>
-    <button class="wa-rail-btn" data-wa-menu="new" title="${t('newChat')}">➕</button>
+    <button class="wa-rail-btn" data-wa-menu="new" title="${t('newChat')}"></button>
     <button class="wa-rail-btn" data-wa-menu="dots" title="${t('update')}">⋮</button>
     <div class="wa-rail-avatar" data-wa-menu="me" title="${h(me)}">${avatarInner(me, 36)}</div>`;
 
@@ -429,17 +438,17 @@ function renderRail() {
 function openRailMenu(kind, x, y) {
   if (kind === 'new') {
     openMenu([
-      { icon: '💬', label: t('newChat'), action: () => modalNewChat() },
-      { icon: '👥', label: t('newGroup'), action: () => modalNewGroup() },
-      { icon: '⭕', label: t('newStatus'), action: () => modalStatusCompose() }
+      { icon: '', label: t('newChat'), action: () => modalNewChat() },
+      { icon: '', label: t('newGroup'), action: () => modalNewGroup() },
+      { icon: '', label: t('newStatus'), action: () => modalStatusCompose() }
     ], x, y);
   } else if (kind === 'dots') {
     openMenu([
-      { icon: '📦', label: t('archived'), action: () => { S.rail = 'chats'; S.filter = 'archived'; renderRail(); renderList(); } },
-      { icon: '⭐', label: t('starred'), action: () => modalStarred() },
-      { icon: '☑️', label: t('selectChats'), action: () => enterSelectChats() },
+      { icon: '', label: t('archived'), action: () => { S.rail = 'chats'; S.filter = 'archived'; renderRail(); renderList(); } },
+      { icon: '', label: t('starred'), action: () => modalStarred() },
+      { icon: '', label: t('selectChats'), action: () => enterSelectChats() },
       '-',
-      { icon: '🔄', label: t('update'), action: () => location.reload() }
+      { icon: '', label: t('update'), action: () => location.reload() }
     ], x, y);
   } else if (kind === 'me') {
     location.href = 'profile.html?u=' + encodeURIComponent(me);
@@ -477,17 +486,17 @@ function totalUnread() {
 function previewText(m) {
   if (!m) return '';
   if (m.deleted) return t('msgDeleted');
-  if (m.type === 'photo') return '📷 ' + (m.text || t('photo'));
-  if (m.type === 'video') return '🎥 ' + (m.text || t('video'));
-  if (m.type === 'audio') return '🎵 ' + (m.text || t('audio'));
-  if (m.type === 'voice') return '🎤 ' + (m.dur ? fmtDur(m.dur) : t('voiceMsg'));
-  if (m.type === 'file') return '📄 ' + (m.name || t('file'));
-  if (m.type === 'sticker') return '🎟️ ' + t('sticker');
-  if (m.type === 'gif') return '🎬 GIF';
-  if (m.type === 'poll') return '📊 ' + (m.text || t('poll'));
-  if (m.type === 'event') return '📅 ' + (m.text || t('event'));
-  if (m.type === 'contact') return '👤 ' + (m.text || t('contact'));
-  if (m.type === 'call_link') return '📞 ' + t('joinCall');
+  if (m.type === 'photo') return (m.text || t('photo'));
+  if (m.type === 'video') return (m.text || t('video'));
+  if (m.type === 'audio') return (m.text || t('audio'));
+  if (m.type === 'voice') return (m.dur ? fmtDur(m.dur) : t('voiceMsg'));
+  if (m.type === 'file') return (m.name || t('file'));
+  if (m.type === 'sticker') return t('sticker');
+  if (m.type === 'gif') return 'GIF';
+  if (m.type === 'poll') return (m.text || t('poll'));
+  if (m.type === 'event') return (m.text || t('event'));
+  if (m.type === 'contact') return (m.text || t('contact'));
+  if (m.type === 'call_link') return t('joinCall');
   return m.text || '';
 }
 
@@ -506,15 +515,15 @@ function listHeader(title, actions = '') {
   return `<div class="wa-list-header"><div class="wa-list-title">${h(title)}</div><div class="wa-list-actions">${actions}</div></div>`;
 }
 function listSearch(placeholder, id) {
-  return `<div class="wa-search-wrap"><input class="wa-search" id="${id}" placeholder="${h(placeholder)}" value="${h(S.listSearch)}"><span class="wa-search-ico">🔍</span></div>`;
+  return `<div class="wa-search-wrap"><input class="wa-search" id="${id}" placeholder="${h(placeholder)}" value="${h(S.listSearch)}"><span class="wa-search-ico">${ICO('search')}</span></div>`;
 }
 
 function renderChatsList() {
   const selecting = S.selectingChats;
   let html = listHeader(t('chats'),
-    `<button class="wa-icon-btn" data-act="newchat" title="${t('newChat')}">➕</button>
+    `<button class="wa-icon-btn" data-act="newchat" title="${t('newChat')}"></button>
      ${selecting
-      ? `<button class="wa-icon-btn" data-act="selarchive" title="${t('archived')}">📦</button><button class="wa-icon-btn" data-act="selcancel" title="${t('selCancel')}">✖</button>`
+      ? `<button class="wa-icon-btn" data-act="selarchive" title="${t('archived')}"></button><button class="wa-icon-btn" data-act="selcancel" title="${t('selCancel')}">✖</button>`
       : ''}`);
   if (!selecting) html += listSearch(t('searchAll'), 'waListSearch');
   if (!selecting) {
@@ -609,14 +618,14 @@ function wireChatsList() {
 function chatItemMenu(ck, x, y) {
   const p = parseKey(ck);
   const items = [
-    { icon: '📥', label: archivedFor(ck) ? t('chats') : t('archived'), action: () => { setArchived(ck, !archivedFor(ck)); renderList(); } },
-    { icon: favFor(ck) ? '☆' : '⭐', label: favFor(ck) ? t('unfav') : t('fav'), action: () => { setFav(ck, !favFor(ck)); renderList(); } },
-    { icon: mutedFor(ck) ? '🔔' : '🔇', label: mutedFor(ck) ? t('unmute') : t('mute'), action: () => { setMuted(ck, !mutedFor(ck)); renderList(); toast(mutedFor(ck) ? t('mutedChat') : t('unmutedChat')); } },
-    { icon: '☑️', label: t('selectChats'), action: () => { S.selectedChats = new Set([ck]); enterSelectChats(); } },
+    { icon: '', label: archivedFor(ck) ? t('chats') : t('archived'), action: () => { setArchived(ck, !archivedFor(ck)); renderList(); } },
+    { icon: favFor(ck) ? '☆' : '', label: favFor(ck) ? t('unfav') : t('fav'), action: () => { setFav(ck, !favFor(ck)); renderList(); } },
+    { icon: '', label: mutedFor(ck) ? t('unmute') : t('mute'), action: () => { setMuted(ck, !mutedFor(ck)); renderList(); toast(mutedFor(ck) ? t('mutedChat') : t('unmutedChat')); } },
+    { icon: '', label: t('selectChats'), action: () => { S.selectedChats = new Set([ck]); enterSelectChats(); } },
     '-',
-    { icon: '✅', label: 'Mark read', action: () => { const l = lastMsgOf(ck); if (l) { LS.set(seenKey(ck), l.time); renderList(); } } }
+    { icon: '', label: 'Mark read', action: () => { const l = lastMsgOf(ck); if (l) { LS.set(seenKey(ck), l.time); renderList(); } } }
   ];
-  if (p.kind === 'private') items.push({ icon: '🚫', label: t('block'), danger: true, action: () => toggleBlock(p.other) });
+  if (p.kind === 'private') items.push({ icon: '', label: t('block'), danger: true, action: () => toggleBlock(p.other) });
   openMenu(items, x, y);
 }
 
@@ -628,14 +637,14 @@ function exitSelectChats() { S.selectingChats = false; S.selectedChats = new Set
    ═══════════════════════════════════════════════════════════════════ */
 function renderCallsList() {
   const calls = Object.keys(S.myCalls).map(id => ({ id, ...S.myCalls[id] })).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 60);
-  let html = listHeader(t('calls'), `<button class="wa-icon-btn" data-act="newchat" title="${t('newChat')}">➕</button>`);
+  let html = listHeader(t('calls'), `<button class="wa-icon-btn" data-act="newchat" title="${t('newChat')}"></button>`);
   html += listSearch(t('searchAll'), 'waListSearch');
   html += `<div class="wa-chats">`;
   if (!calls.length) html += `<div class="wa-chat-empty">${t('noCalls')}</div>`;
   else html += calls.map(c => {
     const outgoing = (c.from || '').toLowerCase() === ME;
     const other = outgoing ? c.to : c.from;
-    const ico = c.status === 'missed' ? '📴' : (outgoing ? '↗️' : '↙️');
+    const ico = c.status === 'missed' ? ICO('ban') : (outgoing ? ICO('arrow-up') : ICO('arrow-down'));
     const col = c.status === 'missed' ? '#ef6b5d' : 'var(--wa-accent-2)';
     return `<div class="wa-chat-item" data-callto="${h(other || '')}">
       <div class="wa-avatar">${avatarInner(other, 48)}<span class="wa-presence-dot ${isOnline(other) ? 'on' : ''}"></span></div>
@@ -643,7 +652,7 @@ function renderCallsList() {
         <div class="wa-chat-top"><span class="wa-chat-name">${h(other || '؟')}</span></div>
         <div class="wa-chat-bottom"><span class="wa-chat-preview" style="color:${col}">${ico} ${h(fmtListTime(c.ts))} ${c.dur ? '· ' + fmtDur(c.dur) : ''}</span></div>
       </div>
-      <button class="wa-icon-btn" data-redial="${h(other || '')}" title="${t('callNow')}">📞</button>
+      <button class="wa-icon-btn" data-redial="${h(other || '')}" title="${t('callNow')}"></button>
     </div>`;
   }).join('');
   html += `</div>`;
@@ -671,7 +680,7 @@ function liveStatuses() {
 function renderStatusList() {
   const mine = liveStatuses()[ME];
   const others = Object.keys(liveStatuses()).filter(u => u !== ME);
-  let html = listHeader(t('status'), `<button class="wa-icon-btn" data-act="addstatus" title="${t('newStatus')}">➕</button>`);
+  let html = listHeader(t('status'), `<button class="wa-icon-btn" data-act="addstatus" title="${t('newStatus')}"></button>`);
   html += `<div class="wa-chats">`;
   html += `<div class="wa-chat-item" data-st="me">
     <div class="wa-avatar" style="${mine ? '' : 'background:var(--wa-hover);color:var(--wa-accent-2)'}">${mine ? avatarInner(me, 48) : '＋'}</div>
@@ -698,7 +707,7 @@ function renderStatusList() {
    ═══════════════════════════════════════════════════════════════════ */
 function renderGroupsList() {
   const mine = Object.keys(S.groups).filter(gid => { const g = S.groups[gid] || {}; return g.members && (g.members[ME] || g.owner === ME); });
-  let html = listHeader(t('groups'), `<button class="wa-icon-btn" data-act="newgroup" title="${t('newGroup')}">➕</button>`);
+  let html = listHeader(t('groups'), `<button class="wa-icon-btn" data-act="newgroup" title="${t('newGroup')}"></button>`);
   html += listSearch(t('searchAll'), 'waListSearch');
   html += `<div class="wa-chats">`;
   const q = S.listSearch.toLowerCase();
@@ -709,7 +718,7 @@ function renderGroupsList() {
     const cnt = r.g.members ? Object.keys(r.g.members).length : 1;
     const last = lastMsgOf(ck);
     return `<div class="wa-chat-item" data-ck="${h(ck)}" data-wa-menu="chatitem">
-      <div class="wa-avatar">${avatarInner(null, 48)}<span style="position:absolute;font-size:22px">👥</span></div>
+      <div class="wa-avatar">${avatarInner(null, 48)}</div>
       <div class="wa-chat-mid">
         <div class="wa-chat-top"><span class="wa-chat-name">${h(r.g.name || 'Group')}</span><span class="wa-chat-time">${fmtListTime(last ? last.time : r.g.created)}</span></div>
         <div class="wa-chat-bottom"><span class="wa-chat-preview">${h(previewText(last))}</span>
@@ -798,16 +807,16 @@ function renderHeader() {
   }
   const blocked = p.kind === 'private' && (S.blockedMe[p.other] || S.blocks[p.other]);
   E.header.innerHTML = `
-    <button class="wa-icon-btn wa-back-btn" data-act="back">⬅</button>
+    <button class="wa-icon-btn wa-back-btn" data-act="back"></button>
     <div class="wa-avatar sm">${avatarInner(avU, 38)}<span class="wa-presence-dot ${p.kind === 'private' && avU && isOnline(avU) ? 'on' : ''}"></span></div>
     <div class="wa-chat-head-info" data-act="info">
       <div class="wa-chat-head-name">${h(chatName(ck))}${p.kind === 'private' && avU && isVerified(avU) ? ' ✓' : ''}</div>
       <div class="wa-chat-head-sub">${sub || (avU ? h(userRank(avU).text) : '')}</div>
     </div>
-    ${blocked ? `<span style="color:var(--wa-text-2);font-size:11px">🚫</span>` : ''}
-    ${p.kind === 'private' ? `<button class="wa-icon-btn" data-act="call" title="${t('callVoice')}">📞</button>` : ''}
-    ${p.kind === 'group' ? `<button class="wa-icon-btn" data-act="gcall" title="${t('groupCallTitle')}">📞</button>` : ''}
-    <button class="wa-icon-btn" data-act="search" title="${t('searchIn')}">🔍</button>
+    ${blocked ? `<span style="color:var(--wa-text-2);font-size:11px">${ICO('ban')}</span>` : ''}
+    ${p.kind === 'private' ? `<button class="wa-icon-btn" data-act="call" title="${t('callVoice')}"></button>` : ''}
+    ${p.kind === 'group' ? `<button class="wa-icon-btn" data-act="gcall" title="${t('groupCallTitle')}"></button>` : ''}
+    <button class="wa-icon-btn" data-act="search" title="${t('searchIn')}"></button>
     <button class="wa-icon-btn" data-act="menu" data-wa-menu="hdr" title="">⋮</button>`;
 
   qs('[data-act="back"]', E.header).onclick = closeChatPane;
@@ -821,27 +830,27 @@ function renderHeader() {
 function headerMenu(ck, x, y) {
   const p = parseKey(ck);
   const items = [];
-  if (p.kind !== 'group') items.push({ icon: 'ℹ️', label: p.kind === 'group' ? t('groupInfo') : t('contactInfo'), action: () => p.kind === 'group' ? modalGroupInfo() : modalContactInfo() });
-  else items.push({ icon: 'ℹ️', label: t('groupInfo'), action: () => modalGroupInfo() });
+  if (p.kind !== 'group') items.push({ icon: '', label: p.kind === 'group' ? t('groupInfo') : t('contactInfo'), action: () => p.kind === 'group' ? modalGroupInfo() : modalContactInfo() });
+  else items.push({ icon: '', label: t('groupInfo'), action: () => modalGroupInfo() });
   items.push(
-    { icon: '🔍', label: t('searchIn'), action: () => { const q = prompt(t('searchMsgs')); if (q !== null) { S.chatSearch = q; renderMessages(); } } },
-    { icon: '☑️', label: t('selectMsgs'), action: () => enterSelectMsgs() },
+    { icon: '', label: t('searchIn'), action: () => { const q = prompt(t('searchMsgs')); if (q !== null) { S.chatSearch = q; renderMessages(); } } },
+    { icon: '', label: t('selectMsgs'), action: () => enterSelectMsgs() },
     '-',
-    { icon: mutedFor(ck) ? '🔔' : '🔇', label: mutedFor(ck) ? t('unmute') : t('mute'), action: () => { setMuted(ck, !mutedFor(ck)); toast(mutedFor(ck) ? t('mutedChat') : t('unmutedChat')); renderList(); } }
+    { icon: '', label: mutedFor(ck) ? t('unmute') : t('mute'), action: () => { setMuted(ck, !mutedFor(ck)); toast(mutedFor(ck) ? t('mutedChat') : t('unmutedChat')); renderList(); } }
   );
-  if (p.kind !== 'global') items.push({ icon: '⏱️', label: t('disappear'), action: () => modalDisappearing(ck) });
+  if (p.kind !== 'global') items.push({ icon: '', label: t('disappear'), action: () => modalDisappearing(ck) });
   items.push(
-    { icon: '🎨', label: t('theme'), action: () => modalChatTheme(ck) },
-    { icon: favFor(ck) ? '☆' : '⭐', label: favFor(ck) ? t('unfav') : t('fav'), action: () => { setFav(ck, !favFor(ck)); renderList(); toast(favFor(ck) ? t('favAdd') : t('favRemove')); } },
-    { icon: '📤', label: t('exportChat'), action: () => exportChat(ck) },
+    { icon: '', label: t('theme'), action: () => modalChatTheme(ck) },
+    { icon: favFor(ck) ? '☆' : '', label: favFor(ck) ? t('unfav') : t('fav'), action: () => { setFav(ck, !favFor(ck)); renderList(); toast(favFor(ck) ? t('favAdd') : t('favRemove')); } },
+    { icon: '', label: t('exportChat'), action: () => exportChat(ck) },
     '-',
-    { icon: '🧹', label: t('clearChat'), danger: true, action: () => clearChat(ck) }
+    { icon: '', label: t('clearChat'), danger: true, action: () => clearChat(ck) }
   );
   if (p.kind === 'private') {
-    items.push({ icon: S.blocks[p.other] ? '✅' : '🚫', label: S.blocks[p.other] ? t('unblock') : t('block'), danger: !S.blocks[p.other], action: () => toggleBlock(p.other) });
-    items.push({ icon: '📞', label: t('callLink'), action: () => sendCallLink() });
-    items.push({ icon: '🛡️', label: t('report'), danger: true, action: () => reportChat(ck, p.other) });
-  } else if (p.kind !== 'global') items.push({ icon: '🛡️', label: t('report'), danger: true, action: () => reportChat(ck, chatName(ck)) });
+    items.push({ icon: '', label: S.blocks[p.other] ? t('unblock') : t('block'), danger: !S.blocks[p.other], action: () => toggleBlock(p.other) });
+    items.push({ icon: '', label: t('callLink'), action: () => sendCallLink() });
+    items.push({ icon: '', label: t('report'), danger: true, action: () => reportChat(ck, p.other) });
+  } else if (p.kind !== 'global') items.push({ icon: '', label: t('report'), danger: true, action: () => reportChat(ck, chatName(ck)) });
   openMenu(items, x, y);
 }
 
@@ -891,7 +900,7 @@ function renderMessages() {
   // pinned banner
   if (pinned && pinned.id) {
     E.pinned.style.display = 'flex';
-    E.pinned.innerHTML = `<span class="wa-pinned-ico">📌</span><span class="wa-pinned-text"><b>${h(pinned.sender)}:</b> ${h((pinned.text || '').slice(0, 80))}</span><button class="wa-icon-btn" data-act="unpin">✖</button>`;
+    E.pinned.innerHTML = `<span class="wa-pinned-ico">${ICO('arrow-up')}</span><span class="wa-pinned-text"><b>${h(pinned.sender)}:</b> ${h((pinned.text || '').slice(0, 80))}</span><button class="wa-icon-btn" data-act="unpin">✖</button>`;
     E.pinned.onclick = () => { const el = qs(`[data-mid="${h(pinned.id)}"]`, E.messages); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('pulse'); setTimeout(() => el.classList.remove('pulse'), 600); } };
     const up = qs('[data-act="unpin"]', E.pinned);
     if (up) up.onclick = (ev) => { ev.stopPropagation(); set(ref(db, roomPathFor(ck).meta + '/pinned'), null); };
@@ -930,7 +939,7 @@ function msgBubbleHTML(ck, m, q) {
   const p = parseKey(ck);
   const mine = isMe(m.sender);
   const cls = mine ? 'me' : 'them';
-  const official = p.kind === 'global' && (m.sender === '📢 إدارة' || m.sender === '⚠️ تنبيه');
+  const official = p.kind === 'global' && isOfficialSender(m.sender);
   const showSender = !mine && (p.kind !== 'private');
   const reactions = Object.entries(m.reactions || {});
   const starred = isStarred(ck, m.id);
@@ -946,10 +955,10 @@ function msgBubbleHTML(ck, m, q) {
     <span class="wa-msg-check ${sel}" data-mcheck="${h(m.id)}">✓</span>
     <div class="wa-msg${stickerCls}" style="${official ? 'border:1px solid rgba(255,215,0,0.4)' : ''}">
       ${showSender ? `<div class="wa-msg-sender" style="color:${official ? '#ffd54f' : senderColor}">${h(m.sender)}${isVerified(m.sender) ? ' ✓' : ''}</div>` : ''}
-      ${m.forwarded ? `<div class="wa-msg-forwarded">↪️ ${t('forward')}</div>` : ''}
+      ${m.forwarded ? `<div class="wa-msg-forwarded">${t('forward')}</div>` : ''}
       ${m.replyTo ? `<div class="wa-quote" data-quote="${h((m.replyTo || {}).id || '')}"><div class="wa-quote-name">${h(m.replyTo.sender)}</div><div class="wa-quote-text">${h((m.replyTo.text || '').slice(0, 90))}</div></div>` : ''}
       ${bodyHTML}
-      <div class="wa-msg-meta">${isPinned ? '📌 ' : ''}${starred ? '<span class="wa-msg-star">⭐</span>' : ''}${fmtTime(m.time)}${ticks}</div>
+      <div class="wa-msg-meta">${isPinned ? ICO('arrow-up') : ''}${starred ? '<span class="wa-msg-star">' + ICO('star') + '</span>' : ''}${fmtTime(m.time)}${ticks}</div>
       ${reactions.length ? `<div class="wa-msg-reactions">${reactions.map(([u, e]) => `<span class="wa-react-chip" data-react="${h(m.id)}" data-emoji="${h(e)}" title="${h(u)}">${e}</span>`).join('')}</div>` : ''}
     </div>
   </div>`;
@@ -981,22 +990,22 @@ function typeBodyHTML(ck, m, hl) {
     }
     case 'file':
       return `<div class="wa-msg-body"><div class="wa-msg-file">
-        <span class="f-ico">📄</span>
+        <span class="f-ico">${ICO('file')}</span>
         <span style="min-width:0"><span class="f-name">${h(m.name || t('file'))}</span><br><span class="f-size">${fmtBytes(m.size || dataURLSize(m.data || ''))}</span></span>
-        <button class="wa-icon-btn f-dl" data-dlm="${h(m.id)}" title="${EN() ? 'Download' : 'تنزيل'}">⬇️</button>
+        <button class="wa-icon-btn f-dl" data-dlm="${h(m.id)}" title="${EN() ? 'Download' : 'تنزيل'}">${ICO('arrow-down')}</button>
       </div>${cap}</div>`;
     case 'contact':
       return `<div class="wa-msg-body"><div class="wa-msg-contact" data-opencontact="${h(m.text || '')}" style="cursor:pointer">
         <div class="wa-avatar">${avatarInner(m.text || '', 42)}</div>
         <div><div class="c-name">${h(m.text || '')} ${isVerified(m.text) ? '✓' : ''}</div><div class="c-sub">${h(userRank(m.text).text)}</div></div>
-        <span style="margin-inline-start:auto">👤</span>
+        <span style="margin-inline-start:auto">${ICO('user')}</span>
       </div></div>`;
     case 'poll': {
       const opts = m.pollOptions || [];
       const votes = m.votes || {};
       const total = Object.keys(votes).length;
       return `<div class="wa-msg-body"><div class="wa-msg-poll">
-        <div class="wa-poll-q">📊 ${hl(m.text)}</div>
+        <div class="wa-poll-q">${hl(m.text)}</div>
         ${opts.map((o, i) => {
         const cnt = Object.values(votes).filter(v => v === i).length;
         const pct = total ? Math.round(cnt * 100 / total) : 0;
@@ -1015,15 +1024,15 @@ function typeBodyHTML(ck, m, hl) {
       return `<div class="wa-msg-body"><div class="wa-msg-event">
         <div class="wa-event-head">
           <div class="wa-event-date"><b>${d.getDate()}</b><span>${d.toLocaleDateString(EN() ? 'en-US' : 'ar-EG', { month: 'short' })}</span></div>
-          <div style="min-width:0"><div class="wa-event-title">📅 ${hl(m.text)}</div>
+          <div style="min-width:0"><div class="wa-event-title">${hl(m.text)}</div>
             <div class="wa-event-when">${d.toLocaleString(EN() ? 'en-US' : 'ar-EG', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>
         </div>
         <button class="wa-event-rsvp ${iGo ? 'going' : ''}" data-rsvp="${h(m.id)}">${iGo ? t('going') : t('notGoing')}</button>
-        <div class="wa-event-cnt">✅ ${Object.keys(going).length} ${t('goingCnt')}</div>
+        <div class="wa-event-cnt">${Object.keys(going).length} ${t('goingCnt')}</div>
       </div></div>`;
     }
     case 'call_link':
-      return `<div class="wa-msg-body"><div style="text-align:center;padding:2px 0">📞<div style="font-weight:900;margin-top:2px">${hl(m.text || t('callVoice'))}</div>
+      return `<div class="wa-msg-body"><div style="text-align:center;padding:2px 0"><div style="font-weight:900;margin-top:2px">${hl(m.text || t('callVoice'))}</div>
         <button class="wa-msg-callbtn" data-joincall="${h(m.target || '')}">${t('joinCall')}</button></div></div>`;
     default: {
       return `<div class="wa-msg-body">${hl(m.text)}</div>`;
@@ -1038,23 +1047,23 @@ function msgContextMenu(ck, mid, x, y) {
   const m = (S.msgs[ck] || []).find(v => v.id === mid); if (!m) return;
   const mine = isMe(m.sender);
   const p = parseKey(ck);
-  const official = p.kind === 'global' && (m.sender === '📢 إدارة' || m.sender === '⚠️ تنبيه');
+  const official = p.kind === 'global' && isOfficialSender(m.sender);
   const isMedia = m.type && m.type !== 'text';
   const items = [
-    { icon: 'ℹ️', label: t('msgInfo'), action: () => modalMsgInfo(ck, m) },
-    { icon: '↩️', label: t('reply'), action: () => setReply(m) },
+    { icon: '', label: t('msgInfo'), action: () => modalMsgInfo(ck, m) },
+    { icon: '', label: t('reply'), action: () => setReply(m) },
     isMedia
-      ? { icon: '⬇️', label: EN() ? 'Download' : 'تنزيل', action: () => downloadMedia(m) }
-      : { icon: '📋', label: t('copy'), action: () => { navigator.clipboard.writeText(m.text || '').catch(() => {}); toast(t('copied')); } },
-    { icon: '😊', label: t('react'), action: () => showReactBar(mid, x, y) },
-    { icon: '↪️', label: t('forward'), action: () => modalForward(ck, m) },
-    { icon: '📌', label: (S.meta[ck] || {}).pinned && S.meta[ck].pinned.id === mid ? t('unpin') : t('pin'), action: () => togglePin(ck, m) },
-    { icon: isStarred(ck, mid) ? '☆' : '⭐', label: isStarred(ck, mid) ? t('unstar') : t('star'), action: () => { setStar(ck, mid, isStarred(ck, mid) ? null : { text: previewText(m), sender: m.sender, time: m.time }); renderMessages(); toast(isStarred(ck, mid) ? t('star') : t('unstar')); } }
+      ? { icon: '', label: EN() ? 'Download' : 'تنزيل', action: () => downloadMedia(m) }
+      : { icon: '', label: t('copy'), action: () => { navigator.clipboard.writeText(m.text || '').catch(() => {}); toast(t('copied')); } },
+    { icon: '', label: t('react'), action: () => showReactBar(mid, x, y) },
+    { icon: '', label: t('forward'), action: () => modalForward(ck, m) },
+    { icon: '', label: (S.meta[ck] || {}).pinned && S.meta[ck].pinned.id === mid ? t('unpin') : t('pin'), action: () => togglePin(ck, m) },
+    { icon: isStarred(ck, mid) ? '☆' : '', label: isStarred(ck, mid) ? t('unstar') : t('star'), action: () => { setStar(ck, mid, isStarred(ck, mid) ? null : { text: previewText(m), sender: m.sender, time: m.time }); renderMessages(); toast(isStarred(ck, mid) ? t('star') : t('unstar')); } }
   ];
   if (!official && (mine || p.kind !== 'global')) {
     items.push('-');
-    if (mine) items.push({ icon: '🗑️', label: t('deleted4all'), danger: true, action: () => deleteForAll(ck, m) });
-    items.push({ icon: '🚫', label: t('delMine'), danger: true, action: () => { hideMsg(ck, mid); renderMessages(); renderList(); } });
+    if (mine) items.push({ icon: '', label: t('deleted4all'), danger: true, action: () => deleteForAll(ck, m) });
+    items.push({ icon: '', label: t('delMine'), danger: true, action: () => { hideMsg(ck, mid); renderMessages(); renderList(); } });
   }
   openMenu(items, x, y);
 }
@@ -1064,7 +1073,7 @@ function showReactBar(mid, x, y) {
   closeMenus();
   const bar = document.createElement('div');
   bar.className = 'wa-react-bar show';
-  bar.innerHTML = QUICK_REACTIONS.map(e => `<button class="wa-react-btn" data-e="${e}">${e}</button>`).join('') + `<span class="wa-react-more">➕</span>`;
+  bar.innerHTML = QUICK_REACTIONS.map(e => `<button class="wa-react-btn" data-e="${e}">${e}</button>`).join('') + `<span class="wa-react-more">${ICO('plus')}</span>`;
   document.body.appendChild(bar);
   const r = bar.getBoundingClientRect();
   let left = Math.min(Math.max(8, x - r.width / 2), innerWidth - r.width - 8);
@@ -1205,11 +1214,11 @@ function toggleSelect(mid) {
 function renderSelectBar() {
   if (!S.selecting) { E.selectBar.innerHTML = ''; return; }
   E.selectBar.innerHTML = `
-    <button class="wa-icon-btn" data-act="selclose">⬅</button>
+    <button class="wa-icon-btn" data-act="selclose">${ICO('arrow')}</button>
     <span class="wa-select-count">${S.selected.size}</span>
-    <button class="wa-icon-btn" data-act="selstar" title="${t('selStar')}">⭐</button>
-    <button class="wa-icon-btn" data-act="selfwd" title="${t('selForward')}">↪️</button>
-    <button class="wa-icon-btn" data-act="seldel" title="${t('selDelete')}">🗑️</button>`;
+    <button class="wa-icon-btn" data-act="selstar" title="${t('selStar')}">${ICO('star')}</button>
+    <button class="wa-icon-btn" data-act="selfwd" title="${t('selForward')}">${ICO('share')}</button>
+    <button class="wa-icon-btn" data-act="seldel" title="${t('selDelete')}">${ICO('trash')}</button>`;
   qs('[data-act="selclose"]', E.selectBar).onclick = exitSelectMsgs;
   qs('[data-act="selstar"]', E.selectBar).onclick = () => { S.selected.forEach(mid => { const m = (S.msgs[S.active] || []).find(v => v.id === mid); if (m && !isStarred(S.active, mid)) setStar(S.active, mid, { text: m.text, sender: m.sender, time: m.time }); }); exitSelectMsgs(); renderMessages(); };
   qs('[data-act="selfwd"]', E.selectBar).onclick = () => { modalForward(S.active, null, [...S.selected]); };
@@ -1239,7 +1248,7 @@ function renderInputBar() {
   S.pending = null;
   E.inputBar.innerHTML = `
     <button class="wa-icon-btn" data-act="emoji" title="Emoji"></button>
-    <button class="wa-icon-btn" data-act="attach" title="${h(t('attach'))}">➕</button>
+    <button class="wa-icon-btn" data-act="attach" title="${h(t('attach'))}"></button>
     <textarea id="waInput" rows="1" placeholder="${h(t('typeMsg'))}"></textarea>
     <button class="wa-icon-btn" data-act="mic" title="${h(t('voiceMsg'))}"></button>
     <button class="wa-send-btn" data-act="send" title="➤">➤</button>`;
@@ -1270,7 +1279,7 @@ async function sendRaw(msg) {
     await push(ref(db, roomPathFor(ck).msgs), msg);
     pop(660);
     LS.set(seenKey(ck), msg.time);
-  } catch (e) { toast('❌ ' + (e.message || e), 'error'); }
+  } catch (e) { toast((e.message || e), 'error'); }
   sendTypingStop(ck);
 }
 
@@ -1322,12 +1331,12 @@ function openAttachMenu(rect) {
   m.style.left = (rect.left - 60) + 'px';
   m.style.left = Math.max(8, Math.min(rect.left - 60, innerWidth - 240)) + 'px';
   const items = [
-    { ico: '🖼️', label: t('photosVideos'), act: () => pickFile('photo') },
-    { ico: '📄', label: t('document'), act: () => pickFile('doc') },
-    { ico: '🎵', label: t('audio'), act: () => pickFile('audio') },
-    { ico: '👤', label: t('contact'), act: () => modalPickContact() },
-    { ico: '📊', label: t('poll'), act: () => modalPoll() },
-    { ico: '📅', label: t('event'), act: () => modalEvent() }
+    { ico: '', label: t('photosVideos'), act: () => pickFile('photo') },
+    { ico: '', label: t('document'), act: () => pickFile('doc') },
+    { ico: '', label: t('audio'), act: () => pickFile('audio') },
+    { ico: '', label: t('contact'), act: () => modalPickContact() },
+    { ico: '', label: t('poll'), act: () => modalPoll() },
+    { ico: '', label: t('event'), act: () => modalEvent() }
   ];
   m.innerHTML = items.map((it, i) => `<button class="wa-attach-item" data-i="${i}"><span class="ico">${it.ico}</span>${h(it.label)}</button>`).join('');
   document.body.appendChild(m);
@@ -1374,7 +1383,7 @@ function showPending(pd) {
   const bar = qs('.wa-send-preview', E.chat) || (() => { const d = document.createElement('div'); d.className = 'wa-send-preview'; E.chat.insertBefore(d, E.inputBar); return d; })();
   bar.classList.add('show');
   bar.innerHTML = `
-    ${pd.type === 'photo' || pd.type === 'video' ? (pd.type === 'photo' ? `<img src="${h(pd.data)}">` : '🎥') : pd.type === 'audio' ? '🎵' : '📄'}
+    ${pd.type === 'photo' || pd.type === 'video' ? (pd.type === 'photo' ? `<img src="${h(pd.data)}">` : ICO('camera')) : pd.type === 'audio' ? ICO('volume') : ICO('file')}
     <span class="sp-name">${h(pd.name || t(pd.type))} · ${fmtBytes(pd.size || 0)}</span>
     <input class="wa-caption" placeholder="${h(t('caption'))}">
     <button class="wa-icon-btn" data-spclose>✖</button>`;
@@ -1404,7 +1413,7 @@ async function startVoiceRecording() {
   bar.innerHTML = `<span class="wa-rec-dot"></span><span class="wa-rec-time" data-t>0:00</span>
     <div class="wa-rec-wave">${'<i></i>'.repeat(40)}</div>
     <button class="wa-send-btn" data-send title="${h(t('stopRec'))}">➤</button>
-    <button class="wa-icon-btn" data-cancel title="${h(t('cancelRec'))}">🗑️</button>`;
+    <button class="wa-icon-btn" data-cancel title="${h(t('cancelRec'))}">${ICO('trash')}</button>`;
   E.chat.insertBefore(bar, E.inputBar);
 
   // موجات حية
@@ -1521,9 +1530,9 @@ function openPicker(rect) {
   pk.style.left = left + 'px';
   pk.innerHTML = `
     <div class="wa-picker-tabs">
-      <button class="wa-picker-tab active" data-tab="emoji">😊 ${h(t('emojiTab'))}</button>
-      <button class="wa-picker-tab" data-tab="stickers">🎟️ ${h(t('stickersTab'))}</button>
-      <button class="wa-picker-tab" data-tab="gif">🎬 ${t('gifTab')}</button>
+      <button class="wa-picker-tab active" data-tab="emoji">${h(t('emojiTab'))}</button>
+      <button class="wa-picker-tab" data-tab="stickers">${h(t('stickersTab'))}</button>
+      <button class="wa-picker-tab" data-tab="gif">${t('gifTab')}</button>
     </div>
     <div class="wa-picker-search" data-search-wrap><input placeholder="${h(t('searchEmoji'))}"></div>
     <div class="wa-picker-cats" data-cats></div>
@@ -1574,7 +1583,7 @@ function openPicker(rect) {
         <input id="waGifUrl" placeholder="${h(t('pasteGifUrl'))}" style="flex:1;border:none;outline:none;background:var(--wa-search-bg);color:var(--wa-text);border-radius:8px;padding:8px 12px;font-family:Cairo;font-size:12.5px">
         <button class="wa-btn primary" data-gifurl>➤</button>
       </div>
-      <button class="wa-sticker-add" data-gifup style="width:100%">📎 ${EN() ? 'Upload GIF' : 'ارفع GIF من جهازك'}</button>
+      <button class="wa-sticker-add" data-gifup style="width:100%">${EN() ? 'Upload GIF' : 'ارفع GIF من جهازك'}</button>
       <div data-giftenor style="margin-top:10px"></div>`;
     qs('[data-gifurl]', body).onclick = () => {
       const u = qs('#waGifUrl', body).value.trim();
@@ -1669,7 +1678,7 @@ function modalPoll() {
       <input placeholder="${h(t('pollOpt'))} 1" style="width:100%;border:none;outline:none;background:var(--wa-input-bg);color:var(--wa-text);border-radius:9px;padding:10px 14px;font-family:Cairo;margin-bottom:8px">
       <input placeholder="${h(t('pollOpt'))} 2" style="width:100%;border:none;outline:none;background:var(--wa-input-bg);color:var(--wa-text);border-radius:9px;padding:10px 14px;font-family:Cairo;margin-bottom:8px">
     </div>
-    <button class="wa-btn ghost" id="waPollAdd" style="width:100%">➕ ${h(t('pollAddOpt'))}</button>`,
+    <button class="wa-btn ghost" id="waPollAdd" style="width:100%">${h(t('pollAddOpt'))}</button>`,
     `<button class="wa-btn ghost" data-mc>${h(t('cancel'))}</button><button class="wa-btn primary" data-mk>${h(t('create'))}</button>`);
   qs('[data-mc]', ov).onclick = closeModalBox;
   qs('#waPollAdd', ov).onclick = () => {
@@ -1770,8 +1779,8 @@ function modalContactInfo() {
       <div class="wa-profile-name">${h(u)} ${isVerified(u) ? '✓' : ''}</div>
       <div class="wa-profile-sub">${h(userRank(u).text)} · ${isOnline(u) ? t('online') : (ps && ps.last_seen ? t('offline') + ' ' + fmtListTime(ps.last_seen) : '—')}</div>
       <div class="wa-profile-actions">
-        <button class="wa-btn primary" data-mp>👤 ${h(t('profile'))}</button>
-        <button class="wa-btn ghost" data-mc2>📞 ${h(t('callNow'))}</button>
+        <button class="wa-btn primary" data-mp>${h(t('profile'))}</button>
+        <button class="wa-btn ghost" data-mc2>${h(t('callNow'))}</button>
         <button class="wa-btn danger" data-mb>${S.blocks[u] ? t('unblock') : t('block')}</button>
       </div>
     </div>`);
@@ -1789,8 +1798,8 @@ function modalGroupInfo() {
   const members = Object.keys(g.members || {});
   modal(t('groupInfo'), `
     <div class="wa-profile-card">
-      <div class="wa-avatar">👥</div>
-      <div class="wa-profile-name">${h(g.name || '')} 👥</div>
+      <div class="wa-avatar">${ICO('users')}</div>
+      <div class="wa-profile-name">${h(g.name || '')}</div>
       <div class="wa-profile-sub">${members.length + 1} ${t('membersP')} · ${h(t('from'))}: ${h(g.owner || '?')}</div>
     </div>
     <div style="margin-top:10px">
@@ -1807,9 +1816,9 @@ function modalMsgInfo(ck, m) {
   modal(t('msgInfo'), `
     <div class="wa-info-row"><b>${h(t('from'))}</b><span>${h(m.sender)}${mine ? ' (' + h(t('you')) + ')' : ''}</span></div>
     <div class="wa-info-row"><b>${h(t('time'))}</b><span>${new Date(m.time).toLocaleString(EN() ? 'en-US' : 'ar-EG')}</span></div>
-    <div class="wa-info-row"><b>${h(t('type'))}</b><span>💬 ${h(t('text'))}</span></div>
+    <div class="wa-info-row"><b>${h(t('type'))}</b><span>${h(t('text'))}</span></div>
     ${mine ? `<div class="wa-info-row"><b>${h(t('read'))}</b><span>${read ? '✓✓ ' + h(t('read')) : '✓ ' + h(t('sent'))}</span></div>` : ''}
-    ${Object.keys(m.reactions || {}).length ? `<div class="wa-info-row"><b>😊</b><span>${Object.entries(m.reactions).map(([u, e]) => h(u) + ' ' + e).join(' · ')}</span></div>` : ''}
+    ${Object.keys(m.reactions || {}).length ? `<div class="wa-info-row"><b>${ICO('heart')}</b><span>${Object.entries(m.reactions).map(([u, e]) => h(u) + ' ' + e).join(' · ')}</span></div>` : ''}
     <div class="wa-info-row" style="border:none"><b>${h(t('text'))}</b></div>
     <div style="background:var(--wa-hover);border-radius:8px;padding:10px">${h(m.text || '')}</div>`);
 }
@@ -1851,7 +1860,7 @@ function modalDisappearing(ck) {
   const opts = [[0, 'off'], [86400000, 'd24'], [7 * 86400000, 'd7'], [90 * 86400000, 'd90']];
   const ov = modal(t('disappear'), opts.map(o => `
     <label class="wa-set-row" style="cursor:pointer">
-      <span class="wa-set-label">⏱️ ${h(t(o[1]))}</span>
+      <span class="wa-set-label">${h(t(o[1]))}</span>
       <input type="radio" name="wattl" value="${o[0]}" ${cur === o[0] ? 'checked' : ''} style="accent-color:var(--wa-accent-2);width:17px;height:17px">
     </label>`).join(''),
     `<button class="wa-btn primary" data-mk>${h(t('save'))}</button>`);
@@ -1889,7 +1898,7 @@ function modalStarred() {
   Object.keys(all).forEach(ck => Object.keys(all[ck]).forEach(mid => rows.push({ ck, mid, info: all[ck][mid] })));
   modal(t('starred'), rows.length ? rows.map(r => `
     <div class="wa-pick-item" data-ck="${h(r.ck)}" data-mid="${h(r.mid)}" style="cursor:pointer">
-      <div class="wa-avatar sm">⭐</div>
+      <div class="wa-avatar sm">${ICO('star')}</div>
       <div style="flex:1;min-width:0">
         <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h(r.info.text || '')}</div>
         <div style="font-size:11px;color:var(--wa-text-2)">${h(r.info.sender)} · ${h(chatName(r.ck))} · ${fmtTime(r.info.time)}</div>
@@ -1962,7 +1971,7 @@ async function clearChat(ck) {
     else await set(ref(db, 'global_chat'), null);
     LS.set(seenKey(ck), now());
     toast(t('cleared'));
-  } catch (e) { toast('❌ ' + (e.message || e), 'error'); }
+  } catch (e) { toast((e.message || e), 'error'); }
 }
 
 async function toggleBlock(other) {
@@ -2004,7 +2013,7 @@ function notifyIncoming(ck, arr) {
   pop(520, 0.12, 0.04);
   if (window.triggerNotification) {
     const from = p.kind === 'private' ? p.other : (chatName(ck) || 'Group');
-    window.triggerNotification(from, '💬 ' + (p.kind === 'group' ? chatName(ck) : from), (m.text || '').slice(0, 80), 'message');
+    window.triggerNotification(from, (p.kind === 'group' ? chatName(ck) : from), (m.text || '').slice(0, 80), 'message');
   }
 }
 
@@ -2044,14 +2053,14 @@ function subscribeTyping(ck) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   📞 المكالمات — عبر WACalls (features/wa-calls.js — WebRTC حقيقي)
+   المكالمات — عبر WACalls (features/wa-calls.js — WebRTC حقيقي)
    ═══════════════════════════════════════════════════════════════════ */
 function startCall(other) {
-  if (!WACalls) return toast('📞', 'error');
+  if (!WACalls) return toast(EN() ? 'Calls unavailable' : 'المكالمات مش متاحة', 'error');
   WACalls.start(other);
 }
 function startGroupCall(gid) {
-  if (!WACalls) return toast('📞', 'error');
+  if (!WACalls) return toast(EN() ? 'Calls unavailable' : 'المكالمات مش متاحة', 'error');
   WACalls.startGroup(gid);
 }
 function sendCallLink() {
@@ -2062,12 +2071,12 @@ function sendCallLink() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   🚀 البوت + الـ Listeners العامة
+   البوت + الـ Listeners العامة
    ═══════════════════════════════════════════════════════════════════ */
 function showLoginNeeded() {
   document.body.insertAdjacentHTML('beforeend', `
     <div style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0b141a;color:#e9edef;font-family:Cairo">
-      <div style="text-align:center"><div style="font-size:44px">💬</div><div style="margin-top:12px;font-size:17px;font-weight:900">${h(t('loggedIn'))}</div>
+      <div style="text-align:center"><div style="font-size:44px">${ICO('message-square')}</div><div style="margin-top:12px;font-size:17px;font-weight:900">${h(t('loggedIn'))}</div>
       <a href="index.html" style="color:#25d366;display:inline-block;margin-top:14px">← Plot Twist</a></div>
     </div>`);
 }

@@ -180,7 +180,7 @@ function renderTeamBar() {
         const card = teamIds[i] ? cardById(teamIds[i]) : null;
         return card
             ? `<div class="team-slot filled"><img src="${card.image}" alt=""><span>${escapeHtml(cardName(card))}</span></div>`
-            : `<div class="team-slot">${i + 1}⃣</div>`;
+            : `<div class="team-slot">${i + 1}</div>`;
     }).join('');
 
     const full = teamIds.length === 3;
