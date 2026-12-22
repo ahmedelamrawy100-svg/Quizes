@@ -850,7 +850,7 @@ window.initQuiz = function(config) {
 
         function mountQuizPresentation() {
             const playScreen = document.getElementById('playScreen');
-            if (!playScreen || !window.matchMedia('(max-width: 680px)').matches) return;
+            if (!playScreen) return;
             const progressTrack = playScreen.querySelector('.progress');
             const timerFace = playScreen.querySelector('#timer');
             if (!progressTrack || !progressTrack.querySelector('#progress') || !timerFace ||
@@ -858,6 +858,26 @@ window.initQuiz = function(config) {
                 !playScreen.querySelector('#next')) return;
 
             playScreen.classList.add('quiz-presentation-ready');
+            if (!window.matchMedia('(max-width: 680px)').matches) {
+                let desktopTop = playScreen.querySelector('.quiz-desktop-top');
+                if (!desktopTop) {
+                    desktopTop = document.createElement('div');
+                    desktopTop.className = 'quiz-sticky-top quiz-desktop-top';
+                    progressTrack.parentNode.insertBefore(desktopTop, progressTrack);
+                }
+                let hud = desktopTop.querySelector('.quiz-desktop-hud');
+                if (!hud) {
+                    hud = document.createElement('div');
+                    hud.className = 'quiz-desktop-hud';
+                    desktopTop.insertBefore(hud, desktopTop.firstChild);
+                }
+                const title = document.getElementById('quiz-title');
+                if (title && title.parentElement !== hud) hud.appendChild(title);
+                if (timerFace.parentElement !== hud) hud.appendChild(timerFace);
+                if (progressTrack.parentElement !== desktopTop) desktopTop.appendChild(progressTrack);
+                return;
+            }
+
             let stickyTop = playScreen.querySelector('.quiz-sticky-top');
             if (!stickyTop) {
                 const progressParent = progressTrack.parentNode;
