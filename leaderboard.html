@@ -131,6 +131,19 @@
   const db = getDatabase(app);
 
   const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  // The Owner account never appears on the leaderboard: not on the podium, not in the
+  // ranking, not in the counts, and not in the pinned row. users_data carries no role
+  // field, so the owner is the account the site itself treats as owner (owner-core.js
+  // OWNER_USERNAME), plus any record that ever gains an explicit owner role.
+  const OWNER_NAMES = ['ahmed', 'owner'];
+  function isOwnerRecord(name, u) {
+    const n = String(name || '').trim().toLowerCase();
+    if (OWNER_NAMES.indexOf(n) >= 0) return true;
+    const role = u && (u.role || u.userRole || u.accountRole);
+    if (typeof role === 'string' && role.trim().toLowerCase() === 'owner') return true;
+    return !!(u && (u.isOwner === true || u.owner === true));
+  }
+  const viewerIsOwner = OWNER_NAMES.indexOf(me) >= 0;
   const fmt = n => Number(n || 0).toLocaleString('en-US');
 
   function initials(name) { return (name || '?').charAt(0).toUpperCase(); }
@@ -141,8 +154,8 @@
       const xp = Number(u.xp || u.totalXP || u.totalXp || 0) || 0;
       const wins = Number(u.wins || u.totalWins || 0) || 0;
       const level = Number(u.level || 0) || Math.max(1, Math.floor(xp / 1000) + 1);
-      return { name: key, xp, wins, level, pic: u.profilePic || u.avatar || '' };
-    }).filter(p => p.xp > 0).sort((a, b) => b.xp - a.xp);
+      return { name: key, xp, wins, level, pic: u.profilePic || u.avatar || '', isOwner: isOwnerRecord(key, u) };
+    }).filter(p => p.xp > 0 && !p.isOwner).sort((a, b) => b.xp - a.xp);
 
     const top = list.slice(0, 3);
     const rest = list.slice(3, 50);
@@ -173,7 +186,7 @@
     ).join('') || '<div class="pt-empty">مفيش لاعبين تانيين لسه.</div>';
 
     const myRankEl = document.getElementById('myRank');
-    const idx = list.findIndex(p => p.name.toLowerCase() === me);
+    const idx = viewerIsOwner ? -1 : list.findIndex(p => p.name.toLowerCase() === me);
     if (idx >= 0) {
       const p = list[idx];
       myRankEl.style.display = '';
