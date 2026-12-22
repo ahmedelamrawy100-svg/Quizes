@@ -828,6 +828,17 @@ window.initQuiz = function(config) {
         function mountQuizPresentation() {
             const playScreen = document.getElementById('playScreen');
             if (!playScreen) return;
+            let stickyTop = playScreen.querySelector('.quiz-sticky-top');
+            if (!stickyTop) {
+                const progressTrack = playScreen.querySelector('.progress');
+                const timerFace = document.getElementById('timer');
+                if (progressTrack && timerFace) {
+                    stickyTop = document.createElement('div');
+                    stickyTop.className = 'quiz-sticky-top';
+                    progressTrack.parentNode.insertBefore(stickyTop, progressTrack);
+                    stickyTop.append(progressTrack, timerFace);
+                }
+            }
             let strip = document.getElementById('quizBottomStrip');
             if (!strip) {
                 strip = document.createElement('div');
