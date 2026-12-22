@@ -43,9 +43,12 @@ function injectWorldBossUI() {
     </div>
     `;
 
+    // Only the homepage shell hosts the boss card. Quiz pages and section pages
+    // must not get a second copy injected at the top of their layout.
     const mainContent = document.getElementById('mainContent');
+    if (!mainContent) return;
     const announcementBar = document.getElementById('announcement-bar');
-    
+
     if (announcementBar) {
         announcementBar.insertAdjacentHTML('afterend', widgetHTML);
     } else if (mainContent) {
