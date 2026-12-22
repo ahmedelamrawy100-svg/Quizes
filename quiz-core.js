@@ -1707,47 +1707,8 @@ window.initQuiz = function(config) {
                 showToastMessage('أنجزت مرحلة في القصة!');
             }
 
-            if (isChallengeMode && myRoomCode) { 
-                let updateData = {}; 
-                if (myRole === 'player1') updateData.player1_score = score; 
-                else updateData.player2_score = score; 
-                const totalQ = currentQuestions.length || 1;
-
-                // the victory summary stays on screen; the duel only fills its comparison box,
-                // so both players finish in the same design as a solo run
-                const cmp = document.getElementById('nfChallengeResult');
-                const waitingText = activeLang === 'en'
-                    ? 'Waiting for your opponent to finish...'
-                    : 'في انتظار ما يخلص خصمك...';
-                if (cmp) cmp.innerHTML = '<div style="margin:0 0 14px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.05);font-family:Cairo,sans-serif;font-size:14px;font-weight:700;text-align:center;">' + waitingText + '</div>';
-
-                window.update(window.ref(window.db, 'rooms/' + myRoomCode), updateData).then(() => { 
-                    window.onValue(window.ref(window.db, 'rooms/' + myRoomCode), (snapshot) => { 
-                        const data = snapshot.val(); 
-                        if (!data) return;
-                        if (typeof data.player1_score === 'number' && typeof data.player2_score === 'number') { 
-                            const myScore = myRole === 'player1' ? data.player1_score : data.player2_score; 
-                            const opScore = myRole === 'player1' ? data.player2_score : data.player1_score; 
-                            const opName = (myRole === 'player1' ? data.player2_name : data.player1_name) || (activeLang === 'en' ? 'Opponent' : 'الخصم');
-
-                            if (myScore > opScore && window.NFDailyQuests) {
-                                try { window.NFDailyQuests.trackProgress('challenge_win', 1); } catch(e) {}
-                            }
-                            try {
-                                if (window.NFChallengeLink && window.NFChallengeLink.setDuel) {
-                                    window.NFChallengeLink.setDuel(opName, opScore, totalQ);
-                                    window.NFChallengeLink.onResult(myScore, totalQ);
-                                }
-                            } catch (e) {}
-
-                            try { window.remove(window.ref(window.db, 'rooms/' + myRoomCode)); } catch (e) {}
-                            try { localStorage.removeItem('activeRoomCode'); } catch (e) {}
-                        } 
-                    }); 
-                }); 
-            } 
-            else if (isChallengeMode && !myRoomCode) { setTimeout(() => { window.location.href = 'index.html'; }, 3000); } 
-            else {
+            if (isChallengeMode && !myRoomCode) { setTimeout(() => { window.location.href = 'index.html'; }, 3000); return; }
+            {   // one end screen for solo and duel: the duel only fills the comparison slot
                 let realHighScore = Number(localStorage.getItem(currentSaveKey)) || highestScore || 0;
                 if (score > realHighScore) {
                     localStorage.setItem(currentSaveKey, score);
@@ -1767,7 +1728,7 @@ window.initQuiz = function(config) {
                 let lbScore = score;
 
                 let seasonalMultiplier = 1;
-                if (window.NFSeasonal) {
+                if (window.NFSeasonal && window.db) {
                     const seasonsSnap = await window.get(window.ref(window.db, 'seasonal_events'));
                     const seasons = seasonsSnap.val() || {};
                     const now = Date.now();
@@ -2024,6 +1985,44 @@ window.initQuiz = function(config) {
                 document.dispatchEvent(new CustomEvent('nf:quiz-complete', {
                     detail: { score, total: currentQuestions.length, isSpeedrun }
                 }));
+
+                // ---- duel: the comparison slot fills the moment the opponent finishes ----
+                if (isChallengeMode && myRoomCode) {
+                    try {
+                        const duelTotal = currentQuestions.length || 1;
+                        const cmp = document.getElementById('nfChallengeResult');
+                        const waitingText = activeLang === 'en'
+                            ? 'Waiting for your opponent to finish...'
+                            : 'في انتظار ما يخلص خصمك...';
+                        if (cmp) cmp.innerHTML = '<div class="nf-duel-waiting">' + waitingText + '</div>';
+                        const updateData = {};
+                        if (myRole === 'player1') updateData.player1_score = score;
+                        else updateData.player2_score = score;
+                        window.update(window.ref(window.db, 'rooms/' + myRoomCode), updateData).then(() => {
+                            window.onValue(window.ref(window.db, 'rooms/' + myRoomCode), (snapshot) => {
+                                const data = snapshot.val();
+                                if (!data) return;
+                                if (typeof data.player1_score === 'number' && typeof data.player2_score === 'number') {
+                                    const myScore = myRole === 'player1' ? data.player1_score : data.player2_score;
+                                    const opScore = myRole === 'player1' ? data.player2_score : data.player1_score;
+                                    const opName = (myRole === 'player1' ? data.player2_name : data.player1_name)
+                                        || (activeLang === 'en' ? 'Opponent' : 'الخصم');
+                                    if (myScore > opScore && window.NFDailyQuests) {
+                                        try { window.NFDailyQuests.trackProgress('challenge_win', 1); } catch (e) {}
+                                    }
+                                    try {
+                                        if (window.NFChallengeLink && window.NFChallengeLink.setDuel) {
+                                            window.NFChallengeLink.setDuel(opName, opScore, duelTotal);
+                                            window.NFChallengeLink.onResult(myScore, duelTotal);
+                                        }
+                                    } catch (e) {}
+                                    try { window.remove(window.ref(window.db, 'rooms/' + myRoomCode)); } catch (e) {}
+                                    try { localStorage.removeItem('activeRoomCode'); } catch (e) {}
+                                }
+                            });
+                        });
+                    } catch (e) {}
+                }
             }
         }
 
