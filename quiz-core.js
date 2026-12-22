@@ -671,7 +671,15 @@ window.initQuiz = function(config) {
         window.nfRegisterRoom = function (code) {
             myRoomCode = code; myRole = 'player1'; isChallengeMode = true;
             try { localStorage.setItem('activeRoomCode', code); } catch (e) {}
-            const order = (currentQuestions || []).map(nfQuestionText);
+            // capture the same set startGame('challenge') will play, in this exact order
+            let duelSet = null;
+            try {
+                if (quizData && quizData.comprehensive && quizData.comprehensive.length) duelSet = quizData.comprehensive;
+                else if (quizData && quizData.all && quizData.all.length) duelSet = quizData.all;
+                else if (quizData && quizData.part1 && quizData.part1.length) duelSet = quizData.part1;
+            } catch (e) {}
+            if (!duelSet) duelSet = currentQuestions || [];
+            const order = duelSet.map(nfQuestionText);
             const written = window.set(window.ref(window.db, 'rooms/' + code), {
                 player1_score: null, player2_score: null,
                 status: 'waiting', quizType: currentSaveKey, created_at: Date.now(),
