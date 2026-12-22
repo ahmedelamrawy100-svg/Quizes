@@ -846,9 +846,24 @@ window.initQuiz = function(config) {
             if (!playScreen) return;
             let stickyTop = playScreen.querySelector('.quiz-sticky-top');
             if (!stickyTop) {
-                const progressTrack = playScreen.querySelector('.progress');
+                let progressTrack = playScreen.querySelector('.progress');
                 const timerFace = document.getElementById('timer');
-                if (progressTrack && timerFace) {
+                if (timerFace) {
+                    if (!progressTrack) {
+                        progressTrack = document.createElement('div');
+                        progressTrack.className = 'progress';
+                        const progressBar = document.createElement('div');
+                        progressBar.className = 'progress-bar';
+                        progressBar.id = 'progress';
+                        progressTrack.appendChild(progressBar);
+                        timerFace.parentNode.insertBefore(progressTrack, timerFace);
+                    } else if (!progressTrack.querySelector('#progress')) {
+                        const progressBar = document.createElement('div');
+                        progressBar.className = 'progress-bar';
+                        progressBar.id = 'progress';
+                        progressTrack.appendChild(progressBar);
+                    }
+                    const progressParent = progressTrack.parentNode;
                     stickyTop = document.createElement('div');
                     stickyTop.className = 'quiz-sticky-top';
                     const progressRow = document.createElement('div');
@@ -856,7 +871,6 @@ window.initQuiz = function(config) {
                     const progressLabel = document.createElement('span');
                     progressLabel.id = 'quizProgressLabel';
                     progressLabel.setAttribute('aria-live', 'polite');
-                    progressRow.append(progressTrack, progressLabel);
                     const timerRow = document.createElement('div');
                     timerRow.className = 'quiz-timer-row';
                     const heartsSlot = document.createElement('div');
@@ -873,7 +887,8 @@ window.initQuiz = function(config) {
                             : 'تخرج من الكويز؟ تقدمك المحفوظ هيكون موجود لما ترجع.';
                         if (window.confirm(message)) window.location.href = 'index.html';
                     });
-                    progressTrack.parentNode.insertBefore(stickyTop, progressTrack);
+                    progressParent.insertBefore(stickyTop, progressTrack);
+                    progressRow.append(progressTrack, progressLabel);
                     stickyTop.appendChild(progressRow);
                     timerRow.append(heartsSlot, timerFace, exitButton);
                     stickyTop.appendChild(timerRow);
@@ -887,6 +902,8 @@ window.initQuiz = function(config) {
                 const progressRow = sticky.querySelector('.quiz-progress-track-row');
                 const timerRow = sticky.querySelector('.quiz-timer-row');
                 const exitButton = document.getElementById('quizExitButton');
+                const rightControls = document.createElement('div');
+                rightControls.className = 'quiz-header-actions';
                 if (exitButton) rightControls.appendChild(exitButton);
                 timerRow.appendChild(rightControls);
                 mobileHeader.replaceChildren(timerRow, progressRow);
