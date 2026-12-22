@@ -647,6 +647,7 @@ window.initQuiz = function(config) {
             document.getElementById('displayRoomCode').innerText = code; 
             document.getElementById('roomOptions').style.display = 'none'; 
             document.getElementById('waitingRoom').style.display = 'block'; 
+            if (window.nfInviteRow) window.nfInviteRow();
             window.set(window.ref(window.db, 'rooms/' + code), { player1_score: null, player2_score: null, status: 'waiting', quizType: currentSaveKey, created_at: Date.now(), player1_name: currentUser }).then(() => { 
                 window.onValue(window.ref(window.db, 'rooms/' + code), (snapshot) => { 
                     const data = snapshot.val(); 
@@ -657,6 +658,103 @@ window.initQuiz = function(config) {
             }); 
         }
         
+        // ---- 1v1 room helpers (challenge link -> live room) ----
+        window.nfNewRoomCode = function () {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        };
+
+        function nfQuestionText(q) {
+            return (q && (q.q || q.question || q.text || q.title)) || '';
+        }
+
+        window.nfRegisterRoom = function (code) {
+            myRoomCode = code; myRole = 'player1'; isChallengeMode = true;
+            try { localStorage.setItem('activeRoomCode', code); } catch (e) {}
+            const order = (currentQuestions || []).map(nfQuestionText);
+            const written = window.set(window.ref(window.db, 'rooms/' + code), {
+                player1_score: null, player2_score: null,
+                status: 'waiting', quizType: currentSaveKey, created_at: Date.now(),
+                player1_name: currentUser || 'Player', questions: order
+            });
+            // the host is sitting on the result screen: when the friend joins, the duel starts here too
+            try {
+                window.onValue(window.ref(window.db, 'rooms/' + code), snap => {
+                    const d = snap.val();
+                    const ps = document.getElementById('playScreen');
+                    if (d && d.status === 'playing' && myRole === 'player1' && ps && !ps.classList.contains('active-play')) {
+                        window.__nfPendingOrder = d.questions || null;
+                        const modal = document.getElementById('challengeModal');
+                        if (modal) modal.style.display = 'none';
+                        window.startGame('challenge');
+                    }
+                });
+            } catch (e) {}
+            return written;
+        };
+
+        function nfApplyQuestionOrder(order) {
+            try {
+                if (!Array.isArray(order) || !order.length || !currentQuestions || !currentQuestions.length) return;
+                const pool = {};
+                currentQuestions.forEach(q => { pool[nfQuestionText(q)] = q; });
+                const out = order.map(t => pool[t]).filter(Boolean);
+                if (out.length === currentQuestions.length) currentQuestions = out;
+            } catch (e) {}
+        }
+
+        window.nfShowOpponentStrip = function () {
+            try {
+                const ps = document.getElementById('playScreen');
+                if (!ps || !myRoomCode) return;
+                let el = document.getElementById('nfOpponentStrip');
+                const lang = localStorage.getItem('lang') || 'ar';
+                if (!el) {
+                    el = document.createElement('div');
+                    el.id = 'nfOpponentStrip';
+                    el.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,61,94,0.45);background:rgba(255,61,94,0.10);color:#fff;font-size:13px;font-weight:700;font-family:Cairo,sans-serif;';
+                    const timer = document.getElementById('timer');
+                    if (timer && timer.parentNode) timer.parentNode.insertBefore(el, timer.nextSibling);
+                    else ps.insertBefore(el, ps.firstChild);
+                }
+                const label = lang === 'en' ? 'Opponent' : 'الخصم';
+                el.textContent = label + ': —';
+                window.onValue(window.ref(window.db, 'rooms/' + myRoomCode), snap => {
+                    const d = snap.val(); if (!d) return;
+                    const op = myRole === 'player1' ? d.player2_score : d.player1_score;
+                    el.textContent = label + ': ' + (typeof op === 'number' ? op : '—');
+                });
+            } catch (e) {}
+        };
+
+        window.nfInviteRow = function () {
+            try {
+                const wr = document.getElementById('waitingRoom');
+                if (!wr || document.getElementById('nfInviteRow')) return;
+                const lang = localStorage.getItem('lang') || 'ar';
+                const row = document.createElement('div');
+                row.id = 'nfInviteRow';
+                row.style.cssText = 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center;width:100%;';
+                const btn = 'flex:1 1 160px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);font-family:Cairo,sans-serif;font-size:14px;font-weight:700;cursor:pointer;';
+                row.innerHTML = '<button id="nfInviteCopy" style="' + btn + 'background:#7C3AED;color:#fff;">' + (lang === 'en' ? 'Copy challenge link' : 'انسخ لينك التحدي') + '</button>'
+                              + '<button id="nfInviteWa" style="' + btn + 'background:#1FA855;color:#fff;">' + (lang === 'en' ? 'Send on WhatsApp' : 'ابعته واتساب') + '</button>';
+                wr.appendChild(row);
+                const build = function () {
+                    const u = new URL(location.href); u.search = ''; u.hash = '';
+                    if (myRoomCode) u.searchParams.set('room', myRoomCode);
+                    u.searchParams.set('ch', currentUser || '');
+                    return u.toString();
+                };
+                document.getElementById('nfInviteCopy').onclick = function () {
+                    const url = build();
+                    try { navigator.clipboard.writeText(url); } catch (e) {}
+                    try { showToastMessage(lang === 'en' ? 'Link copied' : 'اللينك اتكوبى'); } catch (e) { prompt('Link', url); }
+                };
+                document.getElementById('nfInviteWa').onclick = function () {
+                    window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(build()), '_blank');
+                };
+            } catch (e) {}
+        };
+
         window.joinRoom = function() { 
             const code = document.getElementById('roomCodeInput').value.trim().toUpperCase(); 
             if (!code) { alert(currentLang === 'en' ? "Enter room code first!" : "اكتب كود الغرفة الأول!"); return; } 
@@ -669,6 +767,7 @@ window.initQuiz = function(config) {
                 if (snapshot.exists()) { 
                     const data = snapshot.val(); 
                     if (data.status === 'waiting') { 
+                        try { window.__nfPendingOrder = data.questions || null; } catch (e) {}
                         window.update(window.ref(window.db, 'rooms/' + code), { status: 'playing', player2_name: currentUser }).then(() => { document.getElementById('challengeModal').style.display = 'none'; window.startGame('challenge'); }); 
                     } else { alert(currentLang === 'en' ? "Room is full or game started." : "هذه الغرفة ممتلئة أو اللعبة بدأت بالفعل."); } 
                 } else { alert(currentLang === 'en' ? "Invalid room code." : "كود الغرفة غير صحيح."); } 
@@ -738,6 +837,8 @@ window.initQuiz = function(config) {
             
             if (currentQuestions.length === 0) { alert(currentLang === 'en' ? "No questions available!" : "لا توجد أسئلة متاحة!"); return; }
             currentQuestions.sort(() => Math.random() - 0.5); highestScore = 0; 
+            // a 1v1 room plays the host's question order, not a fresh shuffle
+            try { if (window.__nfPendingOrder) { nfApplyQuestionOrder(window.__nfPendingOrder); window.__nfPendingOrder = null; } } catch (e) {}
             
             document.getElementById('selectionScreen').style.display = 'none'; document.getElementById('playScreen').style.display = 'block'; 
             const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.style.display = 'none'; 
@@ -745,6 +846,7 @@ window.initQuiz = function(config) {
             
             speakText(currentLang === 'ar' ? "استعد.. اللعبة هتبدأ الآن!" : "Get ready.. The game is about to begin!", currentLang);
             loadQuestion(); 
+            if (isChallengeMode && myRoomCode && window.nfShowOpponentStrip) window.nfShowOpponentStrip();
         }
         
         window.startSpeedrun = function() { window.startGame('all'); isSpeedrun = true; startTime = Date.now(); }
@@ -1998,6 +2100,30 @@ window.initQuiz = function(config) {
         const hasChallenge = !!(chName && !isNaN(chScore));
         const isEN = (localStorage.getItem('lang') || 'ar') === 'en';
 
+        // ?room=CODE : the friend opening a challenge link lands in that room's lobby
+        const roomCode = (params.get('room') || '').trim().toUpperCase();
+        if (roomCode) {
+            const enterRoom = function () {
+                try {
+                    const inp = document.getElementById('roomCodeInput');
+                    if (inp) inp.value = roomCode;
+                    const modal = document.getElementById('challengeModal');
+                    if (modal) modal.style.display = 'flex';
+                    const opts = document.getElementById('roomOptions'); if (opts) opts.style.display = 'none';
+                    const waiting = document.getElementById('waitingRoom'); if (waiting) waiting.style.display = 'none';
+                    if (document.getElementById('nfInviteRow')) document.getElementById('nfInviteRow').remove();
+                    let name = '';
+                    try { name = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {}
+                    if (name && typeof window.joinRoom === 'function' && !window.__nfAutoJoined) {
+                        window.__nfAutoJoined = true;
+                        setTimeout(function () { try { window.joinRoom(); } catch (e) {} }, 400);
+                    }
+                } catch (e) {}
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enterRoom);
+            else setTimeout(enterRoom, 0);
+        }
+
         function myName() {
             let n = '';
             try { n = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {}
@@ -2025,7 +2151,18 @@ window.initQuiz = function(config) {
             share: function (score, total) {
                 const s = (typeof score === 'number') ? score : lastScore;
                 const t = (typeof total === 'number') ? total : lastTotal;
-                const url = quizPageUrl(myName(), s, t);
+                // the friend must land in a live 1v1 room, not on a score card:
+                // the code is made here (synchronously, so the clipboard keeps the click gesture)
+                // and the room is written to Firebase right after.
+                let code = '';
+                try { if (window.nfNewRoomCode) code = window.nfNewRoomCode(); } catch (e) {}
+                const u = new URL(location.href);
+                u.search = ''; u.hash = '';
+                if (code) u.searchParams.set('room', code);
+                u.searchParams.set('ch', myName());
+                if (typeof s === 'number' && !isNaN(s)) u.searchParams.set('sc', String(s));
+                if (t) u.searchParams.set('t', String(t));
+                const url = u.toString();
                 const ok = function () {
                     try { showToastMessage(isEN ? 'Challenge link copied! Send it to your friend.' : 'لينك التحدي اتكوبى! ابعته لصاحبك'); }
                     catch (e) { alert(url); }
@@ -2034,6 +2171,9 @@ window.initQuiz = function(config) {
                     navigator.clipboard.writeText(url).then(ok).catch(function () { prompt(isEN ? 'Copy this link:' : 'انسخ اللينك ده:', url); });
                 } else {
                     prompt(isEN ? 'Copy this link:' : 'انسخ اللينك ده:', url);
+                }
+                if (code && window.nfRegisterRoom) {
+                    try { window.nfRegisterRoom(code).catch(function () {}); } catch (e) {}
                 }
             },
 
