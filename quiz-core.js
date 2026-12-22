@@ -825,6 +825,161 @@ window.initQuiz = function(config) {
             return button;
         }
 
+        function mountQuizMobileShell() {
+            if (document.getElementById('quizMobileHeader')) return;
+            const header = document.createElement('header');
+            header.id = 'quizMobileHeader';
+            header.className = 'quiz-mobile-header';
+            header.setAttribute('aria-label', currentLang === 'en' ? 'Game navigation' : 'تنقل اللعبة');
+
+            const menuButton = document.createElement('button');
+            menuButton.type = 'button';
+            menuButton.className = 'quiz-mobile-menu-button';
+            menuButton.setAttribute('aria-label', currentLang === 'en' ? 'Open menu' : 'فتح القائمة');
+            menuButton.setAttribute('aria-expanded', 'false');
+            menuButton.textContent = '☰';
+
+            const brand = document.createElement('a');
+            brand.className = 'quiz-mobile-brand';
+            brand.href = 'index.html';
+            brand.textContent = 'Plot Twist';
+
+            const balance = document.createElement('div');
+            balance.className = 'quiz-mobile-balance';
+            balance.setAttribute('aria-label', currentLang === 'en' ? 'Coin balance' : 'رصيد الكوينز');
+            balance.innerHTML = '<span aria-hidden="true">🪙</span><span id="quizMobileCoinCount">…</span>';
+
+            const bell = document.createElement('a');
+            bell.className = 'quiz-mobile-bell';
+            bell.href = 'notifications.html';
+            bell.setAttribute('aria-label', currentLang === 'en' ? 'Notifications' : 'الإشعارات');
+            bell.textContent = '🔔';
+            header.append(menuButton, brand, balance, bell);
+            document.body.appendChild(header);
+
+            const backdrop = document.createElement('button');
+            backdrop.type = 'button';
+            backdrop.id = 'quizMobileDrawerBackdrop';
+            backdrop.className = 'quiz-mobile-drawer-backdrop';
+            backdrop.setAttribute('aria-label', currentLang === 'en' ? 'Close menu' : 'إغلاق القائمة');
+            const drawer = document.createElement('aside');
+            drawer.id = 'quizMobileDrawer';
+            drawer.className = 'quiz-mobile-drawer';
+            drawer.setAttribute('aria-label', currentLang === 'en' ? 'Site menu' : 'قائمة الموقع');
+            const drawerTitle = document.createElement('h2');
+            drawerTitle.className = 'quiz-drawer-title';
+            drawerTitle.textContent = 'Plot Twist';
+            drawer.appendChild(drawerTitle);
+            const menuGroups = [
+                ['🎮 ألعاب جماعية', '🎮 Party Games', [['spot-the-lie.html','🕵️ المحقق','🕵️ Detective'],['co-op.html','🤝 كويز تعاوني','🤝 Co-op Quiz'],['imposter.html','🕵️ لعبة الجاسوس','🕵️ Spy Game'],['bomb.html','💣 القنبلة','💣 Time Bomb']]],
+                ['🏟️ ساحات ومغامرات', '🏟️ Arenas & Adventures', [['teams.html','⚔️ حرب التيمات','⚔️ Team Battles'],['world-map.html','🗺️ خريطة الممالك','🗺️ World Map'],['story.html','🏰 وضع القصة','🏰 Story Mode'],['auctions.html','🔨 المزاد الحي','🔨 Live Auction']]],
+                ['🧩 الكويزات والأدوات', '🧩 Quizzes & Tools', [['index.html#cards-container','🎬 مكتبة الكويزات','🎬 Quiz Library'],['community-quizzes.html','🌐 كويزات المجتمع','🌐 Community Quizzes'],['quiz-builder.html','🛠️ اعمل كويزك','🛠️ Create Quiz']]],
+                ['🏆 الترتيب والمتجر', '🏆 Progress & Shop', [['leaderboard.html','🏆 المتصدرين','🏆 Leaderboard'],['users.html','👥 اللاعبين','👥 Players'],['badges.html','🎖️ الرتب والبادجات','🎖️ Ranks & Badges'],['shop.html','🛒 المتجر','🛒 Shop'],['season-pass.html','🎟️ تذاكر الموسم','🎟️ Season Pass']]],
+                ['💬 المجتمع والحساب', '💬 Social & Account', [['profile.html','👤 بروفايلي','👤 Profile'],['comments.html','💬 المجتمع','💬 Community'],['chat.html','💬 الشات الجماعي','💬 Group Chat'],['inbox.html','📩 صندوق الرسائل','📩 Inbox'],['notifications.html','🔔 الإشعارات','🔔 Notifications']]]
+            ];
+            menuGroups.forEach(([labelAr, labelEn, links]) => {
+                const group = document.createElement('details');
+                group.className = 'quiz-drawer-group';
+                const summary = document.createElement('summary');
+                summary.textContent = currentLang === 'en' ? labelEn : labelAr;
+                group.appendChild(summary);
+                links.forEach(([href, textAr, textEn]) => {
+                    const link = document.createElement('a');
+                    link.href = href;
+                    link.textContent = currentLang === 'en' ? textEn : textAr;
+                    group.appendChild(link);
+                });
+                drawer.appendChild(group);
+            });
+            document.body.append(backdrop, drawer);
+            const setDrawer = open => {
+                drawer.classList.toggle('is-open', open);
+                backdrop.classList.toggle('is-open', open);
+                menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+                document.body.classList.toggle('quiz-drawer-open', open);
+            };
+            menuButton.addEventListener('click', () => setDrawer(!drawer.classList.contains('is-open')));
+            backdrop.addEventListener('click', () => setDrawer(false));
+            drawer.addEventListener('click', event => {
+                if (event.target.closest('a')) setDrawer(false);
+            });
+
+            const gamesSheet = document.createElement('div');
+            gamesSheet.id = 'quizGamesSheet';
+            gamesSheet.className = 'quiz-games-sheet';
+            gamesSheet.setAttribute('aria-label', currentLang === 'en' ? 'Party games' : 'الألعاب الجماعية');
+            [['imposter.html','🕵️ الجاسوس','🕵️ Spy'],['bomb.html','💣 القنبلة','💣 Time Bomb'],['spot-the-lie.html','🕵️ المحقق','🕵️ Detective']].forEach(([href, ar, en]) => {
+                const link = document.createElement('a'); link.href = href; link.textContent = currentLang === 'en' ? en : ar; gamesSheet.appendChild(link);
+            });
+            document.body.appendChild(gamesSheet);
+
+            const nav = document.createElement('nav');
+            nav.id = 'quizMobileNav';
+            nav.className = 'quiz-mobile-nav';
+            nav.setAttribute('aria-label', currentLang === 'en' ? 'Main navigation' : 'التنقل الرئيسي');
+            const makeNavLink = (href, icon, labelAr, labelEn, extraClass = '') => {
+                const link = document.createElement('a');
+                link.href = href;
+                link.className = `quiz-nav-item ${extraClass}`.trim();
+                const glyph = document.createElement('span'); glyph.className = 'quiz-nav-icon'; glyph.setAttribute('aria-hidden','true'); glyph.textContent = icon;
+                const label = document.createElement('span'); label.dataset.ar = labelAr; label.dataset.en = labelEn; label.textContent = currentLang === 'en' ? labelEn : labelAr;
+                link.append(glyph,label); return link;
+            };
+            nav.appendChild(makeNavLink('index.html','🏠','الرئيسية','Home'));
+            const gamesButton = document.createElement('button');
+            gamesButton.type = 'button'; gamesButton.className = 'quiz-nav-item'; gamesButton.setAttribute('aria-expanded','false');
+            gamesButton.innerHTML = '<span class="quiz-nav-icon" aria-hidden="true">🎮</span><span>' + (currentLang === 'en' ? 'Games' : 'الألعاب') + '</span>';
+            gamesButton.addEventListener('click', () => {
+                const open = !gamesSheet.classList.contains('is-open');
+                gamesSheet.classList.toggle('is-open', open); gamesButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            nav.appendChild(gamesButton);
+            const randomButton = document.createElement('button');
+            randomButton.type = 'button'; randomButton.className = 'quiz-nav-item quiz-nav-random'; randomButton.setAttribute('aria-label', currentLang === 'en' ? 'Start a random quiz' : 'ابدأ كويز عشوائي');
+            randomButton.innerHTML = '<span class="quiz-nav-icon" aria-hidden="true">🎲</span><span>' + (currentLang === 'en' ? 'Random' : 'عشوائي') + '</span>';
+            randomButton.addEventListener('click', () => window.launchRandomQuizFromGame());
+            nav.appendChild(randomButton);
+            nav.appendChild(makeNavLink('leaderboard.html','🏆','المتصدرين','Leaderboard'));
+            nav.appendChild(makeNavLink('profile.html','👤','حسابي','Account'));
+            document.body.appendChild(nav);
+
+            if (window.db && typeof window.get === 'function' && typeof window.ref === 'function' && currentUser !== 'Unknown') {
+                window.get(window.ref(window.db, `users_data/${currentUser}/coins`)).then(snapshot => {
+                    const count = document.getElementById('quizMobileCoinCount');
+                    if (count && snapshot.exists()) count.textContent = new Intl.NumberFormat(currentLang === 'en' ? 'en' : 'ar', { notation: 'compact', maximumFractionDigits: 1 }).format(snapshot.val());
+                }).catch(() => {});
+            }
+
+            window.launchRandomQuizFromGame = async function() {
+                const saved = loadProgress();
+                if (saved) {
+                    const prompt = document.createElement('div'); prompt.className = 'quiz-random-guard';
+                    const card = document.createElement('div'); card.className = 'quiz-random-guard-card';
+                    const title = document.createElement('strong'); title.textContent = currentLang === 'en' ? 'Quiz in progress' : 'في كويز لسه شغال';
+                    const copy = document.createElement('p'); copy.textContent = currentLang === 'en' ? 'Resume this round, or discard its saved progress to start a random quiz.' : 'كمّل الجولة الحالية، أو امسح تقدمها المحفوظ عشان تبدأ كويز عشوائي.';
+                    const resume = document.createElement('button'); resume.type = 'button'; resume.textContent = currentLang === 'en' ? 'Resume current quiz' : 'كمّل الكويز الحالي';
+                    resume.addEventListener('click', () => prompt.remove());
+                    const discard = document.createElement('button'); discard.type = 'button'; discard.textContent = currentLang === 'en' ? 'Discard and start random' : 'امسح التقدم وابدأ عشوائي';
+                    discard.addEventListener('click', () => { prompt.remove(); clearProgress(); void goToRandomQuiz(); });
+                    card.append(title, copy, resume, discard); prompt.appendChild(card); document.body.appendChild(prompt); return;
+                }
+                await goToRandomQuiz();
+            };
+            async function goToRandomQuiz() {
+                try {
+                    const response = await fetch(`index.html?random-list=${Date.now()}`, { cache: 'no-store' });
+                    if (!response.ok) throw new Error('quiz list unavailable');
+                    const html = await response.text();
+                    const page = new DOMParser().parseFromString(html, 'text/html');
+                    const paths = [...page.querySelectorAll('#cards-container > a.quiz-card[href]')].map(link => link.getAttribute('href')).filter(Boolean);
+                    if (!paths.length) throw new Error('quiz list empty');
+                    const target = new URL(paths[Math.floor(Math.random() * paths.length)], location.href);
+                    target.searchParams.set('quickRandom', '1');
+                    location.href = target.href;
+                } catch (error) { location.href = 'index.html#cards-container'; }
+            }
+        }
+
         function mountQuizPresentation() {
             const playScreen = document.getElementById('playScreen');
             if (!playScreen) return;
@@ -835,10 +990,21 @@ window.initQuiz = function(config) {
                 if (progressTrack && timerFace) {
                     stickyTop = document.createElement('div');
                     stickyTop.className = 'quiz-sticky-top';
+                    const timerRow = document.createElement('div');
+                    timerRow.className = 'quiz-timer-row';
+                    const heartsSlot = document.createElement('div');
+                    heartsSlot.className = 'quiz-hearts-slot';
+                    const rightSlot = document.createElement('div');
+                    rightSlot.className = 'quiz-timer-spacer';
+                    rightSlot.setAttribute('aria-hidden', 'true');
                     progressTrack.parentNode.insertBefore(stickyTop, progressTrack);
-                    stickyTop.append(progressTrack, timerFace);
+                    stickyTop.appendChild(progressTrack);
+                    timerRow.append(heartsSlot, timerFace, rightSlot);
+                    stickyTop.appendChild(timerRow);
                 }
             }
+            document.body.classList.add('quiz-play-active');
+            mountQuizMobileShell();
             let strip = document.getElementById('quizBottomStrip');
             if (!strip) {
                 strip = document.createElement('div');
@@ -875,8 +1041,10 @@ window.initQuiz = function(config) {
                 strip.insertBefore(scoreEl, strip.firstChild);
             }
             const helperButton = document.getElementById('quizHelperBtn');
-            const livesEl = strip.querySelector('.quiz-lives-preview');
-            if (helperButton && helperButton.parentElement !== strip) strip.insertBefore(helperButton, livesEl || null);
+            const livesEl = document.querySelector('.quiz-lives-preview');
+            const heartsSlot = document.querySelector('.quiz-hearts-slot');
+            if (livesEl && heartsSlot && livesEl.parentElement !== heartsSlot) heartsSlot.appendChild(livesEl);
+            if (helperButton && helperButton.parentElement !== strip) strip.appendChild(helperButton);
             const nextButton = document.getElementById('next');
             if (nextButton && nextButton.parentElement !== strip) {
                 nextButton.classList.add('quiz-next-action');
@@ -1075,6 +1243,11 @@ window.initQuiz = function(config) {
             copy.append(label, heading, detail);
             banner.append(icon, copy);
             question.parentNode.insertBefore(banner, question);
+            if (window.matchMedia('(max-width: 680px)').matches) {
+                try { if (typeof navigator.vibrate === 'function') navigator.vibrate([100, 50, 100]); } catch (error) {}
+                document.body.classList.add('quiz-twist-flash');
+                window.setTimeout(() => document.body.classList.remove('quiz-twist-flash'), 720);
+            }
             setTimeout(() => banner.remove(), ms || 2400);
         }
 
@@ -1679,7 +1852,14 @@ window.initQuiz = function(config) {
           loadQuestion();
         };
 
-        setTimeout(showResumePrompt, 500);
+        const resumeCheck = new Promise(resolve => {
+            setTimeout(() => Promise.resolve(showResumePrompt()).then(resolve), 500);
+        });
+        if (new URLSearchParams(location.search).get('quickRandom') === '1') {
+            resumeCheck.then(() => {
+                if (!loadProgress() && typeof window.startGame === 'function') window.startGame('all');
+            });
+        }
 
         window.addEventListener('pagehide', function() {
             if (voiceRecognition) {
