@@ -403,7 +403,10 @@
 <script>
   window.ptSetMenuIcon = function(el, name) {
     if (!el) return;
-    el.innerHTML = '<svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#pt-ico-' + name + '"></use></svg>';
+    const existing = el.querySelector('svg.menu-ico');
+    if (existing) existing.remove();
+    const svg = '<svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#pt-ico-' + name + '"></use></svg>';
+    el.insertAdjacentHTML('afterbegin', svg);
   };
   (function () {
     document.querySelectorAll('#sideMenu [data-icon]').forEach(function (el) {
@@ -454,34 +457,34 @@
 
   <!-- Existing live event cards arranged as a responsive homepage carousel. -->
   <section class="home-hero-carousel" aria-label="Homepage highlights">
-  <div id="worldBossWidget">
-      <div style="position: absolute; top: -50px; right: -50px; font-size: 150px; opacity: 0.05; pointer-events: none;">👹</div>
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: relative; z-index: 2;">
-          <div>
-              <h2 style="color: #ff0000; margin: 0; font-size: 24px; display: flex; align-items: center; gap: 10px; text-shadow: 0 0 10px rgba(255,0,0,0.5);">
-                  <span style="animation: pulse 2s infinite;">👹</span> الزعيم العالمي: <span id="bossName" style="color: #ffd700;">جاري التحميل...</span>
-              </h2>
-              <p style="color: #ccc; margin: 5px 0 0 0; font-size: 14px;">اتحد مع باقي اللاعبين عشان تهزموه!</p>
+  <div id="worldBossWidget" class="boss-card">
+      <div class="boss-art" aria-hidden="true"><span>👹</span></div>
+      <div class="boss-body">
+          <div class="boss-top">
+              <h2 class="boss-title"><span class="boss-title-mark" aria-hidden="true">👹</span><span class="boss-title-text"><span data-ar="تحدي الزعيم العالمي:" data-en="World Boss Challenge:">تحدي الزعيم العالمي:</span> <span id="bossName">جاري التحميل...</span></span></h2>
+              <div class="boss-hp"><span class="boss-hp-label">HP:</span><b id="bossHpText">0 / 0</b></div>
           </div>
-          <div style="text-align: left; direction: ltr;">
-              <span style="color: #ffd700; font-weight: bold; font-size: 18px;" id="bossHpText">0 / 0 HP</span>
+          <div class="boss-bar" role="progressbar" aria-label="Boss HP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="bossHpBar"></div>
+              <span id="bossPercent">100%</span>
           </div>
-      </div>
-      <div style="width: 100%; background: rgba(0,0,0,0.6); height: 25px; border-radius: 15px; margin-top: 15px; overflow: hidden; border: 1px solid rgba(255,0,0,0.3); position: relative; z-index: 2;">
-          <div id="bossHpBar" style="width: 100%; height: 100%; background: linear-gradient(90deg, #ff0000, #8b0000); transition: width 1s ease-out; box-shadow: 0 0 10px #ff0000;"></div>
-          <div style="position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px #000;" id="bossPercent">100%</div>
-      </div>
-      <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: #bbb; position: relative; z-index: 2;">
-          <span>⚔️ ضررك: <b id="myBossDamage" style="color: #ff9800;">0</b></span>
-          <span>⏳ ينتهي: <b id="bossTimeLeft" style="color: #00bcd4;">--</b></span>
-      </div>
-      <div class="boss-actions">
+          <div class="boss-rows">
+              <div class="boss-row">
+                  <span class="boss-row-label"><svg class="boss-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></svg><span data-ar="الوقت المتبقي" data-en="Time left">الوقت المتبقي</span></span>
+                  <b class="boss-time" id="bossTimeLeft">--:--:--</b>
+              </div>
+              <div class="boss-row">
+                  <span class="boss-row-label" data-ar="مكافآت الغارة" data-en="Raid rewards">مكافآت الغارة</span>
+                  <span class="boss-reward">🪙 +5,000 قطعة ذهبية</span>
+              </div>
+              <div class="boss-row">
+                  <span class="boss-row-label" data-ar="مساهمتك" data-en="Your contribution">مساهمتك</span>
+                  <span class="boss-contrib"><b id="myBossDamage">0</b> ضرر</span>
+              </div>
+          </div>
           <a class="boss-raid-btn" href="world-map.html">⚔️ شارك في الغارة</a>
-          <span class="boss-reward">🎁 +5,000 قطعة ذهبية</span>
       </div>
   </div>
-
-
 
   <div class="event-card glass event-empty-card" id="worldBossEmpty">
     <div class="event-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-4.8 12.1V19h9.6v-3.9A7 7 0 0 0 12 3Z"/><circle cx="9.5" cy="10" r=".8" fill="currentColor"/><circle cx="14.5" cy="10" r=".8" fill="currentColor"/><path d="M10 19v2h4v-2"/></svg></div>
@@ -1088,8 +1091,8 @@
 
     const play = document.createElement('span');
     play.className = 'quiz-card-play';
-    play.setAttribute('data-ar', 'العب');
-    play.setAttribute('data-en', 'Play');
+    play.setAttribute('data-ar', 'العب الآن ▶️');
+    play.setAttribute('data-en', 'Play now ▶️');
     play.textContent = currentLang === 'en' ? 'Play now ▶️' : 'العب الآن ▶️';
     card.append(reward, play);
   });

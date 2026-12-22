@@ -90,11 +90,33 @@ export function listenToWorldBoss() {
         const percentEl = document.getElementById('bossPercent');
 
         if (nameEl) nameEl.innerText = boss.name || 'زعيم مجهول';
-        if (hpTextEl) hpTextEl.innerText = `${(boss.currentHp || 0).toLocaleString()} / ${(boss.maxHp || 0).toLocaleString()} HP`;
+        if (hpTextEl) hpTextEl.innerText = `${(boss.currentHp || 0).toLocaleString()} / ${(boss.maxHp || 0).toLocaleString()}`;
         
         const percent = Math.max(0, Math.min(100, ((boss.currentHp || 0) / (boss.maxHp || 1)) * 100));
         if (hpBarEl) hpBarEl.style.width = `${percent}%`;
         if (percentEl) percentEl.innerText = `${Math.round(percent)}%`;
+
+        const bossBar = document.getElementById('bossHpBar');
+        const bossTrack = bossBar ? bossBar.parentElement : null;
+        if (bossTrack) bossTrack.setAttribute('aria-valuenow', String(Math.round(percent)));
+
+        const timeEl = document.getElementById('bossTimeLeft');
+        if (timeEl) {
+            if (timeEl._bossTimer) clearInterval(timeEl._bossTimer);
+            const renderTime = () => {
+                if (!boss.endTime) { timeEl.innerText = '--:--:--'; return; }
+                const left = Math.max(0, boss.endTime - Date.now());
+                const totalSeconds = Math.floor(left / 1000);
+                const days = Math.floor(totalSeconds / 86400);
+                const hours = Math.floor((totalSeconds % 86400) / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+                const pad = (n) => String(n).padStart(2, '0');
+                timeEl.innerText = (days > 0 ? days + '\u064a ' : '') + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+            };
+            renderTime();
+            timeEl._bossTimer = setInterval(renderTime, 1000);
+        }
     });
 
     // الاستماع لضرر اللاعب
