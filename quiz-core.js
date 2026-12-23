@@ -62,6 +62,10 @@ function showToastMessage(msg) {
     setTimeout(() => toast.remove(), 4000);
 }
 
+
+/* a toast in the player's own language: the English mode used to keep
+   showing Arabic item, twist and streak messages */
+function toastT(ar, en) { showToastMessage((localStorage.getItem('lang') || 'ar') === 'en' ? en : ar); }
 function speakText(text, lang) {
     if (window.ptSound && window.ptSound.isMuted()) return;
     if ('speechSynthesis' in window) {
@@ -533,7 +537,7 @@ window.initQuiz = function(config) {
         }
         
         function freezeTimer(seconds) {
-            if (isFrozen) { showToastMessage('العداد متجمد بالفعل!'); return; }
+            if (isFrozen) { toastT('العداد متجمد بالفعل!', 'The clock is already frozen!'); return; }
             isFrozen = true;
             clearInterval(timerInterval);
             timerInterval = null;
@@ -560,7 +564,7 @@ window.initQuiz = function(config) {
         function addTime(seconds) {
             timeLeft += seconds;
             setTimerFace(formatTimerDisplay(timeLeft), timeLeft, isSpeedrun ? 5 : 20);
-            showToastMessage(`+${seconds} ثانية!`);
+            toastT(`+${seconds} ثانية!`, `+${seconds} seconds!`);
         }
         
         function stopTimer() {
@@ -568,8 +572,8 @@ window.initQuiz = function(config) {
             isFrozen = false;
             timerStoppedByItem = true;
             clearInterval(timerInterval);
-            setTimerFace('متوقف');
-            showToastMessage('العداد اتوقف للسؤال ده!');
+            setTimerFace(currentLang === 'en' ? 'Stopped' : 'متوقف');
+            toastT('العداد اتوقف للسؤال ده!', 'The clock is stopped for this question!');
         }
 
         /* pause: the clock stops where it is, so resuming never costs the player
@@ -604,7 +608,7 @@ window.initQuiz = function(config) {
             const wrongOpts = allOpts.filter(o => o.innerText !== correctText && !o.classList.contains('disabled'));
             wrongOpts.sort(() => Math.random() - 0.5);
             wrongOpts.slice(0, 2).forEach(o => { o.classList.add('disabled'); o.style.opacity = '0.25'; });
-            showToastMessage('اتحذفت إجابتين غلط!');
+            toastT('اتحذفت إجابتين غلط!', 'Two wrong answers removed!');
         }
         
         function skipQuestion() {
@@ -612,7 +616,7 @@ window.initQuiz = function(config) {
             isFrozen = false;
             clearInterval(timerInterval);
             answered = true;
-            showToastMessage('تم تخطي السؤال');
+            toastT('تم تخطي السؤال', 'Question skipped');
             setTimeout(() => { current++; if (current < currentQuestions.length) loadQuestion(); else showFinal(); }, 800);
         }
         
@@ -623,7 +627,7 @@ window.initQuiz = function(config) {
             if (!opts) opts = q.options_en || q.options_ar;
             const correctText = opts[q.answer];
             const half = correctText.substring(0, Math.ceil(correctText.length / 2));
-            showToastMessage(`الإجابة بتبدأ بـ "${half}..."`);
+            toastT(`الإجابة بتبدأ بـ "${half}..."`, `The answer starts with "${half}..."`);
         }
         
         function useReveal() {
@@ -638,23 +642,23 @@ window.initQuiz = function(config) {
                     o.style.boxShadow = '0 0 15px #4caf50';
                 }
             });
-            showToastMessage('الإجابة الصحيحة اتوضحت!');
+            toastT('الإجابة الصحيحة اتوضحت!', 'The correct answer is highlighted!');
         }
         
         function activateSecondChance() {
             if ((userInventory['second_chance'] || 0) <= 0) {
-                showToastMessage('مفيش عندك فرص تانية!');
+                toastT('مفيش عندك فرص تانية!', 'You have no second chances left!');
                 return;
             }
-            if (secondChanceActive) { showToastMessage('مفعلة بالفعل!'); return; }
+            if (secondChanceActive) { toastT('مفعلة بالفعل!', 'Already active!'); return; }
             secondChanceActive = true;
-            showToastMessage('لو غلطت في السؤال ده، عندك فرصة تانية!');
+            toastT('لو غلطت في السؤال ده، عندك فرصة تانية!', 'Miss this question and you get a second chance!');
         }
         
-        function activateDoubleXP() { activeBoosts.double_xp = true; showToastMessage('XP هيتضاعف في الكويز ده!'); updateBoostIndicator(); }
-        function activateDoubleCoins() { activeBoosts.double_coins = true; showToastMessage('الكوينز هتتضاعف!'); updateBoostIndicator(); }
-        function activateDoubleLB() { activeBoosts.double_lb = true; showToastMessage('نقاط الليدربورد هتتضاعف!'); updateBoostIndicator(); }
-        function activateGhostMode() { activeBoosts.ghost_mode = true; showToastMessage('وضع الشبح: اسمك مش هيظهر في الليدربورد!'); updateBoostIndicator(); }
+        function activateDoubleXP() { activeBoosts.double_xp = true; toastT('XP هيتضاعف في الكويز ده!', 'XP is doubled for this quiz!'); updateBoostIndicator(); }
+        function activateDoubleCoins() { activeBoosts.double_coins = true; toastT('الكوينز هتتضاعف!', 'Coins are doubled!'); updateBoostIndicator(); }
+        function activateDoubleLB() { activeBoosts.double_lb = true; toastT('نقاط الليدربورد هتتضاعف!', 'Leaderboard points are doubled!'); updateBoostIndicator(); }
+        function activateGhostMode() { activeBoosts.ghost_mode = true; toastT('وضع الشبح: اسمك مش هيظهر في الليدربورد!', 'Ghost mode: your name will not show on the leaderboard!'); updateBoostIndicator(); }
         
         function updateBoostIndicator() {
             const indicator = document.getElementById('boostIndicator');
@@ -675,15 +679,15 @@ window.initQuiz = function(config) {
             }
             
             if (answered && timeQuestionItems.includes(itemId)) {
-                showToastMessage('مينفعش تستخدم الأداة دي بعد ما جاوبت!');
+                toastT('مينفعش تستخدم الأداة دي بعد ما جاوبت!', 'You cannot use that after answering!');
                 return;
             }
             if (isChallengeMode && ['double_xp','double_coins','double_lb'].includes(itemId)) {
-                showToastMessage('مضاعفات المكافآت مش بتشتغل في التحدي!');
+                toastT('مضاعفات المكافآت مش بتشتغل في التحدي!', 'Reward multipliers do not work in a challenge!');
                 return;
             }
             if ((userInventory[itemId] || 0) <= 0) {
-                showToastMessage('مفيش عندك من الأداة دي!');
+                toastT('مفيش عندك من الأداة دي!', 'You do not own that one!');
                 return;
             }
             
@@ -1820,7 +1824,7 @@ window.initQuiz = function(config) {
                     try {
                         if (twistType === 'allin' && allInStake > 0) {
                             score = Math.max(0, score - allInStake);
-                            showToastMessage('الوقت خلص وخسرت الرهان: -' + allInStake + ' نقطة');
+                            toastT('الوقت خلص وخسرت الرهان: -' + allInStake + ' نقطة', 'Time ran out and you lost the bet: -' + allInStake + ' points');
                             let tl2 = localStorage.getItem('lang') === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
                             document.getElementById('score').innerText = tl2;
                         }
@@ -1850,7 +1854,7 @@ window.initQuiz = function(config) {
                     el.classList.add('wrong');
                     setTimeout(() => el.classList.remove('wrong'), 800);
                     el.classList.add('disabled');
-                    showToastMessage('فرصة تانية! جرب تاني!');
+                    toastT('فرصة تانية! جرب تاني!', 'Second chance! Try again!');
                     playSound(sndWrong);
                     return;
                 } else {
@@ -1886,11 +1890,11 @@ window.initQuiz = function(config) {
 
             try {
             if (twistType === 'reverse') {
-                if (isCorrect) { score = Math.max(0, score - 1); showToastMessage('التويست: الإجابة الصح خسرتك نقطة!'); }
-                else { score += 2; showToastMessage('التويست في صفك: +2 نقطة!'); }
+                if (isCorrect) { score = Math.max(0, score - 1); toastT('التويست: الإجابة الصح خسرتك نقطة!', 'Twist: the correct answer cost you a point!'); }
+                else { score += 2; toastT('التويست في صفك: +2 نقطة!', 'The twist is on your side: +2 points!'); }
             } else if (twistType === 'allin') {
-                if (isCorrect) { score += allInStake; showToastMessage('كسبت الرهان: +' + allInStake + ' نقطة!'); }
-                else { score = Math.max(0, score - allInStake); showToastMessage('خسرت الرهان: -' + allInStake + ' نقطة'); }
+                if (isCorrect) { score += allInStake; toastT('كسبت الرهان: +' + allInStake + ' نقطة!', 'You won the bet: +' + allInStake + ' points!'); }
+                else { score = Math.max(0, score - allInStake); toastT('خسرت الرهان: -' + allInStake + ' نقطة', 'You lost the bet: -' + allInStake + ' points'); }
             }
             } catch (e) { console.warn('twist-score', e); }
 
@@ -1975,7 +1979,7 @@ window.initQuiz = function(config) {
                 const [chId, idx] = storyStage.split('|');
                 import('./features/story-mode.js').then(m => m.completeStage(chId, parseInt(idx))).catch(e => {});
                 localStorage.removeItem('story_stage');
-                showToastMessage('أنجزت مرحلة في القصة!');
+                toastT('أنجزت مرحلة في القصة!', 'You completed a story stage!');
             }
 
             if (isChallengeMode && !myRoomCode) { setTimeout(() => { window.location.href = 'index.html'; }, 3000); return; }
@@ -2241,7 +2245,7 @@ window.initQuiz = function(config) {
                             let bonusXP = currentStreak * 5; 
                             window.get(window.ref(window.db, 'users_data/' + currentUser + '/xp')).then(xpSnap => {
                                 let xp = xpSnap.exists() ? xpSnap.val() : 0; window.set(window.ref(window.db, 'users_data/' + currentUser + '/xp'), xp + bonusXP);
-                                showToastMessage(`ستريك ${currentStreak} أيام! خدت ${bonusXP} XP مكافأة!`);
+                                toastT(`ستريك ${currentStreak} أيام! خدت ${bonusXP} XP مكافأة!`, `${currentStreak}-day streak! You earned ${bonusXP} bonus XP!`);
                             });
                         }
                     });
@@ -2253,7 +2257,7 @@ window.initQuiz = function(config) {
                             let sr = snap.exists() ? snap.val() : 0;
                             window.set(window.ref(window.db, 'users_data/' + currentUser + '/speedruns_played'), sr + 1);
                         });
-                        showToastMessage(`أنهيت السبيد ران في ${totalTime} ثانية!`);
+                        toastT(`أنهيت السبيد ران في ${totalTime} ثانية!`, `You finished the speedrun in ${totalTime} seconds!`);
                     }
                     
                     window.set(window.ref(window.db, 'users_data/' + currentUser + '/persona'), persona);
