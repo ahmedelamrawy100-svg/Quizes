@@ -75,12 +75,35 @@ const MOVIES = [
 ];
 
 const GENERIC_QUESTIONS = [
-    { q: "إيه رأيك في أحداث الفيلم بشكل عام؟", type: "text" },
-    { q: "مين أكتر شخصية عجبتك في الفيلم؟", type: "text" },
-    { q: "إيه أصعب مشهد أو أكتر مشهد رعباً في الفيلم؟", type: "text" },
-    { q: "لو تقدر تغير حاجة في الفيلم، هتغير إيه؟", type: "text" },
-    { q: "الفيلم ده يستاهل تقييم كام من 10؟ وليه؟", type: "text" }
+    { q_ar: "إيه رأيك في أحداث الفيلم بشكل عام؟", q_en: "What did you think of the movie's story overall?", type: "text" },
+    { q_ar: "مين أكتر شخصية عجبتك في الفيلم؟", q_en: "Which character did you like the most?", type: "text" },
+    { q_ar: "إيه أصعب مشهد أو أكتر مشهد رعباً في الفيلم؟", q_en: "Which scene was the hardest or the scariest?", type: "text" },
+    { q_ar: "لو تقدر تغير حاجة في الفيلم، هتغير إيه؟", q_en: "If you could change one thing in the movie, what would it be?", type: "text" },
+    { q_ar: "الفيلم ده يستاهل تقييم كام من 10؟ وليه؟", q_en: "What would you rate it out of 10, and why?", type: "text" }
 ];
+
+/* ── the question in the language this device is showing ──────────────────
+   The bank is bilingual (questions.js carries q_ar/q_en and options_ar/
+   options_en for all 1,717 questions) and so are the generic questions. The
+   room stores both sides, so a player who switches to EN mid-round gets the
+   English question and English answer buttons on that same click. Arabic is
+   the fallback both ways, so a half-filled question never renders blank. */
+function langIsEn() { return !!(window.PTLang && window.PTLang.current() === 'en'); }
+
+function qText(question) {
+    if (!question) return '';
+    const ar = question.q_ar || question.q || '';
+    const en = question.q_en || '';
+    return langIsEn() ? (en || ar) : (ar || en);
+}
+
+function qOptions(question) {
+    if (!question) return [];
+    const ar = Array.isArray(question.options_ar) ? question.options_ar
+        : (Array.isArray(question.options) ? question.options : []);
+    const en = Array.isArray(question.options_en) ? question.options_en : [];
+    return langIsEn() ? (en.length ? en : ar) : (ar.length ? ar : en);
+}
 
 let roomCode = null;
 let myRole = 'player';
@@ -186,6 +209,7 @@ window._joinImposterRoom = function() {
 
 window._joinRoomByCode = async function(code) {
     roomCode = code;
+    resetBotMemory();
     const snap = await get(ref(db, `imposter_rooms/${code}`));
     if (!snap.exists()) { showToast(T('كود الغرفة غير صحيح', 'That room code is not valid'), 'error'); return; }
     const data = snap.val();
@@ -346,6 +370,7 @@ window._startImposterGame = async function() {
     const players = roomData.players || {};
     if (Object.keys(players).length < 4) { showToast(T('4 لاعبين على الأقل', 'You need at least 4 players'), 'error'); return; }
 
+    resetBotMemory();
     const movie = MOVIES[Math.floor(Math.random() * MOVIES.length)];
     const uids = Object.keys(players);
     const imposterUid = uids[Math.floor(Math.random() * uids.length)];
@@ -397,8 +422,12 @@ document.addEventListener('pt-lang-change', () => {
         if (st === 'reveal') showRevealScreen(roomData);
         else if (st === 'ended' && roomData.finalResult) showResultScreen(roomData);
         else if (st === 'qna' && roomData.currentQuestion) {
+            /* the question and its answer buttons move with the same click */
             const qEl = document.getElementById('questionText');
-            if (qEl) qEl.textContent = roomData.currentQuestion.q;
+            if (qEl) qEl.textContent = qText(roomData.currentQuestion);
+            renderQuestionOptions(roomData.currentQuestion);
+            const badge = document.getElementById('roundBadge');
+            if (badge) badge.textContent = T(`الجولة ${currentRound} / 3`, `Round ${currentRound} / 3`);
         }
     } catch (e) { /* a screen that is not mounted is not an error */ }
 });
@@ -421,11 +450,21 @@ function pickQuestionForRound(movieKey, round) {
         }
         if (allQs.length > 0) {
             const q = allQs[Math.floor(Math.random() * allQs.length)];
-            return { q: q.q_ar || q.q, type: 'options', options: q.options_ar || [], answer: q.answer };
+            /* both languages travel in the room: each device draws the question in
+               the language it is showing, and a mid-round switch re-renders it.
+               q/options stay as the Arabic pair so a client still running the
+               cached script can read the same room. */
+            return {
+                type: 'options',
+                q: q.q_ar || q.q || '', q_en: q.q_en || '',
+                options: q.options_ar || [], options_en: q.options_en || [],
+                q_ar: q.q_ar || q.q || '', options_ar: q.options_ar || [],
+                answer: q.answer
+            };
         }
     }
     const gq = GENERIC_QUESTIONS[Math.floor(Math.random() * GENERIC_QUESTIONS.length)];
-    return { q: gq.q, type: 'text' };
+    return { type: 'text', q: gq.q_ar, q_ar: gq.q_ar, q_en: gq.q_en, options: [], options_ar: [], options_en: [] };
 }
 
 function showQNAScreen(data) {
@@ -440,7 +479,7 @@ function showQNAScreen(data) {
         document.getElementById('roundBadge').textContent = T(`الجولة ${currentRound} / 3`, `Round ${currentRound} / 3`);
         document.getElementById('nextRoundBtn').style.display = 'none';
         if (question) {
-            document.getElementById('questionText').textContent = question.q;
+            document.getElementById('questionText').textContent = qText(question);
             renderQuestionOptions(question);
         }
     }
@@ -484,9 +523,10 @@ function showQNAScreen(data) {
 function renderQuestionOptions(question) {
     const optionsArea = document.getElementById('optionsArea');
     if (!optionsArea) return;
-    if (question.type === 'options' && Array.isArray(question.options) && question.options.length > 0) {
+    const options = qOptions(question);
+    if (question.type === 'options' && options.length > 0) {
         optionsArea.innerHTML = '';
-        question.options.forEach((opt, i) => {
+        options.forEach((opt, i) => {
             const d = document.createElement('div');
             d.className = 'option';
             d.textContent = opt;
@@ -498,22 +538,158 @@ function renderQuestionOptions(question) {
     }
 }
 
-function getBotAnswer(question, movieTitle, isImposter) {
-    if (isImposter) {
-        const vague = ["لا أعرف", "ممكن", "هو ده", "أظن", "مش متأكد", "أعتقد", "مفيش فكرة"];
-        return vague[Math.floor(Math.random() * vague.length)];
-    } else {
-        if (question.type === 'options' && question.options && question.options.length > 0) {
-            if (Math.random() < 0.7 && question.answer !== undefined && question.options[question.answer]) {
-                return question.options[question.answer]; // 70% صح
-            } else {
-                return question.options[Math.floor(Math.random() * question.options.length)]; // 30% غلط
-            }
+/* ── bot answers ─────────────────────────────────────────────────────────
+   A bot has to sound like a player, never like a card. The old impostor bot
+   answered every single question with a one-word "مش متأكد" / "لا أعرف"
+   while every other bot named an option or a scene, so the shortest answer
+   in the room was always the impostor - it confirmed itself.
+
+   Now both roles answer the same way: an options question gets an option
+   (the impostor bluffs a pick instead of admitting it has no idea), a text
+   question gets a line from overlapping pools, and a vague line is no longer
+   a confession because players use those lines too. Both roles accuse, both
+   roles hedge, and no line repeats inside a game. It is still beatable: the
+   impostor picks blind, so over three rounds it is usually wrong where a
+   player is right 70% of the time. */
+const BOT_LINES = {
+    /* hedged, no movie detail - an impostor's bread and butter, and a player
+       who was half watching says the same things */
+    vague: [
+        { ar: "صراحة مش فاكر المشهد ده كويس، بس الفيلم عجبني", en: "Honestly I don't remember that scene well, but I liked the movie" },
+        { ar: "أنا كنت متابع بس مش مركز في التفاصيل أوي", en: "I was following along but not really catching the details" },
+        { ar: "مش متأكد من الحتة دي، بس أظن إنها كده", en: "Not sure about that part, but I think it goes like that" },
+        { ar: "الفيلم حلو بشكل عام، أنا نسيت بعض الحاجات", en: "The movie was good overall, I just forgot some bits" },
+        { ar: "أنا شفته من زمان ومش فاكر التفاصيل", en: "I watched it a while ago and I don't remember the details" },
+        { ar: "حسيت إنه كان كويس، بس مش هقدر أأكدلك الحاجة دي", en: "I felt it was good, but I can't confirm that bit for you" },
+        { ar: "بصراحة مكنتش مركز، ومش شايف إن ده مهم", en: "Honestly I wasn't paying attention, and I don't think that part matters" },
+        { ar: "مش عارف أقولك، أنا مش متذكر", en: "I can't tell you, I don't remember" },
+        { ar: "أنا شايف إنه كان تمام، الباقي مش فاكره", en: "I think it was fine, the rest I don't remember" },
+        { ar: "خليني أقولك حاجة، أنا مش متأكد من التفصيلة دي خالص", en: "Let me be honest, I'm not sure about that detail at all" }
+    ],
+    /* an opinion about the movie that claims no detail it could not know */
+    bluff: [
+        { ar: "أنا شايف إن الفيلم كان طويل شوية، بس مش وحش", en: "I think the movie ran a bit long, but it wasn't bad" },
+        { ar: "الحوار كان أحلى من الأكشن بصراحة", en: "The dialogue was better than the action, honestly" },
+        { ar: "أنا حبيت الجو العام بتاعه، مش أكتر", en: "I liked the general mood of it, nothing more" },
+        { ar: "الفيلم كان عادي بالنسبة لي، مش أحسن حاجة شفتها", en: "It was average for me, not the best thing I've seen" },
+        { ar: "أنا كنت مستمتع، بس مش هقدر أدخل في تفاصيل", en: "I enjoyed it, but I can't get into the details" },
+        { ar: "المزيكا كانت حلوة، ده اللي فاكره", en: "The music was nice, that's what I remember" }
+    ],
+    /* a player who knows the movie */
+    confident: [
+        { ar: "أنا شفت {movie} مرتين، والمشهد اللي في الآخر أحلى حاجة فيه", en: "I watched {movie} twice, and the last scene is the best part" },
+        { ar: "{movie} كان جامد، بس النهاية كانت متوقعة شوية", en: "{movie} was strong, though the ending was a bit predictable" },
+        { ar: "أنا بحب {movie}، القصة فيه مشدودة من الأول", en: "I like {movie}, the story pulls you in from the start" },
+        { ar: "الممثل اللي في {movie} عمله كان حلو أوي", en: "The lead in {movie} was really good" },
+        { ar: "{movie} من أحسن اللي شفتهم السنة دي بالنسبة لي", en: "{movie} is one of the best I've seen this year" },
+        { ar: "أنا ركزت في {movie} من الأول، الفيلم ماشي ببطء شوية بس حلو", en: "I followed {movie} from the start, it's a bit slow but good" },
+        { ar: "أنا شفت {movie} مع أصحابي، عجبنا كلنا", en: "I watched {movie} with my friends and we all liked it" },
+        { ar: "أنا كنت متوقع {movie} يكون أحسن، بس هو حلو", en: "I expected {movie} to be better, but it's good" }
+    ],
+    /* suspicion voiced by both roles, so accusing is not a tell */
+    accuse: [
+        { ar: "{name} بيجاوب كلام عام أوي، مش حاسس إنه شاف الفيلم", en: "The answers from {name} are all general, I don't feel they saw the movie" },
+        { ar: "أنا شاكك في {name}، إجاباته ملهاش علاقة بالسؤال", en: "I suspect {name}, the answers have nothing to do with the question" },
+        { ar: "{name} لسه مقلش حاجة عن الفيلم نفسه، غريب", en: "{name} still hasn't said one thing about the movie itself, strange" },
+        { ar: "بصراحة إجابة {name} الأخيرة كانت غريبة، مش مقتنع بيها", en: "Honestly the last answer from {name} was odd, I'm not buying it" },
+        { ar: "{name} كل مرة يقول حاجة مختلفة، أنا مش مرتاح لكده", en: "Every time {name} says something different, I'm not comfortable with that" },
+        { ar: "خدوا بالكم من {name}، أنا حاسس إنه بيلف ويدور", en: "Keep an eye on {name}, I feel like they're going around in circles" },
+        { ar: "مش عارف ليه، بس {name} مش مطمني", en: "I don't know why, but {name} doesn't sit right with me" },
+        { ar: "{name} جاوب من غير ما يقول أي تفصيلة، ده مش طبيعي", en: "{name} answered without a single detail, that's not normal" },
+        { ar: "أنا هصوت لـ {name}، إجاباته كلها عامة", en: "I'm voting for {name}, every answer is generic" },
+        { ar: "{name} بيتكلم زي اللي مش شايف الفيلم", en: "{name} talks like someone who hasn't seen the movie" }
+    ],
+    /* a short lead-in before naming an option, so a bare option is not a
+       bot signature either */
+    optionLead: [
+        { ar: "أنا شايف إنها {opt}", en: "I think it's {opt}" },
+        { ar: "من رأيي {opt}، بس مش متأكد أوي", en: "In my opinion {opt}, but I'm not too sure" },
+        { ar: "أظن {opt}", en: "I'd guess {opt}" },
+        { ar: "{opt} على طول، مش محتاج أفكر", en: "{opt}, no need to think about it" },
+        { ar: "أنا هقول {opt}", en: "I'll say {opt}" },
+        { ar: "بصراحة {opt} أقرب حاجة", en: "Honestly {opt} is the closest" },
+        { ar: "لو هختار، هختار {opt}", en: "If I have to pick, I'll pick {opt}" },
+        { ar: "أنا مع {opt}", en: "I'm with {opt}" }
+    ]
+};
+
+const usedBotLines = new Set();
+const botAccusedTargets = new Set();
+
+function resetBotMemory() { usedBotLines.clear(); botAccusedTargets.clear(); }
+
+function fillBotLine(entry, vars) {
+    let s = langIsEn() ? entry.en : entry.ar;
+    const v = vars || {};
+    Object.keys(v).forEach(k => { s = s.split('{' + k + '}').join(v[k]); });
+    return s;
+}
+
+/* draw a line nobody in this game has used yet; only repeat once a pool runs dry */
+function pickBotLine(key, vars) {
+    const pool = BOT_LINES[key] || [];
+    if (!pool.length) return '';
+    const free = [];
+    for (let i = 0; i < pool.length; i++) if (!usedBotLines.has(key + ':' + i)) free.push(i);
+    const idx = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * pool.length);
+    usedBotLines.add(key + ':' + idx);
+    return fillBotLine(pool[idx], vars);
+}
+
+/* accuse a different player each time, so the same name does not come up every round */
+function pickAccuseTarget(botUid, players) {
+    const others = Object.entries(players || {}).filter(([uid, p]) => uid !== botUid && p && p.name);
+    if (!others.length) return '';
+    const fresh = others.filter(([uid]) => !botAccusedTargets.has(uid));
+    const pool = fresh.length ? fresh : others;
+    const [uid, p] = pool[Math.floor(Math.random() * pool.length)];
+    botAccusedTargets.add(uid);
+    return p.name;
+}
+
+function pickBotOptionIndex(count, avoidIndex) {
+    const pool = [];
+    for (let i = 0; i < count; i++) if (i !== avoidIndex) pool.push(i);
+    if (!pool.length) return Math.floor(Math.random() * count);
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function getBotAnswer(question, movie, isImposter, botUid, players) {
+    const options = qOptions(question);
+    const movieTitle = (movie && movie.title) || '';
+    const correct = (question && typeof question.answer === 'number') ? question.answer : -1;
+
+    /* an options question is answered with an option by everyone. Answering it
+       with "مش متأكد" was the exact tell: only the impostor did that. */
+    if (question && question.type === 'options' && options.length > 1) {
+        let idx;
+        if (isImposter) {
+            idx = Math.floor(Math.random() * options.length); // بيخمن، مش عارف الفيلم
         } else {
-            const generic = [`الفيلم بتاع ${movieTitle} جامد جداً`, "المشهد الأخير كان أحلى حاجة", "أنا بحب الممثل اللي فيه", "القصة تحفة"];
-            return generic[Math.floor(Math.random() * generic.length)];
+            idx = (correct >= 0 && Math.random() < 0.7) ? correct : pickBotOptionIndex(options.length, correct);
         }
+        const pick = options[idx];
+        const text = Math.random() < 0.45 ? pickBotLine('optionLead', { opt: pick }) : pick;
+        return { text, isCorrect: idx === correct };
     }
+
+    /* a text question: an opinion, sometimes with a suspicion attached. Both
+       roles draw from the same pools, so neither style names the card. */
+    const targetName = pickAccuseTarget(botUid, players);
+    const roll = Math.random();
+    const withAccuse = (line) => {
+        if (!targetName) return line;
+        return line + '. ' + pickBotLine('accuse', { name: targetName });
+    };
+    if (isImposter) {
+        if (roll < 0.45) return { text: pickBotLine('vague'), isCorrect: false };
+        if (roll < 0.75) return { text: withAccuse(pickBotLine('vague')), isCorrect: false };
+        return { text: withAccuse(pickBotLine('bluff')), isCorrect: false };
+    }
+    if (roll < 0.45) return { text: pickBotLine('confident', { movie: movieTitle }), isCorrect: false };
+    if (roll < 0.7) return { text: withAccuse(pickBotLine('confident', { movie: movieTitle })), isCorrect: false };
+    if (roll < 0.85) return { text: pickBotLine('vague'), isCorrect: false };
+    return { text: withAccuse(pickBotLine('vague')), isCorrect: false };
 }
 
 function scheduleBotAnswers(data, round) {
@@ -530,11 +706,11 @@ function scheduleBotAnswers(data, round) {
         botAnswerTimers[botUid] = setTimeout(async () => {
             if (!roomCode) return;
             const isBotImposter = (botUid === imposterUid);
-            const ans = getBotAnswer(question, movie.title, isBotImposter);
+            const ans = getBotAnswer(question, movie, isBotImposter, botUid, players);
             
             try {
-                await push(ref(db, `imposter_rooms/${roomCode}/answers`), { uid: botUid, round, text: ans, isCorrect: false, time: Date.now() });
-                await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: botUid, text: ans, time: Date.now() });
+                await push(ref(db, `imposter_rooms/${roomCode}/answers`), { uid: botUid, round, text: ans.text, isCorrect: !!ans.isCorrect, time: Date.now() });
+                await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: botUid, text: ans.text, time: Date.now() });
             } catch (e) { console.warn(e); }
             delete botAnswerTimers[botUid];
         }, delay);
