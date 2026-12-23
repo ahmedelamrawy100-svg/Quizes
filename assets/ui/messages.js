@@ -69,6 +69,7 @@ const I18N = {
     sysType: 'نظام',
     guestHint: 'سجّل دخول من الرئيسية عشان تبعت رسائل وتحديات',
     errNet: 'النت وقع — بنحاول تاني',
+    notReady: 'المحادثة لسه بتفتح — الرسالة لسه في المربع، دوس إرسال تاني بعد لحظة',
     allRead: 'مقروء',
     unreadOne: 'رسالة جديدة',
     player: 'لاعب'
@@ -123,6 +124,7 @@ const I18N = {
     sysType: 'System',
     guestHint: 'Sign in from the home page to send messages and challenges',
     errNet: 'Connection lost — retrying',
+    notReady: 'The chat is still opening — your message is still in the box, press send again in a moment',
     allRead: 'Read',
     unreadOne: 'new message',
     player: 'Player'
@@ -183,9 +185,10 @@ function relTime(ts) {
   const d = now() - ts;
   const m = Math.floor(d / 60000);
   if (m < 1) return T('now');
-  if (m < 60) return LANG === 'ar' ? 'د ' + m : m + 'm';
+  /* عربي: الرقم الأول وبعده الوحدة (٢٣ د) زي باقي الموقع — الوحدة قبل الرقم بتتقرا مقلوبة */
+  if (m < 60) return LANG === 'ar' ? num(m) + ' د' : m + 'm';
   const h = Math.floor(m / 60);
-  if (h < 24 && new Date(ts).toDateString() === new Date().toDateString()) return LANG === 'ar' ? 'س ' + h : h + 'h';
+  if (h < 24 && new Date(ts).toDateString() === new Date().toDateString()) return LANG === 'ar' ? num(h) + ' س' : h + 'h';
   const y = new Date(); y.setDate(y.getDate() - 1);
   if (new Date(ts).toDateString() === y.toDateString()) return T('yesterday');
   return new Date(ts).toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
@@ -240,7 +243,7 @@ const state = {
   notifs: [],
   typing: {},
   blocks: {},
-  lastRead: {},
+  readState: {},        // room -> timestamp آخر قراءة (نفس العقدة اللي باقي الموقع بيقرا منها)
   find: '',
   q: '',
   allUsers: {},
@@ -298,7 +301,11 @@ async function refreshLasts() {
       const k = Object.keys(arr)[0];
       if (c.last && c.last.id === k) return;
       c.last = Object.assign({ id: k }, arr[k]);
-      if (String(c.last.sender || '').toLowerCase() !== ME && c.other !== state.active) c.unread = (c.unread || 0) + 1;
+      /* الشارة بتزيد بس لو الرسالة الجديدة من الطرف التاني ووقتها بعد علامة القراءة.
+         مش بنصفّرها هنا: إعادة الرسم مش معناها إنه قرأ. */
+      if (String(c.last.sender || '').toLowerCase() !== ME && (c.last.time || 0) > markerFor(c.room)) {
+        c.unread = (c.unread || 0) + 1;
+      }
     } catch (e) { }
   }));
   state.convos.sort((a, b) => ((b.last && b.last.time) || 0) - ((a.last && a.last.time) || 0));
@@ -317,13 +324,12 @@ async function loadInbox(light) {
     await Promise.all(list.map(loadProfile));
     state.convos = await Promise.all(list.map(async (u) => {
       const room = roomOf(ME, u);
-      let msgs = {}, lastRead = 0;
+      let msgs = {};
       try { msgs = (await getJSON('chats/' + room + '?orderBy=%22%24key%22&limitToLast=40')) || {}; } catch (e) { }
-      try { lastRead = (await getJSON('chats_meta/' + room + '/lastRead/' + ME)) || 0; } catch (e) { }
-      state.lastRead[room] = lastRead;
+      await markerForRoom(room);
       const keys = Object.keys(msgs).sort();
       const last = keys.length ? Object.assign({ id: keys[keys.length - 1] }, msgs[keys[keys.length - 1]]) : null;
-      const unread = keys.filter((k) => String(msgs[k].sender || '').toLowerCase() !== ME && (msgs[k].time || 0) > lastRead).length;
+      const unread = unreadOf(room, keys.map((k) => msgs[k]));
       return { other: u, room, last, unread };
     }));
   } else {
@@ -343,6 +349,52 @@ async function loadChallenges() {
 
 async function loadBlocks() {
   try { state.blocks = (await getJSON('wa_blocks/' + ME)) || {}; } catch (e) { state.blocks = {}; }
+}
+
+/* ---------- حالة القراءة: مصدر واحد للموقع كله ----------
+   العقدة: users_data/<user>/readState/<room> = timestamp (ms).
+   مفتاح الغرفة هو نفسه مفتاح chats/<room> (الاسمين بحروف صغيرة مرتبين ومربوطين بـ _)
+   عشان أي صفحة تحسبه من غير بحث.
+   الرسائل غير المقروءة = رسائل من غير المستخدم وقتها أكبر من الرقم ده.
+   مفيش علامة = المحادثة غير مقروءة من أولها (صح ليوزر جديد). */
+async function loadReadState() {
+  try { state.readState = (await getJSON('users_data/' + ME + '/readState')) || {}; } catch (e) { state.readState = state.readState || {}; }
+  if (!state.readState || typeof state.readState !== 'object') state.readState = {};
+}
+
+function markerFor(room) {
+  const v = Number(state.readState[room]);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+
+/* بنكتب العلامة للأمام بس: مبنرجعش لورا ومبنمسحش علامة موجودة */
+async function writeMarker(room, ts) {
+  if (GUEST || !room || !ts) return;
+  if (ts <= markerFor(room)) return;
+  state.readState[room] = ts;
+  try { await sendJSON('users_data/' + ME + '/readState/' + room, ts, 'PUT'); } catch (e) { }
+  try { await sendJSON('chats_meta/' + room + '/lastRead/' + ME, ts, 'PUT'); } catch (e) { }
+}
+
+/* المحادثات القديمة عندها علامة في chats_meta — بننقلها مرة واحدة للعقدة الجديدة
+   بدل ما نخترع علامة جديدة أو نرجّع كل حاجة غير مقروءة. */
+async function markerForRoom(room) {
+  const have = markerFor(room);
+  if (have) return have;
+  let legacy = 0;
+  try { legacy = Number(await getJSON('chats_meta/' + room + '/lastRead/' + ME)) || 0; } catch (e) { legacy = 0; }
+  if (legacy > 0) { state.readState[room] = legacy; writeMarker(room, legacy); return legacy; }
+  return 0;
+}
+
+function unreadOf(room, msgs) {
+  const marker = markerFor(room);
+  let n = 0;
+  (msgs || []).forEach((m) => {
+    if (String((m && m.sender) || '').toLowerCase() === ME) return;
+    if ((m.time || 0) > marker) n++;
+  });
+  return n;
 }
 
 async function loadNotifs() {
@@ -709,6 +761,7 @@ function renderThread() {
   });
   body.scrollTop = body.scrollHeight;
   bindVoices(body);
+  markReadAtBottom();
 }
 
 /* مشغل صوتي خفيف بدل مشغل المتصفح */
@@ -763,7 +816,6 @@ async function openChat(u) {
   const c = state.threads[room];
   state.msgs = c ? c.msgs : [];
   const row = state.convos.find((x) => String(x.other) === other);
-  if (row) row.unread = 0;
   renderThreadHead();
   renderList();
   state.loadingThread = !(c && c.msgs.length);
@@ -773,21 +825,39 @@ async function openChat(u) {
 
   // 2) الشبكة بعد كده: البروفايل لو مش عندنا، والتحديث المتزايد للخيط
   if (!GUEST) {
-    state.lastRead[room] = now();
-    sendJSON('chats_meta/' + room + '/lastRead/' + ME, now()).catch(() => { });
     if (!state.users[other.toLowerCase()]) {
       loadProfile(other).then(() => { if (state.active === other) { renderThreadHead(); renderList(); } }).catch(() => { });
     }
   }
   await loadThread(other, { incremental: !!(c && c.lastKey), keepLocal: true });
   state.loadingThread = false;
-  if (state.active === other) { renderThread(); renderThreadHead(); }
+  if (state.active === other) { renderThread(); renderThreadHead(); markReadAtBottom(); }
+}
+
+/* بنعلّم مقروء بس لما المحادثة تكون مفتوحة وآخر رسالة ظاهرة على الشاشة،
+   ومبنعلّمش حاجة المستخدم مشافش. */
+function markReadAtBottom() {
+  if (GUEST || !state.active) return;
+  const body = $('#threadBody');
+  if (!body) return;
+  const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 48;
+  if (!atBottom) return;
+  const msgs = state.msgs || [];
+  if (!msgs.length) return;
+  const newest = msgs.reduce((m, x) => Math.max(m, x.time || 0), 0);
+  if (!newest) return;
+  const room = roomOf(ME, state.active);
+  if (newest <= markerFor(room)) return;
+  writeMarker(room, newest).then(() => {
+    const row = state.convos.find((x) => x.room === room);
+    if (row) { row.unread = 0; renderList(); }
+  });
 }
 
 /* ---------- إرسال ---------- */
 async function sendMessage(payload) {
   const other = state.active;
-  if (!other) return;
+  if (!other) { toast(T('notReady')); return false; }
   if (GUEST) { toast(T('guestSend')); return false; }
   const room = roomOf(ME, other);
   const body = Object.assign({ sender: ME, time: now() }, payload);
@@ -855,7 +925,7 @@ async function startCall(kind) {
   if (GUEST) { toast(T('guestSend')); return; }
   if (!state.active) return;
   try {
-    await import('../features/wa-calls.js');
+    await import('../../features/wa-calls.js');
     if (window.WACalls && window.WACalls.start) window.WACalls.start(state.active);
     else toast(T('errNet'));
   } catch (e) { toast(T('errNet')); }
@@ -994,7 +1064,7 @@ function renderComposerState() {
   const ta = $('#composerInput');
   if (!ta) return;
   ta.disabled = !!blocked;
-  ta.placeholder = blocked ? T('blockedNote') : T('composerPh');
+  ta.placeholder = blocked ? T('blockedNote') : (GUEST ? T('guestHint') : T('composerPh'));
   $('#btnSend').disabled = !!blocked;
 }
 
@@ -1134,6 +1204,13 @@ async function boot() {
   });
   $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') closeDialog(); });
 
+  // وصل لآخر المحادثة بالسكرول = قرأها
+  const tb = $('#threadBody');
+  if (tb) tb.addEventListener('scroll', () => {
+    clearTimeout(tb._mt);
+    tb._mt = setTimeout(markReadAtBottom, 400);
+  }, { passive: true });
+
   // إيموجي
   const EMO = ['😀', '😄', '😁', '😅', '😂', '🙂', '😉', '😍', '😎', '🤔', '😴', '😭', '😡', '🥳', '😱', '🤝', '👍', '👎', '👏', '🔥', '💀', '🎯', '🏆', '💎', '⚡', '❤️', '💜', '🎉'];
   $('#emojiPop').innerHTML = EMO.map((c) => `<button type="button" data-emo="${esc(c)}">${c}</button>`).join('');
@@ -1153,7 +1230,7 @@ async function boot() {
 
   renderList();
   try { await loadInboxFast(); } catch (e) { }
-  await Promise.all([loadPresence(), loadChallenges(), loadBlocks()]);
+  await Promise.all([loadPresence(), loadChallenges(), loadBlocks(), loadReadState()]);
   await loadProfile(ME);
   try { state.allUsers = (await getJSON('usernames')) || {}; } catch (e) { }
   try { await loadInbox(); } catch (e) { state.loadFailed = true; toast(T('errNet')); }
@@ -1176,10 +1253,17 @@ async function boot() {
 }
 
 /* ---------- إرسال / مرفقات / صوت ---------- */
-function doSend() {
+async function doSend() {
   const ta = $('#composerInput');
   const text = ta.value.trim();
-  if (!text || !state.active) return;
+  if (!text) return;
+  if (GUEST) { toast(T('guestSend')); return; }
+  /* اول تحميل او لينك ?to=: المحادثة بتفتح بعد كام طلب شبكة، فالارسال اللي
+     بييجي في النص كان بيرجع صامت والرسالة تضيع. بنستنى المحادثة تفتح (٦ ثواني سقف). */
+  if (!state.active) {
+    for (let i = 0; i < 40 && !state.active; i++) await new Promise((r) => setTimeout(r, 150));
+    if (!state.active) { toast(T('notReady')); return; }
+  }
   ta.value = '';
   ta.style.height = 'auto';
   syncSendBtn();
