@@ -34,6 +34,13 @@
   .pt-surface { border-radius: 20px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
   .pv-col[data-theme="light"] .pt-surface { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); }
 </style>
+<script>
+  // the production page follows the player's saved theme; the preview shows both
+  (function () {
+    var saved = localStorage.getItem('pt_theme') || localStorage.getItem('theme_mode') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+  })();
+</script>
 </head>
 <body class="pv-body">
 
@@ -68,9 +75,9 @@
     <section class="pt-hud">
       <div class="pt-hud-left">
         <div class="pt-ctrls">
-          <button class="pt-btn-round" type="button" aria-label="خروج"><img src="../assets/ui/btn-exit.png" alt="خروج"></button>
-          <button class="pt-btn-round" type="button" aria-label="كتم الصوت"><img src="../assets/ui/btn-mute.png" alt="كتم الصوت"></button>
-          <button class="pt-btn-round" type="button" aria-label="إيقاف مؤقت"><img src="../assets/ui/btn-pause.png" alt="إيقاف مؤقت"></button>
+          <button class="pt-btn-round" type="button" data-act="exit" aria-label="خروج"><img src="../assets/ui/btn-exit.png" alt="خروج"></button>
+          <button class="pt-btn-round" type="button" data-act="mute" aria-label="كتم الصوت"><img src="../assets/ui/btn-mute.png" alt="كتم الصوت"></button>
+          <button class="pt-btn-round" type="button" data-act="pause" aria-label="إيقاف مؤقت"><img src="../assets/ui/btn-pause.png" alt="إيقاف مؤقت"></button>
         </div>
         <span class="pt-count"><span data-r="hints">2</span><img class="pt-art" src="../assets/ui/hint-badge.png" alt="مساعدات"></span>
         <span class="pt-count"><span data-r="livesCount">3</span><span class="pt-lives" data-r="lives">
@@ -103,8 +110,8 @@
 
     <section class="pt-bottombar">
       <div class="pt-left">
-        <button class="pt-skip" type="button"><img class="pt-art" src="../assets/ui/coin.png" alt="">تخطي السؤال · 150</button>
-        <button class="pt-hint" type="button"><img class="pt-art" src="../assets/ui/hint-badge.png" alt="">استخدم وسيلة مساعدة</button>
+        <button class="pt-skip" type="button" data-r="skip"><img class="pt-art" src="../assets/ui/coin.png" alt="">تخطي السؤال · 150</button>
+        <button class="pt-hint" type="button" data-r="hintBtn"><img class="pt-art" src="../assets/ui/hint-badge.png" alt="">استخدم وسيلة مساعدة</button>
       </div>
       <div class="pt-right">
         <span class="pt-lives" data-r="lives2">
@@ -163,7 +170,26 @@
     var r = {};
     host.querySelectorAll('[data-r]').forEach(function (n) { r[n.getAttribute('data-r')] = n; });
 
-    var state = { i: startAt, lives: 3, coins: 2450, left: ROUND_SECONDS, locked: false, tick: null };
+    var state = { i: startAt, lives: 3, coins: 2450, hints: 2, left: ROUND_SECONDS, locked: false, tick: null, paused: false, over: false };
+
+    // a bar over the stage for confirm / game-over states
+    function overlay(text, label, fn) {
+      var old = host.querySelector('.pt-overlay');
+      if (old) { old.remove(); }
+      var bar = document.createElement('div');
+      bar.className = 'pt-overlay';
+      var sp = document.createElement('span');
+      sp.textContent = text;
+      bar.appendChild(sp);
+      if (label) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.addEventListener('click', function () { bar.remove(); fn(); });
+        bar.appendChild(b);
+      }
+      host.querySelector('.pt-stage').appendChild(bar);
+    }
 
     QUESTIONS.forEach(function (_, n) {
       var li = document.createElement('li');
@@ -181,6 +207,7 @@
       r.qcount.textContent = 'السؤال ' + (state.i + 1) + ' / ' + QUESTIONS.length;
       r.coins.textContent = state.coins.toLocaleString('en-US');
       r.livesCount.textContent = state.lives;
+      if (r.hints) { r.hints.textContent = state.hints; }
       [r.lives, r.lives2].forEach(function (box) {
         var hearts = box.children;
         for (var h = 0; h < hearts.length; h++) {
@@ -233,6 +260,7 @@
       state.left = ROUND_SECONDS;
       paintClock();
       state.tick = setInterval(function () {
+        if (state.paused || state.over) { return; }
         state.left--;
         paintClock();
         if (state.left <= 0) { stopClock(); answer(-1); }
@@ -253,6 +281,15 @@
       if (pick === q.correct) { state.coins += 25; }
       else { state.lives = Math.max(0, state.lives - 1); }
       paintHud();
+      if (state.lives === 0 && !state.over) {
+        state.over = true;
+        stopClock();
+        overlay('خلصت القلوب التلاتة', 'ابدأ من جديد', function () {
+          state.lives = 3; state.over = false; state.hints = 2; state.i = 0;
+          paintHud(); paintQuestion(); startClock();
+        });
+        return;
+      }
       setTimeout(function () {
         state.i = (state.i + 1) % QUESTIONS.length;
         state.locked = false;
@@ -260,6 +297,75 @@
         paintHud();
         startClock();
       }, 1100);
+    }
+
+    // ── the controls a player actually taps ────────────────────────────────
+    var SKIP_COST = 150;
+    if (r.skip) {
+      r.skip.addEventListener('click', function () {
+        if (state.over || state.locked) { return; }
+        if (state.coins < SKIP_COST) {
+          overlay('مش معاك كوينز كفاية للتخطي', 'تمام', function () {});
+          return;
+        }
+        state.coins -= SKIP_COST;
+        state.locked = true;
+        paintHud();
+        setTimeout(function () {
+          state.locked = false;
+          state.i = (state.i + 1) % QUESTIONS.length;
+          paintQuestion(); paintHud(); startClock();
+        }, 220);
+      });
+    }
+    if (r.hintBtn) {
+      r.hintBtn.addEventListener('click', function () {
+        if (state.over || state.locked) { return; }
+        if (state.hints <= 0) {
+          overlay('مفيش وسايل مساعدة باقية', 'تمام', function () {});
+          return;
+        }
+        var wrong = [];
+        var btns = r.options.children;
+        for (var n = 0; n < btns.length; n++) {
+          if (n !== QUESTIONS[state.i].correct && !btns[n].disabled) { wrong.push(btns[n]); }
+        }
+        if (wrong.length < 2) { return; }
+        wrong[0].classList.add('is-gone');
+        wrong[1].classList.add('is-gone');
+        wrong[0].disabled = true;
+        wrong[1].disabled = true;
+        state.hints--;
+        paintHud();
+      });
+    }
+    var pauseBtn = host.querySelector('[data-act="pause"]');
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', function () {
+        if (state.over) { return; }
+        state.paused = !state.paused;
+        pauseBtn.classList.toggle('is-on', state.paused);
+        pauseBtn.setAttribute('aria-pressed', String(state.paused));
+        r.timer.classList.toggle('is-paused', state.paused);
+      });
+    }
+    var muteBtn = host.querySelector('[data-act="mute"]');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', function () {
+        var on = muteBtn.classList.toggle('is-on');
+        muteBtn.setAttribute('aria-pressed', String(on));
+      });
+    }
+    var exitBtn = host.querySelector('[data-act="exit"]');
+    if (exitBtn) {
+      exitBtn.addEventListener('click', function () {
+        state.paused = true;
+        r.timer.classList.add('is-paused');
+        overlay('تخرج من الكويز وترجع للرئيسية؟', 'استمرار', function () {
+          state.paused = false;
+          r.timer.classList.remove('is-paused');
+        });
+      });
     }
 
     paintQuestion();
