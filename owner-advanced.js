@@ -560,10 +560,16 @@ Sitemap: ${window.location.origin}/sitemap.xml`;
     const body = prompt('نص الإشعار:') || '';
     await push(ref(db, 'marketing/notifications'), { title, body, time: NOW(), seen: {} });
     const users = await all('usernames');
-    for (const u in users) {
+    const targets = Object.keys(users);
+    for (const u of targets) {
       await push(ref(db, 'messages/' + u), { from: 'إشعار', text: `${title}\n${body}`, time: NOW() });
     }
-    T(` تم إرسال لـ ${Object.keys(users).length} لاعب`);
+    if (window.PTNotify) {
+      await window.PTNotify.sendMany(targets, {
+        kind: 'staff_announcement', title: title, body: body, actor: CU, link: 'notifications.html'
+      });
+    }
+    T(` تم إرسال لـ ${targets.length} لاعب`);
   },
   customizeNotification: async () => {
     const color = prompt('لون الإشعار (hex):', '#ffd700') || '#ffd700';
