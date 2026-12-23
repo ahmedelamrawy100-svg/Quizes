@@ -17,6 +17,32 @@ const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 const TITLE_ORIGINAL = document.title;
 let unreadCount = 0;
 
+/* ─── READ STATE: one definition, one source ───
+   users_data/<user>/readState/notifications holds the last time the player
+   opened the notification centre. Unread = anything with a newer timestamp,
+   and with no marker at all everything is unread. Markers are never seeded,
+   and nothing is ever marked read here: seeing a toast is not reading it. */
+const READ_STATE_KEY = 'users_data/' + CU + '/readState/notifications';
+let readMarker = null;
+const unreadSources = { notifs: {}, requests: {}, messages: {}, warning: null };
+const notifTime = (n) => Number(n && n.time) || 0;
+function countUnread() {
+  const after = (t) => (Number(t) || 0) > (readMarker || 0);
+  let n = 0;
+  Object.values(unreadSources.notifs).forEach((x) => { if (after(notifTime(x))) n++; });
+  Object.values(unreadSources.requests).forEach((x) => { if (after(notifTime(x))) n++; });
+  Object.values(unreadSources.messages).forEach((x) => { if (after(notifTime(x))) n++; });
+  if (unreadSources.warning && after(notifTime(unreadSources.warning))) n++;
+  return n;
+}
+function refreshUnread() { unreadCount = countUnread(); updateTabTitle(); }
+if (CU && CU !== 'unknown' && CU !== 'زائر') {
+  get(ref(db, READ_STATE_KEY)).then((snap) => {
+    readMarker = Number(snap.val()) || null;
+    refreshUnread();
+  }).catch(() => {});
+}
+
 /* ─── 1. TOAST SYSTEM ─── */
 function ensureToastContainer() {
   let c = document.getElementById('nf-toast-container');
@@ -116,36 +142,35 @@ window._enablePush = async () => {
 function updateTabTitle() {
   document.title = unreadCount > 0 ? `(${unreadCount})  ${TITLE_ORIGINAL}` : TITLE_ORIGINAL;
 }
-window.addEventListener('focus', () => { unreadCount = 0; updateTabTitle(); });
+/* a focus is not a read: the count comes from the marker, never from the tab */
 
 /* ─── 5. LISTEN TO USER NOTIFICATIONS ─── */
 function listenUserNotifications() {
   if (!CU || CU === 'unknown' || CU === 'زائر') return;
   
-  let isFirst = true;
+  let seen = null;
   onValue(ref(db, `user_notifications/${CU}`), (snap) => {
     const data = snap.val() || {};
-    const unread = Object.entries(data).filter(([, n]) => !n.read);
-    
-    if (isFirst) {
-      isFirst = false;
+    unreadSources.notifs = data;
+
+    const unread = Object.entries(data).filter(([, n]) => notifTime(n) > (readMarker || 0));
+    if (seen === null) {
+      seen = new Set(Object.keys(data));
       const latest = unread[unread.length - 1];
-      if (latest) {
-        showToast(latest[1].title || ' New notification', latest[1].message || '', latest[1].type || 'info');
-        update(ref(db, `user_notifications/${CU}/${latest[0]}`), { read: true });
-      }
-      return;
+      if (latest) showToast(latest[1].title || ' New notification', latest[1].message || '', latest[1].type || 'info');
+    } else {
+      unread.forEach(([id, n]) => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        showToast(n.title || '', n.message || '', n.type || 'info');
+        if (Notification.permission === 'granted') {
+          try {
+            new Notification(n.title || 'Plot Twist', { body: n.message || '', icon: '/pic/Logo.png', badge: '/pic/Logo.png', tag: id });
+          } catch(e) {}
+        }
+      });
     }
-    
-    unread.forEach(([id, n]) => {
-      showToast(n.title || '', n.message || '', n.type || 'info');
-      if (Notification.permission === 'granted') {
-        try {
-          new Notification(n.title || 'Plot Twist', { body: n.message || '', icon: '/pic/Logo.png', badge: '/pic/Logo.png', tag: id });
-        } catch(e) {}
-      }
-      update(ref(db, `user_notifications/${CU}/${id}`), { read: true });
-    });
+    refreshUnread();
   });
 
   let isGlobalFirst = true;
@@ -233,8 +258,9 @@ window._acceptChallenge = async (challenger, quiz, key, roomCode, communityId) =
     await remove(ref(db, 'challenges/' + CU + '/' + key));
     document.getElementById('challengePopup').style.display = 'none';
     if (communityId) {
-      //  كويز مجتمع — صفحة اللعب الخاصة بيه
-      window.location.href = `play-community-quiz.html?id=${communityId}&room=${roomCode}&role=player2`;
+      /* the community quiz player is gone tonight: send the player to the room
+         itself (the room code is already in activeRoomCode) instead of a 404 */
+      window.location.href = 'rooms.html';
     } else {
       const file = QUIZ_FILE_MAP[(quiz || '').toLowerCase()] || QUIZ_FILE_MAP[quiz] || quiz;
       window.location.href = `${file}.html?room=${roomCode}&role=player2`;
@@ -275,31 +301,34 @@ function listenOldNotifications() {
 
   let lastMsgCount = -1;
   onValue(ref(db, 'messages/' + CU), (snap) => {
-    const count = snap.exists() ? Object.keys(snap.val()).length : 0;
+    unreadSources.messages = snap.val() || {};
+    const count = Object.keys(unreadSources.messages).length;
     if (lastMsgCount !== -1 && count > lastMsgCount) {
-      unreadCount++; updateTabTitle();
       showToast('', 'New message in your inbox', 'info');
     }
     lastMsgCount = count;
+    refreshUnread();
   });
 
   let lastReqCount = -1;
   onValue(ref(db, 'friend_requests/' + CU), (snap) => {
-    const count = snap.exists() ? Object.keys(snap.val()).length : 0;
+    unreadSources.requests = snap.val() || {};
+    const count = Object.keys(unreadSources.requests).length;
     if (lastReqCount !== -1 && count > lastReqCount) {
-      unreadCount++; updateTabTitle();
       showToast('', 'New friend request', 'warning');
     }
     lastReqCount = count;
+    refreshUnread();
   });
 
   let lastWarnText = '';
   onValue(ref(db, 'warnings/' + CU), (snap) => {
+    unreadSources.warning = snap.exists() ? snap.val() : null;
     if (snap.exists() && snap.val().text !== lastWarnText) {
       lastWarnText = snap.val().text;
-      unreadCount++; updateTabTitle();
       showToast('', lastWarnText, 'error');
     }
+    refreshUnread();
   });
 }
 
