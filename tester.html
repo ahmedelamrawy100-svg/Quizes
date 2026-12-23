@@ -2,6 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="UTF-8">
+<script src="role-multi.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة الاختبارات - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
@@ -353,19 +354,12 @@ let results = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
 async function checkAccess() {
  if (!CURRENT_USER) { window.location.href = 'index.html'; return; }
  
- // الأونر ليه صلاحية مطلقة
- if (CURRENT_USER === 'ahmed') {
- document.getElementById('testerDashboard').style.display = 'flex';
- initDashboard();
- return;
- }
-
+ // الأونر (رتبة) ليه صلاحية مطلقة، والتسترز مسموح لهم
  try {
  const roleSnap = await get(ref(db, `roles/users/${CURRENT_USER}`));
  const role = roleSnap.exists() ? roleSnap.val() : '';
 
- // التسترز مسموح لهم
- if (window.NFRoles && window.NFRoles.has(role, 'tester')) {
+ if (window.NFRoles && (window.NFRoles.isOwner(role) || window.NFRoles.has(role, 'tester'))) {
  document.getElementById('testerDashboard').style.display = 'flex';
  initDashboard();
  } else {
@@ -579,7 +573,7 @@ AUTO_TESTS.push(
  const [u,r] = await Promise.all([get(ref(db,'usernames')), get(ref(db,'roles/users'))]);
  const users = Object.keys(u.val() || {});
  const roles = r.val() || {};
- const missing = users.filter(x => !roles[x] && x.toLowerCase() !== 'ahmed');
+ const missing = users.filter(x => !roles[x]);
  return missing.length
  ? { status:'fail', msg:` ${missing.length} بدون رتبة: ${missing.slice(0,5).join(', ')}` }
  : { status:'pass', msg:` كل ${users.length} عندهم رتبة` };
@@ -922,7 +916,7 @@ function renderManual(){
  'إنشاء تحدي صديق بكود غرفة',
  'إنشاء فريق فرعي بعد الانضمام لتصنيف',
  'رفع صورة بروفايل',
- 'فتح لوحة الأونر بحساب ahmed',
+ 'فتح لوحة الأونر',
  'تجربة حظر لاعب من admin',
  'تجربة توثيق لاعب من admin',
  'تجربة تحذير لاعب من admin',
@@ -982,7 +976,7 @@ window.checkUsersIntegrity = async function(){
  const rows = users.map(name => ({
  name,
  hasData: !!data[name],
- role: roles[name] || (name.toLowerCase() === 'ahmed' ? 'Owner (implicit)' : ' مفقود')
+ role: roles[name] || ' مفقود'
  }));
  const html = `<table class="test-table"><thead><tr><th>المستخدم</th><th>users_data</th><th>role</th></tr></thead><tbody>${rows.map(x => `<tr><td>${x.name}</td><td>${x.hasData ? '' : ''}</td><td>${x.role}</td></tr>`).join('')}</tbody></table>`;
  document.getElementById('fixesList').innerHTML += `<div class="section"><div class="section-title">نتيجة الفحص</div>${html}</div>`;
@@ -1013,7 +1007,7 @@ window.fixMissingRoles = async function(){
  const [u, r] = await Promise.all([get(ref(db, 'usernames')), get(ref(db, 'roles/users'))]);
  const users = Object.keys(u.val() || {});
  const roles = r.val() || {};
- const missing = users.filter(x => !roles[x] && x.toLowerCase() !== 'ahmed');
+ const missing = users.filter(x => !roles[x]);
  if(!missing.length){ toast(' مفيش مستخدمين بدون رتبة', 'success'); return; }
  for(const name of missing){
  await set(ref(db, `roles/users/${name}`), 'Player');
