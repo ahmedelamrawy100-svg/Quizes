@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plot Twist — shared components</title>
+<link rel="stylesheet" href="../assets/ui/pt-theme.css">
+<style>
+  body { margin: 0; background: #05060B; font-family: var(--pt-font); }
+  .pv-wrap { max-width: 1240px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { color: #fff; font-family: var(--pt-font-head); font-size: 22px; text-align: center; margin: 0 0 6px; }
+  p.sub { color: #9AA2B8; text-align: center; font-size: 13px; margin: 0 0 26px; }
+  .pv-grid { display: grid; grid-template-columns: 1fr; gap: 22px; }
+  @media (min-width: 1000px) { .pv-grid { grid-template-columns: 1fr 1fr; } }
+  .pv-pane { border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); }
+  .pv-body { padding: 16px; display: grid; gap: 14px; }
+  .pv-cap { color: #9AA2B8; font-family: var(--pt-font-head); font-size: 12px; margin: 0 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .card { padding: 12px 14px; border-radius: 12px; background: var(--pt-panel); border: 1px solid var(--pt-line); }
+  .lbl { font-family: var(--pt-font-head); font-size: 11px; color: var(--pt-muted); margin: 0 0 6px; }
+  .big { font-family: var(--pt-font-head); font-weight: 900; font-size: 14px; color: var(--pt-ink); }
+</style>
+</head>
+<body>
+<div class="pv-wrap">
+  <h1>المكونات المشتركة — التوب بار، مفتاح اللغة، المستوى، الرتب</h1>
+  <p class="sub">assets/ui/pt-topbar.js · assets/ui/pt-level.js · assets/ui/pt-theme.css</p>
+
+  <div class="pv-grid">
+    <div class="pv-pane pt-surface" data-theme="dark">
+      <div class="pv-body">
+        <p class="pv-cap">الوضع الليلي</p>
+        <div id="top-dark"></div>
+        <div class="card">
+          <p class="lbl">levelInfo(xp) — نفس المعادلة في كل الصفحات</p>
+          <div class="row" id="lv-dark"></div>
+        </div>
+        <div class="card">
+          <p class="lbl">XP track + الرتب</p>
+          <div class="pt-xp" style="margin-bottom:12px"><i style="width:42%"></i></div>
+          <div class="row">
+            <span class="pt-rarity pt-rarity--common">عادي</span>
+            <span class="pt-rarity pt-rarity--uncommon">غير شائع</span>
+            <span class="pt-rarity pt-rarity--rare">نادر</span>
+            <span class="pt-rarity pt-rarity--epic">ملحمي</span>
+            <span class="pt-rarity pt-rarity--legendary">أسطوري</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pv-pane pt-surface" data-theme="light">
+      <div class="pv-body">
+        <p class="pv-cap">الوضع النهاري</p>
+        <div id="top-light"></div>
+        <div class="card">
+          <p class="lbl">levelInfo(xp) — same helper, same numbers</p>
+          <div class="row" id="lv-light"></div>
+        </div>
+        <div class="card">
+          <p class="lbl">XP track + الرتب</p>
+          <div class="pt-xp" style="margin-bottom:12px"><i style="width:42%"></i></div>
+          <div class="row">
+            <span class="pt-rarity pt-rarity--common">عادي</span>
+            <span class="pt-rarity pt-rarity--uncommon">غير شائع</span>
+            <span class="pt-rarity pt-rarity--rare">نادر</span>
+            <span class="pt-rarity pt-rarity--epic">ملحمي</span>
+            <span class="pt-rarity pt-rarity--legendary">أسطوري</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/ui/pt-level.js"></script>
+<script src="../assets/ui/pt-topbar.js"></script>
+<script>
+  var base = '../assets/ui/';
+  ['dark', 'light'].forEach(function (t) {
+    PTTopbar.mount(document.getElementById('top-' + t), {
+      back: 'quiz.html', backLabel: 'رجوع', coins: 2840,
+      xp: 41200, avatar: 'ك', name: 'كريم', level: true, assetBase: base
+    });
+    var host = document.getElementById('lv-' + t);
+    [0, 999, 1000, 41200, 99000].forEach(function (xp) {
+      var i = PTLevel.levelInfo(xp);
+      var s = document.createElement('span');
+      s.className = 'big';
+      s.textContent = xp + ' XP → L' + i.level + ' (' + i.xpInLevel + '/1000, ' + i.pct + '%)';
+      host.appendChild(s);
+    });
+  });
+
+  // test hook: ?flip=1 presses the language switch once, so the dir/lang flip can be checked
+  if (location.search.indexOf('flip') > -1) {
+    var sw = document.querySelector('#top-dark .pt-lang');
+    if (sw) { sw.click(); }
+  }
+</script>
+</body>
+</html>
