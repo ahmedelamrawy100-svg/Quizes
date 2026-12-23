@@ -19,6 +19,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="stylesheet" href="subpages.css?v=3">
+<link rel="stylesheet" href="tester-lab.css">
 <style>
   .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
   .pt-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
@@ -321,7 +322,177 @@
 <div class="tool-row"><button class="h-btn" onclick="location.href='restricted.html'"> المناطق المحظورة</button><button class="h-btn" onclick="location.href='dev-dashboard.html'"> لوحة المطور</button><button class="h-btn" onclick="location.href='index.html'"> الرئيسية</button><button class="h-btn danger" onclick="resetProgress()"> تصفير</button></div>
 
 
-<!-- شاشة الرفض --><div id="accessDenied"><h1></h1><h2>وصول مرفوض</h2><p>لوحة الاختبارات (Tester Dashboard) مخصصة للأونر ورتبة التسترز فقط.</p><a href="index.html"> العودة للرئيسية</a></div><!-- لوحة التحكم --><div id="testerDashboard"><div id="toast-container"></div><!-- HEADER --><!-- STATS --><div class="stats-row"><div class="stat-box"><div class="stat-value" id="statTotal">0</div><div class="stat-label">إجمالي</div></div><div class="stat-box"><div class="stat-value pass" id="statPassed">0</div><div class="stat-label">نجح</div></div><div class="stat-box"><div class="stat-value fail" id="statFailed">0</div><div class="stat-label">فشل حقيقي</div></div><div class="stat-box"><div class="stat-value warn" id="statWarned">0</div><div class="stat-label">تحذير</div></div><div class="stat-box"><div class="stat-value" id="statPending">0</div><div class="stat-label">معلق</div></div><div class="stat-box"><div class="stat-value" id="statProgress">0%</div><div class="stat-label">التقدم</div></div><div class="stat-box"><div class="stat-value" id="statRate">0%</div><div class="stat-label">نسبة النجاح</div></div></div><!-- TABS --><div class="tabs-bar"><button class="tab-btn active" onclick="switchTab('autotests', this)"> Auto Tests</button><button class="tab-btn" onclick="switchTab('infra', this)"> البنية التحتية</button><button class="tab-btn" onclick="switchTab('data', this)"> البيانات</button><button class="tab-btn" onclick="switchTab('pages', this)"> الصفحات</button><button class="tab-btn" onclick="switchTab('images', this)"> الصور</button><button class="tab-btn" onclick="switchTab('quizdata', this)"> بيانات الكويزات</button><button class="tab-btn" onclick="switchTab('render', this)"> Rendering</button><button class="tab-btn" onclick="switchTab('nodes', this)"> Nodes</button><button class="tab-btn" onclick="switchTab('panels', this)"> اللوحات</button><button class="tab-btn" onclick="switchTab('fixes', this)"> الإصلاحات</button><button class="tab-btn" onclick="switchTab('manual', this)"> يدوي</button><button class="tab-btn" onclick="switchTab('results', this)"> النتائج</button></div><!-- ===== AUTO TESTS ===== --><div id="tab-autotests" class="tab-content active"><div class="section"><div class="section-title"> تشغيل الاختبارات</div><div class="action-bar"><button class="action-btn" onclick="runAllTests()" id="runAllBtn"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-zap"></use></svg> شغّل كل الاختبارات</button><button class="action-btn blue" onclick="runCategory('Infrastructure')"> البنية</button><button class="action-btn blue" onclick="runCategory('Data Integrity')"> البيانات</button><button class="action-btn blue" onclick="runCategory('Quiz Data')"> الكويزات</button><button class="action-btn blue" onclick="runCategory('Pages Fetch')"> الصفحات</button><button class="action-btn blue" onclick="runCategory('Images')"> الصور</button><button class="action-btn blue" onclick="runCategory('Pages Render')"> Rendering</button><button class="action-btn blue" onclick="runCategory('Nodes')"> Nodes</button><button class="action-btn danger" onclick="resetProgress()"> تصفير</button></div><div class="progress-bar-bg"><div class="progress-bar-fill" id="mainProgress"></div></div><p style="font-size:12px;color:var(--text-2);margin-top:8px"><b>3 حالات:</b> نجح | تحذير (مش فشل حقيقي، مثل node فاضي) | فشل حقيقي
+<!-- شاشة الرفض --><div id="accessDenied"><h1></h1><h2>وصول مرفوض</h2><p>لوحة الاختبارات (Tester Dashboard) مخصصة للأونر ورتبة التسترز فقط.</p><a href="index.html"> العودة للرئيسية</a></div><!-- لوحة التحكم --><div id="testerDashboard"><div id="toast-container"></div><div class="tl-lab" id="tlLab">
+  <div class="tl-labnav">
+    <a class="tl-navchip on" data-labnav="tlChaos">محاكي الفوضى</a>
+    <a class="tl-navchip" data-labnav="tlXrayCard">الأشعة السينية للواجهة</a>
+    <a class="tl-navchip" data-labnav="tlTwistCard">حاقن الحبكات</a>
+    <a class="tl-navchip" data-labnav="tlSnapCard">لقطة الخطأ والسجل</a>
+    <a class="tl-navchip" data-labnav="tlCheckCard">قائمة الإصدار</a>
+  </div>
+
+  <div class="tl-grid">
+    <aside class="tl-side">
+      <section class="tl-card" id="tlCheckCard">
+        <div class="tl-card-head">
+          <h3>قائمة التحقق لإصدار الجودة <span style="color:var(--pt-muted);font-weight:800;font-size:10px">QA Release Checklist</span></h3>
+        </div>
+        <div class="tl-release">
+          <input id="tlRelease" aria-label="اسم الإصدار" placeholder="اسم الإصدار">
+          <span class="tl-report-state" id="tlReleaseState" style="text-align:start"></span>
+        </div>
+        <div class="tl-check-head">
+          <div class="tl-card-sub" style="margin:0">تم التحقق</div>
+          <b class="tl-check-pct" id="tlCheckPct">0%</b>
+        </div>
+        <div class="tl-check-bar"><i id="tlCheckBar"></i></div>
+        <div class="tl-checks" id="tlChecks"></div>
+        <div class="tl-report-row">
+          <button class="tl-btn big" id="tlReportSend">اعتماد الإصدار وإرسال التقرير</button>
+          <div class="tl-report-state" id="tlReportState">التقرير بيروح لصندوق رسايل الأونر</div>
+          <div class="tl-note" style="text-align:center">فحص مباشر: Firebase <b id="tlProbe">—</b> · الصفحات <b id="tlPagesProbe">—</b> · <span id="tlCheckCount" style="direction:ltr;display:inline-block">0/10</span></div>
+        </div>
+      </section>
+    </aside>
+    <div class="tl-main">
+
+      <section class="tl-card" id="tlChaos">
+        <div class="tl-card-head">
+          <h3>محاكي الفوضى: اختبار الإجهاد بعشرة روبوتات</h3>
+          <span class="tl-badge" id="tlChaosStatus">متوقف</span>
+        </div>
+        <p class="tl-card-sub">كل روبوت بيدخل الغرفة، وبيجاوب في نفس اللحظة مع العشرة، وبيكتب في الشات، وبيخرج وبيرجع. كل حركة كتابة حقيقية في الداتابيز وقراءة بعدها، والرقم اللي تحت هو زمن الاستجابة اللي رجع فعلاً.</p>
+        <div class="tl-chaos-grid">
+          <div class="tl-chart-box">
+            <canvas id="tlChaosChart"></canvas>
+            <div class="tl-chart-empty" id="tlChaosEmpty">زمن الاستجابة لكل جولة — بيترسم أول ما تشغّل المحاكي</div>
+            <div class="tl-chart-legend">
+              <span><i style="background:#34D399"></i>الوسيط</span>
+              <span><i style="background:rgba(52,211,153,.35)"></i>أطول عملية في الجولة</span>
+            </div>
+          </div>
+          <div class="tl-metrics">
+            <div class="tl-gauge">
+              <svg viewBox="0 0 104 104" aria-hidden="true">
+                <defs>
+                  <linearGradient id="tlGaugeGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#34D399"></stop>
+                    <stop offset="1" stop-color="#059669"></stop>
+                  </linearGradient>
+                </defs>
+                <circle class="tl-gauge-track" cx="52" cy="52" r="44"></circle>
+                <circle class="tl-gauge-fill" id="tlGaugeFill" cx="52" cy="52" r="44" stroke-dasharray="0 277"></circle>
+              </svg>
+              <div class="tl-gauge-num" id="tlGaugeNum">0%</div>
+            </div>
+            <div class="tl-gauge-label">نسبة العمليات الناجحة</div>
+            <div class="tl-lat" id="tlChaosLat">0<small>ms</small></div>
+            <div class="tl-gauge-label">وسيط الاستجابة</div>
+          </div>
+          <div class="tl-action-col">
+            <button class="tl-btn big" id="tlChaosStart">شغّل محاكي الفوضى (10 روبوت)</button>
+            <div class="tl-mini-stats">
+              <div class="tl-mini"><b id="tlChaosOps">0</b><span>عملية</span></div>
+              <div class="tl-mini"><b id="tlChaosRate">0</b><span>عملية/ث</span></div>
+              <div class="tl-mini"><b id="tlChaosErr">0</b><span>خطأ</span></div>
+            </div>
+            <button class="tl-btn ghost small" id="tlChaosClean">امسح بيانات الاختبار</button>
+          </div>
+        </div>
+        <div class="tl-bots" id="tlBots"></div>
+        <p class="tl-note">كل ده بيتكتب تحت <b>tester_lab/chaos</b>، نود تجريبي مفيش صفحة في الموقع بتقراه، فمستحيل يوصل لبيانات لاعب حقيقي. أبطأ ٥٪ من العمليات: <b><span id="tlChaosP95">0</span>ms</b></p>
+      </section>
+
+      <div class="tl-two">
+        <section class="tl-card" id="tlTwistCard">
+          <div class="tl-card-head">
+            <h3>حاقن الحبكات القسري</h3>
+            <span class="tl-badge" id="tlTwistCount">بيتحقق</span>
+          </div>
+          <p class="tl-card-sub">التلات حبكات اللي <b>quiz-core.js</b> بينزلها على اللاعب في نص الكويز. كل واحدة بتتحقن بنفس الشكل والأنيميشن ونفس ملف الصوت، والعداد بيسجل هل الأنيميشن اشتغل فعلاً.</p>
+          <div class="tl-twist-list" id="tlTwistList"></div>
+          <div class="tl-twist-progress">
+            <div class="tl-bar"><i id="tlTwistBar"></i></div>
+            <span id="tlTwistProgressText">0 / 3</span>
+          </div>
+          <button class="tl-btn big" id="tlTwistAll" style="margin-top:9px">احقن التلاتة بالترتيب في نفس الجلسة</button>
+          <div class="tl-twist-log" id="tlTwistLog"></div>
+        </section>
+        <section class="tl-card" id="tlXrayCard">
+          <div class="tl-card-head">
+            <h3>نمط شبكة الأشعة السينية للواجهة</h3>
+            <span class="tl-badge" id="tlXrayState">مقفولة</span>
+          </div>
+          <div class="tl-switch-row">
+            <div class="tl-switch-text">
+              <b>تحديد كل عنصر بحدوده</b>
+              <small>إطار حوالين كل عنصر في الصفحة، فالعنصر اللي برة الشاشة أو فوق غيره بيبان فوراً</small>
+            </div>
+            <label class="tl-switch"><input type="checkbox" id="tlXrayOn"><span></span></label>
+          </div>
+          <div class="tl-toggles">
+            <label class="tl-toggle on"><input type="checkbox" id="tlXrayBoxes" checked> حدود كل العناصر</label>
+            <label class="tl-toggle"><input type="checkbox" id="tlXrayCollisions"> كشف التراكب</label>
+            <label class="tl-toggle"><input type="checkbox" id="tlXrayRes"> شبكة المقاسات والـ breakpoints</label>
+            <label class="tl-toggle"><input type="checkbox" id="tlXrayFps"> عدّاد الإطارات</label>
+          </div>
+          <div class="tl-xray-stats">
+            <div class="tl-mini"><b id="tlXrayCount">0</b><span>عنصر</span></div>
+            <div class="tl-mini"><b id="tlXrayOff">0</b><span>برة الشاشة</span></div>
+            <div class="tl-mini"><b id="tlXrayHits">0</b><span>تراكب</span></div>
+            <div class="tl-mini"><b id="tlXrayFpsNum">0</b><span>إطار/ث</span></div>
+          </div>
+          <p class="tl-note" style="margin:8px 0 0">الشبكة بترسم فوق الصفحة دي نفسها، أو فوق أي صفحة تفتحها من المعاينة.</p>
+          <div class="tl-xray-pick">
+            <select id="tlXrayPage" aria-label="الصفحة اللي هتتفحص"></select>
+            <button class="tl-btn small" id="tlXrayOpen">افتح معاينة</button>
+          </div>
+          <div class="tl-xray-findings" id="tlXrayFindings"></div>
+        </section>
+
+      </div>
+
+      <section class="tl-card" id="tlSnapCard">
+        <div class="tl-card-head">
+          <h3>لقطة الخطأ بنقرة واحدة وسجل آخر الضغطات</h3>
+          <span class="tl-badge" id="tlSnapBadge">جاهزة</span>
+        </div>
+        <div class="tl-snap-grid">
+          <div>
+            <div class="tl-replay-head">
+              <b id="tlReplayTitle">آخر 15 ضغطة</b>
+              <span>وقت كل ضغطة</span>
+            </div>
+            <p class="tl-note" id="tlReplayErr" style="margin:0 0 6px">مفيش خطأ مسجل — السجل بيتحدث مع كل ضغطة</p>
+            <div class="tl-replay" id="tlReplay"></div>
+          </div>
+          <div class="tl-snap-actions">
+            <button class="tl-btn big" id="tlSnapBtn">لقطة خطأ بنقرة واحدة</button>
+            <button class="tl-btn ghost small" id="tlSnapTest">ولّد خطأ تجريبي واختبر اللقطة</button>
+            <div class="tl-snap-meta" id="tlSnapMeta"></div>
+          </div>
+        </div>
+        <div class="tl-snaps" id="tlSnaps"></div>
+      </section>
+
+    </div>
+
+  </div>
+</div>
+
+<canvas class="tl-xray-canvas" id="tlXrayCanvas" aria-hidden="true"></canvas>
+
+<div class="tl-preview-modal" id="tlPreviewModal">
+  <div class="tl-preview-bar">
+    <span>معاينة: <b id="tlPreviewName">index.html</b></span>
+    <button class="tl-btn ghost small" id="tlPreviewClose">اقفل المعاينة</button>
+  </div>
+  <div class="tl-preview-frame-wrap">
+    <iframe id="tlPreviewFrame" title="معاينة الصفحة" src="about:blank"></iframe>
+    <canvas id="tlPreviewCanvas" aria-hidden="true"></canvas>
+  </div>
+</div>
+<!-- HEADER --><!-- STATS --><div class="stats-row"><div class="stat-box"><div class="stat-value" id="statTotal">0</div><div class="stat-label">إجمالي</div></div><div class="stat-box"><div class="stat-value pass" id="statPassed">0</div><div class="stat-label">نجح</div></div><div class="stat-box"><div class="stat-value fail" id="statFailed">0</div><div class="stat-label">فشل حقيقي</div></div><div class="stat-box"><div class="stat-value warn" id="statWarned">0</div><div class="stat-label">تحذير</div></div><div class="stat-box"><div class="stat-value" id="statPending">0</div><div class="stat-label">معلق</div></div><div class="stat-box"><div class="stat-value" id="statProgress">0%</div><div class="stat-label">التقدم</div></div><div class="stat-box"><div class="stat-value" id="statRate">0%</div><div class="stat-label">نسبة النجاح</div></div></div><!-- TABS --><div class="tabs-bar"><button class="tab-btn active" onclick="switchTab('autotests', this)"> Auto Tests</button><button class="tab-btn" onclick="switchTab('infra', this)"> البنية التحتية</button><button class="tab-btn" onclick="switchTab('data', this)"> البيانات</button><button class="tab-btn" onclick="switchTab('pages', this)"> الصفحات</button><button class="tab-btn" onclick="switchTab('images', this)"> الصور</button><button class="tab-btn" onclick="switchTab('quizdata', this)"> بيانات الكويزات</button><button class="tab-btn" onclick="switchTab('render', this)"> Rendering</button><button class="tab-btn" onclick="switchTab('nodes', this)"> Nodes</button><button class="tab-btn" onclick="switchTab('panels', this)"> اللوحات</button><button class="tab-btn" onclick="switchTab('fixes', this)"> الإصلاحات</button><button class="tab-btn" onclick="switchTab('manual', this)"> يدوي</button><button class="tab-btn" onclick="switchTab('results', this)"> النتائج</button></div><!-- ===== AUTO TESTS ===== --><div id="tab-autotests" class="tab-content active"><div class="section"><div class="section-title"> تشغيل الاختبارات</div><div class="action-bar"><button class="action-btn" onclick="runAllTests()" id="runAllBtn"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-zap"></use></svg> شغّل كل الاختبارات</button><button class="action-btn blue" onclick="runCategory('Infrastructure')"> البنية</button><button class="action-btn blue" onclick="runCategory('Data Integrity')"> البيانات</button><button class="action-btn blue" onclick="runCategory('Quiz Data')"> الكويزات</button><button class="action-btn blue" onclick="runCategory('Pages Fetch')"> الصفحات</button><button class="action-btn blue" onclick="runCategory('Images')"> الصور</button><button class="action-btn blue" onclick="runCategory('Pages Render')"> Rendering</button><button class="action-btn blue" onclick="runCategory('Nodes')"> Nodes</button><button class="action-btn danger" onclick="resetProgress()"> تصفير</button></div><div class="progress-bar-bg"><div class="progress-bar-fill" id="mainProgress"></div></div><p style="font-size:12px;color:var(--text-2);margin-top:8px"><b>3 حالات:</b> نجح | تحذير (مش فشل حقيقي، مثل node فاضي) | فشل حقيقي
  </p></div><div id="autotestsContainer"></div></div><!-- ===== OTHER TABS ===== --><div id="tab-infra" class="tab-content"><div class="section"><div class="section-title"> البنية التحتية</div><div id="infraList"></div></div></div><div id="tab-data" class="tab-content"><div class="section"><div class="section-title"> فحص البيانات</div><div id="dataList"></div></div></div><div id="tab-pages" class="tab-content"><div class="section"><div class="section-title"> الصفحات والملفات</div><div id="pagesList"></div></div></div><div id="tab-images" class="tab-content"><div class="section"><div class="section-title"> الصور</div><div id="imagesList"></div></div></div><div id="tab-quizdata" class="tab-content"><div class="section"><div class="section-title"> بيانات الكويزات</div><div id="quizdataList"></div></div></div><div id="tab-render" class="tab-content"><div class="section"><div class="section-title"> Rendering (iframe)</div><div id="renderList"></div></div></div><div id="tab-nodes" class="tab-content"><div class="section"><div class="section-title"> Firebase Nodes <span class="count" id="nodesCount">0</span></div><div class="action-bar"><button class="action-btn" onclick="runCategory('Nodes')"> فحص الكل</button></div><div id="nodesList"></div></div></div><div id="tab-panels" class="tab-content"><div class="section"><div class="section-title"> اللوحات</div><div class="action-bar"><button class="action-btn" onclick="openAllPanels()"> فتح كل اللوحات</button></div><div id="panelsList"></div></div></div><div id="tab-fixes" class="tab-content"><div class="section"><div class="section-title"> إصلاحات سريعة</div><div id="fixesList"></div></div></div><div id="tab-manual" class="tab-content"><div class="section"><div class="section-title"> اختبارات يدوية</div><div id="manualList"></div></div></div><div id="tab-results" class="tab-content"><div class="section"><div class="section-title"> سجل النتائج</div><div class="action-bar"><button class="action-btn danger" onclick="resetProgress()"> تصفير</button><button class="action-btn" onclick="exportResults()"> تصدير JSON</button></div><div id="resultsLog"></div></div></div></div>
 
 
@@ -1189,6 +1360,7 @@ checkAccess();
     });
   })();
 </script>
+<script type="module" src="tester-lab.js"></script>
 <script type="module" src="notifications.js"></script>
 <script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
