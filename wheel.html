@@ -227,10 +227,18 @@
     const winningIndex = Math.floor(Math.random() * prizes.length);
     const prize = prizes[winningIndex];
 
-    const targetDeg = (360 - (winningIndex * (360 / prizes.length))) - (180 / prizes.length);
+    /* The canvas draws slice i clockwise from 3 o'clock, so slice i is centred at
+       (i + 0.5) * slice. The pointer sits at the top, which is 270 deg in that same
+       clockwise-from-3-o'clock frame. To put slice i under the pointer the wheel has
+       to end at 270 - (i + 0.5) * slice, so rotate by the delta from where it is now
+       (the wheel can be spun more than once without a reload). */
+    const sliceDeg = 360 / prizes.length;
+    const targetDeg = 270 - (winningIndex + 0.5) * sliceDeg;
+    const currentDeg = ((currentRotation % 360) + 360) % 360;
+    const deltaDeg = ((targetDeg - currentDeg) % 360 + 360) % 360;
     const extraRounds = 360 * 5;
 
-    currentRotation += extraRounds + targetDeg;
+    currentRotation += extraRounds + deltaDeg;
 
     document.getElementById('wheelCanvas').style.transform = `rotate(${currentRotation}deg)`;
 
