@@ -6,6 +6,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, onValue, get, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { spendCoins } from '../../features/coin-spend.js';
+import { levelInfo } from '../ui/pt-level.mjs';
 import { ownedThemesFor } from '../../features/owned-themes.js';
 
 const CFG = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
@@ -194,9 +195,8 @@ function coinText(c) {
   return fmt(c);
 }
 function levelOf(v) {
-  const x = Math.max(0, Number(v) || 0);
-  const level = Math.floor(x / 1000) + 1;
-  return { level, pct: Math.min(100, Math.round(((x - (level - 1) * 1000) / 1000) * 100)) };
+  const info = levelInfo(v);
+  return { level: info.level, pct: Math.round(info.pct) };
 }
 function paintWallet() {
   $('coinValue').textContent = coinText(coins);
