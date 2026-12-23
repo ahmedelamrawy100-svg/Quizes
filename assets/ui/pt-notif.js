@@ -28,6 +28,37 @@
   var RTDB = 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com';
   var MAX_ROWS = 6;
   var REFRESH_MS = 20000;
+  var notificationScriptSrc = document.currentScript && document.currentScript.src;
+  var notificationCssHref = notificationScriptSrc
+    ? new URL('pt-notif.css', notificationScriptSrc).href
+    : new URL('/Quizes/assets/ui/pt-notif.css', window.location.origin).href;
+  var notificationCssReady = false;
+  var notificationCssPending = false;
+
+  function ensureNotificationStyles() {
+    if (notificationCssReady) { return true; }
+    var links = Array.prototype.slice.call(document.querySelectorAll('link[rel~="stylesheet"]'));
+    var existing = links.find(function (link) { return link.href === notificationCssHref; });
+    if (existing && existing.sheet) { notificationCssReady = true; return true; }
+    if (notificationCssPending) { return false; }
+    notificationCssPending = true;
+    var link = existing || document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = notificationCssHref;
+    function finish() {
+      if (notificationCssReady) { return; }
+      notificationCssReady = true;
+      boot();
+    }
+    link.addEventListener('load', finish, { once: true });
+    link.addEventListener('error', finish, { once: true });
+    if (!existing) {
+      var head = document.head || document.documentElement;
+      if (head) { head.appendChild(link); }
+    }
+    setTimeout(finish, 3000);
+    return false;
+  }
 
   /* header → where the bell belongs inside it. First match wins; a page with
      none of these has no site header and gets nothing. */
@@ -301,6 +332,7 @@
       return;
     }
     if (!document.body) { return; }
+    if (!ensureNotificationStyles()) { return; }
     lang = savedLang();
     buildDrawer();
     place();
