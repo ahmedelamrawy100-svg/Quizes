@@ -3,8 +3,15 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import { db, ref, get, set, update, remove, push, onValue, currentUser, isLoggedIn } from '../firebase-shared.js';
+import '../assets/ui/pt-notify-core.js';
 
 const IMGBB_API_KEY = "3e7c71a0a091350d70363ef5909198d7";
+
+/* the creator hears that their quiz went live */
+function notifySelf(kind, title, body, link) {
+  if (!window.PTNotify) return;
+  window.PTNotify.send({ to: currentUser, kind: kind, title: title, body: body || '', actor: '', link: link || '' }).catch(() => { });
+}
 
 export const QUIZ_CATEGORIES = {
   horror:   { name: 'Horror',   nameAr: 'رعب',         icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 6.6C11 5 9.4 4.2 7.6 4.2 5 4.2 3 7.6 3 11.8s2 7.6 4.6 7.6c1.8 0 3.4-.8 4.4-2.4 1 1.6 2.6 2.4 4.4 2.4 2.6 0 4.6-3.4 4.6-7.6s-2-7.6-4.6-7.6c-1.8 0-3.4.8-4.4 2.4z"/><path d="M12 6.6v12.8"/><path d="M12 6.6c0-1.5.9-2.7 2.2-3.2"/></svg>', color: '#ff4757' },
@@ -163,6 +170,9 @@ export async function createQuiz({ title, titleEn = '', icon = '<svg width="1em"
   try {
     const newRef = push(ref(db, 'user_quizzes'));
     await set(newRef, cleanData);
+    if (cleanData.status === 'published') {
+      notifySelf('quiz_published', 'كويزك اتنشر', cleanData.title + ' · بقى متاح للاعبين', 'preview-community-quiz.html?id=' + newRef.key);
+    }
     return { success: true, id: newRef.key };
   } catch (e) {
     return { error: 'Error: ' + e.message };
@@ -209,6 +219,9 @@ export async function updateQuiz(quizId, data, lang = 'ar') {
     }
 
     await update(ref(db, `user_quizzes/${quizId}`), updates);
+    if (data.status === 'published' && quiz.status !== 'published') {
+      notifySelf('quiz_published', 'كويزك اتنشر', (updates.title || quiz.title) + ' · بقى متاح للاعبين', 'preview-community-quiz.html?id=' + quizId);
+    }
     return { success: true };
   } catch (e) {
     return { error: 'Error: ' + e.message };
