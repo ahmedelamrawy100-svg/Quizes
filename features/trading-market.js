@@ -1,4 +1,5 @@
 import { db, ref, get, set, update, push, remove, onValue, currentUser, showToast, escapeHtml } from '../firebase-shared.js';
+import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
 
 const COMMISSION = 0.05; // 5%
 
@@ -8,34 +9,59 @@ const M = {
   ar: {
     minPrice: 'أقل سعر 10 كوينز', badQty: 'الكمية غلط', notEnough: 'مش عندك كمية كافية',
     gone: 'الإعلان انتهى', notAvail: 'مش متاح', ownItem: 'مش تقدر تشتري حاجتك',
-    need: (p) => `محتاج ${p} كوينز زيادة`, notFound: 'مش موجود', notYours: 'مش إعلانك', closed: 'مقفول'
+    need: (p) => `محتاج ${p} كوينز زيادة`, notFound: 'مش موجود', notYours: 'مش إعلانك', closed: 'مقفول',
+    pickItem: 'اختار أداة الأول', failed: 'الإعلان ما اتعملش، جرّب تاني', taken: 'حد تاني اشترى الإعلان ده'
   },
   en: {
     minPrice: 'Minimum price is 10 coins', badQty: 'Invalid quantity', notEnough: "You don't have enough quantity",
     gone: 'Listing expired', notAvail: 'Unavailable', ownItem: "You can't buy your own listing",
-    need: (p) => `You need ${p} more coins`, notFound: 'Not found', notYours: "Not your listing", closed: 'Closed'
+    need: (p) => `You need ${p} more coins`, notFound: 'Not found', notYours: "Not your listing", closed: 'Closed',
+    pickItem: 'Pick an item first', failed: 'The listing was not created, try again', taken: 'Someone else bought this listing'
   }
 };
 const m = () => M[L()] || M.ar;
 
 export async function createListing(itemId, qty, price, type = 'item') {
-  if (price < 10) return { error: m().minPrice };
-  if (qty < 1) return { error: m().badQty };
-  
-  const invSnap = await get(ref(db, `users_data/${currentUser}/inventory/${itemId}`));
-  const has = invSnap.val() || 0;
-  if (has < qty) return { error: m().notEnough };
-  
-  // شيل من المخزون
-  await set(ref(db, `users_data/${currentUser}/inventory/${itemId}`), has - qty > 0 ? has - qty : null);
-  
-  // اعمل listing
-  const newRef = push(ref(db, 'market/listings'));
-  await set(newRef, {
-    seller: currentUser, type, itemId, qty, price,
-    createdAt: Date.now(), status: 'active'
+  /* The form sends whatever is in the boxes. parseInt('') is NaN, and both of the
+     old checks (price < 10, qty < 1) are false for NaN, so an empty quantity or
+     price went straight through and the database rejected the NaN write: the
+     button did nothing at all, and the items had already left the inventory.
+     Validate as numbers before anything is touched. */
+  const q = Math.floor(Number(qty));
+  const p = Math.floor(Number(price));
+  if (!itemId) return { error: m().pickItem };
+  if (!Number.isFinite(q) || q < 1) return { error: m().badQty };
+  if (!Number.isFinite(p) || p < 10) return { error: m().minPrice };
+
+  const invRef = ref(db, `users_data/${currentUser}/inventory/${itemId}`);
+  /* read first (the transaction's cold call arrives as null and would abort),
+     then take the stock in one transaction so two taps cannot list the same
+     items twice */
+  const invSnap = await get(invRef);
+  const has = Number(invSnap.val()) || 0;
+  if (has < q) return { error: m().notEnough };
+
+  let calls = 0;
+  const dec = await runTransaction(invRef, (c) => {
+    if (c === null) return calls++ === 0 ? has - q : undefined;
+    const now = Number(c) || 0;
+    if (now < q) return;                 // the server says no
+    return now - q;
   });
-  return { success: true, listingId: newRef.key };
+  if (!dec.committed) return { error: m().notEnough };
+
+  try {
+    const newRef = push(ref(db, 'market/listings'));
+    await set(newRef, {
+      seller: currentUser, type, itemId, qty: q, price: p,
+      createdAt: Date.now(), status: 'active'
+    });
+    return { success: true, listingId: newRef.key };
+  } catch (e) {
+    /* the listing never landed: put the stock back instead of eating it */
+    try { await runTransaction(invRef, (c) => (Number(c) || 0) + q); } catch (e2) {}
+    return { error: m().failed };
+  }
 }
 
 export async function buyListing(listingId) {
