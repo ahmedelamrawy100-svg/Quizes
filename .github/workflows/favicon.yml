@@ -1,0 +1,127 @@
+name: One-time favicon installation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/favicon.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Move icons and update every page
+        shell: bash
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          import json
+          import re
+          import shutil
+          import subprocess
+          import sys
+
+          root = Path.cwd()
+          icon_dir = root / 'icons'
+          sources = {
+              'favicon.ico': ['favicon.ico', 'favicon (2).ico'],
+              'favicon-16x16.png': ['favicon-16x16.png', 'favicon-16x16 (2).png'],
+              'favicon-32x32.png': ['favicon-32x32.png'],
+              'favicon-48x48.png': ['favicon-48x48.png'],
+              'apple-touch-icon.png': ['apple-touch-icon.png'],
+              'icon-192.png': ['icon-192.png'],
+              'icon-512.png': ['icon-512.png'],
+          }
+          icon_dir.mkdir(exist_ok=True)
+
+          # Move uploaded files into their permanent directory. Re-runs skip files
+          # already there, and clean up only identical duplicate root copies.
+          for canonical, candidates in sources.items():
+              destination = icon_dir / canonical
+              if destination.exists():
+                  for candidate in candidates:
+                      source = root / candidate
+                      if source.exists():
+                          source.unlink()
+                  print(f'Already installed, skipped: {canonical}')
+                  continue
+              source = next((root / candidate for candidate in candidates if (root / candidate).is_file()), None)
+              if source is None:
+                  raise FileNotFoundError(f'Missing uploaded icon for {canonical}')
+              source.replace(destination)
+              print(f'Moved {source.name} to icons/{canonical}')
+              for candidate in candidates:
+                  extra = root / candidate
+                  if extra.exists():
+                      extra.unlink()
+
+          links = '''
+            <link rel="icon" type="image/x-icon" href="/Quizes/icons/favicon.ico">
+            <link rel="icon" type="image/png" sizes="16x16" href="/Quizes/icons/favicon-16x16.png">
+            <link rel="icon" type="image/png" sizes="32x32" href="/Quizes/icons/favicon-32x32.png">
+            <link rel="icon" type="image/png" sizes="48x48" href="/Quizes/icons/favicon-48x48.png">
+            <link rel="apple-touch-icon" sizes="180x180" href="/Quizes/icons/apple-touch-icon.png">'''
+          required = [
+              '/Quizes/icons/favicon.ico',
+              '/Quizes/icons/favicon-16x16.png',
+              '/Quizes/icons/favicon-32x32.png',
+              '/Quizes/icons/favicon-48x48.png',
+              '/Quizes/icons/apple-touch-icon.png',
+          ]
+
+          def link_tag(tag):
+              rel = re.search(r'\brel\s*=\s*(["\'])(.*?)\1', tag, flags=re.I)
+              if not rel:
+                  return tag
+              tokens = rel.group(2).lower().split()
+              return '' if any('icon' in token for token in tokens) else tag
+
+          html_files = list(root.rglob('*.html'))
+          changed_html = 0
+          for page in html_files:
+              text = page.read_text(encoding='utf-8')
+              if all(href in text for href in required):
+                  continue
+              text = re.sub(r'<link\b[^>]*>', lambda match: link_tag(match.group(0)), text, flags=re.I)
+              head = re.search(r'<head\b[^>]*>', text, flags=re.I)
+              if not head:
+                  raise RuntimeError(f'No head tag in {page}')
+              text = text[:head.end()] + links + text[head.end():]
+              page.write_text(text, encoding='utf-8')
+              changed_html += 1
+
+          manifest_path = root / 'manifest.json'
+          manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+          manifest['icons'] = [
+              {'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any maskable'},
+              {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'},
+          ]
+          for shortcut in manifest.get('shortcuts', []):
+              shortcut['icons'] = [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}]
+          for screenshot in manifest.get('screenshots', []):
+              screenshot.update({'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'})
+          manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+          subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+          subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          subprocess.run(['git', 'add', '-A'], check=True)
+          if subprocess.run(['git', 'diff', '--cached', '--quiet']).returncode == 0:
+              print('No changes to commit; installation is already complete.')
+              sys.exit(0)
+          subprocess.run(['git', 'commit', '-m', 'Apply favicon set across all pages'], check=True)
+          subprocess.run(['git', 'fetch', 'origin', 'main'], check=True)
+          subprocess.run(['git', 'rebase', 'origin/main'], check=True)
+          subprocess.run(['git', 'push', 'origin', 'HEAD:main'], check=True)
+          print(f'Updated {changed_html} HTML files and the PWA manifest.')
+          PY
