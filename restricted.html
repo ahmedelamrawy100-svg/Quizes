@@ -210,6 +210,7 @@
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { checkStaffAccess, hasRank } from "./staff-gate.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -226,38 +227,26 @@ const db = getDatabase(app);
 const currentUser = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
 async function checkAccess() {
-    if (!currentUser) { window.location.href = 'index.html'; return; }
+    /* The ranks are read for the signed-in Firebase Auth account, not for the
+       name in localStorage. Same allowed ranks as before, plus the legacy
+       roles/admins grant. */
+    const access = await checkStaffAccess({
+        app, get, ref, db,
+        ranks: ['Owner', 'Admin', 'Partner', 'Manager', 'Tester', 'Builder'],
+        alsoPaths: ['roles/admins/']
+    });
 
-    // لوحة المطور تظهر لحامل رتبة الأونر
-    try {
-        const [roleSnap, adminSnap] = await Promise.all([
-            get(ref(db, `roles/users/${currentUser}`)),
-            get(ref(db, `roles/admins/${currentUser}`))
-        ]);
-
-        const roleValue = roleSnap.exists() ? roleSnap.val() : '';
-        let userRoles = window.NFRoles.parse(roleValue).map(function(r){return r.toLowerCase();});
-        let isAdmin = adminSnap.exists();
-        const isOwner = window.NFRoles.isOwner(roleValue);
-
-        if (isOwner) {
-            document.getElementById('mainContent').style.display = 'flex';
-            document.getElementById('devCard').style.display = 'flex';
-            return;
-        }
-
-        // الرتب المسموح لها بالدخول للمنطقة دي
-        const allowedRoles = ['admin', 'partner', 'manager', 'tester', 'builder', 'owner'];
-
-        if (isAdmin || userRoles.some(function(r){return allowedRoles.indexOf(r) !== -1;})) {
-            document.getElementById('mainContent').style.display = 'flex';
-            // كارت لوحة المطور هيفضل مخفي عنهم
-        } else {
-            document.getElementById('accessDenied').style.display = 'flex';
-        }
-    } catch (e) {
-        console.error(e);
+    if (!access.ok) {
+        if (access.reason === 'no-auth' && !currentUser) { window.location.href = 'index.html'; return; }
         document.getElementById('accessDenied').style.display = 'flex';
+        return;
+    }
+
+    document.getElementById('mainContent').style.display = 'flex';
+
+    /* لوحة المطور تظهر لحامل رتبة الأونر بس */
+    if (hasRank(access.roles, 'Owner')) {
+        document.getElementById('devCard').style.display = 'flex';
     }
 }
 

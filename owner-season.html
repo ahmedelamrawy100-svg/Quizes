@@ -226,12 +226,13 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { checkStaffAccess } from "./staff-gate.js";
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   
-  const currentUser = localStorage.getItem('loggedInUser') || '';
+  let currentUser = localStorage.getItem('loggedInUser') || '';
 
   // readout of season_pass/current, so this box and the season pass page always
   // show the same season name, end date and live/ended status
@@ -256,11 +257,16 @@
     });
   })();
 
-  const access = await window.NFRoles.resolve({ get, ref, db }, currentUser.toLowerCase());
-  if (!access.isOwner) {
+  /* The Owner rank is read for the signed-in Firebase Auth account, not for the
+     name in localStorage. Same rank rule as before: Owner only. */
+  const access = await checkStaffAccess({ app, get, ref, db, ranks: ['Owner'] });
+  if (!access.ok) {
+      if (access.reason === 'no-auth' && !currentUser) { window.location.href = 'index.html'; }
       document.getElementById('accessDenied').style.display = 'flex';
       document.getElementById('mainContent').style.display = 'none';
   } else {
+      currentUser = access.name;
+      try { localStorage.setItem('loggedInUser', currentUser); } catch (e) {}
       document.getElementById('mainContent').style.display = 'flex';
   }
 

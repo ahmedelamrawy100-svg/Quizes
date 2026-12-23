@@ -774,6 +774,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getDatabase, ref, get, set, remove, update, push, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
   import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  import { checkStaffAccess, hasRank } from "./staff-gate.js";
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = initializeApp(firebaseConfig);
@@ -782,8 +783,7 @@
   window.db = db; window.ref = ref; window.get = get; window.set = set;
   window.remove = remove; window.update = update; window.push = push; window.onValue = onValue;
 
-  const currentUser = (localStorage.getItem('loggedInUser') || '').trim();
-  if (!currentUser) location.href = 'index.html';
+  let currentUser = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
   /* ===== Helpers ===== */
   window.toast = (msg, type = 'success') => {
@@ -862,25 +862,33 @@
   };
 
   /* ===== Access Check ===== */
+  /* Access is decided by the signed-in Firebase Auth account, never by the name
+     in localStorage. Same rule as before: Owner, an Admin rank, or an entry in
+     roles/admins. */
   async function checkAccess() {
     try {
-      const [adminSnap, roleSnap] = await Promise.all([
-        get(ref(db, 'roles/admins/' + currentUser)),
-        get(ref(db, 'roles/users/' + currentUser))
-      ]);
-      const role = roleSnap.exists() ? roleSnap.val() : '';
-      const isOwner = (window.NFRoles && typeof window.NFRoles.isOwner === 'function') ? window.NFRoles.isOwner(role) : String(role || '').split(',').some(r => r.trim().toLowerCase() === 'owner');
-      const isAdmin = isOwner || adminSnap.exists() || (window.NFRoles && window.NFRoles.has(role, 'Admin'));
-
-      if (!isAdmin) {
+      const access = await checkStaffAccess({
+        app, get, ref, db,
+        ranks: ['Owner', 'Admin'],
+        alsoPaths: ['roles/admins/']
+      });
+      if (!access.ok) {
+        if (access.reason === 'no-auth' && !currentUser) { location.href = 'index.html'; return; }
         document.getElementById('accessDenied').classList.add('show');
         return;
       }
+      currentUser = access.name;
+      try { localStorage.setItem('loggedInUser', currentUser); } catch (e) {}
+
+      const adminSnap = await get(ref(db, 'roles/admins/' + currentUser));
+      const isOwner = hasRank(access.roles, 'Owner');
 
       document.getElementById('adminPanel').classList.add('show');
       document.getElementById('adminName').textContent = currentUser;
       /* show every rank the account holds, not one label */
-      const roleSet = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(role)) : [];
+      const roleSet = window.NFRoles
+        ? window.NFRoles.normalize(window.NFRoles.parse(access.roles.join(',')))
+        : access.roles.slice();
       if (isOwner && !roleSet.some(r => r.toLowerCase() === 'owner')) roleSet.unshift('Owner');
       if (adminSnap.exists() && !roleSet.some(r => r.toLowerCase() === 'admin')) roleSet.push('Admin');
       document.getElementById('adminRole').textContent = roleSet.length ? roleSet.join(' · ') : 'Admin';

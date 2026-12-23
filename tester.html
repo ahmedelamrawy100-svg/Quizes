@@ -319,7 +319,7 @@
     <h1>لوحة الاختبارات</h1>
     <p>اختبار حقيقي لكل الموقع. النتيجة بتتحدد من الداتا نفسها، مش من الشكل.</p>
   </div>
-<div class="tool-row"><button class="h-btn" onclick="location.href='restricted.html'"> المناطق المحظورة</button><button class="h-btn" onclick="location.href='dev-dashboard.html'"> لوحة المطور</button><button class="h-btn" onclick="location.href='index.html'"> الرئيسية</button><button class="h-btn danger" onclick="resetProgress()"> تصفير</button></div>
+<div class="tool-row"><button class="h-btn" onclick="location.href='restricted.html'"> المناطق المحظورة</button><button class="h-btn" id="devDashboardBtn" onclick="location.href='dev-dashboard.html'"> لوحة المطور</button><button class="h-btn" onclick="location.href='index.html'"> الرئيسية</button><button class="h-btn danger" onclick="resetProgress()"> تصفير</button></div>
 
 
 <!-- شاشة الرفض --><div id="accessDenied"><h1></h1><h2>وصول مرفوض</h2><p>لوحة الاختبارات (Tester Dashboard) مخصصة للأونر ورتبة التسترز فقط.</p><a href="index.html"> العودة للرئيسية</a></div><!-- لوحة التحكم --><div id="testerDashboard"><div id="toast-container"></div><div class="tl-lab" id="tlLab">
@@ -502,6 +502,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { checkStaffAccess, hasRank } from "./staff-gate.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -517,29 +518,31 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
-const CURRENT_USER = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+let CURRENT_USER = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 const STORAGE_KEY = 'tester_results_v4';
 let results = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
 
 /* ===== ACCESS CONTROL ===== */
+/* The ranks are read for the signed-in Firebase Auth account, not for the name
+   in localStorage. Owner keeps absolute access; Testers are allowed in. */
 async function checkAccess() {
- if (!CURRENT_USER) { window.location.href = 'index.html'; return; }
- 
- // الأونر (رتبة) ليه صلاحية مطلقة، والتسترز مسموح لهم
- try {
- const roleSnap = await get(ref(db, `roles/users/${CURRENT_USER}`));
- const role = roleSnap.exists() ? roleSnap.val() : '';
+ const access = await checkStaffAccess({ app, get, ref, db, ranks: ['Owner', 'Tester'] });
 
- if (window.NFRoles && (window.NFRoles.isOwner(role) || window.NFRoles.has(role, 'tester'))) {
+ if (!access.ok) {
+ if (access.reason === 'no-auth' && !CURRENT_USER) { window.location.href = 'index.html'; return; }
+ document.getElementById('accessDenied').style.display = 'flex';
+ return;
+ }
+
+ CURRENT_USER = access.name;
+ try { localStorage.setItem('loggedInUser', CURRENT_USER); } catch (e) {}
+
+ /* dev-dashboard.html is owner-only, so a Tester must not be sent there */
+ const devBtn = document.getElementById('devDashboardBtn');
+ if (devBtn && !hasRank(access.roles, 'Owner')) devBtn.style.display = 'none';
+
  document.getElementById('testerDashboard').style.display = 'flex';
  initDashboard();
- } else {
- document.getElementById('accessDenied').style.display = 'flex';
- }
- } catch (e) {
- console.error(e);
- document.getElementById('accessDenied').style.display = 'flex';
- }
 }
 
 
@@ -1288,12 +1291,19 @@ window.switchTab = function(tabId, btn){
 
 window.toggleTheme = function(){
  const isLight = document.body.classList.toggle('light-mode');
- document.getElementById('themeBtn').textContent = isLight ? '' : '';
+ const btn = document.getElementById('themeBtn');
+ if (btn) btn.textContent = isLight ? '' : '';
  localStorage.setItem('testerTheme', isLight ? 'light' : 'dark');
 };
-if(localStorage.getItem('testerTheme') === 'light'){
+/* This page has no #themeBtn. Reading it here used to throw and stop the whole
+   script before checkAccess ran, so a stored testerTheme of 'light' left the
+   page with no gate at all. The stored theme is applied by a guarded helper
+   that only runs after the gate has answered. */
+function applyStoredTesterTheme(){
+ if (localStorage.getItem('testerTheme') !== 'light') return;
  document.body.classList.add('light-mode');
- document.getElementById('themeBtn').textContent = '';
+ const btn = document.getElementById('themeBtn');
+ if (btn) btn.textContent = '';
 }
 
 /* ===== INIT ===== */
@@ -1318,7 +1328,10 @@ function initDashboard() {
  console.log(' Tester v4 loaded — ' + AUTO_TESTS.length + ' tests');
 }
 
-checkAccess();
+checkAccess().then(applyStoredTesterTheme, function (e) {
+ console.error(e);
+ document.getElementById('accessDenied').style.display = 'flex';
+});
 
 
   /* الاتجاه من لغة الصفحة، وتنظيف أي إيموجي جاي من الداتا */

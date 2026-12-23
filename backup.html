@@ -135,7 +135,7 @@
   <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
-<main class="pt-wrap">
+<main class="pt-wrap" id="bkMain" hidden>
   <div class="bk-wrap">
     <div class="pt-page-head">
       <h1>النسخ الاحتياطي</h1>
@@ -171,72 +171,153 @@
   </div>
 </main>
 
+
+<main class="pt-wrap" id="bkDenied" hidden>
+  <div class="bk-wrap">
+    <div class="pt-page-head">
+      <h1>وصول مرفوض</h1>
+      <p id="bkDeniedWhy">الصفحة دي للمالك بس.</p>
+    </div>
+    <div class="feature-card bk-card">
+      <div class="bk-glyph"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-ban"></use></svg></div>
+      <p>النسخة الاحتياطية بتنزّل كل بيانات الموقع، فمسموحة لرتبة الأونر بس.</p>
+      <a class="bk-btn" href="index.html" style="text-decoration:none">العودة للرئيسية</a>
+    </div>
+  </div>
+</main>
+
 <script type="module">
-    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    /* This page downloads the whole database, so it decides who may use it
+       before it loads the database client or touches any data:
 
-    const firebaseConfig = { 
-        apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", 
-        authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", 
-        databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", 
-        projectId: "quiz-hub-app-f4cd0", 
-        storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", 
-        messagingSenderId: "282772179392", 
-        appId: "1:282772179392:web:64646d757592b29ff3a025" 
+         1. Firebase Auth is asked who is signed in. Only the Auth SDK is
+            loaded for that, so a visitor who is not signed in never gets the
+            Realtime Database client at all.
+         2. A signed-in site account gets the database client only to read its
+            own rank from roles/users.
+         3. Only an Owner gets the download function; without it the button is
+            removed from the page and nothing can run a full-database read.
+
+       The rank is never read from localStorage: a name in there is writable by
+       anyone and can only ever be a display name. */
+
+    const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
+        authDomain: "quiz-hub-app-f4cd0.firebaseapp.com",
+        databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com",
+        projectId: "quiz-hub-app-f4cd0",
+        storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app",
+        messagingSenderId: "282772179392",
+        appId: "1:282772179392:web:64646d757592b29ff3a025"
     };
-    
-    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+    const APP_SDK = "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    const DB_SDK = "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    const CHECK_FAILED = 'مش قادرين نتأكد من صلاحياتك دلوقتي. جرب تحديث الصفحة.';
 
-    window.downloadBackup = async function() {
+    function deny(why) {
+        const main = document.getElementById('bkMain');
+        if (main) main.hidden = true;
+        const box = document.getElementById('bkDenied');
+        if (box) box.hidden = false;
+        const line = document.getElementById('bkDeniedWhy');
+        if (line && why) line.textContent = why;
         const btn = document.getElementById('downloadBtn');
-        const label = document.getElementById('downloadBtnLabel');
-        const status = document.getElementById('status');
-        
-        btn.disabled = true;
-        label.textContent = 'جاري تجميع البيانات...';
-        status.style.display = 'none';
+        if (btn) btn.remove();
+    }
 
+    (async function boot() {
+        let app;
+        let staff;
         try {
-            // بنجيب كل الداتا من الروت الرئيسي
-            const snapshot = await get(ref(db, '/'));
-            
-            if (!snapshot.exists()) {
-                throw new Error("قاعدة البيانات فاضية!");
-            }
-
-            const data = snapshot.val();
-            const jsonString = JSON.stringify(data, null, 2);
-            
-            // بنعمل ملف وننزله
-            const blob = new Blob([jsonString], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            
-            const date = new Date().toISOString().split('T')[0];
-            const time = new Date().toLocaleTimeString('ar-EG').replace(/:/g, '-');
-            
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `QuizHub_Backup_${date}_${time}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-
-            status.innerText = 'تم تحميل النسخة بنجاح. احتفظ بالملف في مكان آمن.';
-            status.className = 'bk-status';
-            status.style.display = 'block';
-
-        } catch (error) {
-            console.error(error);
-            status.innerText = 'حدث خطأ: ' + error.message;
-            status.className = 'bk-status error';
-            status.style.display = 'block';
-        } finally {
-            btn.disabled = false;
-            label.textContent = 'تحميل نسخة احتياطية (JSON)';
+            const appMod = await import(APP_SDK);
+            app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+            staff = await import('./staff-gate.js');
+        } catch (e) {
+            deny(CHECK_FAILED);
+            return;
         }
-    };
+
+        /* step 1 — who is signed in? the database client is not loaded yet */
+        let who;
+        try {
+            who = await staff.signedInUser(app);
+        } catch (e) {
+            deny(CHECK_FAILED);
+            return;
+        }
+        if (!who || !who.uid) { deny('الصفحة دي للمالك بس. سجل دخول بحساب الأونر الأول.'); return; }
+        if (!who.name) { deny('الحساب اللي مسجل بيه مش حساب على الموقع.'); return; }
+
+        /* step 2 — the account exists and holds the Owner rank */
+        let dbMod;
+        let check;
+        try {
+            dbMod = await import(DB_SDK);
+            const db = dbMod.getDatabase(app);
+            check = await staff.checkRanks({ get: dbMod.get, ref: dbMod.ref, db: db }, who.name, ['Owner']);
+        } catch (e) {
+            deny(CHECK_FAILED);
+            return;
+        }
+        if (!check.ok) { deny('الصفحة دي للمالك بس.'); return; }
+
+        /* granted */
+        const db = dbMod.getDatabase(app);
+        const box = document.getElementById('bkDenied');
+        if (box) box.hidden = true;
+        const main = document.getElementById('bkMain');
+        if (main) main.hidden = false;
+
+        window.downloadBackup = async function () {
+            const btn = document.getElementById('downloadBtn');
+            const label = document.getElementById('downloadBtnLabel');
+            const status = document.getElementById('status');
+
+            btn.disabled = true;
+            label.textContent = 'جاري تجميع البيانات...';
+            status.style.display = 'none';
+
+            try {
+                // بنجيب كل الداتا من الروت الرئيسي
+                const snapshot = await dbMod.get(dbMod.ref(db, '/'));
+
+                if (!snapshot.exists()) {
+                    throw new Error("قاعدة البيانات فاضية!");
+                }
+
+                const data = snapshot.val();
+                const jsonString = JSON.stringify(data, null, 2);
+
+                // بنعمل ملف وننزله
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+
+                const date = new Date().toISOString().split('T')[0];
+                const time = new Date().toLocaleTimeString('ar-EG').replace(/:/g, '-');
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `QuizHub_Backup_${date}_${time}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                status.innerText = 'تم تحميل النسخة بنجاح. احتفظ بالملف في مكان آمن.';
+                status.className = 'bk-status';
+                status.style.display = 'block';
+
+            } catch (error) {
+                console.error(error);
+                status.innerText = 'حدث خطأ: ' + error.message;
+                status.className = 'bk-status error';
+                status.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                label.textContent = 'تحميل نسخة احتياطية (JSON)';
+            }
+        };
+    })();
 </script>
 <script src="pwa-manager.js" defer></script>
   <script src="assets/ui/pt-gems.js" defer></script>

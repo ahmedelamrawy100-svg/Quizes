@@ -306,11 +306,13 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, set, update, remove, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { levelInfo, rankTitle } from "./assets/ui/pt-profile.js";
+import { checkStaffAccess } from "./staff-gate.js";
 
 const FB = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-const db = getDatabase(getApps().length ? getApp() : initializeApp(FB));
+const app = getApps().length ? getApp() : initializeApp(FB);
+const db = getDatabase(app);
 const DBURL = FB.databaseURL;
-const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+let CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -347,9 +349,17 @@ async function loadAll() {
 
 /* ───────────── gate ───────────── */
 async function boot() {
-  if (!CU) { location.href = 'index.html'; return; }
-  const role = await pull('roles/users/' + CU);
-  if (!isOwnerRole(role)) { $('accessDenied').classList.add('show'); return; }
+  /* Access is decided by the Firebase Auth account that is actually signed in,
+     never by the name in localStorage. The rank rule is unchanged. */
+  const access = await checkStaffAccess({ app, get, ref, db, ranks: ['Owner'] });
+  if (!access.ok) {
+    if (access.reason === 'no-auth' && !CU) { location.href = 'index.html'; return; }
+    $('accessDenied').classList.add('show');
+    return;
+  }
+  CU = access.name;
+  try { localStorage.setItem('loggedInUser', CU); } catch (e) {}
+  if (!isOwnerRole(access.roles.join(','))) { $('accessDenied').classList.add('show'); return; }
   $('whoAmI').textContent = CU;
   $('devPanel').classList.add('show');
   applyThemeLabel();
@@ -379,7 +389,15 @@ $('btnTheme').addEventListener('click', () => {
   else document.body.classList.toggle('light-mode', next === 'light');
   applyThemeLabel();
 });
-window.logoutDev = () => { try { localStorage.removeItem('loggedInUser'); } catch (e) {} location.href = 'index.html'; };
+window.logoutDev = async () => {
+  /* the panel follows the Auth user now, so logout has to end the Auth session */
+  try {
+    const m = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+    await m.signOut(m.getAuth(app));
+  } catch (e) {}
+  try { localStorage.removeItem('loggedInUser'); } catch (e) {}
+  location.href = 'index.html';
+};
 window.refreshAll = async () => { await loadAll(); DBALL = null; await loadDb(); renderPlayers(); renderRoots(); renderSettings(); renderMonitor(); toast('اتحدّث'); };
 
 /* ───────────── player list ───────────── */

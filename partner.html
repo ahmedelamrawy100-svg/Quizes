@@ -556,6 +556,7 @@
 <script type="module">
  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
  import { getDatabase, ref, get, set, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+ import { checkStaffAccess } from "./staff-gate.js";
 
  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
  const app = initializeApp(firebaseConfig);
@@ -563,8 +564,7 @@
  window.db = db; window.ref = ref; window.get = get; window.set = set;
  window.push = push; window.onValue = onValue; window.remove = remove;
 
- const currentUser = localStorage.getItem('loggedInUser');
- if (!currentUser) window.location.href = 'index.html';
+ let currentUser = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
  /* ============ Utility ============ */
  function escapeHtml(s) {
@@ -593,21 +593,26 @@
  });
 
  /* ============ Access Check ============ */
+ /* The rank is read for the signed-in Firebase Auth account, not for the name in
+    localStorage. Same rule as before: Owner, a Partner rank, or roles/partners. */
  async function checkAccess() {
  try {
- const [partnerSnap, roleSnap] = await Promise.all([
- window.get(window.ref(window.db, 'roles/partners/' + currentUser)),
- window.get(window.ref(window.db, 'roles/users/' + currentUser))
- ]);
- const role = roleSnap.exists() ? roleSnap.val() : 'Player';
- const isOwner = window.NFRoles ? window.NFRoles.isOwner(role) : false;
- if (isOwner || partnerSnap.exists() || (window.NFRoles && window.NFRoles.has(role, 'Partner'))) {
+ const access = await checkStaffAccess({
+ app, get, ref, db,
+ ranks: ['Owner', 'Partner'],
+ alsoPaths: ['roles/partners/']
+ });
+ if (!access.ok) {
+ if (access.reason === 'no-auth' && !currentUser) { window.location.href = 'index.html'; return; }
+ document.body.innerHTML = '<div class="denied-screen"><div class="denied-card"><h1>وصول مرفوض</h1><p>الصفحة دي للشركاء بس. لو حسابك شريك، سجل خروج ودخول تاني.</p><a href="index.html">العودة للرئيسية</a></div></div>';
+ return;
+ }
+ currentUser = access.name;
+ try { localStorage.setItem('loggedInUser', currentUser); } catch (e) {}
  document.getElementById('panelContent').style.display = 'block';
  initPanel();
- } else {
- document.body.innerHTML = '<div class="denied-screen"><div class="denied-card"><h1>وصول مرفوض</h1><p>الصفحة دي للشركاء بس. لو حسابك شريك، سجل خروج ودخول تاني.</p><a href="index.html">العودة للرئيسية</a></div></div>';
- }
  } catch(e) {
+ console.error(e);
  document.body.innerHTML = '<div class="denied-screen"><div class="denied-card"><h1>مشكلة في التحقق</h1><p>معرفناش نتأكد من صلاحياتك. جرب تحديث الصفحة.</p><a href="index.html">العودة للرئيسية</a></div></div>';
  }
  }
