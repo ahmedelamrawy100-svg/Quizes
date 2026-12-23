@@ -12,6 +12,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="stylesheet" href="pwa-native.css">
+<!-- Control deck (server strip, KPI cards, user table, interventions, console) -->
+<link rel="stylesheet" href="assets/ui/ops-deck.css">
+<script src="assets/ui/pt-mode.js"></script>
+<script src="assets/ui/ops-deck.js" defer></script>
 <style>
   :root {
     --bg-1: #0B0D14; --bg-2: #131724; --bg-3: #000;
@@ -82,10 +86,11 @@
   .nav-group-title { font-size: 10px; font-weight: 900; color: var(--text-3); text-transform: uppercase; padding: 0 10px 8px; letter-spacing: 1px; }
   .nav-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 15px; background: transparent; border: 1px solid transparent; color: var(--text-2); border-radius: 10px; font-family: 'Cairo'; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; text-align: start; }
   .nav-item:hover { background: var(--surface-hover); color: var(--text); }
-  .nav-item.active { background: linear-gradient(90deg, rgba(255,215,0,0.15), transparent); border-color: var(--gold); color: var(--gold); border-inline-end: 4px solid var(--gold); }
+  .nav-item.active { background: linear-gradient(90deg, rgba(255,215,0,0.22), rgba(255,215,0,0.04)); border-color: transparent; color: #F2C75C; border-inline-end: 0 solid transparent; box-shadow: none; }
+  body.light-mode .nav-item.active { background: linear-gradient(90deg, rgba(196,148,18,0.20), rgba(196,148,18,0.05)); color: #7A5A0C; }
   .nav-icon { font-size: 18px; }
   
-  .sidebar-footer { padding: 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+  .sidebar-footer { padding: 20px 20px 54px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
   .btn-theme { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 10px; border-radius: 8px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; transition: 0.2s; }
   .btn-theme:hover { background: var(--surface-hover); }
   .btn-logout { background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid var(--danger); padding: 12px; border-radius: 8px; cursor: pointer; font-family: 'Cairo'; font-weight: 900; transition: 0.2s; }
@@ -93,11 +98,13 @@
 
   /* Main Content */
   .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; background: rgba(6, 8, 14, 0.58); }
-  .top-bar { padding: 16px 22px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); background: rgba(19, 23, 36, 0.6); }
-  .page-title { font-size: 24px; font-weight: 900; color: var(--gold); display: flex; align-items: center; gap: 10px; }
-  .page-sub { color: var(--text-2); font-size: 14px; margin-top: 5px; }
+  body.light-mode .top-bar { background: rgba(255, 255, 255, .88); }
+  body.light-mode .main-content { background: rgba(248, 246, 253, .6); }
+  .top-bar { padding: 10px 22px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); background: rgba(19, 23, 36, 0.6); }
+  .page-title { font-size: 20px; font-weight: 900; color: var(--gold); display: flex; align-items: center; gap: 10px; }
+  .page-sub { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
   
-  .content-scroll { flex: 1; overflow-y: auto; padding: 25px 30px; }
+  .content-scroll { flex: 1; overflow-y: auto; padding: 14px 30px 52px; }
   .content-scroll::-webkit-scrollbar { width: 6px; }
   .content-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; }
   
@@ -290,11 +297,15 @@
 
   @media (max-width: 900px) {
     /* fill the viewport so the nav bar sits on the bottom edge, not mid-screen */
-    .admin-layout { flex-direction: column-reverse; height: 100dvh; }
+    .admin-layout { flex-direction: column-reverse; height: calc(100dvh - 40px); }
     .sidebar { width: 100%; height: auto; flex: 0 0 auto; border-left: none; border-top: 1px solid var(--border); flex-direction: row; overflow-x: auto; }
     .sidebar-header, .sidebar-footer, .nav-group-title { display: none; }
-    .sidebar-nav { flex-direction: row; padding: 10px; }
-    .nav-item { white-space: nowrap; padding: 8px 13px; border-radius: 10px; }
+    .sidebar-nav { flex-direction: row; flex-wrap: nowrap; align-items: center; padding: 10px; padding-inline-end: 22px; }
+    .nav-group { display: contents; }
+    /* groups wrap their items in a nested .sidebar-nav; flatten it too so all items share one row */
+    .nav-group > .sidebar-nav { display: contents; }
+    .nav-item { white-space: nowrap; padding: 8px 13px; border-radius: 10px; width: auto; flex: 0 0 auto; }
+    .nav-label { flex: 0 0 auto; }
     /* labels stay visible on mobile: the shared modules no longer ship glyph
        icons, so an icon-only bar would render as blank chips */
     .nav-label { display: inline; font-size: 12.5px; }
@@ -318,6 +329,18 @@
   #accessDenied p { color: var(--text-2); font-size: 13px; }
   #accessDenied a { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border: 1px solid var(--border-strong); border-radius: 11px; background: rgba(255,255,255,0.04); }
 
+  @media (max-width: 640px) {
+    .nav-item { flex: 0 0 auto; }
+    .sidebar { scrollbar-width: thin; }
+    .top-bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px; }
+    .top-bar > div:first-child { flex: 1 1 auto; min-width: 0; }
+    .top-bar .page-title { font-size: 17px; }
+    .top-bar .page-sub { font-size: 11px; margin-top: 0; }
+    .ptd-head-mid { flex: 1 1 100%; order: 3; margin-inline-start: 0; }
+    .top-bar > div:last-child { flex: 1 1 100%; order: 2; }
+    .ptd-clock { font-size: 10px; padding: 5px 7px; }
+    .ptd-bell { width: 32px; height: 30px; }
+  }
   @media (max-width: 900px) {
     .chat-layout { grid-template-columns: 1fr; height: auto; min-height: 0; }
     .content-scroll { padding: 16px; }
@@ -331,10 +354,30 @@
 <body>
 
 <svg class="pt-sprite" aria-hidden="true" focusable="false">
+  <symbol id="ico-grid" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+  <symbol id="ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></symbol>
+  <symbol id="ico-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></symbol>
+  <symbol id="ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+  <symbol id="ico-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/></symbol>
+  <symbol id="ico-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+  <symbol id="ico-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="ico-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></symbol>
+  <symbol id="ico-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/></symbol>
+  <symbol id="ico-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="ico-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 3-4 3 3 5-7"/></symbol>
+  <symbol id="ico-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="ico-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V4s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+  <symbol id="ico-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="ico-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="ico-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
   <symbol id="ico-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></symbol>
   <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
   <symbol id="ico-broom" viewBox="0 0 24 24"><path d="m13 11 9-9"/><path d="M14.6 12.6c.8.8.9 2 .3 2.9l-2 3.1a2 2 0 0 1-2.6.6l-5.4-3.1a2 2 0 0 1-.7-2.8l2-3.1a2 2 0 0 1 2.9-.5z"/><path d="m6 17-3 3"/></symbol>
   <symbol id="ico-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="ico-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="ico-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
 </svg>
 
@@ -384,11 +427,27 @@
           <div class="page-title" id="pageTitle">نظرة عامة</div>
           <div class="page-sub" id="pageSub">لوحة تحكم الأونر</div>
         </div>
-        <div style="display:flex; gap:10px;">
+        <div class="ptd ptd-head-mid" style="flex:0 1 auto">
+          <div class="ptd-head-owner"><i class="ptd-dot on" style="width:7px;height:7px"></i>
+            <span data-ar="المالك" data-en="Owner">المالك</span>: <b id="deckOwnerName">—</b>
+            <span class="tag" id="deckOwnerTag">(ADMIN OWNER)</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="ptd-lang" id="deckLang" data-ptd-lang type="button" aria-label="EN / ع"></button>
+          <button class="ptd-bell" id="deckBell" type="button" title="الإشعارات">
+            <svg class="ico" aria-hidden="true"><use href="#ico-bell"></use></svg>
+            <span class="badge" id="deckBellBadge" style="display:none">0</span>
+          </button>
+          <span class="ptd-clock"><svg class="ico" style="width:13px;height:13px" aria-hidden="true"><use href="#ico-clock"></use></svg><span id="deckClock">--:--:--</span> UTC</span>
+          <button class="btn-theme" id="deckLockLog" type="button" style="padding:7px 12px; font-size:12px;"><svg class="ico" aria-hidden="true"><use href="#ico-lock"></use></svg>سجل الأقفال</button>
           <button class="btn-theme" onclick="window._openPalette()" style="padding:8px 15px; font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#ico-search"></use></svg>بحث (Ctrl+K)</button>
         </div>
       </div>
-      
+
+      <!-- server status strip + restricted-access banner -->
+      <div class="ptd" style="padding:0 22px"><div id="ptdStrip" class="ptd-strip"></div></div>
+
       <div class="content-scroll" id="ownerMain">
         <!-- Tab content will be injected here -->
       </div>
@@ -418,6 +477,9 @@
 
 <!-- Toasts -->
 <div id="toast-container"></div>
+
+<!-- timestamped console strip -->
+<div id="ptdConsole" class="ptd ptd-console"></div>
 
 <!-- Scripts -->
 <script type="module" src="owner-core.js"></script>
@@ -462,6 +524,150 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
   })();
+</script>
+
+<!-- Control deck: adds the reference dashboard as its own owner tab -->
+<script type="module">
+  import { getApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase, ref, get, set, update, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+  const CU = (localStorage.getItem('loggedInUser') || '').trim();
+  const fbdb = getDatabase(getApps().length ? getApp() : undefined);
+
+  function pane() {
+    let p = document.getElementById('tab-control');
+    if (!p) {
+      const main = document.getElementById('ownerMain');
+      if (!main) return null;
+      p = document.createElement('div');
+      p.id = 'tab-control';
+      p.className = 'tab-pane';
+      p.innerHTML = '<div id="ptdDeck"></div>';
+      main.insertBefore(p, main.firstChild);
+    }
+    return p;
+  }
+
+  let deckStarted = false;
+  function startDeck() {
+    if (deckStarted || !window.PTDeck) return;
+    deckStarted = true;
+    window.PTDeck.init({
+      page: 'owner', user: CU, role: 'Owner',
+      fb: { db: fbdb, ref, get, set, update, push, remove },
+      toast: window.toast, openModal: window.openModal, closeModal: window.closeModal,
+      log: (action, target, details) => push(ref(fbdb, 'admin_logs'), { admin: CU, action, target, details: details || '', time: Date.now() }).catch(() => {})
+    });
+
+    const ownerName = document.getElementById('deckOwnerName');
+    if (ownerName) ownerName.textContent = CU;
+    const tag = document.getElementById('deckOwnerTag');
+    if (tag) tag.textContent = '(ADMIN OWNER)';
+
+    const clock = document.getElementById('deckClock');
+    const tick = () => {
+      if (!clock) return;
+      const d = new Date();
+      clock.textContent = [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(v => String(v).padStart(2, '0')).join(':');
+    };
+    tick(); setInterval(tick, 1000);
+
+    const badge = document.getElementById('deckBellBadge');
+    onValue(ref(fbdb, 'user_notifications/' + CU), (snap) => {
+      const unread = Object.values(snap.val() || {}).filter(x => x && !x.read).length;
+      if (badge) { badge.style.display = unread ? 'grid' : 'none'; badge.textContent = unread > 99 ? '99+' : unread; }
+    });
+    document.getElementById('deckBell')?.addEventListener('click', async () => {
+      const snap = await get(ref(fbdb, 'user_notifications/' + CU));
+      const list = Object.values(snap.val() || {}).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 25);
+      window.openModal('الإشعارات', list.length ? list.map(n =>
+        '<div class="list-item"><div class="list-item-content"><div class="list-item-title">' + (n.title || 'إشعار') + '</div>' +
+        '<div style="font-size:12px;color:var(--text-2)">' + (n.message || '') + '</div></div></div>').join('')
+        : '<div class="empty-state">مفيش إشعارات</div>');
+    });
+    document.getElementById('deckLockLog')?.addEventListener('click', async () => {
+      const snap = await get(ref(fbdb, 'admin_logs'));
+      const all = Object.values(snap.val() || {}).sort((a, b) => (b.time || 0) - (a.time || 0));
+      const rows = all.filter(l => /lock|ban|kick|dev_edit|delete|clear|event|promo/i.test(l.action || '')).slice(0, 30);
+      window.openModal('سجل الأقفال', rows.length ? '<table class="data-table"><thead><tr><th>الوقت</th><th>الأدمن</th><th>الإجراء</th><th>الهدف</th></tr></thead><tbody>' +
+        rows.map(l => '<tr><td style="direction:ltr;text-align:start">' + new Date(l.time || 0).toLocaleString('en-GB') + '</td><td>' + (l.admin || '') + '</td><td style="direction:ltr;text-align:start">' + (l.action || '') + '</td><td style="direction:ltr;text-align:start">' + (l.target || '') + '</td></tr>').join('') +
+        '</tbody></table>' : '<div class="empty-state">مفيش سجلات</div>');
+    });
+  }
+
+  function showControl() {
+    const p = pane();
+    if (!p) return;
+    document.querySelectorAll('#ownerMain .tab-pane').forEach(x => { if (x !== p) x.classList.remove('active'); });
+    p.classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === 'control'));
+    const t = document.getElementById('pageTitle'); if (t) t.textContent = 'غرفة التحكم';
+    const s = document.getElementById('pageSub'); if (s) s.textContent = 'حالة الخادم • أرقام مباشرة • رقابة على اللاعبين • تدخلات فورية';
+    startDeck();
+    decorateNav();
+  }
+
+  var NAV_ICONS = {
+    control: 'ico-shield', overview: 'ico-grid', players: 'ico-users', content: 'ico-edit',
+    roles: 'ico-shield', badges: 'ico-star', settings: 'ico-gear', messages: 'ico-inbox',
+    chat: 'ico-chat', work_inbox: 'ico-inbox', broadcast: 'ico-mega', admin_messages: 'ico-chat',
+    events: 'ico-flag', requests: 'ico-inbox', security: 'ico-shield', reports: 'ico-chart',
+    adv_security: 'ico-shield', database: 'ico-db', backup: 'ico-db', automation: 'ico-bolt',
+    analytics: 'ico-chart', marketing: 'ico-mega', economy: 'ico-bag', teams: 'ico-users',
+    themes: 'ico-star', audit: 'ico-list', cms: 'ico-edit', i18n: 'ico-flag'
+  };
+  function decorateNav() {
+    document.querySelectorAll('#sidebarNav .nav-item[data-tab]').forEach(function (btn) {
+      var icon = btn.querySelector('.nav-icon');
+      if (!icon) return;
+      var id = NAV_ICONS[btn.dataset.tab] || 'ico-dot';
+      var want = '<svg class="ico" aria-hidden="true"><use href="#' + id + '"></use></svg>';
+      if (icon.innerHTML !== want) icon.innerHTML = want;
+    });
+  }
+
+  function addNav() {
+    const nav = document.getElementById('sidebarNav');
+    if (!nav || nav.querySelector('[data-tab="control"]')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'nav-group';
+    wrap.innerHTML = '<div class="nav-group-title">Control</div><div class="sidebar-nav">' +
+      '<button class="nav-item" data-tab="control"><span class="nav-icon"></span><span class="nav-label">غرفة التحكم</span></button></div>';
+    nav.insertBefore(wrap, nav.firstChild);
+    wrap.querySelector('.nav-item').addEventListener('click', () => window.switchTab('control'));
+    decorateNav();
+  }
+
+  var navObs = new MutationObserver(function () { decorateNav(); });
+  setTimeout(function () {
+    var nav = document.getElementById('sidebarNav');
+    if (nav) navObs.observe(nav, { childList: true, subtree: true });
+    decorateNav();
+  }, 1200);
+
+  let hooked = false;
+  const timer = setInterval(() => {
+    if (!hooked && typeof window.switchTab === 'function') {
+      const orig = window.switchTab;
+      window.switchTab = function (key) {
+        if (key === 'control') { showControl(); return; }
+        document.getElementById('tab-control')?.classList.remove('active');
+        var r = orig.apply(this, arguments);
+        decorateNav();
+        return r;
+      };
+      hooked = true;
+      addNav();
+    }
+    if (hooked) {
+      const panel = document.getElementById('ownerPanel');
+      if (panel && panel.classList.contains('show')) {
+        addNav();
+        if (!deckStarted) window.switchTab('control');
+        clearInterval(timer);
+      }
+    }
+  }, 250);
 </script>
 </body>
 </html>
