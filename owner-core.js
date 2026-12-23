@@ -22,7 +22,6 @@ const auth = getAuth(app);
 window.db = db; 
 
 const CURRENT_USER = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-const OWNER_USERNAME = 'ahmed';
 
 /* ═══════════════════════════════════════════════════════════════════
    UTILS
@@ -765,8 +764,10 @@ window.pickAssignRole = () => withUser('تعيين رتبة', async u => {
   const current = window.NFRoles ? window.NFRoles.toString(window.NFRoles.parse(cur.val())) : '';
   const role = prompt(`اكتب الرتبة (أو أكتر من رتبة بفاصلة، لحد ١٠).\nالرتب الحالية: ${current || 'مفيش'}`, current || 'Player');
   if (!role) return;
-  const list = window.NFRoles ? window.NFRoles.normalize(role.split(',')) : [role];
-  if (!list.length) return;
+  const parsed = window.NFRoles ? window.NFRoles.normalize(role.split(',')) : [role];
+  if (!parsed.length) return;
+  if (parsed.length > 10) { toast(`الحد الأقصى ١٠ رتب للحساب — انت كتبت ${parsed.length}. اتشالت الزيادة، اكتبهم تاني بعدد ١٠ أو أقل.`, 'error'); return; }
+  const list = parsed;
   await set(ref(db, 'roles/users/' + u), list.join(','));
   await logAction('assign_role', u, list.join(','));
   toast(` تم تعيين ${list.join(' + ')} لـ ${u}`);
@@ -818,7 +819,14 @@ window.pickDeleteAccount = () => withUser('حذف حساب', async u => {
   if (!confirm('تأكيد أخير؟')) return;
   await remove(ref(db, 'usernames/' + u)); await remove(ref(db, 'users_data/' + u)); await remove(ref(db, 'roles/users/' + u)); await remove(ref(db, 'scores/' + u)); toast(` تم حذف ${u}`);
 });
-window.pickPromoteAdmin = () => withUser('ترقية لأدمن', async u => { await set(ref(db, 'roles/admins/' + u), true); await set(ref(db, 'roles/users/' + u), 'Admin'); toast(` ${u} بقى أدمن`); });
+window.pickPromoteAdmin = () => withUser('ترقية لأدمن', async u => {
+  const cur = await get(ref(db, 'roles/users/' + u));
+  const res = window.NFRoles ? window.NFRoles.addRole(cur.val(), 'Admin') : { ok: true, list: ['Admin'] };
+  if (!res.ok && res.reason === 'limit') { toast('الحساب ده معاه ١٠ رتب بالفعل — شيل رتبة الأول عشان تقدر تضيف أدمن.', 'error'); return; }
+  await set(ref(db, 'roles/admins/' + u), true);
+  await set(ref(db, 'roles/users/' + u), res.list.join(','));
+  toast(` ${u} بقى أدمن${res.list.length > 1 ? ' (رتبه التانية زي ما هي)' : ''}`);
+});
 
 /* ─── دوال الإدارة الموحدة للرتب والبادجات ─── */
 const manageBadgeList = async (badgeName) => {
@@ -838,7 +846,7 @@ const manageBadgeList = async (badgeName) => {
 
 const manageRoleList = async (roleName) => {
   const s = await get(ref(db, 'roles/users')); const allRoles = s.val() || {};
-  const members = Object.keys(allRoles).filter(u => allRoles[u] === roleName);
+  const members = Object.keys(allRoles).filter(u => window.NFRoles ? window.NFRoles.has(allRoles[u], roleName) : allRoles[u] === roleName);
   openModal(`إدارة رتبة: ${roleName}`, `
     <div style="margin-bottom:15px; display:flex; gap:10px; flex-wrap:wrap;">
       <button class="mini-btn gold" onclick="window._addRoleToUser('${roleName}')"> تعيين لمستخدم</button>
@@ -867,16 +875,22 @@ window._deleteBadgeCompletely = async (badge) => {
 
 window._addRoleToUser = (role) => withUser('تعيين رتبة', async u => {
   const cur = await get(ref(db, 'roles/users/' + u));
-  const list = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(cur.val()).concat([role])) : [role];
-  await set(ref(db, 'roles/users/' + u), list.join(','));
-  toast(` تمت إضافة ${role} لـ ${u}`); manageRoleList(role);
+  const res = window.NFRoles ? window.NFRoles.addRole(cur.val(), role) : { ok: true, list: [role] };
+  if (!res.ok) {
+    if (res.reason === 'limit') toast(`مش هينفع: ${u} معاه ${window.NFRoles.MAX_ROLES} رتب — الحد الأقصى ١٠. شيل رتبة الأول.`, 'error');
+    else if (res.reason === 'duplicate') toast(`${u} معاه رتبة ${role} بالفعل.`, 'info');
+    return;
+  }
+  await set(ref(db, 'roles/users/' + u), res.list.join(','));
+  toast(` تمت إضافة ${role} لـ ${u} (${res.list.length}/${window.NFRoles ? window.NFRoles.MAX_ROLES : 10})`); manageRoleList(role);
 });
 window._removeRoleFromUser = async (role, u) => {
   const cur = await get(ref(db, 'roles/users/' + u));
-  const list = (window.NFRoles ? window.NFRoles.parse(cur.val()) : []).filter(r => r.toLowerCase() !== String(role).toLowerCase());
+  const res = window.NFRoles ? window.NFRoles.removeRole(cur.val(), role) : { list: [] };
+  const list = res.list;
   if (list.length) await set(ref(db, 'roles/users/' + u), list.join(','));
   else await remove(ref(db, 'roles/users/' + u));
-  toast(` تمت إزالة ${role} من ${u}`); manageRoleList(role);
+  toast(` تمت إزالة ${role} من ${u}${list.length ? ' (فاضل: ' + list.join(' + ') + ')' : ''}`); manageRoleList(role);
 };
 window._deleteRoleCompletely = async (role) => {
   if (!confirm(` حذف الرتبة "${role}" نهائياً من النظام؟`)) return;
@@ -1332,9 +1346,18 @@ if (bgp) {
   }
 }
 
+/* Who may open the owner panel: any account whose rank set contains Owner.
+   The rank lives in roles/users/<name> (comma-separated, up to 10 ranks).
+   No username is special-cased: granting Owner is what opens this panel. */
+async function checkOwnerAccess() {
+  const res = await window.NFRoles.resolve({ get, ref, db }, CURRENT_USER);
+  if (res.error) console.warn('owner rank check failed', res.error);
+  return res.isOwner;
+}
+
 async function init() {
   await new Promise(r => setTimeout(r, 500));
-  if (!CURRENT_USER || CURRENT_USER !== OWNER_USERNAME) {
+  if (!CURRENT_USER || !(await checkOwnerAccess())) {
     $('loadingScreen').style.display = 'none'; $('accessDenied').classList.add('show'); return;
   }
 
