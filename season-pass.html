@@ -843,7 +843,10 @@ function nodeHtml(i, tier, xp, prog, ended) {
   const freeClaimed = !!((prog.claimedFree || {})[i]);
   const premClaimed = !!((prog.claimedPremium || {})[i]);
   const hasPrem = !!tier.premium;
-  const allClaimed = freeClaimed && (!hasPrem || premClaimed);
+  /* the strip and the sheet must agree: a non-VIP can only ever take the free
+     reward, so once that is claimed the tier is claimed. A VIP still has the
+     premium side to take, so for them both sides must be in. */
+  const allClaimed = hasPrem && prog && prog.isVip ? (freeClaimed && premClaimed) : freeClaimed;
   const st = allClaimed && reached ? 'done' : (reached ? 'now' : 'locked');
   const reward = tier.free || tier.premium;
   let flag = '<span></span>';
