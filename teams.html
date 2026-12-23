@@ -356,6 +356,7 @@
         clansOf: "فرق تصنيف", allCategories: "الكل", noClans: "لا يوجد فرق فرعية هنا بعد. كن الأول!",
         members: "عضو", owner: "صاحب الفريق:", manage: "إدارة", joinClan: "انضمام", leaveClan: "مغادرة",
         noMembers: "لا يوجد أعضاء.", ownerBadge: "صاحب الفريق", ownerTeamBadge: "فريق الأونر",
+        teamGone: "الفريق مش موجود.",
         maxClans: "وصلت للحد الأقصى (3 فرق فرعية)", pending: "قيد الانتظار",
         kick: "طلب طرد", invite: "دعوة", invitePh: "اسم اللاعب...",
         ok: "تأكيد", cancel: "إلغاء", close: "إغلاق", mustJoinMain: "لازم تنضم لتصنيف أساسي الأول عشان تقدر تعمل فريق فرعي!",
@@ -378,6 +379,7 @@
         clansOf: "Sub-teams of", allCategories: "All", noClans: "No sub-teams here yet. Be the first!",
         members: "Members", owner: "Owner:", manage: "Manage", joinClan: "Join", leaveClan: "Leave",
         noMembers: "No members yet.", ownerBadge: "Owner", ownerTeamBadge: "Owner team",
+        teamGone: "That team no longer exists.",
         maxClans: "Max limit reached (3 sub-teams)", pending: "Pending",
         kick: "Request Kick", invite: "Invite", invitePh: "Username...",
         ok: "OK", cancel: "Cancel", close: "Close", mustJoinMain: "You must join a main category first to create a sub-team!",
@@ -653,7 +655,9 @@
           clansWithScores.forEach((clan, index) => {
               const isMember = myClans.includes(clan.id);
               const isClanOwner = clan.owner === currentUser;
-              const isOwnerTeam = (clan.owner.toLowerCase() === 'ahmed');
+              /* a clan record with no owner used to throw here and take the whole
+                 sub-team list down with it; treat a missing owner as 'not the owner' */
+              const isOwnerTeam = (String(clan.owner || '').toLowerCase() === 'ahmed');
               const isTopClan = (index === 0 && clan.totalScore > 0);
 
               let privacyHTML = clan.isPublic
@@ -807,6 +811,8 @@
       currentManageClanId = clanId;
       const clan = allClans[clanId];
       const t = translations[currentLang];
+
+      if (!clan) { showToast(t.teamGone, true); closeModal(); return; }
 
       const isClanOwner = clan.owner === currentUser;
 
