@@ -63,6 +63,7 @@
   /* header → where the bell belongs inside it. First match wins; a page with
      none of these has no site header and gets nothing. */
   var HEADERS = [
+    ['#sideMenu', '.menu-tools'],
     ['.ptb-bar', '.ptb-bar-end'],
     ['.shop-topbar', '.shop-topbar .top-wallet'],
     ['.navbar', '.nav-right'],
@@ -275,7 +276,12 @@
   function headerOf() {
     for (var i = 0; i < HEADERS.length; i++) {
       var header = document.querySelector(HEADERS[i][0]);
-      if (header) { return { header: header, host: header.querySelector(HEADERS[i][1]) || header }; }
+      if (!header) { continue; }
+      var rect = header.getBoundingClientRect();
+      var style = getComputedStyle(header);
+      if (style.display === 'none' || style.visibility === 'hidden' || rect.width <= 0 || rect.height <= 0 ||
+          rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight) { continue; }
+      return { header: header, host: header.querySelector(HEADERS[i][1]) || header };
     }
     return null;
   }
@@ -283,27 +289,21 @@
   function place() {
     var found = headerOf();
     if (!found) { return; }
+    var host = found.host || found.header;
 
-    /* a bell the page already carries keeps its place and look: a link to the
-       full page, or the icon button a few headers already draw */
-    var existing = found.header.querySelector('a[href$="notifications.html"]') ||
-      found.header.querySelector('[data-i18n-aria="tools.bell"]') ||
-      found.header.querySelector('button[aria-label="الإشعارات"]') ||
-      found.header.querySelector('button[aria-label="Notifications"]');
+    /* Keep the page's own bell when it lives in the actual visible tools row. */
+    var existing = host.querySelector('a[href$="notifications.html"]') ||
+      host.querySelector('[data-i18n-aria="tools.bell"]') ||
+      host.querySelector('button[aria-label="الإشعارات"]') ||
+      host.querySelector('button[aria-label="Notifications"]');
     if (existing) {
       wire(existing, false);
-    } else if (!found.header.querySelector('.ptnb-btn')) {
-      /* the profile/settings pages keep their links in a vertical nav; a bell
-         there reads as one more row, not as a floating icon button */
+    } else if (!host.querySelector('.ptnb-btn')) {
       var navStyle = found.header.classList.contains('pt-nav');
       var btn = document.createElement(navStyle ? 'a' : 'button');
       btn.className = 'ptnb-btn' + (navStyle ? ' ptnb-btn--nav' : '');
       wire(btn, true, navStyle);
-      var target = found.host;
-      /* the community header is rebuilt by its own shell; the tools row may not
-         exist yet, so fall back to the header itself */
-      if (!target || target === found.header) { target = found.header; }
-      target.appendChild(btn);
+      host.appendChild(btn);
     }
   }
 
