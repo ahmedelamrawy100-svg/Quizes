@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════
    CARD BATTLE ARENA v2 — ساحة معارك البطاقات
-   أوضاع اللعب: بوت ذكي صعب + لاعب حقيقي أونلاين (PvP)
+   أوضاع اللعب: بوت ذكي بيتظبط على مستوى اللاعب + لاعب حقيقي أونلاين (PvP)
    - الفائز بالمعركة (أونلاين): ياخد 300 عملة + 100 XP + بطاقات الخصم الـ3
    - الخسران (أونلاين): يخسر بطاقاته الـ3 اللي لعب بيها
    - تطوير البطاقات بالكوينز (cardLevels): كل تطوير +15 قوة (حد أقصى Lv.5)
@@ -239,8 +239,94 @@ window._upgradeCard = async (cardId) => {
 };
 
 // ═══════════════════════════════════════════════════════════════════
-// 8. وضع البوت — بوت أصعب بكتير
+// 8. وضع البوت — بوت ذكي بيتظبط على مقاس اللاعب
 // ═══════════════════════════════════════════════════════════════════
+
+/* ═══ BOT-DECK-START ═══
+   البوت مش بيجيب كروت عشوائية من كل التيرات: بيبص على يد اللاعب (قوة كل كارت + مستواه)
+   ويجيب كروت من نفس الدايرة — قوة كل كارت حوالين قوة كارت اللاعب اللي قصاده، ومستواه
+   قريب من مستوى اللاعب. فاللاعب اللي معاه كروت ضعيفة مش هيلاقي قدامه كارت بـ 2000 قوة،
+   واللاعب اللي معاه كروت قوية لسه بيلاقي ماتش حقيقي. */
+const BOT_HAND_EDGE = 0.06;  // إزاحة قوة يد البوت كلها عن يد اللاعب (±6%) — يا أقوى شوية يا أضعف شوية
+const BOT_CARD_NOISE = 0.04; // تشتيت بسيط على كل كارت لوحده عشان الندرة تبان طبيعية
+const BOT_HARD_MIN = 0.92;   // أقصى انخفاض مسموح لكارت البوت عن كارت اللاعب اللي قصاده
+const BOT_HARD_MAX = 1.08;   // أقصى ارتفاع مسموح — ده اللي بيمنع كارت 2000 قدام لاعب ضعيف
+const BOT_SPREAD = 0.12;     // اتساع التوزيع حوالين الهدف: التيرات القريبة وزنها كبير
+const BOT_LV_SPREAD = 1;     // البوت ممكن يبعد مستوى واحد عن مستوى اللاعب — قريب منه وبيسمح بتنوع بسيط في التير
+
+function botTierPower(tier, lvl) {
+    return RARITY[tier].power + ((Math.max(1, lvl) - 1) * POWER_PER_LV);
+}
+
+/* كل (تير + مستوى) قريب من مستوى اللاعب وقوته جوه حدود كارت اللاعب اللي قصاده.
+   المستوى بيقدر يبعد مستوى واحد، فالبوت ساعات بيجيب تير مختلف بنفس القوة — عشان الندرة
+   تتنوع شوية من غير ما القوة تخرج عن المقاس. */
+function botCandidates(playerPower, targetPower, baseLvl) {
+    const low = playerPower * BOT_HARD_MIN;
+    const high = playerPower * BOT_HARD_MAX;
+    const target = Math.max(1, targetPower);
+    const out = [];
+    for (let d = -BOT_LV_SPREAD; d <= BOT_LV_SPREAD; d++) {
+        const lvl = Math.min(MAX_LV, Math.max(1, baseLvl + d));
+        RARITY_ORDER.forEach(tier => {
+            const p = botTierPower(tier, lvl);
+            if (p < low || p > high) return;
+            const dist = Math.abs(Math.log(p / target));
+            out.push({ tier, lvl, w: Math.exp(-(dist * dist) / (2 * BOT_SPREAD * BOT_SPREAD)) });
+        });
+    }
+    return out;
+}
+
+/* أقرب تير لقوة معينة — بيستخدم بس لو مفيش تير جوه الحدود خالص */
+function botClosestTier(power, lvl) {
+    let best = RARITY_ORDER[0], bestDist = Infinity;
+    RARITY_ORDER.forEach(tier => {
+        const d = Math.abs(Math.log(botTierPower(tier, lvl) / Math.max(1, power)));
+        if (d < bestDist) { bestDist = d; best = tier; }
+    });
+    return best;
+}
+
+function botPickCard(candidates, used) {
+    // التير اللي كروته خلصت بيتشال من التوزيع — عشان البوت ميكررش نفس الكارت
+    let pool = candidates.filter(c => CARDS.some(k => k.rarity === c.tier && !used.has(k.id)));
+    if (!pool.length) pool = candidates;
+    const total = pool.reduce((s, c) => s + c.w, 0);
+    let roll = Math.random() * total;
+    let pick = pool[pool.length - 1];
+    for (const c of pool) {
+        roll -= c.w;
+        if (roll < 0) { pick = c; break; }
+    }
+    const free = CARDS.filter(k => k.rarity === pick.tier && !used.has(k.id));
+    const list = free.length ? free : CARDS.filter(k => k.rarity === pick.tier);
+    return { id: list[Math.floor(Math.random() * list.length)].id, lvl: pick.lvl };
+}
+
+/* يد البوت: كل كارت بيقابل كارت من كروت اللاعب (مرتبين بالقوة) — قوته ومستواه من نفس الدايرة */
+function buildBotHand(hand) {
+    const theirs = hand
+        .map(h => {
+            const lvl = Math.max(1, Math.min(MAX_LV, Number(h.lvl) || 1));
+            return { lvl, power: cardPower(h.id, lvl) };
+        })
+        .sort((a, b) => a.power - b.power);
+
+    // إزاحة واحدة لليد كلها: البوت يا أقوى شوية يا أضعف شوية، مش كل كارت لوحده
+    const handEdge = 1 + (Math.random() * 2 - 1) * BOT_HAND_EDGE;
+    const used = new Set();
+    return theirs.map(entry => {
+        const targetPower = entry.power * handEdge * (1 + (Math.random() * 2 - 1) * BOT_CARD_NOISE);
+        let candidates = botCandidates(entry.power, targetPower, entry.lvl);
+        if (!candidates.length) candidates = [{ tier: botClosestTier(entry.power, entry.lvl), lvl: entry.lvl, w: 1 }];
+        const picked = botPickCard(candidates, used);
+        used.add(picked.id);
+        return picked;
+    });
+}
+/* ═══ BOT-DECK-END ═══ */
+
 window._startBotBattle = () => {
     if (teamIds.length < 3) return showToast('' + t().needThree, 'error');
     mode = 'bot';
@@ -249,15 +335,8 @@ window._startBotBattle = () => {
     playerHand = teamIds.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
     playerScore = 0; botScore = 0; round = 0; busy = false;
 
-    // فريق البوت بقى أقوى: التيرات العالية أوزانها أكبر
-    const pool = [];
-    CARDS.forEach(c => {
-        const w = { common: 10, rare: 20, epic: 30, legendary: 40, mythic: 45, exotic: 50, immortal: 55, divine: 60, secret: 65, godly: 70, transcendent: 75 }[c.rarity];
-        for (let i = 0; i < w; i++) pool.push(c.id);
-    });
-    const botPicks = new Set();
-    while (botPicks.size < 3) botPicks.add(pool[Math.floor(Math.random() * pool.length)]);
-    botHand = [...botPicks].map(id => ({ id, lvl: 1 }));
+    // فريق البوت بيتظبط على مقاس يد اللاعب
+    botHand = buildBotHand(playerHand);
 
     const taunts = t().botTaunt;
     showToast(taunts[Math.floor(Math.random() * taunts.length)], 'info');
