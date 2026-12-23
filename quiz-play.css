@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Plot Twist — quiz play screen (page-only)
+   Only quiz.html loads this. It styles the play screen to Ahmed's reference
+   (reference/quiz-play.jpg) on top of the shared tokens in assets/ui/pt-theme.css.
+   Everything here is additive: it styles the markup quiz.html now carries and
+   the elements quiz-core.js already moves around (#progress, #timer, #question,
+   #options, #score, #next). Nothing is hidden or removed.
+   ========================================================================== */
+
+/* the play screen is one column stack inside the shared shell */
+#playScreen.pt-play {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 12px 22px;
+}
+
+/* quiz-core injects a sticky top and a bottom strip; they keep their behaviour,
+   they just get the mock's spacing and the raster icons */
+#playScreen .quiz-sticky-top { gap: 8px; }
+#playScreen .quiz-timer-row { align-items: center; }
+#playScreen .quiz-progress-track-row { align-items: center; }
+
+/* --- the ten-dot progress (added by quiz-play.js) ---------------------- */
+.pt-play-dots {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the dots and the progress fill follow the language, explicitly, so a theme
+   rule can never flip them the other way */
+html[dir="rtl"] .pt-play-dots,
+html[dir="rtl"] #playScreen .progress { direction: rtl; }
+html[dir="ltr"] .pt-play-dots,
+html[dir="ltr"] #playScreen .progress { direction: ltr; }
+.pt-play-dots li {
+  flex: 1 1 0;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--pt-line);
+  transition: background 0.2s ease;
+}
+.pt-play-dots li.is-done { background: var(--pt-violet-2); }
+.pt-play-dots li.is-now {
+  background: linear-gradient(90deg, var(--pt-violet-2), var(--pt-crimson));
+  box-shadow: 0 0 10px rgba(255, 46, 84, 0.45);
+}
+
+/* --- the question card ------------------------------------------------ */
+#playScreen .pt-qcard {
+  margin: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  padding: 22px 24px;
+  min-height: 200px;
+  text-align: center;
+}
+#playScreen .pt-qcard #question { margin: 0; padding: 0 8px; }
+#playScreen .pt-qcard .pt-rule { margin: 0 auto; align-self: center; }
+#playScreen #question { text-align: center; }
+
+/* --- the answer options: letter chip, label, sub-label, side icon ------ */
+#playScreen #options.pt-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+}
+#playScreen #options.pt-options > button,
+#playScreen #options.pt-options > .option {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 66px;
+  padding: 10px 12px;
+  text-align: start;
+}
+/* the label must not push the icon to the far edge: chip, label and icon read
+   as one group at 390 exactly as they do at 1440 */
+#playScreen #options.pt-options .pt-opt-text { flex: 0 1 auto; }
+#playScreen #options.pt-options .pt-opt-side { margin-inline-start: 0; }
+.pt-opt-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--pt-muted);
+}
+.pt-opt-side {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, rgba(168, 85, 247, 0.85), rgba(109, 40, 217, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.pt-opt-side img { width: 16px; height: 16px; display: block; }
+
+/* --- the bottom action bar (added by quiz-play.js) -------------------- */
+.pt-play-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pt-play-bar .pt-side { display: flex; align-items: center; gap: 8px; }
+.pt-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--pt-panel-2), var(--pt-panel));
+  border: 1px solid rgba(245, 181, 49, 0.45);
+  color: var(--pt-ink);
+  font-family: var(--pt-font-head);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pt-play-btn img { width: 18px; height: 18px; }
+.pt-play-btn:disabled { opacity: 0.55; cursor: default; }
+.quiz-heart-icons img { width: 17px; height: 17px; display: inline-block; vertical-align: -3px; margin-inline-start: 2px; }
+.pt-play-hearts { display: flex; gap: 2px; }
+.pt-play-hearts img { width: 17px; height: 17px; }
+.pt-play-hearts img.is-spent { filter: grayscale(1) brightness(0.45); opacity: 0.5; }
+.pt-play-x2 {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-family: var(--pt-font-head);
+  font-size: 11px;
+  font-weight: 800;
+  color: #2A1B00;
+  background: linear-gradient(160deg, var(--pt-gold-2), var(--pt-gold));
+  white-space: nowrap;
+}
+.pt-play-x2[hidden] { display: none; }
+
+/* the left control cluster sits with the timer, as in the reference */
+.pt-play-ctrls { display: flex; align-items: center; gap: 6px; }
+.pt-play-round {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  /* the raster icons are drawn for a dark disc, which is what the reference
+     shows, so the disc stays dark in both themes */
+  background: #14121F;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.pt-play-round img { width: 20px; height: 20px; display: block; }
+.pt-play-round.is-on { opacity: 0.55; }
+
+/* phone: single column options, tighter bar */
+@media (max-width: 640px) {
+  #playScreen.pt-play { padding: 8px 9px 16px; gap: 9px; }
+  #playScreen #options.pt-options { grid-template-columns: 1fr; gap: 8px; }
+  #playScreen #options.pt-options > button,
+  #playScreen #options.pt-options > .option { min-height: 54px; font-size: 13px; }
+  .pt-play-btn { height: 30px; font-size: 10.5px; padding: 0 10px 0 5px; }
+  .pt-play-x2 { height: 26px; font-size: 9.5px; padding: 0 9px; }
+  .pt-play-round { width: 32px; height: 32px; }
+  .pt-play-round img { width: 17px; height: 17px; }
+  /* the card grows with its text at phone width instead of holding a height:
+     two lines of Arabic must sit inside the neon frame, not on its edge */
+  #playScreen .pt-qcard {
+    min-height: 0;
+    height: auto;
+    padding: 24px 18px;
+    gap: 10px;
+    background-size: 100% 100%;
+  }
+  #playScreen .pt-qcard #question {
+    padding: 0;
+    line-height: 1.55;
+    font-size: clamp(15px, 4.4vw, 19px);
+  }
+}
+
+/* light mode: the page-level dark fills follow the tokens */
+html[data-theme="light"] #playScreen .pt-play-btn,
+body.light-mode #playScreen .pt-play-btn { background: var(--pt-panel-2); color: var(--pt-ink); }
+html[data-theme="light"] .pt-play-round,
+body.light-mode .pt-play-round { background: #14121F; border-color: rgba(27, 23, 48, 0.25); }
+
+/* the legacy fill is a flat dark red; the reference's bar is violet -> pink -> red */
+#playScreen .progress { background: var(--pt-line); border-radius: 999px; overflow: hidden; }
+#playScreen #progress {
+  background: linear-gradient(90deg, var(--pt-violet-2), var(--pt-crimson));
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(255, 46, 84, 0.35);
+}
