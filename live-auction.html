@@ -23,6 +23,11 @@
   [hidden] { display: none !important; }
   /* gold reads as ~2.8:1 on white; the light theme uses the darker gold pair */
   html[data-theme="light"] { --pt-gold-2: #7A4E02; --pt-gold: #8A5A00; }
+  /* bids placed on the running lot - a real count from auctions/<id>/bids, never a mock */
+  .la-bids { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: #F0DEBE; }
+  .la-bids b { font-family: var(--pt-font-head); font-size: 11px; color: var(--pt-gold-2); font-variant-numeric: tabular-nums; }
+  html[data-theme="light"] .la-bids { color: #6B4E12; }
+  html[data-theme="light"] .la-bids b { color: #7A4E02; }
 </style>
 <script>
   /* theme + direction before the first paint, from the site's own keys */
@@ -150,6 +155,7 @@
         <span class="la-topbid__k" data-i18n="topBid">أعلى مزايدة حالية:</span>
         <span class="la-topbid__v"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><b id="topBid">—</b></span>
         <span class="la-topbid__who"><img class="ic ic-crown ic--16 ic-gold" src="assets/ui/live/ic-crown.png" alt="" aria-hidden="true"><span data-i18n="holder">صاحب العرض:</span><b id="topBidder">—</b></span>
+        <span class="la-bids" id="bidCount" hidden></span>
       </div>
 
       <div class="la-bid" id="bidBox">
@@ -463,6 +469,8 @@ function renderStage() {
   if (!has) {
     const alert = $('minAlert');
     if (alert) { alert.hidden = true; }
+    const bc = $('bidCount');
+    if (bc) { bc.hidden = true; bc.textContent = ''; }
     return;
   }
 
@@ -488,6 +496,17 @@ function renderStage() {
   const price = Number(a.currentPrice || a.startPrice) || 0;
   $('topBid').textContent = fmt(price);
   $('topBidder').textContent = a.topBidder ? (a.topBidder === me ? t('you') : (a.topBidderName || a.topBidder)) : t('noBids');
+
+  /* bids placed on this lot, straight from auctions/<id>/bids. No count when
+     nobody has bid yet - a lot with no bids shows nothing, not "0". */
+  const bidCount = $('bidCount');
+  if (bidCount) {
+    const placed = Number(a.bids) || 0;
+    bidCount.hidden = !(placed > 0);
+    bidCount.textContent = placed > 0
+      ? (fmt(placed) + ' ' + (lang === 'ar' ? (placed === 1 ? 'مزايدة' : 'مزايدات') : (placed === 1 ? 'bid' : 'bids')))
+      : '';
+  }
 
   const minNext = price + 1;
   const alert = $('minAlert');
