@@ -579,10 +579,13 @@
   function updateStats() {
     let claimed = 0, coins = 0, xp = 0;
 
+    /* "available" is what is still to be earned, so a claimed quest stops counting.
+       Adding every reward regardless of state kept the figure frozen at the day's
+       total no matter how many quests were collected. */
     Object.entries(currentDaily).forEach(function (pair) {
       const def = window.NFDailyQuests.DAILY_QUESTS.find(function (d) { return d.id === pair[0]; });
       if (!def) return;
-      if (pair[1].claimed) claimed++;
+      if (pair[1].claimed) { claimed++; return; }
       coins += def.reward.coins;
       xp += def.reward.xp;
     });
@@ -590,6 +593,7 @@
     Object.entries(currentWeekly).forEach(function (pair) {
       const def = window.NFDailyQuests.WEEKLY_QUESTS.find(function (d) { return d.id === pair[0]; });
       if (!def) return;
+      if (pair[1].claimed) return;
       coins += def.reward.coins;
       xp += def.reward.xp;
     });
