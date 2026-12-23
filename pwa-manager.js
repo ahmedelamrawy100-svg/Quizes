@@ -796,3 +796,15 @@
   updateOnlineStatus();
   
 })();
+
+/* Shared notification drawer loader. */
+(function () {
+  var from = document.currentScript && document.currentScript.src;
+  function load() {
+    if (!from || !document.head || document.getElementById('notifDrawer') ||
+        document.getElementById('ptnbDrawer') || document.querySelector('script[src*="pt-notif.js"]')) return;
+    var s = document.createElement('script');
+    s.src = new URL('assets/ui/pt-notif.js', from).href; document.head.appendChild(s);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load, { once: true }); else load();
+})();
