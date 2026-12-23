@@ -239,6 +239,10 @@ const S = {
   chats: {},                // chatKey → {kind, name, other, avatar, roomId, gid}
   msgs: {},                 // chatKey → [{id, sender, text, time, reactions, replyTo, forwarded}]
   meta: {},                 // chatKey → {pinned, ttl, lastRead:{}}
+  readState: {},            // threadKey → ms, the one read marker (users_data/<me>/readState)
+  readStateLoaded: false,
+  friendsLoaded: false,
+  readMigrated: false,
   friends: [],              // أسماء
   allUsers: {},             // usernames
   usersData: {},            // صور + معلومات
@@ -301,6 +305,53 @@ const roomPathFor = (ck) => {
   if (p.kind === 'private') return { msgs: 'chats/' + p.roomId, meta: 'chats_meta/' + p.roomId, typing: 'typing/' + p.roomId };
   return { msgs: 'wa_groups/' + p.gid + '/messages', meta: 'wa_groups_meta/' + p.gid, typing: 'typing/g_' + p.gid };
 };
+/* ═══════════════════════════════════════════════════════════════════
+   READ STATE — one marker, in the database, shared by every badge.
+   users_data/<me>/readState/<threadKey> = timestamp in ms.
+   threadKey is the room key, so both sides of a DM compute the same one:
+     private → the two usernames lowercased, sorted, joined with '_' (roomOf)
+     group   → the group id
+     global  → 'global'
+   Unread = messages in that room from anyone else with time > marker.
+   No marker means unread from the beginning; we never seed one.
+   ═══════════════════════════════════════════════════════════════════ */
+const threadKeyOf = (ck) => {
+  const p = parseKey(ck);
+  if (p.kind === 'global') return 'global';
+  if (p.kind === 'private') return p.roomId;
+  return p.gid;
+};
+const seenOf = (ck) => Number((S.readState || {})[threadKeyOf(ck)] || 0);
+
+/* write the marker, never backwards */
+function writeSeen(ck, ts) {
+  const key = threadKeyOf(ck);
+  const cur = Number((S.readState || {})[key] || 0);
+  const next = Math.max(cur, Number(ts) || 0);
+  if (next <= cur) return Promise.resolve();
+  S.readState[key] = next;
+  return set(ref(db, 'users_data/' + ME + '/readState/' + key), next).catch(() => {});
+}
+
+/* carry an existing position into the new node once. Read-only on the old
+   sources: the legacy local marker and the room's lastRead entry stay where
+   they are. A user with no legacy value gets no marker at all. */
+function migrateReadState() {
+  if (S.readMigrated || !S.readStateLoaded || !S.friendsLoaded) return;
+  S.readMigrated = true;
+  const updates = {};
+  allChatKeys().forEach(ck => {
+    const key = threadKeyOf(ck);
+    if (S.readState[key]) return;
+    const legacyLocal = Number(LS.get(seenKey(ck), 0)) || 0;
+    const meta = S.meta[ck] || {};
+    const legacyDb = Number(((meta.lastRead || {})[ME]) || 0);
+    const best = Math.max(legacyLocal, legacyDb);
+    if (best > 0) updates['users_data/' + ME + '/readState/' + key] = best;
+  });
+  if (Object.keys(updates).length) update(ref(db), updates).catch(() => {});
+}
+
 
 function userRank(u) {
   if (!u) return { text: 'Player', color: '#888' };
@@ -481,7 +532,7 @@ function allChatKeys() {
 
 function lastMsgOf(ck) { const a = S.msgs[ck]; return a && a.length ? a[a.length - 1] : null; }
 function unreadOf(ck) {
-  const seen = LS.get(seenKey(ck), 0);
+  const seen = seenOf(ck);
   return (S.msgs[ck] || []).filter(m => !isMe(m.sender) && (m.time || 0) > seen).length;
 }
 function totalUnread() {
@@ -627,7 +678,7 @@ function chatItemMenu(ck, x, y) {
     { icon: '', label: mutedFor(ck) ? t('unmute') : t('mute'), action: () => { setMuted(ck, !mutedFor(ck)); renderList(); toast(mutedFor(ck) ? t('mutedChat') : t('unmutedChat')); } },
     { icon: '', label: t('selectChats'), action: () => { S.selectedChats = new Set([ck]); enterSelectChats(); } },
     '-',
-    { icon: '', label: 'Mark read', action: () => { const l = lastMsgOf(ck); if (l) { LS.set(seenKey(ck), l.time); renderList(); } } }
+    { icon: '', label: EN() ? 'Mark read' : 'تعليم كمقروء', action: () => { const l = lastMsgOf(ck); if (l) { writeSeen(ck, l.time).then(() => { renderList(); renderRail(); }); } } }
   ];
   if (p.kind === 'private') items.push({ icon: '', label: t('block'), danger: true, action: () => toggleBlock(p.other) });
   openMenu(items, x, y);
@@ -1283,7 +1334,7 @@ async function sendRaw(msg) {
   try {
     await push(ref(db, roomPathFor(ck).msgs), msg);
     pop(660);
-    LS.set(seenKey(ck), msg.time);
+    writeSeen(ck, msg.time);
   } catch (e) { toast((e.message || e), 'error'); }
   sendTypingStop(ck);
 }
@@ -1974,7 +2025,7 @@ async function clearChat(ck) {
     if (p.kind === 'private') { await set(ref(db, 'chats/' + p.roomId), null); await set(ref(db, 'chats_meta/' + p.roomId), null); }
     else if (p.kind === 'group') await set(ref(db, 'wa_groups/' + p.gid + '/messages'), null);
     else await set(ref(db, 'global_chat'), null);
-    LS.set(seenKey(ck), now());
+    writeSeen(ck, now());
     toast(t('cleared'));
   } catch (e) { toast((e.message || e), 'error'); }
 }
@@ -2004,13 +2055,13 @@ async function reportChat(ck, target) {
    ═══════════════════════════════════════════════════════════════════ */
 function markSeen(ck) {
   const last = lastMsgOf(ck);
-  if (last) LS.set(seenKey(ck), Math.max(LS.get(seenKey(ck), 0), last.time || 0));
+  if (last) writeSeen(ck, last.time || 0);
 }
 
 function notifyIncoming(ck, arr) {
   const m = arr[arr.length - 1];
   if (!m || isMe(m.sender)) return;
-  const seen = LS.get(seenKey(ck), 0);
+  const seen = seenOf(ck);
   if ((m.time || 0) <= seen) return;
   if (mutedFor(ck)) return;
   const p = parseKey(ck);
@@ -2100,7 +2151,9 @@ function bootListeners() {
   onValue(ref(db, 'friends/' + ME), snap => {
     const v = snap.val() || {};
     S.friends = Object.keys(v);
+    S.friendsLoaded = true;
     S.friends.forEach(f => subscribeChat(chatKeyFor('private', roomOf(ME, f)), 60));
+    migrateReadState();
     renderList(); renderRail();
   });
   // الشات العام
@@ -2136,6 +2189,14 @@ function bootListeners() {
     if (S.active) { renderHeader(); renderInputBar(); }
   });
   // وضع الصفحة (للثيم الفاتح)
+  // حالة القراءة: مصدر واحد في الداتابيز، بيقراه كل بادج في الموقع
+  onValue(ref(db, 'users_data/' + ME + '/readState'), snap => {
+    S.readState = snap.val() || {};
+    S.readStateLoaded = true;
+    migrateReadState();
+    renderList(); renderRail();
+    if (S.active) renderMessages();
+  });
   onValue(ref(db, 'users_data/' + ME + '/settings'), () => { }); // placeholder لو احتجنا إعدادات
 }
 
