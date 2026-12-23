@@ -56,11 +56,19 @@
           .catch(err => console.warn('[PWA] SW registration failed:', err));
       });
       
-      // Handle controller change
+      // Handle controller change: reload once so the page runs the files the new SW
+      // serves. Only when this page was already controlled (the very first install
+      // claiming the page needs no reload), and never twice in a row, so a flapping
+      // service worker can never put us in a reload loop.
+      const hadController = !!navigator.serviceWorker.controller;
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
+        if (!hadController || refreshing) return;
+        let last = 0;
+        try { last = parseInt(sessionStorage.getItem('sw_reload_at') || '0', 10) || 0; } catch (e) {}
+        if (last && Date.now() - last < 30000) return;
         refreshing = true;
+        try { sessionStorage.setItem('sw_reload_at', String(Date.now())); } catch (e) {}
         window.location.reload();
       });
     }
@@ -641,12 +649,31 @@
   // ═══════════════════════════════════════════════════════════════════
 
 /* ═══════════════════════════════════════════════════════════════════
-   تنبيه التحديث — أي تعديل على الموقع يطلع باند فوق: "فيه تحديث"
-   بيقارن رقم النسخة اللي في version.json بالنسخة اللي المستخدم فاتحها.
+   تنبيه التحديث: الباند اللي فوق "فيه تحديث جديد للموقع"
+
+   النسخة اللي الصفحة دي شغالة عليها = أول version.json بيتقرأ في التحميل ده.
+   بعد كده كل فحص بيقارن النسخة اللي متنزّلة دلوقتي باللي إحنا شغالين عليها،
+   ولو اختلفوا يبقى فيه رفعة جديدة نزلت والموقع مفتوح، فبنطلع الباند.
+   يعني: ريفريش = أساس جديد = الباند بيروح، وبيرجع بس لو فيه نسخة أحدث فعلاً.
+   (قبل كده كان رقم النسخة ثابت مكتوب هنا بإيد، وكل رفعة بتغيّر version.json
+   بس، فالصفحة كانت دايمًا فاكرة نفسها قديمة والباند ما كانش بيروح أبداً.)
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
-  const KEY = 'site_build_seen';
+  const DISMISS_KEY = 'site_build_dismissed'; // sessionStorage: "لاحقاً" للنسخة دي
+  let running = null;   // النسخة اللي التحميل الحالي شغال عليها
   let showing = false;
+
+  function hideBar() {
+    const bar = document.getElementById('siteUpdateBar');
+    if (bar) bar.remove();
+    showing = false;
+    const prev = document.body.getAttribute('data-siteupdate-pad');
+    if (prev !== null) {
+      document.body.style.paddingTop = prev;
+      document.body.removeAttribute('data-siteupdate-pad');
+    }
+    document.documentElement.style.scrollPaddingTop = '';
+  }
 
   function showBar(v) {
     if (showing || document.getElementById('siteUpdateBar')) return;
@@ -661,10 +688,9 @@
     later.textContent = 'لاحقاً';
     later.style.cssText = 'border:none; border-radius:20px; padding:7px 16px; font-family:Cairo,sans-serif; font-weight:900; font-size:13px; color:#fff; background:rgba(0,0,0,0.28); cursor:pointer;';
     later.onclick = function () {
-      bar.remove();
-      document.body.style.paddingTop = '';
-      showing = false;
-      try { sessionStorage.setItem('site_build_dismissed', v); } catch (e) {}
+      // مسكّنة للنسخة دي في التاب ده، والباند يقفل فوراً
+      try { sessionStorage.setItem(DISMISS_KEY, v); } catch (e) {}
+      hideBar();
     };
     bar.appendChild(later);
     const btn = document.createElement('button');
@@ -672,7 +698,6 @@
     btn.style.cssText = 'border:none; border-radius:20px; padding:7px 18px; font-family:Cairo,sans-serif; font-weight:900; font-size:13px; color:#1a1a1a; background:#fff; cursor:pointer;';
     btn.onclick = async function () {
       btn.textContent = 'بيحدّث...';
-      try { localStorage.setItem(KEY, v); } catch (e) {}
       try {
         if ('caches' in window) {
           const keys = await caches.keys();
@@ -683,7 +708,15 @@
           await Promise.all(regs.map(function (r) { return r.unregister(); }));
         }
       } catch (e) {}
-      location.reload();
+      // ريفريش نضيف: بنكسر كاش الصفحة نفسها كمان (GitHub Pages بيدي الـ HTML
+      // كاش ١٠ دقايق، فـ reload لوحده ممكن يرجّع نفس النسخة القديمة)
+      try {
+        const u = new URL(location.href);
+        u.searchParams.set('_u', String(Date.now()));
+        location.replace(u.toString());
+      } catch (e) {
+        location.reload();
+      }
     };
     bar.appendChild(btn);
 
@@ -704,6 +737,7 @@
     document.body.appendChild(bar);
     document.documentElement.style.scrollPaddingTop = '56px';
     const barH = bar.offsetHeight || 52;
+    document.body.setAttribute('data-siteupdate-pad', document.body.style.paddingTop || '');
     document.body.style.paddingTop = (parseFloat(getComputedStyle(document.body).paddingTop) || 0) + barH + 'px';
     notifyUpdate();
   }
@@ -726,28 +760,35 @@
     } catch (e) {}
   }
 
-  // رقم النسخة اللي الملف ده اتبني بيها. بيتغير مع كل رفعة، وبيتقارن
-  // بـ version.json: لو مختلف يبقى الصفحة اللي مفتوحة قديمة نطلع الباند.
-  const SITE_BUILD = '2026-12-22T04:57';
-
-  async function check() {
+  // بنقرا version.json من غير كاش خالص (query + no-store)، فالقيمة اللي بترجع
+  // هي اللي متنزّل على السيرفر في اللحظة دي.
+  async function fetchVersion() {
     try {
       const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res || !res.ok) return null;
       const data = await res.json();
       const v = data && data.v;
-      if (!v) return;
-      let dismissed = null;
-      try { dismissed = sessionStorage.getItem('site_build_dismissed'); } catch (e) {}
-      if (v !== SITE_BUILD && dismissed !== v) showBar(v);
-    } catch (e) {}
+      return (typeof v === 'string' && v) ? v : null;
+    } catch (e) { return null; }
+  }
+
+  async function check() {
+    const v = await fetchVersion();
+    if (!v) return;                                 // أوفلاين أو الملف مش موجود: مفيش حكم
+    if (running === null) { running = v; return; }  // أول قراءة في التحميل ده = النسخة اللي إحنا عليها
+    if (v === running) { hideBar(); return; }       // إحنا على أحدث نسخة
+    let dismissed = null;
+    try { dismissed = sessionStorage.getItem(DISMISS_KEY); } catch (e) {}
+    if (dismissed === v) return;                    // اتقفل "لاحقاً" للنسخة دي
+    showBar(v);
   }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { check(); });
   } else { check(); }
-  setInterval(check, 60000);
+  setInterval(function () { if (!document.hidden) check(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
   window.__checkSiteUpdate = check;
 })();
 
