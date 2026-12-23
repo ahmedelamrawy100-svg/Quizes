@@ -111,9 +111,20 @@ window.initQuiz = function(config) {
             skip: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m5.4 4.8 9.4 7.2-9.4 7.2z"/><path d="M18.6 4.8v14.4"/></svg>', name: 'تخطي' }, hint_half: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 18.2h5.2"/><path d="M10.4 21h3.2"/><path d="M12 3.2a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.2z"/></svg>', name: 'تلميح' },
             reveal: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="3.1"/></svg>', name: 'إظهار' }, second_chance: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor" stroke="none"/></svg>', name: 'فرصة تانية' },
             double_xp: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg>', name: 'مضاعف XP' }, double_coins: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 3h5.2l-1.4 3.2h-2.4z"/><path d="M7.8 6.2h8.4l1.8 4.2a7 7 0 0 1-6 10h-.1a7 7 0 0 1-6-10z"/></svg>', name: 'مضاعف كوينز' },
-            double_lb: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>', name: 'مضاعف ليدربورد' }, ghost_mode: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg>', name: 'وضع الشبح' }
+            double_lb: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>', name: 'مضاعف ليدربورد' }, ghost_mode: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg>', name: 'وضع الشبح' },
+            /* owned, but not usable inside a quiz: named here so the panel lists
+               them in Arabic instead of printing the raw id */
+            shield: { icon: '', name: 'درع الحماية' }, fix_streak: { icon: '', name: 'إصلاح الستريك' }, team_boost: { icon: '', name: 'دعم التيم' },
+            box_bronze: { icon: '', name: 'صندوق برونزي' }, box_silver: { icon: '', name: 'صندوق فضي' }, box_gold: { icon: '', name: 'صندوق ذهبي' },
+            box_diamond: { icon: '', name: 'صندوق ألماسي' }, box_legendary: { icon: '', name: 'صندوق أسطوري' },
+            starter_bundle: { icon: '', name: 'حزمة المبتدئين' }, survival_kit: { icon: '', name: 'حقيبة النجاة' },
+            speed_demon: { icon: '', name: 'شيطان السرعة' }, ultimate_pack: { icon: '', name: 'الحزمة المطلقة' }
         };
         const timeQuestionItems = ['freeze10','freeze20','add10','add30','stop_timer','fifty','skip','hint_half','reveal'];
+        /* the items useItem() can actually act on inside a quiz. Everything else
+           an account owns (shields, boxes, bundles, team boosts) still belongs in
+           the panel, but tapping it must never consume it. */
+        const usableInQuizItems = ['freeze10','freeze20','add10','add30','stop_timer','fifty','skip','hint_half','reveal','second_chance','double_xp','double_coins','double_lb','ghost_mode'];
         const boostItems = ['double_xp','double_coins','double_lb','ghost_mode'];
         
         const urlParams = new URLSearchParams(window.location.search);
@@ -401,7 +412,9 @@ window.initQuiz = function(config) {
                 return;
             }
             
-            const usable = Object.keys(itemMeta).filter(id => (userInventory[id] || 0) > 0);
+            /* every owned id, not only the ones itemMeta happens to know: an
+               owned shield or box used to be invisible here */
+            const usable = Object.keys(userInventory || {}).filter(id => (Number(userInventory[id]) || 0) > 0);
             if (bubble) bubble.innerText = usable.length;
             
             if (usable.length === 0) {
@@ -411,15 +424,17 @@ window.initQuiz = function(config) {
             
             list.innerHTML = '';
             usable.forEach(itemId => {
-                const meta = itemMeta[itemId];
+                const meta = itemMeta[itemId] || { icon: '', name: String(itemId).replace(/_/g, ' ') };
                 const count = userInventory[itemId];
                 const isBoost = boostItems.includes(itemId);
                 const isActive = isBoost && activeBoosts[itemId];
-                const isBlockedAfterAnswer = answered && timeQuestionItems.includes(itemId);
+                const usableHere = usableInQuizItems.includes(itemId);
+                const isBlockedAfterAnswer = !usableHere || (answered && timeQuestionItems.includes(itemId));
                 
                 const btn = document.createElement('button');
                 btn.className = 'helper-item' + (isActive ? ' active-boost' : '');
                 btn.disabled = isBlockedAfterAnswer;
+                if (!usableHere) btn.title = currentLang === 'en' ? 'Not used during a quiz' : 'مش بتتستخدم جوه الكويز';
                 btn.innerHTML = `<span class="h-left">${meta.icon} ${meta.name}${isActive ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg>' : ''}</span><span class="h-right">x${count}</span>`;
                 btn.onclick = () => useItem(itemId);
                 list.appendChild(btn);
@@ -576,6 +591,11 @@ window.initQuiz = function(config) {
                 return;
             }
             
+            /* no handler for this id: say so instead of taking the item for nothing */
+            if (!usableInQuizItems.includes(itemId)) {
+                showToastMessage(currentLang === 'en' ? 'This item is not used during a quiz.' : 'الأداة دي مش بتتستخدم جوه الكويز.');
+                return;
+            }
             const consumed = await consumeItem(itemId);
             if (!consumed) return;
             
