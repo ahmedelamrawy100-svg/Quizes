@@ -33,17 +33,13 @@
     <button class="cs-icobtn cs-menu" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false">
       <span class="cs-ico cs-ico--menu"></span>
     </button>
-    <div class="cs-top__side cs-top__side--end cs-curs">
+    <div class="cs-top__side cs-top__side--end cs-curs" id="curChips" style="display:none">
       <div class="cs-stat">
-        <span class="cs-stat__row"><img src="assets/ui/sp-ic-ticket.png" alt=""><b data-bal="tickets">18</b></span>
-        <small data-i18n="cur.ticket">تذكرة نادرة</small>
-      </div>
-      <div class="cs-stat">
-        <span class="cs-stat__row"><img src="assets/ui/gem.png" alt=""><b data-bal="gems">480</b></span>
+        <span class="cs-stat__row"><img src="assets/ui/gem.png" alt=""><b data-bal="gems"></b></span>
         <small data-i18n="cur.gem">كرستالة</small>
       </div>
       <div class="cs-stat cs-stat--coin">
-        <span class="cs-stat__row"><img src="assets/ui/coin.png" alt=""><b data-bal="coins">14,520</b></span>
+        <span class="cs-stat__row"><img src="assets/ui/coin.png" alt=""><b data-bal="coins"></b></span>
         <small data-i18n="cur.coin">عملة ذهبية</small>
       </div>
     </div>
@@ -117,25 +113,6 @@
     </div>
 
     <footer class="cs-bottom">
-      <div class="cs-progress">
-        <span class="cs-progress__txt">
-          <span data-i18n="prog.label">البطاقات المكتملة:</span>
-          <span class="cs-nums" dir="ltr"><b id="progNow">42</b><i>/</i><b id="progAll">120</b></span>
-        </span>
-        <span class="cs-progress__bar" aria-hidden="true"><i id="progFill"></i></span>
-      </div>
-
-      <div class="cs-bundle" id="bundle">
-        <img class="cs-bundle__ic" src="assets/ui/sp-ic-bundle.png" alt="" aria-hidden="true">
-        <span class="cs-bundle__txt">
-          <b data-i18n="bundle.title">عرض الحزمة الأسطورية اليومية</b>
-          <span class="cs-bundle__off" data-i18n="bundle.disc">خصم 25%</span>
-        </span>
-        <span class="cs-bundle__timer">
-          <span class="cs-ico cs-ico--hour" aria-hidden="true"></span>
-          <b id="cd" aria-live="off">00:00:00</b>
-        </span>
-      </div>
 
     </footer>
   </div>
@@ -144,12 +121,12 @@
   <aside class="cs-rail" id="rail" aria-label="الحساب والتنقل">
     <div class="cs-profile">
       <div class="cs-ava">
-        <img class="cs-ava__img" src="assets/ui/av-01.jpg" alt="كريم">
+        <img class="cs-ava__img" id="profAva" src="assets/ui/av-01.jpg" alt="">
         <img class="cs-ava__frame" src="assets/ui/avatar-frame-gold.png" alt="" aria-hidden="true">
-        <b class="cs-ava__lv">48</b>
+        <b class="cs-ava__lv" id="profLevel"></b>
       </div>
-      <div class="cs-profile__name"><b>كريم</b><i aria-hidden="true">•</i><span>LEVEL 48</span></div>
-      <div class="cs-profile__xp" dir="ltr">4,820 / 5,000 XP <i>(96%)</i></div>
+      <div class="cs-profile__name"><b id="profName"></b><i aria-hidden="true">•</i><span id="profLevelTxt"></span></div>
+      <div class="cs-profile__xp" id="profXp" dir="ltr"></div>
       <div class="cs-xp" id="xpDots" aria-hidden="true"></div>
       <div class="cs-profile__status"><i aria-hidden="true"></i><span data-i18n="online">متصل</span></div>
     </div>
@@ -171,5 +148,45 @@
 <div class="cs-toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/card-shop/card-shop.js"></script>
+<script type="module">
+/* Wallet and profile come from the signed-in account. Until users_data answers,
+   the currency chips and the profile block stay hidden instead of showing a number. */
+import { db, ref, get } from './firebase-shared.js';
+const cu = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+const nf = n => (Number(n) || 0).toLocaleString('en-US');
+
+if (cu && cu !== 'زائر' && cu !== 'unknown') {
+  get(ref(db, 'users_data/' + cu)).then(snap => {
+    const u = snap.val();
+    if (!u) return;
+    const xp = Number(u.xp) || 0;
+    const level = Math.floor(xp / 1000) + 1;
+    const into = xp % 1000;
+    const coinsEl = document.querySelector('[data-bal="coins"]');
+    const gemsEl = document.querySelector('[data-bal="gems"]');
+    if (coinsEl) coinsEl.textContent = nf(u.coins);
+    if (gemsEl) gemsEl.textContent = nf(u.gems);
+    const chips = document.getElementById('curChips');
+    if (chips) chips.style.display = '';
+    const nameEl = document.getElementById('profName');
+    const lvlEl = document.getElementById('profLevel');
+    const lvlTxt = document.getElementById('profLevelTxt');
+    const xpEl = document.getElementById('profXp');
+    const ava = document.getElementById('profAva');
+    if (nameEl) nameEl.textContent = cu;
+    if (lvlEl) lvlEl.textContent = level;
+    if (lvlTxt) lvlTxt.textContent = 'LEVEL ' + level;
+    if (xpEl) xpEl.innerHTML = nf(into) + ' / 1,000 XP <i>(' + Math.round(into / 10) + '%)</i>';
+    if (ava && u.profilePic) ava.src = u.profilePic;
+    const dots = document.getElementById('xpDots');
+    if (dots) {
+      const filled = Math.round((into / 1000) * 14);
+      let html = '';
+      for (let i = 0; i < 14; i++) html += '<i class="' + (i < filled ? 'is-on' : '') + '"></i>';
+      dots.innerHTML = html;
+    }
+  }).catch(() => {});
+}
+</script>
 </body>
 </html>
