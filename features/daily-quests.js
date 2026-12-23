@@ -62,11 +62,13 @@ export function sortQuestsByDifficulty(questsObj) {
 
 // ═══ PUSH NOTIFICATION ═══
 function notifyQuestComplete(questDef) {
-  showToast(`مهمة مكتملة: ${questDef.title}!`, 'gold');
+  const en = (localStorage.getItem('lang') || 'ar') === 'en';
+  const name = en && questDef.titleEn ? questDef.titleEn : questDef.title;
+  showToast(en ? `Quest complete: ${name}!` : `مهمة مكتملة: ${name}!`, 'gold');
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
-      new Notification('مهمة مكتملة!', {
-        body: `كمّلت: ${questDef.title} — استلم جايزتك الآن!`,
+      new Notification(en ? 'Quest complete!' : 'مهمة مكتملة!', {
+        body: en ? `Done: ${name}. Claim your reward now!` : `كمّلت: ${name} - استلم جايزتك الآن!`,
         icon: 'pic/Logo.png',
         badge: 'pic/Logo.png',
         tag: 'quest_' + questDef.id
@@ -224,7 +226,10 @@ async function checkDailyStreak() {
       xp: (xpSnap.val() || 0) + bonusXP
     });
     await update(ref(db, `daily_quests/${currentUser}`), { streak: newStreak, lastCompletedDay: data.date });
-    showToast(`ستريك ${newStreak} أيام! +${bonusCoins}+${bonusXP}XP`, 'gold');
+    const en = (localStorage.getItem('lang') || 'ar') === 'en';
+    showToast(en
+      ? `Streak ${newStreak} ${newStreak === 1 ? 'day' : 'days'}! +${bonusCoins} coins · +${bonusXP} XP`
+      : `ستريك ${newStreak} ${newStreak === 1 ? 'يوم' : 'أيام'}! +${bonusCoins} كوين · +${bonusXP} XP`, 'gold');
   }
 }
 
