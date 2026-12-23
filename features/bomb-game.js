@@ -244,6 +244,23 @@ let rewardsShown = false;
 const BOT_NAMES = ["أحمد", "سارة", "محمد", "ليلى", "علي", "نور", "يوسف", "هنا", "كريم", "مريم"];
 const isBot = (uid) => String(uid).startsWith('bot_');
 const esc = (s) => escapeHtml(s ?? '');
+/* Question text sometimes arrives with icon markup baked in. Strip the tags so
+   nothing ever renders as visible markup, then escape what is left. */
+const escText = (s) => escapeHtml(String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+
+/* Raster avatars only - no SVG, no emoji. */
+const BOT_AVATAR = 'assets/ui/pt-avatar-default.png';
+const OUT_AVATAR = 'assets/ui/crest-01.jpg';
+const PLAYER_AVATARS = ['assets/ui/av-01.jpg', 'assets/ui/av-02.jpg', 'assets/ui/av-03.jpg',
+    'assets/ui/av-04.jpg', 'assets/ui/av-05.jpg', 'assets/ui/av-06.jpg'];
+function avatarFor(uid, player) {
+    if (player && player.alive === false) return OUT_AVATAR;
+    if (isBot(uid)) return BOT_AVATAR;
+    const name = String((player && player.name) || '?');
+    let sum = 0;
+    for (let i = 0; i < name.length; i++) sum += name.charCodeAt(i);
+    return PLAYER_AVATARS[sum % PLAYER_AVATARS.length];
+}
 
 /* ─── الصوت (Web Audio — من غير ملفات) ─── */
 function ensureAudio() {
@@ -481,9 +498,8 @@ function renderGame(data) {
             + (uid === me ? ' me' : '');
         seat.style.left = x + '%';
         seat.style.top = y + '%';
-        const initial = isBot(uid) ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg>' : (p.name || '?').charAt(0).toUpperCase();
         seat.innerHTML = `
-            <div class="seat-avatar">${p.alive === false ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a7 7 0 0 0-4 12.7V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3.2z"/><circle cx="9.4" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11" r="1.3" fill="currentColor" stroke="none"/><path d="M10.6 15.6h2.8"/></svg>' : esc(initial)}</div>
+            <div class="seat-avatar"><img class="seat-av-img" src="${avatarFor(uid, p)}" alt=""></div>
             <div class="seat-name">${esc(p.name || '?')}</div>`;
         arena.appendChild(seat);
     });
@@ -570,9 +586,9 @@ function renderHolderPanel(data) {
             panel.innerHTML = `
                 <div class="q-panel">
                     <div class="q-hint"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="10.6" cy="14.2" r="6.6"/><path d="m14.4 7.4 1.9-1.9a1.9 1.9 0 0 1 2.7 0l1.4 1.4a1.9 1.9 0 0 1 0 2.7l-1.9 1.9"/><path d="m21.4 2.6-1.4 1.4"/></svg> ${t().yourTurn}</div>
-                    <div class="q-title">${esc(q.q)}</div>
+                    <div class="q-title">${escText(q.q)}</div>
                     <div class="options-grid">
-                        ${q.options.map((opt, i) => `<div class="option" onclick="window._bombAnswer(${i})">${esc(opt)}</div>`).join('')}
+                        ${q.options.map((opt, i) => `<div class="option" onclick="window._bombAnswer(${i})">${escText(opt)}</div>`).join('')}
                     </div>
                 </div>`;
         }
