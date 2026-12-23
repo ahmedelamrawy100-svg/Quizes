@@ -1078,7 +1078,7 @@
 
   async function votePoll(option, username) {
       const isEn = localStorage.getItem('lang') === 'en';
-      if (currentUserVote) return window.showToast(isEn ? 'You already voted!' : 'لقد قمت بالتصويت بالفعل!', 'error');
+      if (currentUserVote) return window.showToast(isEn ? 'You already voted!' : 'لقد قمت بالتصويت بالفعل!', '', 'error');
       
       const updates = {};
       updates[`site_events/active_poll/votes1`] = (currentPoll.votes1 || 0) + (option === 1 ? 1 : 0);
@@ -1337,9 +1337,9 @@
   window.loginUser = async function() {
       let u = document.getElementById('usernameInput').value.trim().toLowerCase(); 
       const p = document.getElementById('passwordInput').value.trim();
-      if(!u || !p) return window.showToast('اكتب الاسم والباسورد', 'error');
+      if(!u || !p) return window.showToast('اكتب الاسم والباسورد', '', 'error');
           if (u === 'owner' || u === 'banned') {
-          return window.showToast('الحساب ده مخصص للوحة التحكم فقط', 'error');
+          return window.showToast('الحساب ده مخصص للوحة التحكم فقط', '', 'error');
       }
       
       try { 
@@ -1347,7 +1347,7 @@
           window.showToast('Welcome back!'); 
       } 
       catch(e) { 
-          window.showToast('خطأ: كلمة المرور أو الاسم غلط', 'error'); 
+          window.showToast('خطأ: كلمة المرور أو الاسم غلط', '', 'error');
       }
   }
 
@@ -1355,11 +1355,15 @@
       let u = document.getElementById('usernameInput').value.trim().toLowerCase(); 
       const p = document.getElementById('passwordInput').value.trim();
       
-      if(!u || !p) return window.showToast('اكتب الاسم والباسورد', 'error');
+      if(!u || !p) return window.showToast('اكتب الاسم والباسورد', '', 'error');
+      // Firebase treats . # $ [ ] / as path separators, so a name with any of them creates the
+      // Auth account and then throws on the usernames/<name> write, leaving an orphaned user
+      // with no profile. Reject the name before anything is created.
+      if (/[.#$\[\]\/]/.test(u)) return window.showToast('الاسم مش مسموح فيه النقطة أو الهاش أو الدولار أو الأقواس المربعة أو السلاش', '', 'error');
       
       try {
           const userSnap = await window.get(window.ref(window.db, 'usernames/' + u));
-          if (userSnap.exists()) return window.showToast('الاسم ده محجوز بالفعل!', 'error');
+          if (userSnap.exists()) return window.showToast('الاسم ده محجوز بالفعل!', '', 'error');
           
           await window.createUserWithEmailAndPassword(window.auth, u + "@quizhub.com", p);
           await window.set(window.ref(window.db, 'usernames/' + u), true);
@@ -1368,7 +1372,7 @@
           await window.update(window.ref(window.db, 'users_data/' + u), { gender: selectedGender });
           
           window.showToast('تم إنشاء الحساب بنجاح!');
-      } catch(e) { window.showToast('Error: ' + e.message, 'error'); }
+      } catch(e) { window.showToast('Error: ' + e.message, '', 'error'); }
   }
 
   window.logoutUser = function() {
