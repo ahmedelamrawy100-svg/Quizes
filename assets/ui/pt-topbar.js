@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — shared top bar with the EN/AR switch
+   Boss Rush — shared top bar with the EN/AR switch
    One component for every page: back link (optional), brand, coins (optional),
    and the language switch. The switch flips <html lang> and <html dir>,
    remembers the choice under the key the rest of the site already uses ('lang'),
@@ -49,7 +49,7 @@
     }
     var brand = document.createElement('span');
     brand.className = 'pt-brand';
-    brand.innerHTML = 'PLOT TWIST<i>PT</i>';
+    brand.innerHTML = 'BOSS RUSH<i>BR</i>';
     right.appendChild(brand);
 
     var left = document.createElement('div');
