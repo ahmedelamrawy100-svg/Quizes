@@ -23,9 +23,20 @@
   var STYLE_ID = 'pt-mode-style';
   var KEY = 'theme';
 
+  /* 'theme' is the key the site reads. Pages used to save their own
+     ('pt-theme', 'pt_theme', 'sp-theme'), so a player who picked light on one of
+     them keeps it: the first older key found is copied to 'theme' once. */
+  var LEGACY_KEYS = ['pt-theme', 'pt_theme', 'sp-theme'];
   function saved() {
-    try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'; }
-    catch (e) { return 'dark'; }
+    try {
+      var v = localStorage.getItem(KEY);
+      if (v === 'light' || v === 'dark') { return v; }
+      for (var i = 0; i < LEGACY_KEYS.length; i++) {
+        var old = localStorage.getItem(LEGACY_KEYS[i]);
+        if (old === 'light' || old === 'dark') { localStorage.setItem(KEY, old); return old; }
+      }
+      return 'dark';
+    } catch (e) { return 'dark'; }
   }
 
   function ensureStyle() {
