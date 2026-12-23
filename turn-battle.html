@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="subpages.css?v=3">
 <link rel="stylesheet" href="assets/ui/pt-dialog.css">
 <script src="assets/ui/pt-dialog.js"></script>
+<script src="assets/ui/pt-avatar.js"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <script>
@@ -1119,6 +1120,16 @@ document.addEventListener('pt-lang-change', function () {
 import { db, ref, get, onValue, remove } from './firebase-shared.js';
 import { levelInfo } from './assets/ui/pt-level.mjs';
 
+/* this page keeps its Firebase handle inside the module, so the shared avatar
+   helper gets told how to read a player's picture here */
+if (window.PTAvatar) {
+  window.PTAvatar.setReader(function (name) {
+    return get(ref(db, 'users_data/' + name + '/profilePic'))
+      .then(function (snap) { return snap && snap.exists() ? snap.val() : null; })
+      .catch(function () { return null; });
+  });
+}
+
 const L = (ar, en) => (window.PTLang && window.PTLang.current() === 'en') ? en : ar;
 const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
@@ -1195,7 +1206,7 @@ function renderRooms(all) {
         ? '<button class="tb-open-btn ghost" type="button" data-rejoin="' + code + '">' + L('رجوع للغرفة', 'Back to room') + '</button>'
         : '<button class="tb-open-btn" type="button" data-join="' + code + '">' + L('انضم', 'Join') + '</button>';
       return '<div class="tb-open-card">' +
-        '<span class="tb-open-ava">' + initials(host) + '</span>' +
+        (window.PTAvatar ? window.PTAvatar.html(host, 'tb-open-ava') : '<span class="tb-open-ava">' + initials(host) + '</span>') +
         '<span class="tb-open-body">' +
           '<span class="tb-open-name">' + host.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) + (mine ? ' · ' + L('غرفتك', 'yours') : '') + '</span>' +
           '<span class="tb-open-meta">' + ageText(r.createdAt) + '</span>' +
