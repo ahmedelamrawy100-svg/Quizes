@@ -128,10 +128,10 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, set, onValue, update, get, remove, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getDatabase, ref, set, onValue, update, get, remove, push, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025", measurementId: "G-02K0TEPE31" };
   const app = initializeApp(firebaseConfig); const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.set = set; window.onValue = onValue; window.update = update; window.get = get; window.remove = remove; window.push = push;
+  window.db = db; window.ref = ref; window.set = set; window.onValue = onValue; window.update = update; window.get = get; window.remove = remove; window.push = push; window.runTransaction = runTransaction;
 </script>
 
 <script src="questions.js"></script>
@@ -299,6 +299,7 @@
 
   function loadQuestion() {
     answered = false; timeLeft = isSpeedrun ? 5 : 20; 
+    ptFreezeTicks = 0; ptTimerStopped = false; ptSecondChance = false; 
     const q = currentQuestions[current];
     let qText = currentLang === 'ar' ? q.q_ar : q.q_en;
     if (!qText && currentLang === 'ar') qText = q.q_en;
@@ -322,6 +323,12 @@
 
   function updateTimer() {
     const timerEl = document.getElementById('timer'); timerEl.innerText = `${timeLeft}`;
+    /* an assistant froze or stopped the clock: hold the same second, then resume */
+    if (ptTimerStopped || ptFreezeTicks > 0) {
+      if (ptFreezeTicks > 0) ptFreezeTicks--;
+      timerEl.style.color = '#00bcd4';
+      return;
+    }
     if (timeLeft <= 5) { timerEl.style.color = '#f44336'; sndTick.play(); } else { timerEl.style.color = ''; }
     if (timeLeft <= 0) {
       clearInterval(timerInterval);
@@ -337,7 +344,17 @@
   }
 
   function checkAnswer(isCorrect, el) {
-    if (answered) return; answered = true; clearInterval(timerInterval);
+    if (answered) return; 
+    /* second chance is armed: the wrong pick is spent, the question stays open */
+    if (ptSecondChance && !isCorrect) {
+      ptSecondChance = false;
+      el.classList.add('wrong'); el.classList.add('disabled');
+      sndWrong.play();
+      document.getElementById('score').innerText = currentLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
+      ptToast(currentLang === 'en' ? 'Second chance: pick another answer' : 'فرصة تانية: اختار إجابة تانية');
+      return;
+    }
+    answered = true; clearInterval(timerInterval);
     const q = currentQuestions[current]; let opts = currentLang === 'ar' ? q.options_ar : q.options_en;
     if (!opts && currentLang === 'ar') opts = q.options_en;
     const allOpts = document.querySelectorAll('.option'); allOpts.forEach(o => o.classList.add('disabled'));
@@ -440,6 +457,403 @@
     else if (platform === 'native' && navigator.share) navigator.share({ title: 'Quiz Hub', text: text, url: url }).catch(console.error);
     else alert(currentLang === 'en' ? "Sharing is not supported on this browser." : "المشاركة غير مدعومة في هذا المتصفح.");
   }
+
+  /* ==========================================================================
+     المساعدات — the assistant panel, the owned-items inventory, and the coin skip.
+
+     The play bar's two buttons (built by quiz-play.js) call
+     window.toggleHelperPanel() and window.ptSkipQuestion(). Before this block
+     existed nothing on this page defined either name: quiz-play.js was written
+     against quiz-core.js, which quiz.html does not load, so both buttons were
+     dead. This is the page's own implementation, bound to the quiz state that
+     lives in this script (currentQuestions, current, timeLeft, timerInterval).
+
+     Inventory and coins are read live from users_data/<user>, so the panel lists
+     every id the account owns, not a hard-coded subset.
+     ========================================================================== */
+  var PT_SKIP_COST = 150;      // the price printed on the skip button
+  var PT_ITEMS = {
+    freeze10:      { ar: 'تجميد الوقت 10ث', en: 'Freeze 10s', art: 'assets/shop/a-freeze.png', usable: true, apply: function () { ptFreeze(10); } },
+    freeze20:      { ar: 'تجميد الوقت 20ث', en: 'Freeze 20s', art: 'assets/shop/a-freeze.png', usable: true, apply: function () { ptFreeze(20); } },
+    add10:         { ar: 'إضافة 10 ثواني', en: '+10 Seconds', art: 'assets/shop/a-addtime.png', usable: true, apply: function () { ptAddTime(10); } },
+    add30:         { ar: 'إضافة 30 ثانية', en: '+30 Seconds', art: 'assets/shop/a-addtime.png', usable: true, apply: function () { ptAddTime(30); } },
+    stop_timer:    { ar: 'إيقاف العداد', en: 'Stop Timer', art: 'assets/shop/a-freeze.png', usable: true, apply: function () { ptStopTimer(); } },
+    fifty:         { ar: 'حذف إجابتين (50/50)', en: 'Remove two answers (50/50)', art: 'assets/shop/a-scissors.png', usable: true, apply: function () { ptFifty(); } },
+    skip:          { ar: 'تخطي سؤال', en: 'Skip Question', art: 'assets/shop/a-skip.png', usable: true, apply: function () { ptAdvanceQuestion(ptT('تم تخطي السؤال', 'Question skipped')); } },
+    hint_half:     { ar: 'تلميح', en: 'Hint', art: 'assets/shop/a-bulb.png', usable: true, apply: function () { ptHint(); } },
+    reveal:        { ar: 'إظهار الإجابة', en: 'Reveal Answer', art: 'assets/shop/a-eye.png', usable: true, apply: function () { ptReveal(); } },
+    second_chance: { ar: 'فرصة ثانية', en: 'Second Chance', art: 'assets/shop/a-dice.png', usable: true, keepPanel: true, apply: function () { ptSecondChance = true; ptToast(ptT('لو غلطت في السؤال ده عندك فرصة تانية', 'One retry armed for this question')); } },
+    shield:        { ar: 'درع الحماية', en: 'Shield', art: 'assets/shop/a-shield.png' },
+    fix_streak:    { ar: 'إصلاح الستريك', en: 'Fix Streak', art: 'assets/shop/a-flame.png' },
+    team_boost:    { ar: 'دعم التيم', en: 'Team Boost', art: 'assets/shop/a-swords.png' },
+    ghost_mode:    { ar: 'وضع الشبح', en: 'Ghost Mode', art: 'assets/shop/a-ghost.png' },
+    double_xp:     { ar: 'مضاعف XP', en: 'Double XP', art: 'assets/shop/a-xp.png' },
+    double_coins:  { ar: 'مضاعف كوينز', en: 'Double Coins', art: 'assets/shop/a-coinbag.png' },
+    double_lb:     { ar: 'مضاعف ليدربورد', en: 'Double Leaderboard', art: 'assets/shop/a-trophy.png' },
+    box_bronze:    { ar: 'صندوق برونزي', en: 'Bronze Box', art: 'assets/shop/a-box-bronze.png' },
+    box_silver:    { ar: 'صندوق فضي', en: 'Silver Box', art: 'assets/shop/a-box-silver.png' },
+    box_gold:      { ar: 'صندوق ذهبي', en: 'Gold Box', art: 'assets/shop/a-box-gold.png' },
+    box_diamond:   { ar: 'صندوق ألماسي', en: 'Diamond Box', art: 'assets/shop/a-box-diamond.png' },
+    box_legendary: { ar: 'صندوق أسطوري', en: 'Legendary Box', art: 'assets/shop/a-box-legendary.png' },
+    starter_bundle:{ ar: 'حزمة المبتدئين', en: 'Starter Bundle', art: 'assets/shop/a-starter.png' },
+    survival_kit:  { ar: 'حقيبة النجاة', en: 'Survival Kit', art: 'assets/shop/a-kit.png' },
+    speed_demon:   { ar: 'شيطان السرعة', en: 'Speed Demon', art: 'assets/shop/a-speed.png' },
+    ultimate_pack: { ar: 'الحزمة المطلقة', en: 'Ultimate Pack', art: 'assets/shop/a-ultimate.png' }
+  };
+
+  var ptUser = String(localStorage.getItem('loggedInUser') || '').trim();
+  var ptInv = {}, ptInvReady = false;
+  var ptCoins = null;
+  var ptSkipBusy = false, ptUsingItem = false;
+  var ptFreezeTicks = 0, ptTimerStopped = false, ptSecondChance = false;
+  var ptWatchersStarted = false, ptMountTries = 0;
+
+  function ptT(ar, en) { return currentLang === 'en' ? en : ar; }
+
+  function ptToast(msg) {
+    var t = document.getElementById('ptToast');
+    if (!t) { t = document.createElement('div'); t.id = 'ptToast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(ptToast.timer);
+    ptToast.timer = setTimeout(function () { t.classList.remove('is-on'); }, 2800);
+  }
+
+  function ptQuizRunning() {
+    var screen = document.getElementById('playScreen');
+    if (!screen || screen.style.display !== 'block') { return false; }
+    return currentQuestions.length > 0 && current < currentQuestions.length;
+  }
+
+  function ptOptionData() {
+    var q = currentQuestions[current];
+    if (!q) { return null; }
+    var opts = currentLang === 'ar' ? q.options_ar : q.options_en;
+    if (!opts && currentLang === 'ar') { opts = q.options_en; }
+    opts = opts || [];
+    return { opts: opts, correct: opts[q.answer] };
+  }
+
+  /* --- live inventory + coins ------------------------------------------- */
+  function ptStartWatchers() {
+    if (ptWatchersStarted) { return; }
+    if (!window.db || !window.ref || !window.onValue) { setTimeout(ptStartWatchers, 400); return; }
+    if (!ptUser) { ptInvReady = true; ptRenderHelpers(); return; }
+    ptWatchersStarted = true;
+    window.onValue(window.ref(window.db, 'users_data/' + ptUser + '/inventory'), function (snap) {
+      ptInv = snap.val() || {};
+      ptInvReady = true;
+      ptRenderHelpers();
+      ptSyncSkipLabel();
+    });
+    window.onValue(window.ref(window.db, 'users_data/' + ptUser + '/coins'), function (snap) {
+      ptCoins = Number(snap.val()) || 0;
+      ptRenderCoins();
+    });
+  }
+
+  function ptRenderCoins() {
+    var chip = document.getElementById('ptPlayCoins');
+    if (!chip) { return; }
+    var b = chip.querySelector('b');
+    if (b) { b.textContent = ptCoins === null ? '—' : ptCoins.toLocaleString('en-US'); }
+  }
+
+  function ptMountBarBits() {
+    var bar = document.getElementById('ptPlayBar');
+    if (!bar) { return false; }
+    if (!document.getElementById('ptPlayCoins')) {
+      var right = bar.querySelectorAll('.pt-side');
+      var host = right.length ? right[right.length - 1] : bar;
+      var chip = document.createElement('span');
+      chip.className = 'pt-play-coins';
+      chip.id = 'ptPlayCoins';
+      chip.innerHTML = '<img src="assets/ui/coin.png" alt=""><b>—</b>';
+      host.insertBefore(chip, host.firstChild);
+      ptRenderCoins();
+    }
+    ptSyncSkipLabel();
+    if (!document.getElementById('quizHelperPanel')) { ptMountPanel(); }
+    return true;
+  }
+
+  /* --- the panel -------------------------------------------------------- */
+  function ptMountPanel() {
+    if (document.getElementById('quizHelperPanel')) { return true; }
+    var screen = document.getElementById('playScreen');
+    if (!screen) { return false; }
+    var panel = document.createElement('div');
+    panel.id = 'quizHelperPanel';
+    panel.setAttribute('role', 'dialog');
+    panel.innerHTML =
+      '<div class="pt-helper-head">' +
+        '<h3>' + ptT('مساعداتك', 'Your assistants') + '<span class="pt-helper-badge" id="ptHelperCount">0</span></h3>' +
+        '<button type="button" class="pt-helper-close" id="ptHelperClose" aria-label="' + ptT('إغلاق', 'Close') + '">×</button>' +
+      '</div>' +
+      '<div id="ptHelperList"></div>' +
+      '<div class="pt-helper-foot">' + ptT('كل حاجة في مخزونك بتظهر هنا بعددها.', 'Everything in your inventory is listed here with its count.') + '</div>';
+    screen.appendChild(panel);
+    panel.querySelector('#ptHelperClose').addEventListener('click', function () { ptTogglePanel(false); });
+    ptRenderHelpers();
+    return true;
+  }
+
+  function ptTogglePanel(force) {
+    ptStartWatchers();
+    ptMountPanel();
+    var panel = document.getElementById('quizHelperPanel');
+    if (!panel) { return; }
+    var show = (typeof force === 'boolean') ? force : !panel.classList.contains('is-open');
+    panel.classList.toggle('is-open', show);
+    if (show) { ptRenderHelpers(); }
+  }
+
+  function ptOwnedIds() {
+    var usable = [], passive = [];
+    Object.keys(ptInv || {}).forEach(function (id) {
+      if ((Number(ptInv[id]) || 0) <= 0) { return; }
+      var meta = PT_ITEMS[id];
+      (meta && meta.usable ? usable : passive).push(id);
+    });
+    return usable.concat(passive);
+  }
+
+  function ptName(id) {
+    var meta = PT_ITEMS[id];
+    if (!meta) { return String(id).replace(/_/g, ' '); }
+    return currentLang === 'en' ? meta.en : meta.ar;
+  }
+
+  function ptRenderHelpers() {
+    var list = document.getElementById('ptHelperList');
+    var bubble = document.getElementById('ptHelperCount');
+    if (!list) { return; }
+    var ids = ptOwnedIds();
+    if (bubble) { bubble.textContent = ids.length; }
+    if (!ptUser) {
+      list.innerHTML = '<div class="pt-helper-empty">' + ptT('سجّل دخولك عشان تشوف مساعداتك.', 'Sign in to see your assistants.') + '</div>';
+      return;
+    }
+    if (!ptInvReady) {
+      list.innerHTML = '<div class="pt-helper-empty">' + ptT('جاري تحميل المخزون...', 'Loading your inventory...') + '</div>';
+      return;
+    }
+    if (!ids.length) {
+      list.innerHTML = '<div class="pt-helper-empty">' + ptT('مفيش عندك مساعدات. اشتري من المتجر.', 'You own no assistants yet. Buy some in the shop.') + '</div>';
+      return;
+    }
+    list.innerHTML = '';
+    ids.forEach(function (id) {
+      var meta = PT_ITEMS[id] || {};
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pt-helper-item' + (meta.usable ? '' : ' is-passive');
+      btn.disabled = !meta.usable;
+      btn.innerHTML =
+        '<img src="' + (meta.art || 'assets/shop/a-gift.png') + '" alt="">' +
+        '<span class="h-name">' + ptName(id) + (meta.usable ? '' : '<small>' + ptT('مش بتتستخدم جوه الكويز', 'not used inside a quiz') + '</small>') + '</span>' +
+        '<span class="h-count">×' + (Number(ptInv[id]) || 0) + '</span>';
+      if (meta.usable) {
+        btn.addEventListener('click', function () { ptUseItem(id); });
+      }
+      list.appendChild(btn);
+    });
+  }
+
+  /* --- consuming and charging ------------------------------------------- */
+  function ptConsume(id) {
+    var path = 'users_data/' + ptUser + '/inventory/' + id;
+    if (window.runTransaction) {
+      return window.runTransaction(window.ref(window.db, path), function (cur) {
+        var n = Number(cur) || 0;
+        if (n < 1) { return; }            // abort: nothing left to spend
+        return n - 1;
+      }).then(function (res) {
+        return !!(res && res.committed);
+      }).catch(function (e) { console.warn('consume failed', e); return false; });
+    }
+    return window.get(window.ref(window.db, path)).then(function (snap) {
+      var have = Number(snap.val()) || 0;
+      if (have < 1) { return false; }
+      return window.update(window.ref(window.db, 'users_data/' + ptUser + '/inventory'), (function () {
+        var patch = {}; patch[id] = have - 1; return patch;
+      })()).then(function () { return true; });
+    }).catch(function (e) { console.warn('consume failed', e); return false; });
+  }
+
+  /* amount is negative to charge, positive to refund; aborts when the balance
+     cannot cover it, so a skip can never take coins it cannot pay for */
+  function ptCharge(amount) {
+    var path = 'users_data/' + ptUser + '/coins';
+    var apply = function (cur) {
+      var n = Number(cur) || 0;
+      var next = n + amount;
+      if (next < 0) { return; }
+      return next;
+    };
+    if (window.runTransaction) {
+      return window.runTransaction(window.ref(window.db, path), apply).then(function (res) {
+        if (!res || !res.committed) { return false; }
+        ptCoins = Number(res.snapshot.val()) || 0;
+        ptRenderCoins();
+        return true;
+      }).catch(function (e) { console.warn('coin charge failed', e); return false; });
+    }
+    return window.get(window.ref(window.db, path)).then(function (snap) {
+      var have = Number(snap.val()) || 0;
+      if (have + amount < 0) { return false; }
+      var patch = {}; patch[path] = have + amount;
+      return window.update(window.ref(window.db), patch).then(function () {
+        ptCoins = have + amount; ptRenderCoins(); return true;
+      });
+    }).catch(function (e) { console.warn('coin charge failed', e); return false; });
+  }
+
+  function ptWaitForCoins() {
+    return new Promise(function (resolve) {
+      var tries = 0;
+      (function tick() {
+        if (ptCoins !== null || tries++ > 25) { return resolve(); }
+        setTimeout(tick, 200);
+      })();
+    });
+  }
+
+  /* --- item effects ----------------------------------------------------- */
+  function ptAdvanceQuestion(msg) {
+    clearInterval(timerInterval);
+    answered = true;
+    ptFreezeTicks = 0; ptTimerStopped = false; ptSecondChance = false;
+    current++;
+    if (current < currentQuestions.length) { loadQuestion(); } else { showFinal(); }
+    if (msg) { ptToast(msg); }
+  }
+
+  function ptFreeze(seconds) {
+    ptFreezeTicks = seconds;
+    ptToast(ptT('العداد اتجمد ' + seconds + ' ثانية', 'Timer frozen for ' + seconds + 's'));
+  }
+
+  function ptStopTimer() {
+    ptTimerStopped = true;
+    ptToast(ptT('العداد وقف للسؤال ده', 'Timer stopped for this question'));
+  }
+
+  function ptAddTime(seconds) {
+    timeLeft += seconds;
+    var el = document.getElementById('timer');
+    if (el) { el.innerText = timeLeft; el.style.color = ''; }
+    ptToast('+' + seconds + ' ' + ptT('ثانية', 'seconds'));
+  }
+
+  function ptFifty() {
+    var data = ptOptionData();
+    if (!data) { return; }
+    var wrong = Array.prototype.slice.call(document.querySelectorAll('#options .option')).filter(function (o) {
+      return o.innerText !== data.correct && !o.classList.contains('disabled');
+    });
+    wrong.sort(function () { return Math.random() - 0.5; });
+    wrong.slice(0, 2).forEach(function (o) { o.classList.add('disabled'); o.style.opacity = '0.25'; });
+    ptToast(ptT('اتشالت إجابتين غلط', 'Two wrong answers removed'));
+  }
+
+  function ptHint() {
+    var data = ptOptionData();
+    if (!data || !data.correct) { return; }
+    var half = String(data.correct).substring(0, Math.ceil(String(data.correct).length / 2));
+    ptToast(ptT('الإجابة بتبدأ بـ "' + half + '..."', 'The answer starts with "' + half + '..."'));
+  }
+
+  function ptReveal() {
+    var data = ptOptionData();
+    if (!data) { return; }
+    document.querySelectorAll('#options .option').forEach(function (o) {
+      if (o.innerText === data.correct) { o.classList.add('correct'); }
+    });
+    ptToast(ptT('الإجابة الصحيحة اتوضحت', 'The correct answer is highlighted'));
+  }
+
+  /* --- the two buttons -------------------------------------------------- */
+  function ptUseItem(id) {
+    var meta = PT_ITEMS[id];
+    if (!meta || !meta.usable || ptUsingItem) { return Promise.resolve(false); }
+    if (!ptUser) { ptToast(ptT('سجّل دخولك الأول.', 'Sign in first.')); return Promise.resolve(false); }
+    if (!ptQuizRunning()) { ptToast(ptT('ابدأ الكويز الأول.', 'Start the quiz first.')); return Promise.resolve(false); }
+    if ((Number(ptInv[id]) || 0) <= 0) { ptToast(ptT('مفيش عندك من الأداة دي.', 'You do not own that one.')); return Promise.resolve(false); }
+    if (answered && id !== 'second_chance') { ptToast(ptT('مينفعش بعد ما جاوبت.', 'Too late, you already answered.')); return Promise.resolve(false); }
+    ptUsingItem = true;
+    return ptConsume(id).then(function (ok) {
+      if (!ok) { ptToast(ptT('مفيش عندك من الأداة دي.', 'You do not own that one.')); return false; }
+      meta.apply();
+      if (!meta.keepPanel) { ptTogglePanel(false); }
+      return true;
+    }).catch(function (e) { console.warn('use item failed', e); return false; })
+      .then(function (r) { ptUsingItem = false; return r; });
+  }
+
+  function ptSkipQuestion() {
+    if (ptSkipBusy) { return Promise.resolve(false); }
+    if (!ptQuizRunning()) { ptToast(ptT('الكويز مش شغال.', 'The quiz is not running.')); return Promise.resolve(false); }
+    if (!ptUser) { ptToast(ptT('سجّل دخولك عشان تستخدم التخطي.', 'Sign in to skip a question.')); return Promise.resolve(false); }
+    ptSkipBusy = true;
+
+    var finish = function (r) { ptSkipBusy = false; return r; };
+
+    // an owned skip item first: it was already paid for in the shop
+    if ((Number(ptInv['skip']) || 0) > 0) {
+      return ptConsume('skip').then(function (ok) {
+        if (ok) { ptAdvanceQuestion(ptT('تم تخطي السؤال (من المخزون)', 'Question skipped (from your inventory)')); return finish(true); }
+        return ptPayAndSkip();
+      });
+    }
+    return ptPayAndSkip();
+
+    function ptPayAndSkip() {
+      return ptWaitForCoins().then(function () {
+        if (ptCoins === null) { ptToast(ptT('مش قادر أقرأ رصيدك، جرّب تاني.', 'Could not read your balance, try again.')); return finish(false); }
+        if (ptCoins < PT_SKIP_COST) {
+          ptToast(ptT('معاك ' + ptCoins + ' عملة، والتخطي بـ' + PT_SKIP_COST + '.', 'You have ' + ptCoins + ' coins; a skip costs ' + PT_SKIP_COST + '.'));
+          return finish(false);
+        }
+        return ptCharge(-PT_SKIP_COST).then(function (paid) {
+          if (!paid) { ptToast(ptT('الرصيد مش كافي لتخطي السؤال.', 'Not enough coins to skip.')); return finish(false); }
+          try {
+            ptAdvanceQuestion(ptT('تم تخطي السؤال · -' + PT_SKIP_COST + ' عملة', 'Question skipped · -' + PT_SKIP_COST + ' coins'));
+          } catch (err) {
+            console.error('skip failed after charge', err);
+            ptCharge(PT_SKIP_COST);
+            ptToast(ptT('التخطي فشل ورجّعنا الـ' + PT_SKIP_COST + ' عملة.', 'The skip failed, your coins were refunded.'));
+            return finish(false);
+          }
+          return finish(true);
+        });
+      });
+    }
+  }
+
+  function ptSyncSkipLabel() {
+    var btn = document.getElementById('ptPlaySkip');
+    if (!btn) { return; }
+    var span = btn.querySelector('span');
+    if (!span) { return; }
+    var have = Number(ptInv['skip']) || 0;
+    var ar = have > 0 ? ('تخطي السؤال · ×' + have) : ('تخطي السؤال · ' + PT_SKIP_COST);
+    var en = have > 0 ? ('Skip question · x' + have) : ('Skip question · ' + PT_SKIP_COST);
+    span.setAttribute('data-ar', ar);
+    span.setAttribute('data-en', en);
+    span.textContent = currentLang === 'en' ? en : ar;
+  }
+
+  window.toggleHelperPanel = function () { ptTogglePanel(); };
+  window.useItem = function (id) { return ptUseItem(id); };
+  window.ptSkipQuestion = ptSkipQuestion;
+  window.ptToast = ptToast;
+
+  (function ptBoot() {
+    if (ptMountBarBits()) { ptStartWatchers(); return; }
+    if (ptMountTries++ > 40) { return; }
+    setTimeout(ptBoot, 250);
+  })();
 
   window.startGame = startGame; window.startSpeedrun = startSpeedrun; window.nextQuestion = nextQuestion;
   window.openChallengeModal = openChallengeModal; window.closeChallengeModal = closeChallengeModal;
