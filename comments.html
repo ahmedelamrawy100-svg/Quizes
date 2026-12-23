@@ -244,6 +244,7 @@
 
 <script src="assets/ui/pt-level.js"></script>
 <script src="assets/ui/pt-avatar.js"></script>
+<script src="assets/ui/pt-notify-core.js"></script>
 <script src="assets/ui/community-shell.js"></script>
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -264,6 +265,7 @@
   var tab = 'comments';
   var unsub = null;
   var verified = {};
+  var postsData = {};
 
   var T = {
     ar: {
@@ -400,6 +402,7 @@
     if (unsub) { unsub(); unsub = null; }
     unsub = window.onValue(window.ref(window.db, nodeFor()), function (snap) {
       var data = snap.val();
+      postsData = data || {};
       if (!data) {
         list.innerHTML = '<div class="pt-empty">' +
           '<svg class="i" aria-hidden="true" style="width:28px;height:28px;opacity:.5;margin-bottom:8px"><use href="#pt-ico-inbox"></use></svg>' +
@@ -479,8 +482,21 @@
       var input = $('replyInput-' + k);
       var text = (input.value || '').trim();
       if (!text) return;
+      var post = postsData[k] || {};
+      var author = String(post.originalUser || post.user || '').toLowerCase();
       window.push(window.ref(window.db, nodeFor() + '/' + k + '/replies'), { user: currentUser, text: text, time: Date.now() })
-        .then(function () { input.value = ''; toast(t().replySent); })
+        .then(function () {
+          input.value = '';
+          toast(t().replySent);
+          /* the person whose post it is hears about the reply */
+          if (window.PTNotify && author && author !== String(currentUser).toLowerCase()) {
+            window.PTNotify.send({
+              to: author, kind: 'comment_reply', actor: currentUser,
+              title: currentUser + ' رد على ' + (nodeFor() === 'quiz_requests' ? 'طلبك' : 'تعليقك'),
+              body: '', link: 'comments.html'
+            }).catch(function () { });
+          }
+        })
         .catch(function () { toast(t().error, true); });
     }
   });
@@ -548,6 +564,7 @@
     document.body.appendChild(s);
   }
 </script>
-<script src="pwa-manager.js" defer></script>
+<script src="assets/ui/pt-notif.js" defer></script>
+  <script src="pwa-manager.js" defer></script>
 </body>
 </html>
