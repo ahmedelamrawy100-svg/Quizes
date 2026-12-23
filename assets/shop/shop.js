@@ -370,6 +370,8 @@ function paintCartDot() {
 function stepCart(id, dir) {
   const row = cart.find((r) => r.id === id);
   if (!row) return;
+  /* the same 99 ceiling addToCart enforces, so + in the cart cannot pass it */
+  if (dir > 0 && row.qty >= 99) return toast(t('cartFull'), 'err');
   row.qty += dir;
   if (row.qty < 1) cart = cart.filter((r) => r.id !== id);
   saveCart(); renderCart();
