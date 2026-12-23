@@ -189,8 +189,27 @@
         @media (min-width: 769px) {
           #pwa-install-btn { bottom: 20px; right: 24px; }
         }
+        /* On a phone the button is a full-width bar docked on top of the tab bar, the same
+           shape index.html has always had. A floating lozenge sat over whatever scrolled
+           underneath it, and taps in that corner hit the pill instead of the card behind it.
+           !important is deliberate: page stylesheets in the wild style this id too. */
         @media (max-width: 768px) {
-          #pwa-install-btn { max-width: calc(100vw - 28px); }
+          #pwa-install-btn {
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            bottom: calc(var(--pwa-tabbar, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+            border-radius: 14px 14px 0 0 !important;
+            border-width: 1px 0 0 0 !important;
+            justify-content: center !important;
+            padding: 10px 16px !important;
+            box-sizing: border-box !important;
+            animation: none !important;
+            transform: none !important;
+            box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.35) !important;
+          }
+          #pwa-install-btn:hover { transform: none !important; }
         }
         #pwa-install-btn.dismissed {
           display: none !important;
@@ -199,6 +218,15 @@
       document.head.appendChild(style);
     }
     
+    // the dock sits on top of the tab bar, whatever height this page's tab bar is
+    function syncTabbarHeight() {
+      var bar = document.querySelector('.mobile-tabbar');
+      var h = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+      if (h > 0) document.documentElement.style.setProperty('--pwa-tabbar', h + 'px');
+      else document.documentElement.style.removeProperty('--pwa-tabbar');
+    }
+    syncTabbarHeight();
+    window.addEventListener('resize', syncTabbarHeight);
     document.body.appendChild(btn);
     watchInstallLanguage();
     if (!window.__pwaInstallResize) {
