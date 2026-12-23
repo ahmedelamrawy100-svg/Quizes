@@ -4,8 +4,9 @@
    (users_data/<user>/coins | inventory | ownedThemes | xp).
    ========================================================================== */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getDatabase, ref, onValue, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { getDatabase, ref, onValue, get, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { spendCoins } from '../../features/coin-spend.js';
+import { ownedThemesFor } from '../../features/owned-themes.js';
 
 const CFG = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(CFG);
@@ -84,7 +85,8 @@ const T = {
     close:'إغلاق', results:'نتيجة', noResults:'مفيش حاجة بالاسم ده. جرّب كلمة تانية.',
     cart:'سلة الشراء', notifs:'الإشعارات', yourItems:'اللي في سلتك', total:'الإجمالي',
     notifAll:'كل الإشعارات', notifSystem:'إشعار', minAgo:'د', hourAgo:'س', dayAgo:'ي', now:'الآن',
-    notifsEmpty:'مفيش إشعارات جديدة.', loginCta:'دخول'
+    notifsEmpty:'مفيش إشعارات جديدة.', loginCta:'دخول',
+    menu:'القائمة', themeToLight:'الوضع النهاري', themeToDark:'الوضع الليلي', langSwitch:'تغيير اللغة'
   },
   en: {
     guest:'Guest', signIn:'Sign in', level:'Level', all:'All',
@@ -102,7 +104,8 @@ const T = {
     close:'Close', results:'results', noResults:'Nothing matches that. Try another word.',
     cart:'Your cart', notifs:'Notifications', yourItems:'In your cart', total:'Total',
     notifAll:'All notifications', notifSystem:'Notice', minAgo:'m', hourAgo:'h', dayAgo:'d', now:'now',
-    notifsEmpty:'No new notifications.', loginCta:'Sign in'
+    notifsEmpty:'No new notifications.', loginCta:'Sign in',
+    menu:'Menu', themeToLight:'Light mode', themeToDark:'Dark mode', langSwitch:'Change language'
   }
 };
 
@@ -114,6 +117,11 @@ const ds = (o) => (lang === 'en' ? o.enD : o.arD);
 /* ---------- state ---------- */
 const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 let coins = 0, xp = 0, inventory = {}, ownedThemes = {}, userName = '', userPic = '';
+/* themes claimed under the old purchased_themes path, shown as owned here too.
+   lastUser keeps the newest account snapshot so the two reads can land in any
+   order and still merge into one ownership map. */
+let legacyThemes = {};
+let lastUser = null;
 let cat = 'all', sort = 'default', query = '';
 let cart = [];
 let featured = null;
@@ -124,7 +132,7 @@ let pending = null;
 function applyTheme() {
   const light = document.documentElement.getAttribute('data-theme') === 'light';
   $('themeBtn').innerHTML = '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-' + (light ? 'moon' : 'sun') + '"/></svg>';
-  $('themeBtn').setAttribute('aria-label', light ? 'Dark theme' : 'Light theme');
+  $('themeBtn').setAttribute('aria-label', t(light ? 'themeToDark' : 'themeToLight'));
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', light ? '#F3F1FD' : '#0B0D14');
 }
@@ -145,8 +153,20 @@ function applyLang() {
     else el.textContent = v;
   });
   $('langBtn').textContent = lang === 'ar' ? 'EN' : 'AR';
+  paintAria();
   $('sortLabel').textContent = t('sort' + ({ default:'Default', 'price-asc':'Asc', 'price-desc':'Desc', name:'Name' }[sort]));
   renderHero(); renderGrid(); renderCart(); renderNotifs(); paintUser();
+}
+/* the icon-only buttons carry their own accessible name, and it has to be in the
+   page's language: the markup's Arabic aria-labels used to survive in English */
+function paintAria() {
+  const set = (id, key) => { const el = $(id); if (el) el.setAttribute('aria-label', t(key)); };
+  set('menuBtn', 'menu');
+  set('bellBtn', 'notifs');
+  set('cartBtn', 'cart');
+  set('langBtn', 'langSwitch');
+  document.querySelectorAll('[data-close]').forEach((b) => b.setAttribute('aria-label', t('close')));
+  applyTheme();
 }
 function toggleLang() {
   localStorage.setItem('lang', lang === 'ar' ? 'en' : 'ar');
@@ -436,11 +456,25 @@ async function purchase(it) {
   }
 }
 
+/* the dialog is only a dialog while it is open: closed it keeps aria-hidden and
+   inert, so nothing in it is reachable by Tab or by a screen reader, and while it
+   is open Tab cycles inside it instead of walking off into the page behind */
+let lastFocus = null;
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function modalFocusables() {
+  const m = $('buyModal');
+  if (!m) return [];
+  return Array.from(m.querySelectorAll(FOCUSABLE)).filter((n) => n.getClientRects().length > 0);
+}
 function openModal(it) {
   if (!me) return toast(t('loginFirst'), 'err');
   pending = it;
   fillModal(it);
-  $('buyModal').classList.add('is-on');
+  lastFocus = document.activeElement;
+  const m = $('buyModal');
+  m.removeAttribute('inert');
+  m.setAttribute('aria-hidden', 'false');
+  m.classList.add('is-on');
   $('buyOk').focus();
 }
 function fillModal(it) {
@@ -459,8 +493,27 @@ function fillModal(it) {
   $('buyCancel').textContent = t('cancel');
 }
 function closeModal() {
-  $('buyModal').classList.remove('is-on');
+  const m = $('buyModal');
+  m.classList.remove('is-on');
+  m.setAttribute('aria-hidden', 'true');
+  m.setAttribute('inert', '');
   pending = null;
+  if (lastFocus && typeof lastFocus.focus === 'function' && document.contains(lastFocus)) {
+    lastFocus.focus();
+  }
+  lastFocus = null;
+}
+function trapModalFocus(e) {
+  if (e.key !== 'Tab') return;
+  const m = $('buyModal');
+  if (!m || !m.classList.contains('is-on')) return;
+  const items = modalFocusables();
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const inside = m.contains(document.activeElement);
+  if (e.shiftKey && (!inside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
 }
 async function confirmBuy() {
   if (!pending) return;
@@ -563,6 +616,7 @@ sortMenu.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.shop-sort')) { sortMenu.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); }
 });
+document.addEventListener('keydown', trapModalFocus);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if ($('buyModal').classList.contains('is-on')) closeModal();
@@ -597,7 +651,8 @@ if (me) {
     coins = Number(d.coins || 0);
     xp = Number(d.xp || 0);
     inventory = d.inventory || {};
-    ownedThemes = d.ownedThemes || {};
+    lastUser = d;
+    ownedThemes = Object.assign({}, legacyThemes, d.ownedThemes || {});
     userName = d.displayName || d.username || d.name || '';
     userPic = (typeof d.profilePic === 'string' && /^https?:/.test(d.profilePic)) ? d.profilePic : '';
     paintWallet(); paintUser(); renderGrid(); renderCart();
@@ -611,6 +666,17 @@ if (me) {
 }
 
 /* ---------- boot ---------- */
+/* a theme claimed before the season pass wrote users_data/<user>/ownedThemes is
+   still the player's, and a theme that arrived through a trade lives in
+   purchased_themes: read both records, write nothing */
+if (me) {
+  ownedThemesFor(db, ref, get, me).then((themes) => {
+    legacyThemes = themes || {};
+    ownedThemes = Object.assign({}, legacyThemes, (lastUser && lastUser.ownedThemes) || {});
+    renderGrid(); renderCart();
+  }).catch(() => {});
+}
+
 applyTheme();
 loadCart();
 weekEnd = pickFeatured();
