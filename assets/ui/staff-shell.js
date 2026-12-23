@@ -2715,42 +2715,110 @@
     });
   }
 
-  /* ── the world boss: world_boss/current { name, currentHp, maxHp, active } ── */
-  async function fillBoss(host, ctx) {
+  /* ── the world boss: owner-only controls for HP and the one reward pool ── */
+  async function fillBoss(host, ctx, bossOverride) {
     var box = host.querySelector('#nfBossBlock');
     if (!box) return;
-    var b = (await ctx.node('world_boss/current')) || null;
+    var b = bossOverride || (await ctx.node('world_boss/current')) || null;
     if (!b) {
       box.innerHTML = '<div class="nf-empty-line">' + esc(T('مفيش بوص مسجل دلوقتي.', 'No boss is recorded right now.')) + '</div>';
       return;
     }
-    var hp = Number(b.currentHp || 0), max = Number(b.maxHp || 0);
-    var pct = max > 0 ? Math.max(0, Math.min(100, Math.round((hp / max) * 100))) : 0;
+    var hp = Number(b.currentHp), maxHp = Number(b.maxHp);
+    if (!Number.isFinite(hp)) hp = 0;
+    if (!Number.isFinite(maxHp)) maxHp = 0;
+    hp = Math.max(0, Math.trunc(hp));
+    maxHp = Math.max(0, Math.trunc(maxHp));
+    var pct = maxHp > 0 ? Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100))) : 0;
+    var rewardPresent = b.rewardTotal !== undefined && b.rewardTotal !== null && b.rewardTotal !== '';
+    var rewardNumber = Number(b.rewardTotal);
+    var rewardValid = rewardPresent && Number.isSafeInteger(rewardNumber) && rewardNumber >= 0;
+    var rewardValue = rewardValid ? String(rewardNumber) : '';
     box.innerHTML =
       '<div class="nf-boss"><div class="nf-boss-head"><b>' + esc(b.name || '\u2014') + '</b>' +
-      '<span>' + esc(num(hp) + ' / ' + num(max)) + '</span></div>' +
+      '<span>' + esc(num(hp) + ' / ' + num(maxHp)) + '</span></div>' +
       '<div class="nf-boss-bar"><i style="width:' + pct + '%"></i><em>' + pct + '%</em></div>' +
       '<div class="nf-boss-state">' + esc(b.active ? T('البوص شغال', 'boss active') : T('البوص مش شغال', 'boss not active')) + '</div></div>' +
       '<div class="nf-damage">' + [50, 100, 250, 1000].map(function (n) {
         return '<button class="nf-chip" type="button" data-dmg="' + n + '">-' + n + '</button>';
       }).join('') + '</div>' +
-      '<p class="nf-hint">' + esc(T('الأزرار بتخصم من نقاط حياة البوص، وهو نفس المسار اللي الموقع بيكتب فيه.', 'The buttons subtract from نقاط حياة البوص, the same path the site writes.')) + '</p>';
+      '<p class="nf-hint">' + esc(T('الأزرار بتخصم من نقاط حياة البوص.', 'These buttons subtract from the boss HP.')) + '</p>' +
+      '<div class="nf-boss-settings" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0">' +
+        '<label style="display:flex;flex-direction:column;gap:6px;font-weight:700">' + esc(T('أقصى HP', 'Max HP')) +
+          '<input id="nfBossMaxHp" type="number" min="1" step="1" inputmode="numeric" value="' + maxHp + '" style="width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(0,0,0,.22);color:inherit;font:inherit">' +
+        '</label>' +
+        '<label style="display:flex;flex-direction:column;gap:6px;font-weight:700">' + esc(T('HP الحالي', 'Current HP')) +
+          '<input id="nfBossCurrentHp" type="number" min="0" step="1" inputmode="numeric" value="' + hp + '" style="width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(0,0,0,.22);color:inherit;font:inherit">' +
+        '</label>' +
+        '<label style="display:flex;flex-direction:column;gap:6px;font-weight:700">' + esc(T('إجمالي المكافأة (كوينز)', 'Total reward (coins)')) +
+          '<input id="nfBossRewardTotal" type="number" min="0" step="1" inputmode="numeric" value="' + rewardValue + '" placeholder="' + esc(T('غير محدد', 'Not set')) + '" style="width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(0,0,0,.22);color:inherit;font:inherit">' +
+        '</label>' +
+      '</div>' +
+      '<p class="nf-hint">' + esc(rewardValid ? T('إجمالي الجائزة ده هو المصدر الوحيد لمكافأة الغارة. امسح الرقم علشان تلغي تحديده.', 'This is the single total used for raid rewards. Clear it to leave the total unset.') : T('إجمالي المكافأة غير محدد. لن يتوزع أي مبلغ لحد ما تحط إجمالي.', 'Total reward is not set. No pool will be distributed until you enter a total.')) + '</p>' +
+      '<button id="nfBossSave" class="nf-chip" type="button" style="margin-top:8px">' + esc(T('حفظ إعدادات البوص', 'Save boss settings')) + '</button>';
 
     box.querySelectorAll('[data-dmg]').forEach(function (btn) {
       btn.addEventListener('click', async function () {
         var amount = Number(btn.getAttribute('data-dmg'));
         if (!(await confirmBox(T('هنخصم ' + amount + ' من HP البوص؟', 'Take ' + amount + ' off the boss HP?'), false))) return;
         try {
-          var cur = (await ctx.node('world_boss/current')) || {};
+          var cur = (await ctx.get('world_boss/current')).val() || {};
           var next = Math.max(0, Number(cur.currentHp || 0) - amount);
           await ctx.set('world_boss/current/currentHp', next);
-          await logAction(ctx, 'boss_hp', 'world_boss', '-' + amount + ' \u2192 ' + next);
+          await logAction(ctx, 'boss_hp', 'world_boss', String(next));
           toast(T('HP بقى ' + num(next), 'HP is now ' + num(next)));
-          fillBoss(host, ctx);
+          var fresh = (await ctx.get('world_boss/current')).val() || {};
+          fillBoss(host, ctx, fresh);
         } catch (e) {
           toast(T('فشل: ', 'failed: ') + (e && e.message ? e.message : e), 'err');
         }
       });
+    });
+
+    var save = box.querySelector('#nfBossSave');
+    save.addEventListener('click', async function () {
+      var maxRaw = box.querySelector('#nfBossMaxHp').value.trim();
+      var hpRaw = box.querySelector('#nfBossCurrentHp').value.trim();
+      var rewardRaw = box.querySelector('#nfBossRewardTotal').value.trim();
+      var nextMax = Number(maxRaw), nextHp = Number(hpRaw);
+      if (!maxRaw || !Number.isSafeInteger(nextMax) || nextMax < 1 || !hpRaw || !Number.isSafeInteger(nextHp) || nextHp < 0 || nextHp > nextMax) {
+        toast(T('راجع أرقام HP: لازم تكون أعداد صحيحة، والحالي مايزيدش عن الحد الأقصى.', 'Check HP values: use whole numbers, and current HP cannot exceed max HP.'), 'error');
+        return;
+      }
+      var nextReward = null;
+      if (rewardRaw !== '') {
+        nextReward = Number(rewardRaw);
+        if (!Number.isSafeInteger(nextReward) || nextReward < 0) {
+          toast(T('إجمالي المكافأة لازم يكون عدد كوينز صحيح وغير سالب.', 'The total reward must be a whole, non-negative coin amount.'), 'error');
+          return;
+        }
+      }
+      var rewardSummary = nextReward === null ? T('غير محدد', 'unset') : num(nextReward);
+      var confirmText = T(
+        'هنحفظ أقصى HP ' + num(nextMax) + '، والـ HP الحالي ' + num(nextHp) + '، وإجمالي المكافأة ' + rewardSummary + ' كوين. متأكد؟',
+        'Save max HP ' + num(nextMax) + ', current HP ' + num(nextHp) + ', and total reward ' + rewardSummary + ' coins?'
+      );
+      if (!(await confirmBox(confirmText, false))) return;
+      save.disabled = true;
+      try {
+        var patch = { maxHp: nextMax, currentHp: nextHp, rewardTotal: nextReward };
+        await ctx.update('world_boss/current', patch);
+        var saved = (await ctx.get('world_boss/current')).val() || {};
+        var rewardMatches = nextReward === null
+          ? (saved.rewardTotal === null || saved.rewardTotal === undefined)
+          : Number(saved.rewardTotal) === nextReward;
+        if (Number(saved.maxHp) !== nextMax || Number(saved.currentHp) !== nextHp || !rewardMatches) {
+          throw new Error(T('القراءة بعد الحفظ مش مطابقة للقيم.', 'Read-back did not match the saved values.'));
+        }
+        try {
+          await logAction(ctx, 'boss_settings', 'world_boss/current', 'maxHp=' + nextMax + '; currentHp=' + nextHp + '; rewardTotal=' + (nextReward === null ? 'unset' : nextReward));
+        } catch (logError) { console.warn('boss settings log failed after verified save', logError); }
+        toast(T('تم حفظ إعدادات البوص والتحقق منها.', 'Boss settings saved and verified.'));
+        fillBoss(host, ctx, saved);
+      } catch (e) {
+        toast(T('فشل حفظ إعدادات البوص: ', 'Could not save boss settings: ') + (e && e.message ? e.message : e), 'error');
+        save.disabled = false;
+      }
     });
   }
 
