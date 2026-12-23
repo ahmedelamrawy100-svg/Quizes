@@ -50,12 +50,15 @@ export async function buyTheme(themeId) {
   if (!theme) return { error: 'الثيم مش موجود' };
   if (ownedCache[themeId]) return { error: 'الثيم عندك بالفعل' };
 
+  const rank = window.PTPricing ? await window.PTPricing.load({ get, ref, db }, CU) : null;
+  const price = window.PTPricing ? window.PTPricing.price(theme.price, rank && rank.value) : theme.price;
+
   const coinsSnap = await get(ref(db, `users_data/${CU}/coins`));
   const coins = coinsSnap.val() || 0;
-  if (coins < theme.price) return { error: `محتاج ${theme.price} كوينز (عندك ${coins})` };
+  if (coins < price) return { error: `محتاج ${price} كوينز (عندك ${coins})` };
 
-  await update(ref(db, `users_data/${CU}`), { coins: coins - theme.price });
-  await set(ref(db, `purchased_themes/${CU}/${themeId}`), { boughtAt: Date.now(), price: theme.price });
+  await update(ref(db, `users_data/${CU}`), { coins: coins - price });
+  await set(ref(db, `purchased_themes/${CU}/${themeId}`), { boughtAt: Date.now(), price: price });
   return { success: true };
 }
 
