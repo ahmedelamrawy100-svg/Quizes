@@ -10,6 +10,16 @@ import { db, ref, get, set, update, remove, push, onValue, currentUser, showToas
 const T = (ar, en) => (window.PTLang && window.PTLang.current() === 'en') ? en : ar;
 import { runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+/* the shared avatar helper reads each player's picture from users_data; this
+   module owns its own Firebase handle, so it hands the helper that read */
+if (window.PTAvatar) {
+    window.PTAvatar.setReader(function (name) {
+        return get(ref(db, 'users_data/' + name + '/profilePic'))
+            .then((snap) => (snap && snap.exists() ? snap.val() : null))
+            .catch(() => null);
+    });
+}
+
 const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
 // ─── Header coins ───
@@ -240,7 +250,7 @@ function seatCard(uid, p, data) {
     return `
         <div class="lobby-seat is-taken${isMe ? ' is-me' : ''}">
             <span class="lobby-seat-ava">
-                <img class="lobby-seat-img" src="${esc(seatAvatar(uid))}" alt="">
+                <img class="lobby-seat-img" src="${esc(seatAvatar(uid))}" alt=""${(!p.isBot && p.name) ? ' data-ptav-photo="' + esc(p.name) + '"' : ''}>
                 <img class="lobby-seat-ring" src="${isHost ? SEAT_FRAME_GOLD : SEAT_FRAME_VIOLET}" alt="">
             </span>
             <span class="lobby-seat-body">
@@ -280,6 +290,8 @@ function renderSeats(data) {
             html += entries[i] ? seatCard(entries[i][0], entries[i][1] || {}, data) : emptySeatCard();
         }
         listEl.innerHTML = html;
+        /* the drawn seat art stays; a player who has a real picture gets it on top */
+        if (window.PTAvatar) window.PTAvatar.upgradePhotos(listEl);
     }
 
     const count = entries.length;
@@ -574,13 +586,14 @@ function renderLobbyChat(msgs, players) {
         const isMine = (m.uid || '').toLowerCase() === me;
         const name = (players[m.uid] && players[m.uid].name) || (isBot(m.uid) ? T('بوت', 'Bot') : (m.uid || '?'));
         return `<div class="lobby-msg${isMine ? ' is-mine' : ''}">
-            <img class="lobby-msg-ava" src="${esc(seatAvatar(m.uid))}" alt="">
+            <img class="lobby-msg-ava" src="${esc(seatAvatar(m.uid))}" alt=""${(players[m.uid] && players[m.uid].name) ? ' data-ptav-photo="' + esc(players[m.uid].name) + '"' : ''}>
             <div class="lobby-msg-body">
                 <span class="lobby-msg-name">${isMe(m) ? T('أنت', 'You') : esc(name)}</span>
                 <span class="lobby-msg-text">${esc(m.text)}</span>
             </div>
         </div>`;
     }).join('');
+    if (window.PTAvatar) window.PTAvatar.upgradePhotos(log);
     log.scrollTop = log.scrollHeight;
 }
 
