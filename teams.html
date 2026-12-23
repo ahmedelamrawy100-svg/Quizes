@@ -308,6 +308,7 @@
 <div class="toast" id="toast">تمت العملية</div>
 
 <script src="assets/ui/pt-level.js"></script>
+<script src="assets/ui/pt-notify-core.js"></script>
 <script src="assets/ui/community-shell.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -733,6 +734,13 @@
       } catch (e) { showToast(e.message, true); }
   };
 
+  /* a team request, an answer to it and a kick all change what another player
+     holds, so each one writes that player's own notification record */
+  function notifyTeam(to, kind, title, body, link) {
+    if (!window.PTNotify || !to) return;
+    window.PTNotify.send({ to: to, kind: kind, title: title, body: body || '', actor: currentUser, link: link || 'teams.html' }).catch(function () { });
+  }
+
   window.joinClan = async function(clanId, isPublic) {
       if (myClans.length >= 3 && !isOwner) return showToast(translations[currentLang].maxClans, true);
       if (myClans.includes(clanId)) return;
@@ -742,6 +750,11 @@
               showToast(currentLang === 'ar' ? 'تم الانضمام للفريق!' : 'Joined team!');
           } else {
               await window.set(window.ref(window.db, `team_requests/${clanId}/${currentUser}`), 'pending');
+              var reqClan = allClans[clanId] || {};
+              if (reqClan.owner) {
+                notifyTeam(reqClan.owner, 'team_request', currentUser + ' طلب ينضم لفريقك',
+                  (reqClan.name || clanId) + ' · افتح الصندوق عشان توافق أو ترفض.', 'inbox.html');
+              }
               showToast(currentLang === 'ar' ? 'تم إرسال طلب الانضمام لصاحب الفريق.' : 'Request sent.');
           }
       } catch (e) { showToast(e.message, true); }
@@ -763,6 +776,11 @@
       if (!confirmDel) return;
 
       try {
+          const goneName = (allClans[currentManageClanId] || {}).name || currentManageClanId;
+          const goneMembers = [];
+          for (const u in allUsersData) {
+              if (allUsersData[u].joined_clans && allUsersData[u].joined_clans[currentManageClanId]) { goneMembers.push(u); }
+          }
           await window.remove(window.ref(window.db, 'clans/' + currentManageClanId));
 
           for (let u in allUsersData) {
@@ -770,6 +788,9 @@
                   await window.remove(window.ref(window.db, `users_data/${u}/joined_clans/${currentManageClanId}`));
               }
           }
+          goneMembers.forEach(function (m) {
+              notifyTeam(m, 'team_kick', 'فريق ' + goneName + ' اتمسح', 'مسحه ' + currentUser, 'teams.html');
+          });
           showToast(t.deleted);
           closeModal();
       } catch (e) { showToast(e.message, true); }
@@ -825,6 +846,8 @@
 
           try {
               await window.remove(window.ref(window.db, `users_data/${user}/joined_clans/${clanId}`));
+              notifyTeam(user, 'team_kick', 'اتشلت من فريق ' + ((allClans[clanId] || {}).name || clanId),
+                'شالك ' + currentUser, 'teams.html');
               showToast(translations[currentLang].kickSuccess);
               openClanModal(clanId, false);
           } catch (e) { showToast(e.message, true); }
@@ -844,6 +867,8 @@
                   status: 'pending',
                   time: Date.now()
               });
+              notifyTeam(allClans[clanId].owner, 'team_request', currentUser + ' طلب طرد ' + user,
+                (allClans[clanId].name || clanId), 'inbox.html');
               showToast(translations[currentLang].kickRequestSent);
           } catch (e) { showToast(e.message, true); }
       }
@@ -861,6 +886,9 @@
 
       try {
           await window.set(window.ref(window.db, `users_data/${user}/joined_clans/${currentManageClanId}`), true);
+          var addClan = allClans[currentManageClanId] || {};
+          notifyTeam(user, 'team_add', 'اتضفت لفريق ' + (addClan.name || currentManageClanId),
+            'ضافك ' + currentUser + ' · افتح صفحة الفرق.', 'teams.html');
           showToast(currentLang === 'ar' ? 'تم الإضافة!' : 'Added successfully!');
           document.getElementById('forceAddUser').value = '';
           openClanModal(currentManageClanId, false);
@@ -885,6 +913,7 @@
       applyLanguage();
   };
 </script>
-<script src="pwa-manager.js" defer></script>
+<script src="assets/ui/pt-notif.js" defer></script>
+  <script src="pwa-manager.js" defer></script>
 </body>
 </html>
