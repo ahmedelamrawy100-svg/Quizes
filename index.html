@@ -591,9 +591,6 @@
   
   <h1 style="color:var(--accent); margin-bottom:20px; font-size: 32px; text-shadow: 0 0 15px rgba(255,0,0,0.4);" id="authTitle"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> <span data-ar="أهلاً بيك" data-en="Welcome">أهلاً بيك</span></h1>
   <p style="margin-bottom: 20px; color: var(--subtitle-color); font-size: 16px;" id="authDesc" data-ar="سجل دخولك عشان نبدأ التحدي!" data-en="Log in to start the challenge!">سجل دخولك عشان نبدأ التحدي!</p>
-
-  <!-- مكافأة أول ٥٠ حساب: الضيف يشوف العدد الحقيقي المتبقي، ومش بياخد مكان -->
-  <div id="ptFirstGuestCard" class="ptf-card" hidden></div>
   
   <div id="genderSection" class="gender-selector" style="display: none;">
     <div class="gender-box" onclick="selectGender('male')" id="genderMale"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-user-male"/></svg> <span data-ar="ولد" data-en="Boy">ولد</span></div>
@@ -968,7 +965,6 @@
           document.body.classList.add('is-guest');
           localStorage.removeItem('loggedInUser');
           window.__ptGuest = true;
-          ptStartGuestReward();
           let signInNotice = '';
           try { signInNotice = sessionStorage.getItem('ptSignInNotice') || ''; } catch (e) {}
           const wantsSignIn = new URLSearchParams(location.search).get('signin') === '1' || !!signInNotice;
@@ -987,7 +983,7 @@
   /* The banner is painted by features/founder-reward.js; this only keeps the last state
      so a language switch can repaint it without claiming again. */
   function ptFirstRepaint() {
-      ['ptFirstReward', 'ptFirstGuestCard'].forEach(function (id) {
+      ['ptFirstReward'].forEach(function (id) {
           const el = document.getElementById(id);
           if (!el || !el.__ptfState) return;
           el.innerHTML = PTFirst20.bannerHTML(el.__ptfState.state, el.__ptfState.count, localStorage.getItem('lang') || 'ar');
@@ -999,12 +995,21 @@
       return function (state, count) { el.__ptfState = { state: state, count: count }; };
   }
 
-  let ptFirstStarted = false;
+  /* The card lives inside the site, not on the sign-in screen: a signed-out
+     visitor sees the login card and nothing else. A guest who takes "ادخل كزائر"
+     gets the site, and the card with it - read only, they can't claim.
 
+     One mount per identity. When the identity changes (a guest signs in on this
+     same page, with no reload), the old card is swapped for a fresh node so the
+     previous mount's live counter can never paint over the new one. */
   async function ptStartFirstReward(username) {
-      const el = document.getElementById('ptFirstReward');
-      if (!el || ptFirstStarted) return;
-      ptFirstStarted = true;
+      const current = document.getElementById('ptFirstReward');
+      if (!current) return;
+      const who = String(username || '').trim().toLowerCase();
+      if (current.getAttribute('data-mounted-for') === who) return;
+      const el = current.cloneNode(false);
+      el.setAttribute('data-mounted-for', who);
+      current.replaceWith(el);
       let res = null;
       try {
           res = await PTFirst20.mountFirst20({
@@ -1029,22 +1034,9 @@
           if (src) PTFirst20.rememberSource(PTFB, username, src);
       }
   }
-
-  async function ptStartGuestReward() {
-      const el = document.getElementById('ptFirstGuestCard');
-      if (!el) return;
-      try {
-          await PTFirst20.mountFirst20({
-              fb: PTFB,
-              user: '',
-              el: el,
-              lang: localStorage.getItem('lang') || 'ar',
-              onState: ptFirstRemember(el)
-          });
-      } catch (e) {
-          console.error('first-50 reward (guest)', e);
-      }
-  }
+  /* ptEnterGuest() is a plain-script global, so the card it opens has to be
+     reachable from there */
+  window.ptStartFirstReward = ptStartFirstReward;
 
   function loadUserSettings(username) {
       /* nothing is shown until a real account is known: an empty slot is honest,
@@ -1636,6 +1628,9 @@
       if (note) { note.classList.remove('is-on'); note.textContent = ''; }
       window.ptSyncGuestEntry();
       if (window.ptShowPublicWidgets) { try { window.ptShowPublicWidgets(); } catch (e) {} }
+      /* the launch card lives inside the site, so a guest gets it here - and a
+         signed-out visitor, who never reaches this, never sees it at all */
+      if (window.ptStartFirstReward) window.ptStartFirstReward('');
       if (!silent) { try { window.scrollTo(0, 0); } catch (e) {} }
   };
 
