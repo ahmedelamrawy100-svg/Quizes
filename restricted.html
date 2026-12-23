@@ -217,22 +217,23 @@ const currentUser = (localStorage.getItem('loggedInUser') || '').trim().toLowerC
 async function checkAccess() {
     if (!currentUser) { window.location.href = 'index.html'; return; }
 
-    // لوحة المطور تظهر للأونر (أحمد) فقط
-    if (currentUser === 'ahmed') {
-        document.getElementById('mainContent').style.display = 'flex';
-        document.getElementById('devCard').style.display = 'flex';
-        return;
-    }
-
-    // فحص الرتب للباقي عشان يدخلوا صفحة المناطق المحظورة
+    // لوحة المطور تظهر لحامل رتبة الأونر
     try {
         const [roleSnap, adminSnap] = await Promise.all([
             get(ref(db, `roles/users/${currentUser}`)),
             get(ref(db, `roles/admins/${currentUser}`))
         ]);
 
-        let userRoles = window.NFRoles.parse(roleSnap.exists() ? roleSnap.val() : '').map(function(r){return r.toLowerCase();});
+        const roleValue = roleSnap.exists() ? roleSnap.val() : '';
+        let userRoles = window.NFRoles.parse(roleValue).map(function(r){return r.toLowerCase();});
         let isAdmin = adminSnap.exists();
+        const isOwner = window.NFRoles.isOwner(roleValue);
+
+        if (isOwner) {
+            document.getElementById('mainContent').style.display = 'flex';
+            document.getElementById('devCard').style.display = 'flex';
+            return;
+        }
 
         // الرتب المسموح لها بالدخول للمنطقة دي
         const allowedRoles = ['admin', 'partner', 'manager', 'tester', 'builder', 'owner'];
