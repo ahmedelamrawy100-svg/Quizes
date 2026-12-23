@@ -233,7 +233,7 @@
     }
   ];
 
-  var YOU = { id: 'you', name: { ar: '@كريم', en: '@Karim' }, av: 'assets/ui/av-01.jpg' };
+  var YOU = (function () { var m = ''; try { m = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {} if (m === 'زائر' || m === 'unknown') m = ''; m = m ? m.charAt(0).toUpperCase() + m.slice(1) : ''; return { id: 'you', name: { ar: '@' + (m || 'لاعب'), en: '@' + (m || 'player') }, av: 'assets/ui/av-01.jpg' }; })();
 
   var RIVALS = [
     { id: 'ahmed', name: { ar: '@أحمد نوار', en: '@Ahmed Nawar' }, av: 'assets/ui/av-04.jpg' },
