@@ -1,19 +1,24 @@
 /* ==========================================================================
    Plot Twist — quiz play screen extras (page-only)
    quiz.html loads this. It ADDS the parts of Ahmed's reference that were
-   missing and wires each one to whatever the quiz already has. Nothing that
-   was already on the screen is removed, moved away or replaced.
+   missing and wires each one to whatever the quiz already has. Nothing quiz.html
+   itself draws is removed, moved away or replaced.
 
    Wired to real quiz state:
      skip button   -> window.ptSkipQuestion()    (real: 150 coins, or an owned skip item)
      hint button   -> window.toggleHelperPanel() (real: opens the owned items)
      50/50 lifeline-> window.useItem('hint_half')(real, only if owned)
-     exit          -> confirm + index.html       (real)
+     exit          -> the site's own confirm, then index.html  (real)
+     mute          -> window.ptSound: silences click/scare/tick, anything started
+                      later and the spoken hint, and remembers the choice
+     pause         -> window.ptQuizPause: stops the quiz clock where it is and
+                      covers the screen, so resuming never costs the player time
      dots          -> read from #progress width  (real question position)
-   Visual only (the quiz has no such state):
-     hearts        -> decrement when an answer is marked wrong, resets on reload
-     x2 badge      -> shown only when quiz-core has an active double boost
-     pause / mute  -> they latch, but the quiz has no audio or clock pause
+     x2 badge      -> shown only when the quiz has an active double boost
+
+   Removed: the fixed "REVERSE PSYCHOLOGY / قاعدة اللواء" badge (it printed a rule
+   that scoring does not follow) and the three hearts (they went grey on a wrong
+   answer and meant nothing).
    ========================================================================== */
 (function () {
   'use strict';
@@ -23,7 +28,6 @@
     exit: IMG + 'btn-exit.png',
     pause: IMG + 'btn-pause.png',
     mute: IMG + 'btn-mute.png',
-    heart: IMG + 'heart.png',
     coin: IMG + 'coin.png',
     hint: IMG + 'hint-badge.png'
   };
@@ -48,7 +52,6 @@
     screen.classList.add('pt-play');
 
     var progress = document.getElementById('progress');
-    var question = document.getElementById('question');
     var options = document.getElementById('options');
     var timer = document.getElementById('timer');
 
@@ -73,17 +76,7 @@
       new MutationObserver(syncDots).observe(progress, { attributes: true, attributeFilter: ['style'] });
     }
 
-    /* ---- 2. the rule badge above the question ---- */
-    if (question && question.parentElement && !document.getElementById('ptRuleBadge')) {
-      var rule = el('div', 'pt-rule');
-      rule.id = 'ptRuleBadge';
-      rule.innerHTML = '<b>' + T('REVERSE PSYCHOLOGY', 'REVERSE PSYCHOLOGY') + '</b>' +
-        '<span data-ar="· قاعدة اللواء: الإجابة الخاطئة هي الصحيحة" data-en="· the wrong answer is the right one">' +
-        T('· قاعدة اللواء: الإجابة الخاطئة هي الصحيحة', '· the wrong answer is the right one') + '</span>';
-      question.parentElement.insertBefore(rule, question);
-    }
-
-    /* ---- 3. the left control cluster next to the timer ---- */
+    /* ---- 2. the left control cluster next to the timer ---- */
     var ctrls = el('div', 'pt-play-ctrls');
     ctrls.id = 'ptPlayCtrls';
 
@@ -92,20 +85,92 @@
     exitBtn.setAttribute('aria-label', T('خروج', 'Exit'));
     exitBtn.innerHTML = '<img src="' + ICON.exit + '" alt="">';
     exitBtn.addEventListener('click', function () {
-      if (window.confirm(T('تخرج من الكويز؟', 'Leave the quiz?'))) { window.location.href = 'index.html'; }
+      var question = T('تخرج من الكويز؟', 'Leave the quiz?');
+      var answer = window.ptConfirm ? window.ptConfirm(question) : Promise.resolve(window.confirm(question));
+      answer.then(function (ok) {
+        if (ok) { window.location.href = 'index.html'; }
+      });
     });
 
+    var sound = window.ptSound || null;
     var muteBtn = el('button', 'pt-play-round');
     muteBtn.type = 'button';
-    muteBtn.setAttribute('aria-label', T('كتم الصوت', 'Mute'));
     muteBtn.innerHTML = '<img src="' + ICON.mute + '" alt="">';
-    muteBtn.addEventListener('click', function () { muteBtn.classList.toggle('is-on'); });
+    var paintMute = function () {
+      var on = sound ? sound.isMuted() : muteBtn.classList.contains('is-on');
+      var label = on ? T('إلغاء كتم الصوت', 'Unmute') : T('كتم الصوت', 'Mute');
+      muteBtn.classList.toggle('is-on', on);
+      muteBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      muteBtn.setAttribute('aria-label', label);
+      muteBtn.title = label;
+    };
+    paintMute();
+    muteBtn.addEventListener('click', function () {
+      if (sound) { sound.setMuted(!sound.isMuted()); }
+      else { muteBtn.classList.toggle('is-on'); }
+      paintMute();
+    });
+
+    /* the paused screen: window.ptQuizPause stops the clock, this layer covers
+       the play screen so nothing can be answered by touch or by keyboard */
+    var paused = false;
+    var pauseLayer = el('div', 'pt-play-pause');
+    pauseLayer.id = 'ptPlayPauseOverlay';
+    pauseLayer.hidden = true;
+    pauseLayer.setAttribute('role', 'dialog');
+    pauseLayer.setAttribute('aria-modal', 'true');
+    pauseLayer.innerHTML = '<div class="pt-play-pause-card">' +
+      '<span class="pt-play-pause-badge"><img src="' + ICON.pause + '" alt=""></span>' +
+      '<b class="pt-play-pause-title" data-ar="الكويز متوقف" data-en="Quiz paused">' + T('الكويز متوقف', 'Quiz paused') + '</b>' +
+      '<span class="pt-play-pause-note" data-ar="الوقت واقف مستني ما ترجع. مفيش ثانية بتتحسب عليك." data-en="The clock is stopped until you come back. No seconds are counted against you.">' +
+        T('الوقت واقف مستني ما ترجع. مفيش ثانية بتتحسب عليك.', 'The clock is stopped until you come back. No seconds are counted against you.') + '</span>' +
+      '<button type="button" class="pt-play-pause-resume" id="ptPlayResume"><span data-ar="استكمال" data-en="Resume">' + T('استكمال', 'Resume') + '</span></button>' +
+      '</div>';
+    document.body.appendChild(pauseLayer);
 
     var pauseBtn = el('button', 'pt-play-round');
     pauseBtn.type = 'button';
-    pauseBtn.setAttribute('aria-label', T('إيقاف مؤقت', 'Pause'));
     pauseBtn.innerHTML = '<img src="' + ICON.pause + '" alt="">';
-    pauseBtn.addEventListener('click', function () { pauseBtn.classList.toggle('is-on'); });
+
+    var paintPause = function () {
+      var label = paused ? T('استكمال', 'Resume') : T('إيقاف مؤقت', 'Pause');
+      pauseLayer.hidden = !paused;
+      document.body.classList.toggle('pt-quiz-paused', paused);
+      pauseBtn.classList.toggle('is-on', paused);
+      pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      pauseBtn.setAttribute('aria-label', label);
+      pauseBtn.title = label;
+    };
+
+    var setPaused = function (on) {
+      paused = !!on;
+      if (window.ptQuizPause) { window.ptQuizPause.set(paused); }
+      paintPause();
+      if (paused) {
+        var resume = document.getElementById('ptPlayResume');
+        if (resume) { try { resume.focus(); } catch (e) {} }
+      }
+    };
+
+    paintPause();
+    pauseBtn.addEventListener('click', function () { setPaused(!paused); });
+    pauseLayer.addEventListener('click', function (ev) {
+      if (ev.target === pauseLayer) { setPaused(false); }
+    });
+    pauseLayer.querySelector('#ptPlayResume').addEventListener('click', function () { setPaused(false); });
+    document.addEventListener('keydown', function (ev) {
+      if (!paused) { return; }
+      if (ev.key === 'Escape' || ev.key === 'Enter') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setPaused(false);
+      }
+    }, true);
+    /* the page can pause from its own side (an assistant item, a twist) */
+    document.addEventListener('pt-quiz-pause', function (ev) {
+      var on = !!(ev.detail && ev.detail.paused);
+      if (on !== paused) { paused = on; paintPause(); }
+    });
 
     ctrls.append(exitBtn, muteBtn, pauseBtn);
 
@@ -115,7 +180,7 @@
       screen.insertBefore(ctrls, screen.firstChild);
     }
 
-    /* ---- 4. the bottom action bar ---- */
+    /* ---- 3. the bottom action bar ---- */
     var bar = el('section', 'pt-play-bar');
     bar.id = 'ptPlayBar';
 
@@ -145,19 +210,11 @@
     left.append(skip, hint);
 
     var right = el('div', 'pt-side');
-    var hearts = el('span', 'pt-play-hearts');
-    hearts.id = 'ptPlayHearts';
-    for (var h = 0; h < 3; h++) {
-      var hb = el('img');
-      hb.src = ICON.heart;
-      hb.alt = '';
-      hearts.appendChild(hb);
-    }
     var x2 = el('span', 'pt-play-x2');
     x2.id = 'ptPlayX2';
     x2.hidden = true;
     x2.textContent = T('قوة مضاعفة نشطة · x2', 'Double active · x2');
-    right.append(hearts, x2);
+    right.append(x2);
 
     bar.append(left, right);
 
@@ -170,29 +227,7 @@
       screen.appendChild(bar);
     }
 
-    /* ---- 5. hearts follow real wrong answers ---- */
-    var lives = 3;
-    var paintHearts = function () {
-      var kids = hearts.children;
-      for (var i = 0; i < kids.length; i++) {
-        kids[i].className = i < lives ? '' : 'is-spent';
-      }
-    };
-    paintHearts();
-    if (options) {
-      options.addEventListener('click', function (ev) {
-        var btn = ev.target.closest('button, .option');
-        if (!btn) { return; }
-        setTimeout(function () {
-          if (btn.classList.contains('wrong') || btn.classList.contains('is-wrong')) {
-            lives = Math.max(0, lives - 1);
-            paintHearts();
-          }
-        }, 60);
-      });
-    }
-
-    /* ---- 6. the x2 badge mirrors a real active boost, when there is one ---- */
+    /* ---- 4. the x2 badge mirrors a real active boost, when there is one ---- */
     var checkBoost = function () {
       var on = document.querySelector('.boost-indicator, [data-boost-active="true"]');
       x2.hidden = !on;
@@ -200,11 +235,17 @@
     checkBoost();
     setTimeout(checkBoost, 2500);
 
-    /* ---- 7. keep the labels in step with the language switch ---- */
+    /* ---- 5. keep the labels in step with the language switch ---- */
     document.addEventListener('pt-lang-change', function () {
       exitBtn.setAttribute('aria-label', T('خروج', 'Exit'));
-      muteBtn.setAttribute('aria-label', T('كتم الصوت', 'Mute'));
-      pauseBtn.setAttribute('aria-label', T('إيقاف مؤقت', 'Pause'));
+      paintMute();
+      paintPause();
+      var resumeLabel = pauseLayer.querySelector('#ptPlayResume span[data-ar]');
+      if (resumeLabel) { resumeLabel.textContent = T('استكمال', 'Resume'); }
+      var note = pauseLayer.querySelector('.pt-play-pause-note[data-ar]');
+      if (note) { note.textContent = T('الوقت واقف مستني ما ترجع. مفيش ثانية بتتحسب عليك.', 'The clock is stopped until you come back. No seconds are counted against you.'); }
+      var pauseTitle = pauseLayer.querySelector('.pt-play-pause-title[data-ar]');
+      if (pauseTitle) { pauseTitle.textContent = T('الكويز متوقف', 'Quiz paused'); }
       [skip, hint, x2].forEach(function (n) {
         var s = n.querySelector('span[data-ar]') || (n.id === 'ptPlayX2' ? n : null);
         if (!s) { return; }
