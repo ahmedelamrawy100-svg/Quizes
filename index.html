@@ -826,6 +826,7 @@
   import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
   import './features/seasonal-quizzes.js'; 
   import './features/promo-codes.js'; // استدعاء ملف الاكواد
+  import { levelInfo } from './assets/ui/pt-level.mjs'; // the site's one level curve
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = initializeApp(firebaseConfig); const db = getDatabase(app); const auth = getAuth(app);
@@ -913,19 +914,16 @@
       if (window.onValue && window.ref && window.db && xpValue && levelValue && xpFill) {
           window.onValue(window.ref(window.db, `users_data/${username}/xp`), snap => {
               const xp = Math.max(0, Number(snap.val()) || 0);
-              /* the site's one level rule, the same as profile.html and pt-profile.js:
-                 level = floor(xp / 1000) + 1. This card used /500 and printed a level
-                 nobody else on the site agreed with. */
-              const level = Math.min(1000, Math.floor(xp / 1000) + 1);
-              const progress = xp % 1000;
+              /* the site's one level curve (assets/ui/pt-level.js), never a local copy */
+              const lv = levelInfo(xp);
               xpValue.textContent = xp.toLocaleString('en-US');
-              levelValue.textContent = String(level);
+              levelValue.textContent = String(lv.level);
               const levelWrap = document.getElementById('menuPlayerLevelWrap');
               const xpWrap = document.getElementById('menuPlayerXpWrap');
               if (levelWrap) levelWrap.hidden = false;
               if (xpWrap) xpWrap.hidden = false;
-              xpFill.style.width = `${(progress / 1000) * 100}%`;
-              if (xpTrack) xpTrack.setAttribute('aria-valuenow', String(progress));
+              xpFill.style.width = `${lv.pct}%`;
+              if (xpTrack) xpTrack.setAttribute('aria-valuenow', String(Math.round(lv.pct)));
           });
       }
       const coinValue = document.getElementById('navCoinValue');

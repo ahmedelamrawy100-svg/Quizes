@@ -1117,6 +1117,7 @@ document.addEventListener('pt-lang-change', function () {
    the database. Anything the page cannot know stays hidden instead of
    showing a made-up name, balance or score. */
 import { db, ref, get, onValue, remove } from './firebase-shared.js';
+import { levelInfo } from './assets/ui/pt-level.mjs';
 
 const L = (ar, en) => (window.PTLang && window.PTLang.current() === 'en') ? en : ar;
 const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
@@ -1136,7 +1137,7 @@ if (CU && CU !== 'زائر' && CU !== 'unknown') {
   get(ref(db, 'users_data/' + CU)).then((snap) => {
     const u = snap.val();
     if (!u) return;
-    const xp = Number(u.xp) || 0, coins = Number(u.coins) || 0, level = Math.floor(xp / 1000) + 1;
+    const xp = Number(u.xp) || 0, coins = Number(u.coins) || 0, lvInfo = levelInfo(xp), level = lvInfo.level;
     setText('barLevelNum', level);
     setText('barCoinsValue', compact(coins));
     const coinsEl = document.getElementById('barCoins');
@@ -1148,7 +1149,7 @@ if (CU && CU !== 'زائر' && CU !== 'unknown') {
       meta.textContent = meta.dataset[(window.PTLang && window.PTLang.current() === 'en') ? 'en' : 'ar'];
     }
     const fill = document.getElementById('barXpFill');
-    if (fill) fill.style.width = (((xp % 1000) / 1000) * 100).toFixed(1) + '%';
+    if (fill) fill.style.width = lvInfo.pct.toFixed(1) + '%';
     const lvl = document.getElementById('barLevel');
     if (lvl) lvl.style.display = '';
     setText('hudCoinsValue', compact(coins));

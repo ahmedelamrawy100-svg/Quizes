@@ -680,7 +680,7 @@ html[data-theme="light"] body.wm {
 
     <div class="wm-pill wm-pill--xp" title="XP">
       <span style="min-width:56px">
-        <span class="wm-xp-num" dir="ltr"><b id="xpNow">0</b> / <span id="xpMax">1000</span></span>
+        <span class="wm-xp-num" dir="ltr"><b id="xpNow">0</b> / <span id="xpMax"></span></span>
         <i class="wm-bar"><i id="xpBar" style="width:0%"></i></i>
       </span>
       <span class="ic ic-bolt"></span>
@@ -839,6 +839,7 @@ html[data-theme="light"] body.wm {
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update, runTransaction, push, limitToLast, query } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { spendCoins } from './features/coin-spend.js';
+import { levelInfo } from './assets/ui/pt-level.mjs';
 
 const FB = {
   apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -1027,14 +1028,8 @@ function blip() {
   } catch (e) {}
 }
 
-/* ── المستوى: نفس معادلة الموقع floor(xp/1000)+1 ────────────────── */
-const XP_PER_LEVEL = 1000;
-function levelOf(xpRaw) {
-  const xp = Math.max(0, Number(xpRaw) || 0);
-  const level = Math.floor(xp / XP_PER_LEVEL) + 1;
-  const inLevel = xp - (level - 1) * XP_PER_LEVEL;
-  return { xp, level, inLevel, pct: Math.min(100, (inLevel / XP_PER_LEVEL) * 100) };
-}
+/* ── المستوى: منحنى الموقع الوحيد، من assets/ui/pt-level.js ────────── */
+const levelOf = levelInfo;
 function titleOf(key) {
   if (!key) return state.lang === 'ar' ? 'لاعب' : 'Player';
   const hit = TITLES[key];
@@ -1107,8 +1102,8 @@ function renderHud() {
   $('#lvlNum').textContent = num(lv.level);
   $('#lvlTitle').textContent = titleOf(state.me?.currentTitle);
   $('#lvlBar').style.width = lv.pct.toFixed(1) + '%';
-  $('#xpNow').textContent = num(lv.inLevel);
-  $('#xpMax').textContent = num(XP_PER_LEVEL);
+  $('#xpNow').textContent = lv.isMax ? 'MAX' : num(lv.xpInLevel);
+  $('#xpMax').textContent = lv.isMax ? num(lv.xp) : num(lv.xpForNext);
   $('#xpBar').style.width = lv.pct.toFixed(1) + '%';
   $('#coinVal').textContent = window.ptCompactNumber(state.me?.coins);
   $('#ticketVal').textContent = num(ticketCount());

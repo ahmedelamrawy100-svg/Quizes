@@ -347,6 +347,7 @@
 /* Live numbers on this page come from Firebase and nowhere else.
    Until the first real snapshot lands, the banner and the account pill stay hidden. */
 import { db, ref, get, onValue } from './firebase-shared.js';
+import { levelInfo } from './assets/ui/pt-level.mjs';
 
 const ONLINE_WINDOW = 5 * 60 * 1000;
 const lang = () => (localStorage.getItem('lang') === 'en' ? 'en' : 'ar');
@@ -414,13 +415,13 @@ if (cu && cu !== 'زائر' && cu !== 'unknown') {
     if (!u) return;
     const xp = Number(u.xp) || 0;
     const coins = Number(u.coins) || 0;
-    const level = Math.floor(xp / 1000) + 1;
+    const lv = levelInfo(xp);
     barCoinsValue.textContent = window.ptCompactNumber(coins);
-    barLevelNum.textContent = level;
-    barMeta.dataset.ar = 'مستوى ' + level + ' · ' + cu;
-    barMeta.dataset.en = 'Level ' + level + ' · ' + cu;
+    barLevelNum.textContent = lv.level;
+    barMeta.dataset.ar = 'مستوى ' + lv.level + ' · ' + cu;
+    barMeta.dataset.en = 'Level ' + lv.level + ' · ' + cu;
     barMeta.textContent = barMeta.dataset[lang()];
-    barXpFill.style.width = (((xp % 1000) / 1000) * 100).toFixed(1) + '%';
+    barXpFill.style.width = lv.pct.toFixed(1) + '%';
     barCoins.style.display = '';
     barLevel.style.display = '';
   }).catch(err => console.warn('[rooms] account', err));

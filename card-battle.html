@@ -796,14 +796,17 @@
     }
     if (pill) pill.style.display = '';
   };
-  import('./firebase-shared.js').then(function (FB) {
-    return FB.get(FB.ref(FB.db, 'users_data/' + CU));
-  }).then(function (snap) {
-    var u = snap && snap.val();
-    if (!u) return;
-    paint(Math.floor((Number(u.xp) || 0) / 1000) + 1);
-    document.addEventListener('pt-lang-change', function () {
-      paint(Math.floor((Number(u.xp) || 0) / 1000) + 1);
+  Promise.all([
+    import('./firebase-shared.js'),
+    import('./assets/ui/pt-level.mjs')
+  ]).then(function (mods) {
+    var FB = mods[0], LV = mods[1];
+    return FB.get(FB.ref(FB.db, 'users_data/' + CU)).then(function (snap) {
+      var u = snap && snap.val();
+      if (!u) return;
+      var level = LV.levelInfo(u.xp).level;
+      paint(level);
+      document.addEventListener('pt-lang-change', function () { paint(level); });
     });
   }).catch(function () {});
 })();
