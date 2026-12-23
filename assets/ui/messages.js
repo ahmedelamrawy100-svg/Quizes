@@ -29,7 +29,6 @@ const I18N = {
     noConvos: 'لسه مفيش محادثات — ابدأ واحدة جديدة',
     startChat: 'ابدأ محادثة',
     today: 'اليوم', yesterday: 'أمس', now: 'الآن',
-    preview: 'وضع المعاينة', previewHint: 'دي بيانات تجريبية — سجّل دخول عشان تشوف رسائلك الحقيقية',
     emptyTitle: 'اختار محادثة',
     emptyBody: 'من هنا بتتكلم مع أصحابك، وتبعتلهم تحديات كويز ١ ضد ١.',
     invite: '1v1 Quiz Challenge Invite', target: 'النتيجة المطلوب تجاوزها', points: 'نقطة',
@@ -42,9 +41,12 @@ const I18N = {
     level: 'المستوى', coins: 'كوينز', xp: 'XP',
     block: 'حظر', unblock: 'إلغاء الحظر', delChat: 'حذف المحادثة', close: 'إغلاق',
     blockedNote: 'الطرف ده محظور — فك الحظر عشان تكمّل',
-    guestSend: 'وضع المعاينة: الرسالة مش هتتبعت لحد',
+    guestSend: 'سجّل دخول عشان تبعت رسالة',
+    signIn: 'سجّل دخول عشان تشوف رسائلك',
+    signInHint: 'المحادثات بتظهر هنا بعد تسجيل الدخول.',
+    retry: 'إعادة المحاولة', sending: 'بيتبعت...',
     sentFail: 'الرسالة مبعتتش — اتأكد من النت',
-    bigFile: 'الملف كبير — خلي الصورة أصغر من 400 كيلو',
+    bigFile: 'الصورة كبيرة أوي — جرّب صورة أصغر',
     micDenied: 'مفيش صلاحية مايك — اسمح للمتصفح بالمايك',
     recNow: 'جاري التسجيل... دوس تاني عشان تبعت',
     noResults: 'مفيش نتائج',
@@ -81,7 +83,6 @@ const I18N = {
     noConvos: 'No conversations yet — start one',
     startChat: 'Say hi',
     today: 'Today', yesterday: 'Yesterday', now: 'now',
-    preview: 'Preview mode', previewHint: 'Demo data — sign in to see your real messages',
     emptyTitle: 'Pick a conversation',
     emptyBody: 'Talk to your friends here and send them 1v1 quiz challenges.',
     invite: '1v1 Quiz Challenge Invite', target: 'Score to beat', points: 'points',
@@ -94,9 +95,12 @@ const I18N = {
     level: 'Level', coins: 'Coins', xp: 'XP',
     block: 'Block', unblock: 'Unblock', delChat: 'Delete chat', close: 'Close',
     blockedNote: 'This player is blocked — unblock to continue',
-    guestSend: 'Preview mode: nothing is sent',
+    guestSend: 'Sign in to send a message',
+    signIn: 'Sign in to see your messages',
+    signInHint: 'Your conversations appear here once you sign in.',
+    retry: 'Retry', sending: 'Sending...',
     sentFail: 'Message failed — check your connection',
-    bigFile: 'File too big — keep images under 400 KB',
+    bigFile: 'Image too large — try a smaller one',
     micDenied: 'No microphone permission — allow mic in the browser',
     recNow: 'Recording... tap again to send',
     noResults: 'No results',
@@ -240,7 +244,8 @@ const state = {
   find: '',
   q: '',
   allUsers: {},
-  demoThreads: {},
+  threads: {},           // كاش لكل محادثة: room -> {msgs, at, lastKey}
+  loadingThread: false,
   pollTimer: null,
   listTimer: null,
   sysTimer: null,
@@ -249,47 +254,6 @@ const state = {
   netWarned: false,
   blocked: false
 };
-
-/* ---------- بيانات المعاينة (للي مش مسجل دخول) ---------- */
-const DEMO_PEOPLE = {
-  ahmed_godfather: { displayName: 'أحمد "العرّاب"', displayNameEn: 'Ahmed "The Godfather"', profilePic: 'assets/ui/av-01.jpg' },
-  sara01: { displayName: 'سارة 01', displayNameEn: 'Sara 01', profilePic: 'assets/ui/av-02.jpg' },
-  karim: { displayName: 'كريم', displayNameEn: 'Karim', profilePic: 'assets/ui/av-03.jpg' },
-  faisal: { displayName: 'فيصل التميمي', displayNameEn: 'Faisal Al-Tamimi', profilePic: 'assets/ui/av-06.jpg' }
-};
-function demoData() {
-  const t = now();
-  state.users = Object.assign({}, DEMO_PEOPLE);
-  state.presence = { ahmed_godfather: { status: 'online', last_seen: t }, sara01: { status: 'online', last_seen: t }, karim: { status: 'online', last_seen: t }, faisal: { status: 'online', last_seen: t } };
-  const M = (o) => Object.assign({ id: 'd' + Math.random().toString(36).slice(2), sender: 'ahmed_godfather' }, o);
-  state.demoThreads = {
-    ahmed_godfather: [
-      M({ text: 'مرحبا يا بطل! جاهز لتحدي الحلقة القادمة؟', time: t - 120000 }),
-      M({ sender: 'me', text: 'أهلا أحمد! أكيد، هات ما عندك!', time: t - 60000 }),
-      M({ type: 'challenge', quiz: 'لغز الحلقة الكبرى', target: 850, minutes: 10, time: t - 40000, status: 'pending' }),
-      M({ text: 'لا تتأخر! التحدي ينتهي بعد ساعتين', time: t - 30000 })
-    ],
-    sara01: [
-      M({ sender: 'sara01', text: 'أهلا أحمد! أكيد، هات ما عندك!', time: t - 600000 })
-    ],
-    karim: [
-      M({ sender: 'karim', text: 'كريم البطل الأسطوري', time: t - 600000 })
-    ],
-    faisal: [
-      M({ sender: 'faisal', text: 'اما لا تتأخر، التحدي ينتهي بعد ساعتين؟', time: t - 600000 })
-    ]
-  };
-  state.convos = [
-    { other: 'ahmed_godfather', unread: 3, last: state.demoThreads.ahmed_godfather[3] },
-    { other: 'sara01', unread: 1, last: state.demoThreads.sara01[0] },
-    { other: 'karim', unread: 1, last: state.demoThreads.karim[0] },
-    { other: 'faisal', unread: 0, last: state.demoThreads.faisal[0] }
-  ];
-  state.notifs = [
-    { id: 'n1', title: 'صندوق يومي', message: 'فتحت صندوقك اليومي وحصلت على 50 كوينز', time: t - 3600000, type: 'reward' },
-    { id: 'n2', title: 'تحدي كويز', message: 'أحمد "العرّاب" بعتلك تحدي على «لغز الحلقة الكبرى»', time: t - 7200000, type: 'challenge' }
-  ];
-}
 
 /* ---------- تحميل ---------- */
 async function loadProfile(u) {
@@ -395,17 +359,60 @@ async function loadNotifs() {
   state.notifs = out.slice(0, 40);
 }
 
-async function loadThread(other) {
+/* ---------- كاش المحادثات ----------
+   كل محادثة بتتخزن في الذاكرة بمفتاح الغرفة، فالتنقل بيرسم اللي عندنا فورًا
+   والتحديث بيوصل بعدين. التحديث المتزايد بيجيب الجديد بس بدل ما ينزّل الخيط كله. */
+async function fetchThread(room, fromKey) {
+  const q = fromKey
+    ? 'chats/' + room + '?orderBy=%22%24key%22&startAt=%22' + encodeURIComponent(fromKey) + '%22&limitToLast=60'
+    : 'chats/' + room + '?orderBy=%22%24key%22&limitToLast=60';
+  const arr = await getJSON(q);
+  return arr ? Object.keys(arr).map((k) => Object.assign({ id: k }, arr[k])) : [];
+}
+
+function threadCache(room) {
+  if (!state.threads[room]) state.threads[room] = { msgs: [], at: 0, lastKey: null };
+  return state.threads[room];
+}
+
+function mergeMsgs(oldList, newList) {
+  const seen = {};
+  const out = [];
+  oldList.concat(newList).forEach((m) => {
+    if (!m || !m.id) return;
+    if (seen[m.id]) { Object.assign(seen[m.id], m); return; }
+    seen[m.id] = m; out.push(m);
+  });
+  out.sort((a, b) => (a.time || 0) - (b.time || 0));
+  return out;
+}
+
+async function loadThread(other, opts) {
+  const o = opts || {};
   const room = roomOf(ME, other);
-  if (GUEST) {
-    state.msgs = (state.demoThreads[other] || []).slice();
-    return;
-  }
+  if (GUEST) { state.msgs = []; return 0; }
+  const c = threadCache(room);
   try {
-    const arr = await getJSON('chats/' + room + '?orderBy=%22$key%22&limitToLast=60');
-    state.msgs = arr ? Object.keys(arr).map((k) => Object.assign({ id: k }, arr[k])) : [];
-    state.msgs.sort((a, b) => (a.time || 0) - (b.time || 0));
-  } catch (e) { state.msgs = []; }
+    if (o.incremental && c.lastKey) {
+      const fresh = await fetchThread(room, c.lastKey);
+      const before = c.msgs.length;
+      c.msgs = mergeMsgs(c.msgs, fresh);
+      c.at = now();
+      if (c.msgs.length) c.lastKey = c.msgs[c.msgs.length - 1].id;
+      if (state.active === other) state.msgs = c.msgs;
+      return c.msgs.length - before;
+    }
+    const list = await fetchThread(room);
+    c.msgs = mergeMsgs(o.keepLocal ? c.msgs : [], list);
+    c.at = now();
+    c.lastKey = c.msgs.length ? c.msgs[c.msgs.length - 1].id : null;
+    if (state.active === other) state.msgs = c.msgs;
+    return c.msgs.length;
+  } catch (e) {
+    // فشل التحديث مش بيمسح محادثة معروضة بالفعل
+    if (!c.msgs.length) state.msgs = [];
+    return 0;
+  }
 }
 
 /* ---------- رندر: القائمة ---------- */
@@ -448,6 +455,7 @@ function renderList() {
   }
   if (!items.length) {
     if (!state.loaded && !q) { box.innerHTML = skeletonRows(3); return; }
+    if (GUEST && !q) { box.innerHTML = '<div class="sys-empty">' + esc(T('signIn')) + '</div>'; return; }
     box.innerHTML = '<div class="sys-empty">' + (q ? esc(T('noResults')) : esc(T('noConvos'))) + '</div>';
     return;
   }
@@ -618,20 +626,44 @@ function msgBody(m, other) {
   return hl(m.text || '');
 }
 
+/* هيكل تحميل بسيط لحد ما أول تحديث يوصل (بدل ما نقول «مفيش رسائل» وهو لسه بيحمّل) */
+function renderThreadSkeleton() {
+  const body = $('#threadBody');
+  if (!body) return;
+  body.innerHTML = '<div class="th-sk"><i class="r1"></i><i class="r2"></i><i class="r1"></i></div>';
+}
+
+async function retryMessage(id) {
+  const other = state.active;
+  if (!other || GUEST) return;
+  const room = roomOf(ME, other);
+  const m = threadCache(room).msgs.find((x) => x.id === id);
+  if (!m || !m._payload) return;
+  m._failed = false; m._sent = undefined;
+  renderThread();
+  try {
+    const res = await sendJSON('chats/' + room, m._payload, 'POST');
+    const key = res && res.name ? res.name : null;
+    m._sent = true;
+    if (key) { m.id = key; threadCache(room).lastKey = key; }
+    renderThread();
+    refreshConvoPreview(other, m._payload);
+  } catch (e) { m._failed = true; renderThread(); toast(T('sentFail')); }
+}
+
 function renderThread() {
   const body = $('#threadBody');
   if (!body) return;
   const other = state.active;
   if (!other) {
-    body.innerHTML = `<div class="empty">
-      <img src="assets/ui/chat-empty.jpg" alt="">
-      <h3>${esc(T('emptyTitle'))}</h3>
-      <p>${esc(T('emptyBody'))}</p>
-    </div>`;
+    body.innerHTML = GUEST
+      ? `<div class="empty"><img src="assets/ui/chat-empty.jpg" alt=""><h3>${esc(T('signIn'))}</h3><p>${esc(T('signInHint'))}</p></div>`
+      : `<div class="empty"><img src="assets/ui/chat-empty.jpg" alt=""><h3>${esc(T('emptyTitle'))}</h3><p>${esc(T('emptyBody'))}</p></div>`;
     return;
   }
   const msgs = state.msgs.filter((m) => !state.find || String(m.text || '').toLowerCase().includes(state.find.toLowerCase()) || m.type === 'challenge');
   if (!msgs.length) {
+    if (state.loadingThread && !state.find) { renderThreadSkeleton(); return; }
     body.innerHTML = `<div class="empty"><img src="assets/ui/chat-empty.jpg" alt=""><h3>${esc(T('noMsgs'))}</h3><p>${esc(state.find ? T('noResults') : '')}</p></div>`;
     return;
   }
@@ -648,7 +680,10 @@ function renderThread() {
     const cls = (m.type === 'image' ? ' is-image' : m.type === 'voice' ? ' is-voice' : '');
     const who = mine ? meAvatar() : avFor(m.sender || other);
     const stamp = `<span class="t" dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">${esc(timeTxt(ts))}</span>`;
-    const inner = msgBody(m, other) + (m.type === 'image' || m.type === 'voice' ? '' : stamp);
+    const stateMark = m._failed
+      ? `<button class="bub-state is-failed" type="button" data-retry="${esc(m.id)}" title="${esc(T('retry'))}" aria-label="${esc(T('retry'))}">${ICO('send')}</button>`
+      : (m._payload && !m._sent ? `<span class="bub-state is-pending" title="${esc(T('sending'))}">${ICO('clock')}</span>` : '');
+    const inner = msgBody(m, other) + (m.type === 'image' || m.type === 'voice' ? '' : stamp) + stateMark;
     html += `<div class="row ${mine ? 'out' : 'in'}">
       <img class="mini-av" src="${esc(who)}" alt="">
       <div class="stack"><div class="bubble${cls}" dir="auto">${inner}</div></div>
@@ -662,6 +697,7 @@ function renderThread() {
   }
   body.innerHTML = html;
 
+  $$('[data-retry]', body).forEach((b) => { b.onclick = () => retryMessage(b.dataset.retry); });
   $$('[data-ch-accept]', body).forEach((b) => { b.onclick = () => acceptChallenge(b.dataset.chAccept, b.dataset.code); });
   $$('[data-ch-decline]', body).forEach((b) => { b.onclick = () => declineChallenge(b.dataset.chDecline, b.dataset.code); });
   $$('[data-vote]', body).forEach((b) => {
@@ -717,47 +753,62 @@ function bindVoices(root) {
 /* ---------- فتح محادثة ---------- */
 async function openChat(u) {
   if (!u) return;
-  state.active = String(u);
+  const other = String(u);
+  const room = roomOf(ME, other);
+  state.active = other;
   state.find = '';
   document.body.classList.add('show-thread');
+
+  // 1) ارسم اللي عندنا فورًا: القائمة والهيدر والمحادثة المخزّنة (لو موجودة)
+  const c = state.threads[room];
+  state.msgs = c ? c.msgs : [];
+  const row = state.convos.find((x) => String(x.other) === other);
+  if (row) row.unread = 0;
   renderThreadHead();
   renderList();
-  if (!GUEST) await loadProfile(u);
-  await loadThread(u);
-  renderThread();
-  renderThreadHead();
-  if (!GUEST) {
-    const room = roomOf(ME, u);
-    state.lastRead[room] = now();
-    sendJSON('chats_meta/' + room + '/lastRead/' + ME, now()).catch(() => { });
-    const c = state.convos.find((x) => String(x.other) === String(u));
-    if (c) { c.unread = 0; renderList(); }
-  }
+  state.loadingThread = !(c && c.msgs.length);
+  if (c && c.msgs.length) renderThread(); else renderThreadSkeleton();
   const box = $('#composerInput');
   if (box) box.focus();
+
+  // 2) الشبكة بعد كده: البروفايل لو مش عندنا، والتحديث المتزايد للخيط
+  if (!GUEST) {
+    state.lastRead[room] = now();
+    sendJSON('chats_meta/' + room + '/lastRead/' + ME, now()).catch(() => { });
+    if (!state.users[other.toLowerCase()]) {
+      loadProfile(other).then(() => { if (state.active === other) { renderThreadHead(); renderList(); } }).catch(() => { });
+    }
+  }
+  await loadThread(other, { incremental: !!(c && c.lastKey), keepLocal: true });
+  state.loadingThread = false;
+  if (state.active === other) { renderThread(); renderThreadHead(); }
 }
 
 /* ---------- إرسال ---------- */
 async function sendMessage(payload) {
   const other = state.active;
   if (!other) return;
-  if (GUEST) {
-    const m = Object.assign({ id: 'd' + now(), sender: 'me', time: now() }, payload);
-    (state.demoThreads[other] = state.demoThreads[other] || []).push(m);
-    state.msgs.push(m);
-    renderThread();
-    toast(T('guestSend'));
-    return;
-  }
+  if (GUEST) { toast(T('guestSend')); return false; }
   const room = roomOf(ME, other);
   const body = Object.assign({ sender: ME, time: now() }, payload);
+  const local = Object.assign({ id: 'local-' + now() + '-' + Math.random().toString(36).slice(2, 6), _payload: body }, body);
+  const c = threadCache(room);
+  c.msgs.push(local);
+  if (state.active === other) state.msgs = c.msgs;
+  renderThread();
   try {
-    await sendJSON('chats/' + room, body, 'POST');
-    await loadThread(other);
+    const res = await sendJSON('chats/' + room, body, 'POST');
+    const key = res && res.name ? res.name : null;
+    local._sent = true;
+    if (key) { local.id = key; c.lastKey = key; }
     renderThread();
     refreshConvoPreview(other, body);
+    return true;
   } catch (e) {
+    local._failed = true;
+    renderThread();
     toast(T('sentFail'));
+    return false;
   }
 }
 function refreshConvoPreview(other, body) {
@@ -996,9 +1047,15 @@ function startPolling() {
   state.pollTimer = setInterval(async () => {
     if (!state.active || document.hidden) return;
     const other = state.active;
-    await loadThread(other);
-    try { state.typing = (await getJSON('typing/' + roomOf(ME, other))) || state.typing; } catch (e) { }
-    if (state.active === other) { renderThread(); renderThreadHead(); }
+    let added = 0;
+    try { added = await loadThread(other, { incremental: true, keepLocal: true }); } catch (e) { }
+    let typingChanged = false;
+    try {
+      const t = (await getJSON('typing/' + roomOf(ME, other))) || {};
+      typingChanged = JSON.stringify(t) !== JSON.stringify(state.typing);
+      state.typing = t;
+    } catch (e) { }
+    if (state.active === other && (added || typingChanged)) { renderThread(); renderThreadHead(); }
   }, 6000);
 
   state.listTimer = setInterval(async () => {
@@ -1086,19 +1143,14 @@ async function boot() {
 
   // بيانات
   if (GUEST) {
-    demoData();
-    state.allUsers = DEMO_PEOPLE;
-    $('#previewChip').style.display = '';
+    // مش مسجل دخول: مفيش بيانات وهمية ولا أسماء ملفّقة — بنقولها بصراحة
+    state.loaded = true;
     renderList();
     renderThread();
-    const first = new URLSearchParams(location.search).get('to');
-    if (first) openChat(first);
-    else if (state.convos.length && window.innerWidth > 900) openChat(state.convos[0].other);
     renderComposerState();
     return;
   }
 
-  $('#previewChip').style.display = 'none';
   renderList();
   try { await loadInboxFast(); } catch (e) { }
   await Promise.all([loadPresence(), loadChallenges(), loadBlocks()]);
@@ -1134,14 +1186,43 @@ function doSend() {
   sendMessage({ text });
 }
 
-function onFile(e) {
+/* الصور بتتصغّر قبل الإرسال: الفايربيز بيخزّن الصورة جوه الرسالة نفسها،
+   فصورة موبايل ٣ ميجا بتبقى حمولة تقيلة على الشبكة الضعيفة. */
+function compressImage(file, maxSide, targetBytes) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        let q = 0.82;
+        let out = cv.toDataURL('image/jpeg', q);
+        while (out.length * 0.75 > targetBytes && q > 0.45) { q -= 0.08; out = cv.toDataURL('image/jpeg', q); }
+        URL.revokeObjectURL(url);
+        resolve(out);
+      } catch (e) { URL.revokeObjectURL(url); resolve(null); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+async function onFile(e) {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
-  if (f.size > 400 * 1024) { toast(T('bigFile')); return; }
-  const fr = new FileReader();
-  fr.onload = () => sendMessage({ type: 'image', data: String(fr.result), text: '' });
-  fr.readAsDataURL(f);
+  if (!/^image\//.test(f.type || '')) { toast(T('bigFile')); return; }
+  const data = await compressImage(f, 1400, 140 * 1024);
+  if (!data) { toast(T('sentFail')); return; }
+  if (data.length * 0.75 > 700 * 1024) { toast(T('bigFile')); return; }
+  sendMessage({ type: 'image', data, text: '' });
 }
 
 async function toggleRecord() {
