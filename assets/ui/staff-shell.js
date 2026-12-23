@@ -29,7 +29,10 @@
   var DAY = 86400000;
 
   /* rank order: a panel opens for its own rank and every rank above it */
-  var ORDER = { owner: 6, admin: 5, manager: 4, partner: 3, tester: 2, builder: 1 };
+  var ORDER = { owner: 6, admin: 5, partner: 4, manager: 3, tester: 2, builder: 1, player: 0 };
+  /* the ladder as the site itself defines it: assets/ui/pt-rank-frame.js
+     RANK_ORDER, and the order pt-profile.js resolves. Partner outranks Manager
+     here because that is what the site says, not what I assumed. */
 
   var PANELS = {
     owner: { rank: 'Owner', icon: 'crown', tint: '#FF8FA3', page: 'owner.html', ar: 'الأونر', en: 'Owner', title_ar: 'لوحة الأونر', title_en: 'Owner panel' },
@@ -295,28 +298,77 @@
   }
 
   /* ── reads, cached per load so cards do not fetch the same node twice ── */
+  /* Nodes that carry somebody's private data. A viewer below Owner never reads
+     one and never writes one: the refusal happens here, inside the data layer,
+     so it holds for every call site and for anything invoked from a console,
+     not just for the buttons that happen to be on screen. A viewer's own
+     record is the one exception, because the top bar draws their own picture. */
+  var PRIVATE_NODES = ['users_data', 'messages', 'admin_chat', 'owner_inbox', 'admin_requests', 'manager_requests'];
+  function isPrivatePath(path) {
+    var p = String(path || '').replace(/^\/+/, '');
+    for (var i = 0; i < PRIVATE_NODES.length; i++) {
+      var n = PRIVATE_NODES[i];
+      if (p === n || p.indexOf(n + '/') === 0) return true;
+    }
+    return false;
+  }
+
   function makeCtx(me) {
     var cache = {};
     var ctx = {
       db: null,
       me: me,
+      /* set by mount() before any panel draws */
+      isOwner: false,
+      rank: 0,
+      /* true when this viewer may not touch this path at all */
+      blocked: function (path) {
+        if (ctx.isOwner) return false;
+        var p = String(path || '').replace(/^\/+/, '').toLowerCase();
+        if (!isPrivatePath(p)) return false;
+        /* The viewer's own record is the one thing they may touch under a
+           private node, and the boundary is exact: users_data/ahmed is theirs,
+           users_data/ahmed1 is somebody else. Comparing with a bare prefix
+           would let ahmed reach ahmed1, so the test is equality on the record
+           itself, or the record followed by a slash for one of its fields. */
+        var own = 'users_data/' + String(ctx.me || '').trim().toLowerCase();
+        if (!own || own === 'users_data/') return true;
+        return !(p === own || p.indexOf(own + '/') === 0);
+      },
       /* kept so a call site can still say ref(db, 'path'): the path is the handle */
       ref: function (_db, path) { return path; },
       /* a snapshot-shaped read, so call sites written for the SDK still work */
       get: function (path) {
+        if (ctx.blocked(path)) {
+          return Promise.resolve({ exists: function () { return false; }, val: function () { return null; }, refused: true });
+        }
         return dbGet(path).then(function (v) {
           return { exists: function () { return v !== null && v !== undefined; }, val: function () { return v; } };
         });
       },
       node: function (path) {
+        if (ctx.blocked(path)) return Promise.resolve(null);
         if (!cache[path]) {
           cache[path] = dbGet(path).catch(function () { return null; });
         }
         return cache[path];
       },
+      /* keys only, never the contents: enough to count a node without pulling
+         somebody's private record down to the browser */
+      count: function (path) {
+        return fetch(dbUrl(path) + '?shallow=true', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (v) {
+            if (v === null || v === undefined) return { n: 0, exists: false };
+            if (typeof v === 'object') return { n: Object.keys(v).length, exists: true };
+            return { n: 1, exists: true };
+          })
+          .catch(function () { return { n: 0, exists: false }; });
+      },
       /* the whole node, newest n rows kept here: the query form of the REST
          endpoint is refused on some nodes, a plain read never is */
       tail: function (path, n) {
+        if (ctx.blocked(path)) return Promise.resolve({});
         var key = 'tail:' + path + ':' + n;
         if (!cache[key]) {
           cache[key] = dbGet(path).then(function (val) {
@@ -335,12 +387,111 @@
         return cache[key];
       },
       logs: function (n) { return ctx.tail('admin_logs', n); },
-      set: function (path, value) { return dbWrite(path, value, 'PUT'); },
-      update: function (path, value) { return dbWrite(path, value, 'PATCH'); },
-      push: function (path, value) { return dbWrite(path, value, 'POST'); },
-      remove: function (path) { return dbWrite(path, null, 'DELETE'); }
+      set: function (path, value) { return ctx.blocked(path) ? Promise.reject(new Error('not-owner')) : dbWrite(path, value, 'PUT'); },
+      update: function (path, value) { return ctx.blocked(path) ? Promise.reject(new Error('not-owner')) : dbWrite(path, value, 'PATCH'); },
+      push: function (path, value) { return ctx.blocked(path) ? Promise.reject(new Error('not-owner')) : dbWrite(path, value, 'POST'); },
+      remove: function (path) { return ctx.blocked(path) ? Promise.reject(new Error('not-owner')) : dbWrite(path, null, 'DELETE'); }
     };
     return ctx;
+  }
+
+  /* A staff member may act only on somebody strictly below them. Equal rank is
+     refused, so no peer touches a peer, and the Owner is never a target for
+     anybody. The test is on the rank the target really holds, read from
+     roles/users, never on what the row looked like. */
+  function rankKey(value) {
+    var list = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(value)) : String(value || '').split(',');
+    var best = 'player', bestW = -1;
+    for (var i = 0; i < list.length; i++) {
+      var k = String(list[i] || '').trim().toLowerCase();
+      var w = ORDER[k];
+      if (w === undefined) continue;
+      if (w > bestW) { bestW = w; best = k; }
+    }
+    return best;
+  }
+  function rankWeight(value) {
+    var w = ORDER[rankKey(value)];
+    return w === undefined ? 0 : w;
+  }
+  /* Reads one account's rank straight from the database, bypassing the cache
+     the page warmed at mount. An authorization must never decide on a rank that
+     was true minutes ago: a Manager demoted while the panel is open must lose
+     the powers on the next action, not on the next reload.
+     Returns the raw role value, 'player' for an account with no rank, or null
+     when the read itself failed. null is a refusal: a rank you cannot confirm
+     is not a rank. */
+  async function freshRankOf(user) {
+    var who = String(user || '').trim();
+    if (!who) return null;
+    try {
+      var r = await fetch(dbUrl('roles/users/' + who), { cache: 'no-store' });
+      if (!r.ok) return null;
+      var v = await r.json();
+      if (v === null || v === undefined || v === '') return 'player';
+      return v;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /* The one decision that matters: is this actor allowed to act on this target,
+     right now. Both ranks are read fresh, here, and nothing cached is consulted.
+     It is called before the confirmation and again immediately before the
+     write. */
+  async function authorizeTarget(ctx, targetUser) {
+    if (!ctx || !ctx.me) return { ok: false, reason: 'no-actor' };
+    var actorRaw = await freshRankOf(ctx.me);
+    if (actorRaw === null) return { ok: false, reason: 'actor-unreadable' };
+    var targetRaw = await freshRankOf(targetUser);
+    if (targetRaw === null) return { ok: false, reason: 'target-unreadable' };
+    if (rankKey(targetRaw) === 'owner') return { ok: false, reason: 'owner-target' };
+    var mine = rankWeight(actorRaw);
+    if (!(mine > rankWeight(targetRaw))) return { ok: false, reason: 'not-below' };
+    return { ok: true, actorRank: mine, actorRaw: actorRaw, targetRaw: targetRaw };
+  }
+
+  /* display only: which tools a row offers. The decision never uses this. */
+  function canActOn(ctx, targetRoles) {
+    var mine = Number(ctx && ctx.rank) || 0;
+    var key = rankKey(targetRoles);
+    if (key === 'owner') return false;
+    return mine > rankWeight(targetRoles);
+  }
+  var RANK_WORD = {
+    owner: ['الأونر', 'Owner'], admin: ['أدمن', 'Admin'], partner: ['شريك', 'Partner'],
+    manager: ['مدير', 'Manager'], tester: ['تستر', 'Tester'], builder: ['بيلدر', 'Builder'],
+    player: ['لاعب عادي', 'a plain player']
+  };
+  function rankWord(value) {
+    var w = RANK_WORD[rankKey(value)] || RANK_WORD.player;
+    return T(w[0], w[1]);
+  }
+  async function refuseTarget(ctx, targetUser, name) {
+    var verdict = await authorizeTarget(ctx, targetUser);
+    if (verdict.ok) return true;
+    var who = name || T('الحساب ده', 'that account');
+    var why = verdict.reason === 'actor-unreadable' || verdict.reason === 'target-unreadable'
+      ? T('مش قادر أتأكد من الرتبة دلوقتي، فالإجراء اترفض ومفيش أي حاجة اتكتبت.',
+          'The rank could not be confirmed right now, so the action was refused and nothing was written.')
+      : T('مش مسموح: ' + who + ' رتبته ' + rankWord(verdict.targetRaw) + '، ومش أقل من رتبتك. الإجراء اترفض ومفيش أي حاجة اتكتبت.',
+          'Not allowed: ' + who + ' holds ' + rankWord(verdict.targetRaw) +
+          ', which is not below your rank. The action was refused and nothing was written.');
+    toast(why, 'err');
+    return false;
+  }
+
+  /* the button's existence is not the permission: every money handler asks
+     again, from the context, before it writes anything */
+  async function requireOwner(ctx) {
+    var raw = ctx && ctx.me ? await freshRankOf(ctx.me) : null;
+    if (raw !== null && rankKey(raw) === 'owner') return true;
+    toast(raw === null
+      ? T('مش قادر أتأكد من رتبتك دلوقتي، فالإجراء اترفض ومفيش أي حاجة اتكتبت.',
+          'Your rank could not be confirmed right now, so the action was refused and nothing was written.')
+      : T('الإجراء ده للأونر بس — اترفض ومفيش أي حاجة اتكتبت.',
+          'This action is Owner-only. It was refused and nothing was written.'), 'err');
+    return false;
   }
 
   function logRows(map) {
@@ -376,6 +527,9 @@
     }
     out.sort();
     var rows = await Promise.all(out.map(async function (u) {
+      /* the level and picture live in a private record: below Owner this is
+         not fetched at all, and the card shows the name and rank only */
+      if (!ctx.isOwner) return { user: u, xp: null, avatar: '', created: 0 };
       var d = (await ctx.node('users_data/' + u)) || {};
       return { user: u, xp: Number(d.xp || 0), avatar: d.profilePic || '', created: Number(d.createdAt || 0) };
     }));
@@ -471,6 +625,7 @@
           return { value: num(Object.keys(u).length), sub: T('من قايمة الحسابات', 'from the account list') };
         } },
         { ar: 'جديد آخر 7 أيام', en: 'New in 7 days', icon: 'crown', load: async function () {
+          if (!c.isOwner) return { value: '—', sub: T('الأرقام الخاصة للأونر بس', 'private numbers, Owner only') };
           var d = (await c.node('users_data')) || {};
           var cut = Date.now() - 7 * DAY;
           var n = Object.keys(d).filter(function (k) { return Number((d[k] || {}).createdAt || 0) >= cut; }).length;
@@ -805,16 +960,20 @@
           await logAction(c, 'owner_message', 'owner_inbox', v.text.slice(0, 40));
           return T('اتبعتت للأونر.', 'Sent to the owner.');
         } },
-      { id: 'note', ar: 'ملاحظة سريعة', en: 'Quick note',
-        desc: T('بتتسجل في ملاحظات الشركاء.', 'Recorded in ملاحظات الشركاء.'),
+      { id: 'note', targetGate: false, ar: 'ملاحظة سريعة', en: 'Quick note',
+        desc: T('بتوصل لصندوق الأونر نفسه، ومفيش عليها أي زرار قبول بيرقّي حد.', 'Lands in the owner inbox itself, with no accept button that could promote anyone.'),
         fields: [{ k: 'text', type: 'text', ar: 'الملاحظة', en: 'Note', required: true }],
         confirm: function () { return T('هنسجل الملاحظة؟', 'Record the note?'); },
         run: async function (v, c) {
-          await c.push(c.ref(c.db, 'admin_requests'), { user: c.me, text: v.text, status: 'pending', time: Date.now() });
-          await logAction(c, 'partner_note', 'admin_requests', v.text.slice(0, 40));
+          /* A partner's words go to the owner's inbox, never into a request
+             queue the owner panel can accept into a rank grant. This was a real
+             escalation: a partner note in admin_requests could be accepted and
+             set roles/admins/<partner>. */
+          await c.push(c.ref(c.db, 'messages/owner_inbox'), { from: 'Partner: ' + c.me, text: v.text, time: Date.now() });
+          await logAction(c, 'partner_note', 'messages/owner_inbox', v.text.slice(0, 40));
           return T('اتسجلت الملاحظة.', 'Note recorded.');
         } },
-      { id: 'meeting', ar: 'طلب اجتماع', en: 'Request a meeting',
+      { id: 'meeting', targetGate: false, ar: 'طلب اجتماع', en: 'Request a meeting',
         desc: T('بيتسجل في طلبات الاجتماع مع التاريخ.', 'Recorded in طلبات الاجتماع with the date.'),
         fields: [{ k: 'date', type: 'text', ar: 'التاريخ (YYYY-MM-DD)', en: 'Date (YYYY-MM-DD)', required: true },
           { k: 'reason', type: 'text', ar: 'السبب', en: 'Reason', required: true }],
@@ -896,6 +1055,7 @@
         return { value: 'x' + (e.multiplier || 2), sub: until ? T('لحد ' + fmtTime(until), 'until ' + fmtTime(until)) : T('من ' + fmtTime(Number(e.time || 0)), 'since ' + fmtTime(Number(e.time || 0))) };
       } },
       { ar: 'أرصدة اللاعبين', en: 'Player coin balances', icon: 'gem', load: async function () {
+        if (!c.isOwner) return { value: '—', sub: T('الأرقام الخاصة للأونر بس', 'private numbers, Owner only') };
         var d = (await c.node('users_data')) || {};
         var rolesMap = (await c.node('roles/users')) || {};
         var staff = ['owner', 'admin', 'manager', 'partner'];
@@ -938,6 +1098,7 @@
       confirm: function (v) { return T('هتمنح ' + v.role + ' لـ ' + v.user + '؟', 'Grant ' + v.role + ' to ' + v.user + '?'); },
       run: async function (v, c) {
         var cur = await c.node('roles/users/' + v.user);
+        if (!(await refuseTarget(c, v.user, v.user))) throw new Error(T('الرتبة مساوية أو أعلى من رتبتك', 'that rank is not below yours'));
         var res = window.NFRoles ? window.NFRoles.addRole(cur || '', v.role) : { ok: true, list: [v.role] };
         if (!res.ok) throw new Error(res.reason === 'duplicate' ? T('الرتبة معاه أصلاً', 'already held') : T('وصل لحد الرتب', 'rank limit reached'));
         var next = window.NFRoles ? window.NFRoles.toString(res.list) : res.list.join(',');
@@ -952,6 +1113,7 @@
       confirm: function (v) { return T('هنشيل ' + v.role + ' من ' + v.user + '؟', 'Revoke ' + v.role + ' from ' + v.user + '?'); },
       run: async function (v, c) {
         var cur = await c.node('roles/users/' + v.user);
+        if (!(await refuseTarget(c, v.user, v.user))) throw new Error(T('الرتبة مساوية أو أعلى من رتبتك', 'that rank is not below yours'));
         var res = window.NFRoles ? window.NFRoles.removeRole(cur || '', v.role) : { ok: true, list: [] };
         if (!res.ok) throw new Error(T('الرتبة مش معاه', 'not held'));
         var next = res.list.length ? (window.NFRoles ? window.NFRoles.toString(res.list) : res.list.join(',')) : 'Player';
@@ -1028,6 +1190,7 @@
       fields: [{ k: 'user', type: 'user', ar: 'اللاعب', en: 'Player', required: true }],
       confirm: function (v) { return T('هنحفظ نسخة من اقتصاد ' + v.user + '؟', 'Snapshot the economy of ' + v.user + '?'); },
       run: async function (v, c) {
+        if (!(await requireOwner(c))) return T('اترفض', 'refused');
         var d = (await c.node('users_data/' + v.user)) || {};
         await c.push('staff_rollback/' + v.user, { coins: Number(d.coins || 0), xp: Number(d.xp || 0), by: c.me, time: Date.now() });
         await logAction(c, 'economy_snapshot', v.user, 'coins ' + d.coins + ' · xp ' + d.xp);
@@ -1038,6 +1201,7 @@
       fields: [{ k: 'user', type: 'user', ar: 'اللاعب', en: 'Player', required: true }],
       confirm: function (v) { return T('هنرجع اقتصاد ' + v.user + ' لآخر نسخة؟', 'Roll ' + v.user + ' back to the newest snapshot?'); },
       run: async function (v, c) {
+        if (!(await requireOwner(c))) return T('اترفض', 'refused');
         var snaps = (await c.node('staff_rollback/' + v.user)) || {};
         var keys = Object.keys(snaps).sort(function (a, b) { return (snaps[b].time || 0) - (snaps[a].time || 0); });
         if (!keys.length) throw new Error(T('مفيش نسخة محفوظة للاعب ده', 'no snapshot for this player'));
@@ -1046,7 +1210,9 @@
         await logAction(c, 'economy_rollback', v.user, 'coins ' + s.coins + ' · xp ' + s.xp);
         return T('رجع لنسخة ' + fmtDate(s.time), 'restored the snapshot from ' + fmtDate(s.time));
       } },
-    { id: 'msg', ar: 'رسالة للاعب', en: 'Message a player',
+    /* Sending a message is not an action against anybody: a Manager may write
+       to the Owner. This flag keeps it out of the rank gate on purpose. */
+    { id: 'msg', targetGate: false, ar: 'رسالة للاعب', en: 'Message a player',
       desc: T('بتوصل في صندوق اللاعب.', 'Lands in the player inbox.'),
       fields: [{ k: 'user', type: 'user', ar: 'اللاعب', en: 'Player', required: true },
         { k: 'text', type: 'textarea', ar: 'الرسالة', en: 'Message', required: true }],
@@ -1285,7 +1451,10 @@
       var av = m.avatar || 'pic/Logo.png';
       return '<div class="nf-member">' +
         '<img class="nf-member-av" src="' + esc(av) + '" alt="" onerror="this.src=\'pic/Logo.png\'">' +
-        '<div class="nf-member-id"><b>' + esc(m.user) + '</b><span>' + esc(T('مستوى ', 'level ') + num(levelOf(m.xp)) + ' · ' + num(m.xp) + ' XP') + '</span></div>' +
+        '<div class="nf-member-id"><b>' + esc(m.user) + '</b><span>' +
+          (m.xp === null || m.xp === undefined
+            ? esc(T('المستوى للأونر بس', 'level shown to the Owner only'))
+            : esc(T('مستوى ', 'level ') + num(levelOf(m.xp)) + ' · ' + num(m.xp) + ' XP')) + '</span></div>' +
         '<div class="nf-member-when' + (when ? '' : ' unknown') + '"><span>' + esc(T('الرتبة من', 'rank since')) + '</span><b>' + esc(when ? fmtDay(when) : T('مش مسجل', 'not recorded')) + '</b></div>' +
         '</div>';
     }).join('') + '</div>';
@@ -1384,6 +1553,22 @@
         var v = readActionValues(card);
         var missing = (a.fields || []).some(function (f) { return f.required && !v[f.k]; });
         if (missing) { out.className = 'nf-act-out nf-err'; out.textContent = T('كمّل الحقول المطلوبة الأول.', 'Fill the required fields first.'); return; }
+        /* any action that names a player is bound by the same rule as the
+           buttons in the players list: strictly lower rank, never a peer.
+           An action marked targetGate:false (sending a message) is not an
+           action against anyone and stays reachable at every rank. */
+        if (v.user && a.targetGate !== false) {
+          var verdict = await authorizeTarget(ctx, v.user);
+          if (!verdict.ok) {
+            out.className = 'nf-act-out nf-err';
+            out.textContent = verdict.reason === 'actor-unreadable' || verdict.reason === 'target-unreadable'
+              ? T('مش قادر أتأكد من الرتبة دلوقتي، والإجراء اترفض.', 'The rank could not be confirmed; the action was refused.')
+              : T('رتبة ' + v.user + ' مساوية أو أعلى من رتبتك، والإجراء اترفض.',
+                  v.user + "'s rank is equal to or above yours; the action was refused.");
+            toast(out.textContent, 'err');
+            return;
+          }
+        }
         var q = a.confirm ? a.confirm(v) : T('تنفّذ الإجراء ده؟', 'Run this action?');
         var ok = await confirmBox(q, a.danger);
         if (!ok) return;
@@ -1391,6 +1576,13 @@
         out.className = 'nf-act-out';
         out.textContent = T('بينفّذ…', 'running…');
         try {
+          /* the second read, immediately before the write: the rank that
+             mattered when the dialog opened may already be gone */
+          if (v.user && a.targetGate !== false) {
+            var again = await authorizeTarget(ctx, v.user);
+            if (!again.ok) throw new Error(T('الرتبة اتغيرت قبل التنفيذ، والإجراء اترفض.',
+              'The rank changed before the write; the action was refused.'));
+          }
           var msg = await a.run(v, ctx, out);
           if (msg) { out.className = 'nf-act-out'; out.textContent = msg; toast(msg); }
           if (a.tool !== true && reload) setTimeout(reload, 900);
@@ -1453,6 +1645,7 @@
       '<div class="nf-tabs" role="tablist">' +
       '<button class="nf-tab is-on" type="button" data-jump="nfDeckTop">' + esc(T('غرفة القيادة', 'Bridge')) + '</button>' +
       '<button class="nf-tab" type="button" data-jump="nfDeckStaff">' + esc(T('الرتب والصلاحيات', 'Ranks and permissions')) + '</button>' +
+      '<button class="nf-tab" type="button" data-jump="nfDeckPlayers">' + esc(T('اللاعبين', 'Players')) + '</button>' +
       '<button class="nf-tab" type="button" data-jump="nfDeckTail">' + esc(T('الجداول', 'Tables')) + '</button>' +
       '<button class="nf-tab" type="button" data-jump="nfDeckLog">' + esc(T('سجل الإجراءات', 'Action log')) + '</button>' +
       '</div>' +
@@ -1504,8 +1697,7 @@
           '<em>' + esc(r.host ? '@' + r.host : T('بدون مستضيف', 'no host')) + '</em></div>';
       }).join('') + '</div>' : '<div class="nf-empty-line">' + esc(T('مفيش غرف مفتوحة دلوقتي.', 'No room is open right now.')) + '</div>') +
       '<p class="nf-hint">' + esc(T('قراءة بس: الدخول من غير ما اسمك يبان محتاج لسنر في صفحات اللعب، ولسه مش موصول.', 'Read only: entering unseen needs a listener on the play pages, not wired yet.')) + '</p></div>' +
-      '<div class="nf-block"><h3>' + svg('users') + esc(T('إدارة المستخدمين والقائمة السوداء', 'Players and the blacklist')) + '</h3>' +
-      '<div id="nfPlayersBlock"><div class="nf-skeleton"></div></div></div>' +
+
       '<div class="nf-block"><h3>' + svg('info') + esc(T('نبض الصفحات', 'Page pulse')) + '</h3>' +
       (pulseTop.length
         ? '<div class="nf-pulse-map">' + pulseTop.map(function (r) {
@@ -1518,6 +1710,9 @@
 
       '</div></div>' +
 
+      '<div class="nf-card-body" id="nfDeckPlayers">' +
+      '<div class="nf-block"><h3>' + svg('users') + esc(T('إدارة المستخدمين والقائمة السوداء', 'Players and the blacklist')) + '</h3>' +
+      '<div id="nfPlayersBlock"><div class="nf-skeleton"></div></div></div></div>' +
       '<div class="nf-card-body" id="nfDeckOps">' +
       '<div class="nf-block"><h3>' + svg('clipboard') + esc(T('المحتوى والمجتمع', 'Content and community')) + '</h3>' +
       '<div id="nfContentBlock"><div class="nf-skeleton"></div></div></div>' +
@@ -1608,9 +1803,12 @@
   async function fillPlayers(host, ctx) {
     var box = host.querySelector('#nfPlayersBlock');
     if (!box) return;
+    var owner = !!ctx.isOwner;
     var names = (await ctx.node('usernames')) || {};
     var rolesMap = (await ctx.node('roles/users')) || {};
-    var data = (await ctx.node('users_data')) || {};
+    /* below Owner this is never requested: the data layer refuses it, and the
+       row is built without any balance field at all */
+    var data = owner ? ((await ctx.node('users_data')) || {}) : {};
     var warns = (await ctx.node('warnings')) || {};
     var bans = (await ctx.node('banned_users')) || {};
     var verified = (await ctx.node('verified_users')) || {};
@@ -1618,7 +1816,12 @@
       var d = data[u] || {};
       return {
         user: u, rank: String(rolesMap[u] || T('لاعب', 'Player')),
-        xp: Number(d.xp || 0), coins: Number(d.coins || 0),
+        xp: owner ? Number(d.xp || 0) : null, coins: owner ? Number(d.coins || 0) : null,
+        /* gems are the premium currency: users_data/<user>/gems, the same
+           number assets/shop/shop.js charges and pt-gems.js shows. A player
+           who never bought gems has no key at all, which is a real zero. */
+        gems: owner ? Number(d.gems || 0) : null,
+        actable: canActOn(ctx, rolesMap[u]),
         banned: !!bans[u], warned: !!warns[u], verified: !!(verified[u] || d.verified)
       };
     });
@@ -1627,10 +1830,14 @@
       '<input class="nf-search" id="nfPlayerSearch" type="search" placeholder="' + esc(T('ابحث باسم اللاعب', 'Search a player')) + '">' +
       '<div class="nf-table-wrap nf-table-tall"><table class="nf-table nf-table-mini"><thead><tr>' +
       '<th>' + esc(T('اللاعب', 'Player')) + '</th><th>' + esc(T('الرتبة', 'Rank')) + '</th>' +
-      '<th>' + esc(T('الخبرة', 'XP')) + '</th><th>' + esc(T('الكوينز', 'Coins')) + '</th>' +
+      (owner
+        ? '<th>' + esc(T('الخبرة', 'XP')) + '</th><th>' + esc(T('الكوينز', 'Coins')) + '</th><th>' + esc(T('الجواهر', 'Gems')) + '</th>'
+        : '') +
       '<th>' + esc(T('إجراء', 'Action')) + '</th></tr></thead><tbody id="nfPlayersBody"></tbody></table></div>' +
       '<p class="nf-hint">' + esc(T('دوس على اللاعب تفتح أدواته. كل أداة بتسأل قبل ما تكتب، وبتقول لك بعدها اللي اتغير.',
-        'Tap a player to open their tools. Every action asks first and then tells you what changed.')) + '</p>';
+        'Tap a player to open their tools. Every action asks first and then tells you what changed.')) + '</p>' +
+      (owner ? '' : '<p class="nf-hint nf-private">' + esc(T('أرقام اللاعبين الخاصة — الكوينز والجواهر والخبرة — بتظهر للأونر بس. الأدوات اللي مش محتاجة الأرقام شغالة عادي.',
+        'A player\'s private numbers (coins, gems, XP) are shown to the Owner only. The tools that do not need them still work.')) + '</p>');
 
     function rowHtml(r) {
       return '<tr class="nf-prow" data-u="' + esc(r.user) + '">' +
@@ -1639,26 +1846,44 @@
         (r.warned ? ' <span class="nf-ok">' + esc(T('عليه تحذير', 'warned')) + '</span>' : '') +
         (r.verified ? ' <span class="nf-ok">✓</span>' : '') + '</td>' +
         '<td>' + esc(r.rank) + '</td>' +
-        '<td>' + esc(num(r.xp)) + '</td>' +
-        '<td>' + esc(num(r.coins)) + '</td>' +
-        '<td><button class="nf-chip" data-open="' + esc(r.user) + '" type="button">' + esc(T('أدوات', 'Tools')) + '</button></td></tr>';
+        (owner
+          ? '<td>' + esc(num(r.xp)) + '</td><td>' + esc(num(r.coins)) + '</td><td>' + esc(num(r.gems)) + '</td>'
+          : '') +
+        '<td>' + (r.actable
+          ? '<button class="nf-chip" data-open="' + esc(r.user) + '" type="button">' + esc(T('أدوات', 'Tools')) + '</button>'
+          : '<button class="nf-chip" data-open="' + esc(r.user) + '" type="button">' + esc(T('رسالة', 'Message')) + '</button>' +
+            '<span class="nf-noact">' + esc(T('رتبته مساوية أو أعلى', 'equal or higher rank')) + '</span>') + '</td></tr>';
+    }
+
+    /* a row at or above the viewer offers one thing only: a message */
+    function openMessageOnly(r) {
+      var b = function (act, label) {
+        return '<button class="nf-chip" data-do="' + act + '" data-u="' + esc(r.user) + '" type="button">' + esc(label) + '</button>';
+      };
+      return '<tr class="nf-tools" data-tools="' + esc(r.user) + '"><td colspan="' + (owner ? 6 : 3) + '"><div class="nf-tools-in">' +
+        b('msg', T('رسالة', 'Message')) +
+        '<span class="nf-noact">' + esc(T('باقي الأدوات للأونر أو لرتبة أعلى منه', 'the rest of the tools need a rank above theirs')) + '</span>' +
+        '</div></td></tr>';
     }
 
     function toolsHtml(r) {
       var b = function (act, label, cls) {
         return '<button class="nf-chip ' + (cls || '') + '" data-do="' + act + '" data-u="' + esc(r.user) + '" type="button">' + esc(label) + '</button>';
       };
-      return '<tr class="nf-tools" data-tools="' + esc(r.user) + '"><td colspan="5"><div class="nf-tools-in">' +
+      return '<tr class="nf-tools" data-tools="' + esc(r.user) + '"><td colspan="' + (owner ? 6 : 3) + '"><div class="nf-tools-in">' +
         b('warn', r.warned ? T('تغيير التحذير', 'Edit warning') : T('تحذير', 'Warn')) +
         (r.warned ? b('unwarn', T('مسح التحذير', 'Clear warning')) : '') +
         b(r.banned ? 'unban' : 'ban', r.banned ? T('فك الحظر', 'Unban') : T('حظر', 'Ban'), r.banned ? '' : 'nf-chip-red') +
-        b('coins+', T('+ كوينز', '+ coins')) + b('coins-', T('- كوينز', '- coins')) +
-        b('xp+', T('+ خبرة', '+ XP')) + b('xp-', T('- خبرة', '- XP')) +
+        (owner
+          ? b('coins+', T('+ كوينز', '+ coins')) + b('coins-', T('- كوينز', '- coins')) +
+            b('gems+', T('+ جواهر', '+ gems')) + b('gems-', T('- جواهر', '- gems')) +
+            b('xp+', T('+ خبرة', '+ XP')) + b('xp-', T('- خبرة', '- XP')) +
+            b('xp0', T('تصفير الخبرة', 'Reset XP'))
+          : '') +
         b('msg', T('رسالة', 'Message')) +
         b(r.verified ? 'unverify' : 'verify', r.verified ? T('إلغاء التوثيق', 'Unverify') : T('توثيق', 'Verify')) +
         b('badge+', T('بادج', 'Badge')) +
         b('badge-', T('شيل بادج', 'Remove badge')) +
-        b('xp0', T('تصفير الخبرة', 'Reset XP')) +
         b('kick', T('طرد', 'Kick'), 'nf-chip-red') +
         b('delete', T('حذف الحساب', 'Delete account'), 'nf-chip-red') +
         '</div></td></tr>';
@@ -1691,6 +1916,10 @@
         if (row) { row.remove(); return; }
         var target = list.filter(function (r) { return r.user === u0; })[0];
         if (!target) return;
+        if (!target.actable) {
+          open.closest('tr').insertAdjacentHTML('afterend', openMessageOnly(target));
+          return;
+        }
         open.closest('tr').insertAdjacentHTML('afterend', toolsHtml(target));
         return;
       }
@@ -1698,18 +1927,36 @@
       if (!btn) return;
       var u = btn.getAttribute('data-u');
       var what = btn.getAttribute('data-do');
+      var MONEY = { 'coins+': 1, 'coins-': 1, 'gems+': 1, 'gems-': 1, 'xp+': 1, 'xp-': 1, 'xp0': 1 };
+      /* the target's rank is read again here: the handler is the door, and the
+         row that offered the button is only the sign on it */
+      /* messaging is the one tool that is not an action against the player.
+         Everything else re-reads both ranks from the database right now. */
+      if (what !== 'msg' && !(await refuseTarget(ctx, u, u))) { btn.disabled = false; return; }
+      if (MONEY[what] && !(await requireOwner(ctx))) { btn.disabled = false; return; }
       var rec = list.filter(function (r) { return r.user === u; })[0] || {};
+      /* The check above happens before the dialog. A dialog is time: the target
+         may be promoted or the actor demoted while it is open, so every write
+         below asks again, here, immediately before it writes. */
+      async function recheck() {
+        if (what === 'msg') return true;
+        if (!(await refuseTarget(ctx, u, u))) return false;
+        if (MONEY[what] && !(await requireOwner(ctx))) return false;
+        return true;
+      }
       btn.disabled = true;
       try {
         if (what === 'warn') {
           var wt = await ask(T('نص التحذير على ' + u, 'Warning text for ' + u));
           if (!wt) return;
           if (!(await sure(T('هنسجل تحذير على ' + u + '؟', 'Log a warning on ' + u + '?')))) return;
+          if (!(await recheck())) return;
           await ctx.set('warnings/' + u, { text: wt, by: ctx.me, time: Date.now() });
           await logAction(ctx, 'warn', u, wt.slice(0, 40));
           toast(T('اتسجل تحذير على ' + u, 'Warning logged on ' + u));
         } else if (what === 'unwarn') {
           if (!(await sure(T('هنمسح تحذير ' + u + '؟', 'Clear the warning on ' + u + '?')))) return;
+          if (!(await recheck())) return;
           await ctx.remove('warnings/' + u);
           await logAction(ctx, 'clear_warning', u, '');
           toast(T('اتمسح التحذير', 'Warning cleared'));
@@ -1717,32 +1964,51 @@
           var rs = await ask(T('سبب حظر ' + u, 'Reason for banning ' + u));
           if (!rs) return;
           if (!(await sure(T('هنحظر ' + u + '؟', 'Ban ' + u + '?'), true))) return;
+          if (!(await recheck())) return;
           await ctx.set('banned_users/' + u, { reason: rs, by: ctx.me, time: Date.now() });
           await logAction(ctx, 'ban', u, rs.slice(0, 40));
           toast(T('اتحظر ' + u, 'Banned ' + u));
         } else if (what === 'unban') {
           if (!(await sure(T('هنفك الحظر عن ' + u + '؟', 'Unban ' + u + '?')))) return;
+          if (!(await recheck())) return;
           await ctx.remove('banned_users/' + u);
           await logAction(ctx, 'unban', u, '');
           toast(T('اتفك الحظر', 'Unbanned'));
-        } else if (what === 'coins+' || what === 'coins-') {
-          var ca = await ask(T('كام كوين تزود لـ ' + u + '؟', 'How many coins for ' + u + '?'));
+        } else if (what === 'coins+' || what === 'coins-' || what === 'gems+' || what === 'gems-') {
+          var isGem = what.indexOf('gems') === 0;
+          var curPath = 'users_data/' + u + (isGem ? '/gems' : '/coins');
+          var ca = await ask(isGem
+            ? T('كام جوهرة لـ ' + u + '؟', 'How many gems for ' + u + '?')
+            : T('كام كوين تزود لـ ' + u + '؟', 'How many coins for ' + u + '?'));
           if (!ca) return;
           var cn = Math.abs(Number(ca) || 0);
-          var dir = what === 'coins+' ? 1 : -1;
-          if (!(await sure(T((dir > 0 ? 'هنزود ' : 'هنخصم ') + num(cn) + T(' كوين لـ ', ' coins for ') + u + '؟', (dir > 0 ? 'Add ' : 'Take ') + num(cn) + ' coins ' + (dir > 0 ? 'for ' : 'from ') + u + '?')))) return;
-          var curC = Number((await ctx.node('users_data/' + u + '/coins')) || 0);
+          if (!cn) { toast(T('الرقم لازم يكون أكبر من صفر.', 'The amount has to be more than zero.'), 'err'); return; }
+          var dir = (what === 'coins+' || what === 'gems+') ? 1 : -1;
+          var unit = isGem ? T('جوهرة', 'gems') : T('كوين', 'coins');
+          if (!(await sure(T((dir > 0 ? 'هنزود ' : 'هنخصم ') + num(cn) + ' ' + unit + ' ' + (dir > 0 ? 'لـ ' : 'من ') + u + '؟',
+            (dir > 0 ? 'Add ' : 'Take ') + num(cn) + ' ' + unit + ' ' + (dir > 0 ? 'for ' : 'from ') + u + '?'), dir < 0))) return;
+          /* the money check again after the confirmation, then the balance read
+             fresh: two changes in a row would otherwise both start from the
+             number the page loaded */
+          if (!(await recheck())) return;
+          var snapNow = await ctx.get(curPath);
+          var curC = Number((snapNow && snapNow.exists() ? snapNow.val() : 0) || 0);
           var nextC = Math.max(0, curC + dir * cn);
-          await ctx.set('users_data/' + u + '/coins', nextC);
-          await logAction(ctx, dir > 0 ? 'add_coins' : 'remove_coins', u, String(dir * cn));
-          toast(T('الرصيد بقى ' + num(nextC), 'Balance is now ' + num(nextC)));
+          if (dir < 0 && cn > curC) {
+            toast(T('الرصيد ' + num(curC) + ' بس، فمش هنخصم أكتر منه.', 'The balance is only ' + num(curC) + ', so it stops at zero.'), 'err');
+          }
+          await ctx.set(curPath, nextC);
+          await logAction(ctx, (dir > 0 ? 'add_' : 'remove_') + (isGem ? 'gems' : 'coins'), u, String(dir * cn));
+          toast(T((isGem ? 'الجواهر بقت ' : 'الرصيد بقى ') + num(nextC), (isGem ? 'Gems are now ' : 'Balance is now ') + num(nextC)));
         } else if (what === 'xp+' || what === 'xp-') {
           var xa = await ask(T('كام خبرة لـ ' + u + '؟', 'How much XP for ' + u + '?'));
           if (!xa) return;
           var xn = Math.abs(Number(xa) || 0);
           var xd = what === 'xp+' ? 1 : -1;
           if (!(await sure(T((xd > 0 ? 'هنزود ' : 'هنخصم ') + num(xn) + ' XP ' + (xd > 0 ? 'لـ ' : 'من ') + u + '؟', (xd > 0 ? 'Add ' : 'Take ') + num(xn) + ' XP ' + (xd > 0 ? 'for ' : 'from ') + u + '?')))) return;
-          var curX = Number((await ctx.node('users_data/' + u + '/xp')) || 0);
+          if (!(await recheck())) return;
+          var snapX = await ctx.get('users_data/' + u + '/xp');
+          var curX = Number((snapX && snapX.exists() ? snapX.val() : 0) || 0);
           var nextX = Math.max(0, curX + xd * xn);
           await ctx.set('users_data/' + u + '/xp', nextX);
           await logAction(ctx, xd > 0 ? 'add_xp' : 'remove_xp', u, String(xd * xn));
@@ -1757,6 +2023,7 @@
         } else if (what === 'verify' || what === 'unverify') {
           var on = what === 'verify';
           if (!(await sure(T(on ? 'هنوثّق ' + u + '؟' : 'هنلغي توثيق ' + u + '؟', (on ? 'Verify ' : 'Unverify ') + u + '?')))) return;
+          if (!(await recheck())) return;
           if (on) {
             await ctx.set('verified_users/' + u, true);
             await ctx.set('users_data/' + u + '/verified', 1);
@@ -1768,6 +2035,7 @@
           toast(on ? T('اتوثّق', 'Verified') : T('اتلغى التوثيق', 'Unverified'));
         } else if (what === 'kick') {
           if (!(await sure(T('هنطرد ' + u + ' من الموقع دلوقتي؟', 'Kick ' + u + ' out now?'), true))) return;
+          if (!(await recheck())) return;
           await ctx.set('kick_signals/' + u, { by: ctx.me, time: Date.now() });
           await logAction(ctx, 'kick', u, '');
           toast(T('اتطرد', 'Kicked'));
@@ -1778,18 +2046,23 @@
             ? T('هندي ' + u + ' بادج ' + bid + '؟', 'Give ' + u + ' the badge ' + bid + '?')
             : T('هنشيل بادج ' + bid + ' من ' + u + '؟', 'Take the badge ' + bid + ' from ' + u + '?');
           if (!(await sure(bq))) return;
+          if (!(await recheck())) return;
           if (what === 'badge+') await ctx.set('badges/' + u + '/' + bid, true);
           else await ctx.remove('badges/' + u + '/' + bid);
           await logAction(ctx, what === 'badge+' ? 'badge_add' : 'badge_remove', u, bid);
           toast(T('اتعمل', 'Done'));
         } else if (what === 'xp0') {
           if (!(await sure(T('هنصفّر خبرة ' + u + ' خالص؟', 'Reset ' + u + "'s XP to zero?"), true))) return;
+          if (!(await recheck())) return;
           await ctx.set('users_data/' + u + '/xp', 0);
           await logAction(ctx, 'xp_reset', u, '0');
           toast(T('اتصفّرت', 'Reset'));
         } else if (what === 'delete') {
           if (!(await sure(T('هنمسح حساب ' + u + ' بالكامل؟', 'Delete the whole account of ' + u + '?'), true))) return;
           if (!(await sure(T('أخر تأكيد: الحساب وبياناته هيتمسحوا ومفيش رجوع.', 'Last check: the account and its data are deleted with no way back.'), true))) return;
+          /* the delete is the one action that cannot be undone: the ranks are
+             read again here, after both dialogs, before a single key is removed */
+          if (!(await recheck())) return;
           await Promise.all([
             ctx.remove('usernames/' + u), ctx.remove('roles/users/' + u), ctx.remove('users_data/' + u),
             ctx.remove('warnings/' + u), ctx.remove('banned_users/' + u), ctx.remove('badges/' + u),
@@ -2160,11 +2433,18 @@
           var names = Object.keys((await ctx.node('usernames')) || {});
           if (!names.length) { toast(T('مفيش لاعبين', 'no players'), 'err'); return; }
           var pick = [];
-          var pool = names.slice();
+          /* names at or above the actor never enter the pool, and each one is
+             checked against a fresh read, not the list the page loaded */
+          var pool = [];
+          for (var pi = 0; pi < names.length; pi++) {
+            if ((await authorizeTarget(ctx, names[pi])).ok) pool.push(names[pi]);
+          }
           var howMany = act === 'prize_one' ? 1 : 3;
           while (pick.length < howMany && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
           if (!(await sure2(T('هندي ' + num(amount) + ' كوين لـ ' + pick.join(' ، ') + '؟', 'Give ' + num(amount) + ' coins to ' + pick.join(', ') + '?'), false))) return;
           for (var i = 0; i < pick.length; i++) {
+            if (!(await requireOwner(ctx))) return;
+            if (!(await authorizeTarget(ctx, pick[i])).ok) continue;
             var cur = Number((await ctx.node('users_data/' + pick[i] + '/coins')) || 0);
             await ctx.set('users_data/' + pick[i] + '/coins', cur + amount);
           }
@@ -2173,10 +2453,16 @@
         } else if (act === 'give_coins' || act === 'give_xp') {
           var amt = Number(await ask2(T('كام لكل لاعب؟', 'How much for every player?'), '100'));
           if (!amt) return;
-          var all = Object.keys((await ctx.node('usernames')) || {});
+          var everyName = Object.keys((await ctx.node('usernames')) || {});
+          var all = [];
+          for (var ai = 0; ai < everyName.length; ai++) {
+            if ((await authorizeTarget(ctx, everyName[ai])).ok) all.push(everyName[ai]);
+          }
           if (!(await sure2(T('هنوزّع ' + num(amt) + ' على ' + num(all.length) + ' لاعب؟', 'Give ' + num(amt) + ' to ' + num(all.length) + ' players?'), false))) return;
           var field = act === 'give_coins' ? 'coins' : 'xp';
           for (var j = 0; j < all.length; j++) {
+            if (!(await requireOwner(ctx))) return;
+            if (!(await authorizeTarget(ctx, all[j])).ok) continue;
             var c0 = Number((await ctx.node('users_data/' + all[j] + '/' + field)) || 0);
             await ctx.set('users_data/' + all[j] + '/' + field, c0 + amt);
           }
@@ -2219,10 +2505,12 @@
     var out = [];
     for (var i = 0; i < TAIL_NODES.length; i++) {
       var n = TAIL_NODES[i];
+      /* keys only, never contents: counting a table must not pull somebody's
+         private record into the browser */
+      if (ctx.blocked(n)) { out.push({ node: n, count: null, live: true }); continue; }
       try {
-        var v = await ctx.node(n);
-        var c = (v && typeof v === 'object') ? Object.keys(v).length : (v == null ? 0 : 1);
-        out.push({ node: n, count: c, live: v != null });
+        var c = await ctx.count(n);
+        out.push({ node: n, count: c.n, live: c.exists });
       } catch (e) { out.push({ node: n, count: 0, live: false }); }
     }
     var liveN = out.filter(function (r) { return r.live; }).length;
@@ -2230,13 +2518,14 @@
       '<div class="nf-line"><b>' + esc(T('الجداول الخارجية', 'The outer tables')) + '</b><span>' + esc(T(num(liveN) + ' من ' + num(out.length) + ' موجودين بفعل', num(liveN) + ' of ' + num(out.length) + ' really exist')) + '</span>' +
       '<button class="nf-chip" data-t="csv" type="button">' + esc(T('تصدير CSV', 'Export CSV')) + '</button></div>' +
       '<div class="nf-tail">' + out.map(function (r) {
-        return '<div class="nf-line' + (r.live ? '' : ' nf-dim') + '"><b>' + esc(r.node) + '</b><em>' + esc(num(r.count)) + '</em></div>';
+        return '<div class="nf-line' + (r.live ? '' : ' nf-dim') + '"><b>' + esc(r.node) + '</b><em>' +
+          esc(r.count === null ? '—' : num(r.count)) + '</em></div>';
       }).join('') + '</div>';
     box.addEventListener('click', async function (ev) {
       var b = ev.target.closest('button[data-t]');
       if (!b || b.getAttribute('data-t') !== 'csv') return;
       if (!(await sure2(T('هنصدر جدول بكل الأرقام دي؟', 'Export every count here?'), false))) return;
-      var rows = [['node', 'count']].concat(out.map(function (r) { return [r.node, r.count]; }));
+      var rows = [['node', 'count']].concat(out.map(function (r) { return [r.node, r.count === null ? '' : r.count]; }));
       download('owner-tables.csv', rows.map(function (r) { return r.join(','); }).join('\n'));
       toast(T('اتصدر', 'Exported'));
     });
@@ -2277,6 +2566,13 @@
   async function fillMessages(host, ctx) {
     var box = host.querySelector('#nfMsgsBlock');
     if (!box) return;
+    /* messages are somebody's private words: the Owner rank reads them, any
+       other rank that reaches this shell gets one line instead of a card */
+    if (!ctx.isOwner) {
+      box.innerHTML = '<div class="nf-empty-line nf-private">' + esc(T('الرسايل وأرقام اللاعبين بيانات خاصة، وبتظهر للأونر بس.',
+        'Messages and player numbers are private and shown to the Owner only.')) + '</div>';
+      return;
+    }
     var inbox = (await ctx.node('messages/owner_inbox')) || {};
     var chat = (await ctx.node('admin_chat/partner')) || {};
     var notes = (await ctx.node('admin_requests')) || {};
@@ -2612,10 +2908,18 @@
   var REFUSE_TEXT = {
     'no-auth': ['مفيش حساب مسجل دخول', 'no account is signed in'],
     'not-account': ['الحساب المسجل دخول مش حساب موجود على الموقع', 'the signed-in account is not a site account'],
-    'rank': ['الحساب مش معاه رتبة الأونر', 'the account does not hold the Owner rank'],
     'no-answer': ['التحقق من الدخول مردّش', 'the sign-in check did not answer'],
     'error': ['التحقق من الدخول حصل فيه خطأ', 'the sign-in check failed']
   };
+  /* the rank refusal names the rank the page actually asks for, not the Owner
+     on every page */
+  function refuseRankText(panelKey) {
+    var p = PANELS[panelKey] || {};
+    var word = RANK_WORD[String(p.rank || '').toLowerCase()];
+    var name = word ? T(word[0], word[1]) : T('الرتبة المطلوبة', 'the required rank');
+    return [T('الحساب مش معاه رتبة ' + name, 'the account does not hold the ' + (word ? word[1] : 'required') + ' rank'),
+      T('الحساب مش معاه رتبة ' + name, 'the account does not hold the ' + (word ? word[1] : 'required') + ' rank')];
+  }
 
   async function mount() {
     var panelKey = document.body.getAttribute('data-nf-panel');
@@ -2626,7 +2930,9 @@
     /* nothing is drawn until the gate answers, and a refusal draws only the deny screen */
     var gate = await waitGate(13000);
     if (!gate || !gate.ok) {
-      var why = REFUSE_TEXT[gate && gate.reason] || REFUSE_TEXT['no-answer'];
+      var why = (gate && gate.reason === 'rank')
+        ? refuseRankText(panelKey)
+        : (REFUSE_TEXT[gate && gate.reason] || REFUSE_TEXT['no-answer']);
       renderRefused(panelKey, { list: (gate && gate.roles) || [] }, why);
       return;
     }
@@ -2634,6 +2940,10 @@
     if (!user) { renderRefused(panelKey, { list: gate.roles || [] }, REFUSE_TEXT['not-account']); return; }
     var ctx = makeCtx(user);
     var roles = await readRoles(ctx, user);
+    /* who is looking at this panel decides what is drawn, not only which panel
+       opens: private player data is Owner-only everywhere in the shell */
+    ctx.rank = roles.rank;
+    ctx.isOwner = Number(roles.rank) >= ORDER.owner;
     var knownRanks = await heldRanks(ctx);
     buildChrome(panelKey, roles, knownRanks);
     var d = (await ctx.node('users_data/' + user)) || {};
