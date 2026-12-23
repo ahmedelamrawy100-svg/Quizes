@@ -625,7 +625,7 @@ function t(k){return (T[lang]&&T[lang][k])||T.ar[k]||k;}
 
 /* ---------------- state ---------------- */
 var S={users:null,teams:null,clans:null,scores:null,speed:null,q:'',view:'players',clan:'all',me:''};
-var OWNER=['ahmed','owner'];   /* the owner account never shows on the board (same rule the old page used) */
+var OWNER=[];   /* accounts hidden from the board — the list lives in site_config/hidden_from_leaderboard */
 
 /* ---------------- helpers ---------------- */
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -975,6 +975,11 @@ function boot(){
     return import('https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js').then(function(D){
       var app=A.getApps().length?A.getApp():A.initializeApp(FB);
       var db=D.getDatabase(app);
+      D.onValue(D.ref(db,'site_config/hidden_from_leaderboard'),function(s){
+        var v=s.val();
+        OWNER=(Array.isArray(v)?v:Object.keys(v||{}).filter(function(k){return v[k];})).map(function(n){return String(n).toLowerCase();});
+        if(S.loaded){ renderPlayers(); renderClans(); renderSpeed(); }
+      },function(){});
       D.onValue(D.ref(db,'users_data'),function(s){
         S.users=s.val()||{}; S.loaded=true;
         $('#offlineBox').classList.remove('is-on');
