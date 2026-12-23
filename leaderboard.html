@@ -216,11 +216,16 @@ button{font-family:inherit}
   font-size:clamp(15px,1.6vw,21px);font-weight:900;
 }
 .pod-ava .face img{width:100%;height:100%;object-fit:cover}
-.pod-ava .frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.pod-crown{position:absolute;top:-26%;left:50%;transform:translateX(-50%);width:74%;height:auto;z-index:2;
-  filter:drop-shadow(0 4px 10px rgba(245,181,49,.55))}
+/* the podium avatar carries the player's rank frame, the same component the
+   profile and the arena draw. The face is inset 9% of the box, so a frame at
+   104% of the box is 1.27x the face circle: the ratio that puts the component's
+   39-41 unit inner edge exactly on the avatar's edge. */
+.pod-ava > .pt-rf{
+  inset:auto;left:50%;top:50%;width:104%;height:auto;aspect-ratio:1/1;
+  transform:translate(-50%,-50%);
+}
 .pod-badge{
-  position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);z-index:2;
+  position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);z-index:4;   /* above the rank frame */
   width:clamp(19px,1.8vw,24px);height:clamp(19px,1.8vw,24px);border-radius:50%;
   display:grid;place-items:center;font-family:var(--pt-font-head);font-size:10px;font-weight:900;
   border:1.5px solid rgba(255,255,255,.55);color:#241500;
@@ -292,6 +297,26 @@ button{font-family:inherit}
 .lb-pava > img.lb-pava-frame{
   position:absolute;inset:-14%;width:128%;height:128%;object-fit:contain;border-radius:0;
   pointer-events:none;z-index:2;
+}
+/* ---------- rank frame at row size ----------
+   Same ring the profile draws, at 128% of the 30px row avatar. Its Player band
+   is 2.4 units of the 100-unit box, under a pixel once the frame is 38px wide,
+   and the component dims Player to 62% on top of that: at this size the frame
+   reads as nothing. In a row the band is drawn heavier and at full strength so
+   a framed row looks framed; the ladder still reads by colour and silhouette. */
+.lb-pava > .pt-rf{opacity:1}
+.lb-pava > .pt-rf--player{
+  --rf-c:#AEB6CC;
+  --rf-hi:#EAEEF8;
+  --rf-lo:#646C86;
+  filter:drop-shadow(0 0 1px rgba(8,10,18,.85));
+}
+.lb-pava > .pt-rf--player .pt-rf-svg > circle[stroke^="url("]{stroke-width:3.6}
+[data-theme="light"] .lb-pava > .pt-rf--player{
+  --rf-c:#6B6685;
+  --rf-hi:#3A3452;
+  --rf-lo:#847D9E;
+  filter:drop-shadow(0 0 1px rgba(255,255,255,.9));
 }
 .lb-pmeta{min-width:0;display:flex;flex-direction:column;gap:1px}
 .lb-pname{font-family:var(--pt-font-head);font-size:13px;font-weight:800;color:var(--pt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -683,7 +708,7 @@ function faceHTML(u,name,cls,frame,frameTitle){
 function frameOf(name){
   if(!RF||!S.roles)return null;
   var role=S.roles[String(name||'').toLowerCase()];
-  if(role==null)return null;
+  if(role==null)role='player';   /* no row in roles/users is an ordinary player, not a frameless one */
   var k=RF.rankOf(role),label=H?H.PT.t('rank_'+k):k;
   return {html:RF.rankFrameHTML(role,{lang:(H&&H.PT.lang)||'ar',title:false}),title:label.indexOf('rank_')===0?'':label};
 }
@@ -714,7 +739,6 @@ function emptyBlock(kind,cta){
 
 /* ---------------- art maps ---------------- */
 var MEDAL=['lb-medal-gold.png','lb-medal-silver.png','lb-medal-bronze.png'];
-var FRAME=['avatar-frame-gold.png','lb-frame-silver.png','lb-frame-bronze.png'];
 var TROPHY=['lb-trophy-gold.png','lb-trophy-silver.png','lb-trophy-bronze.png'];
 var SLAB=['lb-slab-gold.png','lb-slab-silver.png','lb-slab-bronze.png'];
 var CATS=[['horror','cat_horror'],['action','cat_action'],['mystery','cat_mystery'],['thriller','cat_thriller'],['egyptian','cat_egyptian']];
@@ -735,9 +759,9 @@ function podHTML(p,rank){
   if(!empty&&p.streak>0)h+='<div class="pod-streak"><img src="assets/ui/pt-stat-streak.png" alt="">'+esc(streakText(p.streak))+'</div>';
   h+='</div>';
   h+='<div class="pod-ava">';
-  if(rank===1&&!empty)h+='<img class="pod-crown" src="assets/ui/lb-crown-gold.png" alt="">';
+  var pf=empty?null:frameOf(p.name);
   h+='<span class="face">'+(empty?'&#8212;':(p.pic?'<img src="'+esc(p.pic)+'" alt="" loading="lazy">':esc(initials(p.name))))+'</span>';
-  h+='<img class="frame" src="assets/ui/'+FRAME[i]+'" alt="">';
+  if(pf&&pf.html)h+=pf.html;   /* the player's rank frame, not the place medal */
   h+='<span class="pod-badge">'+rank+'</span>';
   h+='</div>';
   h+='</div>';
