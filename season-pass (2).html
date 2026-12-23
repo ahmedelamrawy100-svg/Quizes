@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<script src="assets/ui/pt-mode.js"></script>
+<script src="role-multi.js"></script>
+<script src="pricing.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>تذكرة الموسم - Plot Twist</title>
+<link rel="icon" type="image/png" href="pic/Logo.png">
+<meta name="theme-color" content="#0B0D14">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="pic/Logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<script>
+  (function () {
+    var lang = 'ar', theme = 'dark';
+    try {
+      lang = localStorage.getItem('lang') || 'ar';
+      theme = localStorage.getItem('sp-theme') || 'dark';
+    } catch (e) {}
+    var q = location.search;
+    var ql = /[?&]lang=(ar|en)/.exec(q);
+    var qt = /[?&]theme=(dark|light)/.exec(q);
+    if (ql) lang = ql[1];
+    if (qt) theme = qt[1];
+    var d = document.documentElement;
+    d.lang = lang;
+    d.dir = lang === 'en' ? 'ltr' : 'rtl';
+    d.setAttribute('data-theme', theme);
+  })();
+</script>
+<style>
+  /* ===== season pass page — page-scoped styles only, tokens come from assets/ui/pt-theme.css ===== */
+  .sp.pt-surface { min-height: 100dvh; overflow: clip; }
+  .sp.pt-surface::before {
+    background-image:
+      linear-gradient(180deg, rgba(6, 7, 13, 0.55) 0%, rgba(6, 7, 13, 0.10) 26%, rgba(6, 7, 13, 0.20) 64%, rgba(6, 7, 13, 0.72) 100%),
+      url('assets/ui/sp-bg.jpg');
+    background-size: cover, cover;
+  }
+  [data-theme="light"] .sp.pt-surface::before,
+  .sp.pt-surface[data-theme="light"]::before {
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.05) 30%, rgba(255, 255, 255, 0.20) 100%),
+      url('assets/ui/sp-bg-light.jpg');
+  }
+  .sp a { color: inherit; }
+  .sp img { max-width: 100%; }
+  .sp button { font-family: inherit; }
+
+  /* ---------- top bar ---------- */
+  .sp-top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 7px 14px;
+    background: linear-gradient(180deg, rgba(17, 20, 32, 0.97), rgba(10, 12, 20, 0.97));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  }
+  [data-theme="light"] .sp-top {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 244, 255, 0.98));
+    border-bottom-color: rgba(27, 23, 48, 0.10);
+    box-shadow: 0 10px 26px rgba(109, 40, 217, 0.08);
+  }
+  .sp-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+  .sp-brand img {
+    width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 16px rgba(168, 85, 247, 0.55);
+  }
+  .sp-brand b { font: 900 19px/1 var(--pt-font-head); letter-spacing: 0.2px; }
+  .sp-brand small { display: block; margin-top: 4px; font: 800 9px/1.2 var(--pt-font-head); letter-spacing: 0.7px; color: var(--pt-muted); }
+  .sp-sep { width: 1px; align-self: stretch; background: var(--pt-line); margin: 4px 4px; }
+
+  .sp-vip {
+    display: flex; align-items: center; gap: 8px;
+    height: 38px; padding: 0 11px 0 5px; border-radius: 12px;
+    border: 1px solid rgba(245, 181, 49, 0.42);
+    background: linear-gradient(180deg, rgba(245, 181, 49, 0.18), rgba(245, 181, 49, 0.03));
+    color: var(--pt-ink); cursor: pointer; text-align: start;
+  }
+  .sp-vip img { width: 28px; height: 28px; }
+  .sp-vip b { display: block; font: 900 12px/1.2 var(--pt-font-head); }
+  .sp-vip small { display: block; margin-top: 2px; font: 800 9px/1.2 var(--pt-font-head); color: var(--pt-gold-2); }
+
+  .sp-cur {
+    display: flex; align-items: center; gap: 7px;
+    height: 38px; padding: 0 11px 0 6px; border-radius: 11px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--pt-line);
+  }
+  [data-theme="light"] .sp-cur { background: #fff; }
+  .sp-cur img { width: 22px; height: 22px; }
+  .sp-cur b { font: 900 13px/1 var(--pt-font-head); font-variant-numeric: tabular-nums; }
+  .sp-cur small { display: block; margin-top: 3px; font: 800 8.5px/1 var(--pt-font-head); color: var(--pt-muted); }
+  .sp-plus {
+    width: 24px; height: 24px; border: 0; border-radius: 7px; padding: 0; cursor: pointer;
+    background: linear-gradient(180deg, #FFE0A0, #E39B12); display: grid; place-items: center;
+  }
+  .sp-plus img { width: 12px; height: 12px; }
+
+  .sp-nav { display: flex; gap: 6px; }
+  .sp-navbtn {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 8px;
+    border-radius: 9px; border: 1px solid var(--pt-line); background: rgba(255, 255, 255, 0.04);
+    color: var(--pt-ink); font: 800 11.5px var(--pt-font-head); cursor: pointer; text-decoration: none;
+  }
+  [data-theme="light"] .sp-navbtn { background: #fff; }
+  .sp-navbtn img { width: 15px; height: 15px; }
+  .sp-navbtn:hover { border-color: rgba(168, 85, 247, 0.55); }
+
+  .sp-tools { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+  .sp-ico {
+    position: relative; width: 34px; height: 34px; padding: 0; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--pt-line); background: rgba(255, 255, 255, 0.04); display: grid; place-items: center;
+  }
+  [data-theme="light"] .sp-ico { background: #fff; }
+  .sp-ico img { width: 17px; height: 17px; }
+  .sp-ico:hover { border-color: rgba(168, 85, 247, 0.55); }
+  .sp-ico .sp-dot {
+    position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--pt-crimson); box-shadow: 0 0 8px rgba(255, 46, 84, 0.9);
+  }
+  .sp-lang {
+    height: 34px; min-width: 44px; padding: 0 9px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--pt-line); background: rgba(255, 255, 255, 0.04);
+    color: var(--pt-ink); font: 900 11px var(--pt-font-head); letter-spacing: 0.4px;
+  }
+  [data-theme="light"] .sp-lang { background: #fff; }
+
+  /* ---------- page shell ---------- */
+  .sp-wrap { max-width: 1160px; margin: 0 auto; padding: 14px 14px 26px; display: flex; flex-direction: column; gap: 14px; }
+  .sp-panel {
+    border-radius: 18px; padding: 14px;
+    background: linear-gradient(180deg, rgba(22, 26, 40, 0.94), rgba(13, 16, 26, 0.96));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  [data-theme="light"] .sp-panel {
+    background: linear-gradient(180deg, #FFFFFF, #FBFAFF);
+    border-color: rgba(27, 23, 48, 0.10);
+    box-shadow: 0 14px 34px rgba(109, 40, 217, 0.10), inset 0 1px 0 #fff;
+  }
+
+  /* ---------- pass hero ---------- */
+  .sp-pass { position: relative; padding-bottom: 34px; border-color: rgba(245, 181, 49, 0.26); overflow: visible; }
+  [data-theme="light"] .sp-pass { border-color: rgba(201, 138, 18, 0.35); }
+  .sp-pass-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .sp-bar-wide { margin-top: 11px; }
+  .sp-pass-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .sp-pass-id > img { width: 26px; height: 26px; flex: 0 0 auto; }
+  .sp-pass-name { margin: 0; font: 900 17px/1.3 var(--pt-font-head); }
+  .sp-pass-sub { margin: 3px 0 0; font: 800 9.5px/1.2 var(--pt-font-head); letter-spacing: 1.1px; color: var(--pt-muted); }
+  .sp-prog { flex: 1 1 260px; max-width: 330px; min-width: 200px; }
+  .sp-prog-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .sp-tier-chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 8px;
+    border: 1px solid rgba(245, 181, 49, 0.5); background: rgba(245, 181, 49, 0.12);
+    color: var(--pt-gold-2); font: 900 10.5px var(--pt-font-head);
+  }
+  [data-theme="light"] .sp-tier-chip { color: #8A5A05; }
+  .sp-tier-chip b { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .sp-xp { font: 800 10.5px var(--pt-font-head); color: var(--pt-muted); direction: ltr; }
+  .sp-prog-line { display: inline-flex; align-items: center; gap: 6px; }
+  .sp-prog-line .sp-sep { color: rgba(245, 181, 49, 0.8); font-weight: 900; font-size: 11px; }
+  .sp-lvl { display: inline-flex; align-items: center; gap: 5px; font: 900 10.5px var(--pt-font-head); color: var(--pt-gold-2); }
+  .sp-lvl b {
+    display: inline-grid; place-items: center; min-width: 21px; height: 20px; padding: 0 4px; border-radius: 5px;
+    background: linear-gradient(180deg, #FFE7AE, #F5B531); color: #2A1B00; font-size: 11px;
+    font-variant-numeric: tabular-nums; box-shadow: 0 0 10px rgba(245, 181, 49, 0.35);
+  }
+  [data-theme="light"] .sp-lvl { color: #8A5A05; }
+  .sp-bar { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); overflow: hidden; }
+  [data-theme="light"] .sp-bar { background: rgba(27, 23, 48, 0.10); border-color: rgba(27, 23, 48, 0.08); }
+  .sp-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(270deg, #A855F7, #7C3AED 45%, #FF2E54); box-shadow: 0 0 12px rgba(255, 46, 84, 0.5); transition: width 0.45s ease; }
+
+  /* ---------- reward track ---------- */
+  .sp-track-wrap { margin-top: 12px; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: rgba(245, 181, 49, 0.45) transparent; }
+  [data-theme="light"] .sp-track-wrap { scrollbar-color: rgba(27, 23, 48, 0.28) transparent; }
+  .sp-rail { position: relative; display: flex; gap: 10px; min-width: max-content; padding: 20px 2px 2px; --sp-node-w: 104px; }
+  .sp-rail::before {
+    content: ''; position: absolute; top: 33px; inset-inline: calc(var(--sp-node-w) / 2 + 2px); height: 2px;
+    background: linear-gradient(90deg, rgba(245, 181, 49, 0.4), #F5B531 16%, #F5B531 84%, rgba(245, 181, 49, 0.4));
+    border-radius: 2px; box-shadow: 0 0 10px rgba(245, 181, 49, 0.35);
+  }
+  [data-theme="light"] .sp-rail::before {
+    background: linear-gradient(90deg, rgba(201, 138, 18, 0.4), #C98A12 16%, #C98A12 84%, rgba(201, 138, 18, 0.4));
+    box-shadow: none;
+  }
+  .sp-node { position: relative; width: var(--sp-node-w); flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .sp-node::after {
+    content: ''; position: absolute; top: 13px; inset-inline-start: 100%; width: 10px; height: 2px;
+    background: var(--seg, transparent);
+  }
+  .sp-node:last-child::after { display: none; }
+  /* the track line is one continuous gold rail; the per-node segments stay invisible */
+  .sp-node[data-state="done"] { --seg: transparent; }
+  .sp-node[data-state="now"] { --seg: transparent; }
+  .sp-dot {
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; z-index: 1;
+    font: 900 11px var(--pt-font-head); font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #232A3C, #151A27); border: 1.5px solid rgba(245, 181, 49, 0.45);
+    color: var(--pt-gold-2); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+  [data-theme="light"] .sp-dot { background: #fff; color: #8A5A05; }
+  .sp-node[data-state="done"] .sp-dot { border-color: rgba(52, 211, 153, 0.8); color: #6EE7B7; }
+  [data-theme="light"] .sp-node[data-state="done"] .sp-dot { color: #047857; }
+  .sp-node[data-state="now"] .sp-dot {
+    background: linear-gradient(180deg, #FFE7AE, #F5B531); color: #2A1B00; border-color: #FFEFC6;
+    transform: scale(1.14); box-shadow: 0 0 16px rgba(245, 181, 49, 0.7);
+  }
+  .sp-node[data-state="locked"] .sp-dot { color: var(--pt-muted); border-color: rgba(255, 255, 255, 0.16); }
+
+  .sp-flag { height: 16px; display: flex; align-items: center; }
+  .sp-flag span {
+    display: inline-flex; align-items: center; gap: 3px; height: 16px; padding: 0 6px; border-radius: 5px;
+    font: 900 8px var(--pt-font-head); letter-spacing: 0.2px; white-space: nowrap;
+  }
+  .sp-flag img { width: 9px; height: 9px; }
+  .sp-flag .f-done { background: rgba(52, 211, 153, 0.18); color: #6EE7B7; border: 1px solid rgba(52, 211, 153, 0.5); }
+  [data-theme="light"] .sp-flag .f-done { color: #047857; }
+  .sp-flag .f-now { background: linear-gradient(180deg, #FFE7AE, #F5B531); color: #2A1B00; border: 1px solid #FFEFC6; }
+  .sp-flag .f-vip { background: rgba(245, 181, 49, 0.14); color: var(--pt-gold-2); border: 1px solid rgba(245, 181, 49, 0.55); }
+  [data-theme="light"] .sp-flag .f-vip { color: #8A5A05; }
+
+  .sp-card {
+    position: relative; width: var(--sp-node-w); height: 104px; padding: 7px 5px 6px; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border: 1px solid rgba(245, 181, 49, 0.30);
+    background: linear-gradient(180deg, rgba(38, 32, 20, 0.92), rgba(18, 16, 12, 0.96));
+    color: var(--pt-ink); cursor: pointer; overflow: hidden;
+  }
+  [data-theme="light"] .sp-card { background: linear-gradient(180deg, #FFFDF6, #FFF8E8); border-color: rgba(201, 138, 18, 0.35); }
+  .sp-card img.sp-art { width: 50px; height: 50px; object-fit: contain; }
+  .sp-card .sp-card-name {
+    font: 800 9px/1.3 var(--pt-font-head); text-align: center; color: #EDE7D8;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  [data-theme="light"] .sp-card .sp-card-name { color: #3B2C10; }
+  .sp-node[data-state="done"] .sp-card {
+    border-color: rgba(52, 211, 153, 0.5);
+    background: linear-gradient(180deg, rgba(12, 48, 34, 0.92), rgba(8, 30, 22, 0.96));
+  }
+  [data-theme="light"] .sp-node[data-state="done"] .sp-card { background: linear-gradient(180deg, #ECFDF5, #D7F7E7); }
+  .sp-node[data-state="done"] .sp-card .sp-card-name { color: #A7F3D0; }
+  [data-theme="light"] .sp-node[data-state="done"] .sp-card .sp-card-name { color: #065F46; }
+  .sp-node[data-state="now"] .sp-card {
+    border-color: rgba(245, 181, 49, 0.85);
+    box-shadow: 0 0 0 1px rgba(245, 181, 49, 0.35), 0 0 22px rgba(245, 181, 49, 0.32);
+  }
+  /* locked tiers keep their artwork in full colour behind a gold border */
+  .sp-node[data-state="locked"] .sp-card { border-color: rgba(245, 181, 49, 0.45); }
+  .sp-node[data-state="locked"] .sp-card img.sp-art { opacity: 1; filter: none; }
+  [data-theme="light"] .sp-node[data-state="locked"] .sp-card { background: linear-gradient(180deg, #FFFDF6, #FFF8E8); border-color: rgba(201, 138, 18, 0.45); }
+  [data-theme="light"] .sp-node[data-state="locked"] .sp-card img.sp-art { opacity: 1; filter: none; }
+  .sp-node[data-state="locked"] .sp-card .sp-card-name { color: #EDE7D8; }
+  [data-theme="light"] .sp-node[data-state="locked"] .sp-card .sp-card-name { color: #3B2C10; }
+  .sp-lock { position: absolute; top: 5px; right: 5px; left: auto; width: 12px; height: 12px; opacity: 0.85; }
+
+  .sp-banner {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    position: absolute; bottom: 0; left: 50%; transform: translate(-50%, 50%); z-index: 3;
+    margin: 0; width: max-content; max-width: calc(100% - 24px);
+    padding: 5px 18px; border-radius: 999px;
+    border: 1px solid rgba(245, 181, 49, 0.75);
+    background: linear-gradient(180deg, #2A2008, #14100A);
+    color: var(--pt-gold-2); font: 800 10px var(--pt-font-head); letter-spacing: 0.9px;
+    box-shadow: 0 0 26px rgba(245, 181, 49, 0.28);
+  }
+  [data-theme="light"] .sp-banner { background: linear-gradient(180deg, #FFF6DC, #FFEEC2); color: #7A4E02; }
+  .sp-banner button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; }
+  .sp-end-note { margin: 9px 2px 0; font: 800 10.5px/1.5 var(--pt-font-head); color: var(--pt-muted); }
+  [data-ended="1"] .sp-node[data-state="now"] .sp-dot { transform: none; box-shadow: 0 0 0 1px rgba(245, 181, 49, 0.5); }
+  .sp-banner.sp-ended {
+    border-color: rgba(255, 90, 110, 0.55);
+    background: linear-gradient(180deg, #2A0C12, #14080B);
+    color: #FFB3C0;
+    box-shadow: 0 0 26px rgba(255, 61, 94, 0.18);
+    letter-spacing: 0;
+    text-align: center;
+  }
+  [data-theme="light"] .sp-banner.sp-ended { background: linear-gradient(180deg, #FFE9EC, #FFDDE2); color: #A3122C; }
+  .sp-end-chip {
+    display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 6px;
+    padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+    border: 1px solid rgba(255, 90, 110, 0.55); color: #FFB3C0; background: rgba(255, 61, 94, 0.12);
+  }
+  [data-theme="light"] .sp-end-chip { border-color: rgba(163, 18, 44, 0.35); color: #A3122C; background: #FFE9EC; }
+</style>
+<style>
+  /* ---------- item shop ---------- */
+  .sp-shop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .sp-shop-title { display: flex; align-items: center; gap: 9px; }
+  .sp-shop-title img { width: 26px; height: 26px; }
+  .sp-shop-name { margin: 0; font: 900 16px/1.3 var(--pt-font-head); }
+  .sp-shop-sub { margin: 3px 0 0; font: 800 9.5px/1.2 var(--pt-font-head); letter-spacing: 1.1px; color: var(--pt-muted); }
+  .sp-tabs { display: flex; gap: 2px; margin-top: 10px; border-bottom: 1px solid var(--pt-line); overflow-x: auto; }
+  .sp-tab {
+    position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 9px 10px;
+    border: 0; background: none; color: var(--pt-muted); font: 800 11.5px var(--pt-font-head);
+    cursor: pointer; white-space: nowrap;
+  }
+  .sp-tab img { width: 14px; height: 14px; opacity: 0.75; }
+  .sp-tab[aria-selected="true"] { color: var(--pt-gold-2); }
+  [data-theme="light"] .sp-tab[aria-selected="true"] { color: #8A5A05; }
+  .sp-tab[aria-selected="true"] img { opacity: 1; }
+  .sp-tab[aria-selected="true"]::after {
+    content: ''; position: absolute; inset-inline: 6px; bottom: -1px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--pt-violet-2), var(--pt-crimson));
+  }
+
+  .sp-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+  .sp-item {
+    grid-column: span 3;
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto;
+    gap: 6px 8px; padding: 10px 11px; border-radius: 14px; min-height: 112px;
+    border: 1px solid var(--pt-line);
+    background: linear-gradient(150deg, rgba(31, 35, 50, 0.92), rgba(15, 18, 28, 0.96));
+  }
+  [data-theme="light"] .sp-item { background: linear-gradient(150deg, #FFFFFF, #FAF8FF); border-color: rgba(27, 23, 48, 0.10); }
+  .sp-item.wide { grid-column: span 4; }
+  .sp-item.is-featured {
+    border-color: rgba(245, 181, 49, 0.62);
+    box-shadow: 0 0 0 1px rgba(245, 181, 49, 0.18), 0 12px 30px rgba(245, 181, 49, 0.12);
+    background: linear-gradient(150deg, rgba(46, 36, 16, 0.95), rgba(22, 17, 9, 0.97));
+  }
+  [data-theme="light"] .sp-item.is-featured { background: linear-gradient(150deg, #FFFBEE, #FFF3D6); }
+  .sp-item-txt { min-width: 0; align-self: start; }
+  .sp-item-name { margin: 0; font: 900 12.5px/1.3 var(--pt-font-head); color: var(--pt-ink); }
+  .sp-item-en { margin: 2px 0 0; font: 800 9px/1.2 var(--pt-font-head); letter-spacing: 0.3px; color: var(--pt-muted); }
+  .sp-item-desc {
+    margin: 5px 0 0; font: 600 9.5px/1.45 var(--pt-font); color: var(--pt-muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .sp-item-art { width: 58px; height: 58px; object-fit: contain; align-self: center; justify-self: center; }
+  .sp-item-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+  .sp-price { display: inline-flex; align-items: center; gap: 5px; font: 900 11.5px var(--pt-font-head); font-variant-numeric: tabular-nums; }
+  .sp-price img { width: 16px; height: 16px; }
+  .sp-price span { font: 800 9px var(--pt-font-head); color: var(--pt-muted); }
+  .sp-buy {
+    display: inline-flex; align-items: center; gap: 5px; height: 29px; padding: 0 13px 0 9px;
+    border: 0; border-radius: 9px; cursor: pointer;
+    background: linear-gradient(180deg, #8B5CF6, #6D28D9); color: #fff;
+    font: 900 10.5px var(--pt-font-head); box-shadow: 0 6px 16px rgba(124, 58, 237, 0.38);
+  }
+  .sp-buy img { width: 13px; height: 13px; }
+  .sp-buy:hover { filter: brightness(1.1); }
+  .sp-buy:active { transform: translateY(1px); }
+  .sp-item.is-featured .sp-buy { background: linear-gradient(180deg, #FFD98A, #E39B12); color: #2A1B00; box-shadow: 0 6px 18px rgba(245, 181, 49, 0.4); }
+  .sp-buy.is-owned {
+    background: rgba(52, 211, 153, 0.14); color: #6EE7B7; box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.45);
+    cursor: default;
+  }
+  [data-theme="light"] .sp-buy.is-owned { color: #047857; }
+  .sp-buy:disabled { opacity: 0.75; cursor: not-allowed; }
+  .sp-owned-tag {
+    position: absolute; top: 8px; inset-inline-end: 8px; font: 900 8px var(--pt-font-head);
+    padding: 2px 6px; border-radius: 5px; background: rgba(52, 211, 153, 0.16); color: #6EE7B7;
+  }
+  [data-theme="light"] .sp-owned-tag { color: #047857; }
+
+  .sp-shop-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--pt-line);
+    font: 800 10px var(--pt-font-head); color: var(--pt-muted);
+  }
+  .sp-shop-foot b { color: var(--pt-ink); font-variant-numeric: tabular-nums; }
+  .sp-shop-foot .sp-clock { display: inline-flex; align-items: center; gap: 5px; direction: ltr; }
+  .sp-shop-foot img { width: 13px; height: 13px; }
+
+  /* ---------- empty / loading ---------- */
+  .sp-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 14px 10px 6px; }
+  .sp-empty img.sp-empty-art { width: min(270px, 58vw); opacity: 0.95; }
+  .sp-empty h2 { margin: 2px 0 0; font: 900 15px/1.4 var(--pt-font-head); }
+  .sp-empty p { margin: 0; max-width: 46ch; font: 600 11.5px/1.7 var(--pt-font); color: var(--pt-muted); }
+  .sp-cta {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; height: 34px; padding: 0 16px;
+    border: 0; border-radius: 10px; cursor: pointer; text-decoration: none;
+    background: linear-gradient(180deg, #8B5CF6, #6D28D9); color: #fff; font: 900 11.5px var(--pt-font-head);
+    box-shadow: 0 8px 20px rgba(124, 58, 237, 0.4);
+  }
+  .sp-skel { height: 100px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,0.05), rgba(255,255,255,0.10), rgba(255,255,255,0.05)); background-size: 200% 100%; animation: spShimmer 1.2s linear infinite; }
+  @keyframes spShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .sp-skel-row { display: flex; gap: 9px; margin-top: 14px; }
+  .sp-skel-row .sp-skel { width: 94px; flex: 0 0 auto; }
+
+  /* ---------- sheet / dialog ---------- */
+  .sp-sheet { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .sp-sheet[hidden] { display: none; }
+  .sp-sheet-bg { position: absolute; inset: 0; background: rgba(4, 5, 10, 0.68); backdrop-filter: blur(3px); }
+  .sp-sheet-card {
+    position: relative; width: min(460px, 100%); max-height: min(84dvh, 640px); overflow-y: auto;
+    border-radius: 18px; padding: 16px;
+    background: linear-gradient(180deg, #171B2A, #0F1220);
+    border: 1px solid rgba(245, 181, 49, 0.28);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+    color: var(--pt-ink);
+  }
+  [data-theme="light"] .sp-sheet-card { background: linear-gradient(180deg, #FFFFFF, #FAF8FF); border-color: rgba(201, 138, 18, 0.35); }
+  .sp-sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .sp-sheet-title { margin: 0; font: 900 15px/1.4 var(--pt-font-head); }
+  .sp-sheet-sub { margin: 3px 0 0; font: 800 9.5px/1.2 var(--pt-font-head); letter-spacing: 0.9px; color: var(--pt-muted); }
+  .sp-close { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--pt-line); background: rgba(255,255,255,0.05); cursor: pointer; display: grid; place-items: center; }
+  .sp-close img { width: 13px; height: 13px; }
+  .sp-sheet-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .sp-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; border: 1px solid var(--pt-line); background: rgba(255, 255, 255, 0.03); }
+  [data-theme="light"] .sp-row { background: #F8F6FF; }
+  .sp-row img.sp-row-art { width: 44px; height: 44px; object-fit: contain; flex: 0 0 auto; }
+  .sp-row-txt { flex: 1 1 auto; min-width: 0; }
+  .sp-row-txt b { display: block; font: 900 12px/1.3 var(--pt-font-head); }
+  .sp-row-txt span { display: block; margin-top: 3px; font: 600 10px/1.5 var(--pt-font); color: var(--pt-muted); }
+  .sp-row-btn { flex: 0 0 auto; }
+  .sp-sheet-note { font: 600 10.5px/1.7 var(--pt-font); color: var(--pt-muted); }
+  .sp-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--pt-line); background: rgba(255, 255, 255, 0.03); }
+  [data-theme="light"] .sp-opt { background: #F8F6FF; }
+  .sp-opt b { font: 900 12px var(--pt-font-head); }
+  .sp-opt span { display: block; margin-top: 2px; font: 600 10px var(--pt-font); color: var(--pt-muted); }
+  .sp-seg { display: flex; gap: 4px; }
+  .sp-seg button {
+    height: 30px; min-width: 40px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--pt-line); background: rgba(255, 255, 255, 0.05);
+    color: var(--pt-muted); font: 900 10.5px var(--pt-font-head);
+  }
+  .sp-seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #8B5CF6, #6D28D9); border-color: transparent; }
+  .sp-link { color: var(--pt-gold-2); text-decoration: none; font: 900 11px var(--pt-font-head); }
+  [data-theme="light"] .sp-link { color: #8A5A05; }
+
+  /* ---------- toast ---------- */
+  .sp-toast[hidden] { display: none; }
+  .sp-toast { position: fixed; inset-inline: 0; bottom: 18px; z-index: 120; display: flex; justify-content: center; pointer-events: none; padding: 0 12px; }
+  .sp-toast span {
+    padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.45);
+    background: rgba(18, 22, 34, 0.97); color: #F2F3F8; font: 800 11.5px var(--pt-font-head);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); max-width: 100%;
+  }
+  .sp-toast.is-ok span { border-color: rgba(52, 211, 153, 0.55); }
+  .sp-toast.is-bad span { border-color: rgba(255, 46, 84, 0.6); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1000px) {
+    .sp-item { grid-column: span 4; }
+    .sp-item.wide { grid-column: span 6; }
+  }
+  @media (max-width: 760px) {
+    .sp-brand small, .sp-vip small { display: none; }
+    .sp-nav { display: none; }
+    .sp-item, .sp-item.wide { grid-column: span 6; }
+    .sp-prog { max-width: none; }
+  }
+  @media (max-width: 560px) {
+    .sp-top { padding: 6px 10px; gap: 6px; }
+    .sp-brand img { width: 32px; height: 32px; }
+    .sp-brand b { font-size: 16px; }
+    .sp-cur { height: 32px; padding: 0 8px 0 5px; }
+    .sp-cur b { font-size: 11.5px; }
+    .sp-cur small { font-size: 8px; }
+    .sp-vip { height: 32px; padding: 0 8px 0 4px; }
+    .sp-vip img { width: 22px; height: 22px; }
+    .sp-vip b { font-size: 10.5px; }
+    .sp-ico, .sp-lang { height: 30px; width: 30px; min-width: 38px; }
+    .sp-wrap { padding: 10px 10px 22px; gap: 10px; }
+    .sp-panel { padding: 11px; border-radius: 15px; }
+    .sp-pass { padding-bottom: 24px; }
+    .sp-pass-name { font-size: 14px; }
+    .sp-item, .sp-item.wide { grid-column: span 12; min-height: 100px; }
+    .sp-item-art { width: 50px; height: 50px; }
+    .sp-tab { font-size: 10.5px; padding: 8px; }
+    .sp-rail { --sp-node-w: 86px; }
+    .sp-card { height: 100px; }
+    .sp-card img.sp-art { width: 42px; height: 42px; }
+    .sp-banner { font-size: 9px; padding: 4px 12px; }
+    .sp-shop-foot { font-size: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-bar i, .sp-buy, .sp-card, .sp-skel { transition: none; animation: none; }
+  }
+</style>
+</head>
+<body class="pt-surface sp">
+
+<header class="sp-top">
+  <a class="sp-brand" href="index.html">
+    <img src="assets/ui/sp-logo.png" alt="Plot Twist" width="38" height="38">
+    <span class="sp-brand-txt">
+      <b>Plot Twist</b>
+      <small id="brandSub">تذاكر الموسم ومتجر العناصر · SEASON PASS &amp; ITEM SHOP</small>
+    </span>
+  </a>
+
+  <span class="sp-sep" aria-hidden="true"></span>
+
+  <button class="sp-vip" type="button" id="vipChip">
+    <img src="assets/ui/sp-ic-frame-gold.png" alt="" width="28" height="28">
+    <span>
+      <b id="vipLevel">—</b>
+      <small id="vipState">VIP</small>
+    </span>
+  </button>
+
+  <div class="sp-cur" title="">
+    <img src="assets/ui/coin-gold.png" alt="" width="22" height="22">
+    <span><b id="coinsVal">0</b><small id="coinsLbl">عملة ذهبية</small></span>
+  </div>
+
+  <div class="sp-cur">
+    <img src="assets/ui/sp-ic-gem.png" alt="" width="22" height="22">
+    <span><b id="ptsVal">0</b><small id="ptsLbl">نقطة موسم</small></span>
+    <button class="sp-plus" type="button" id="earnBtn" aria-label="طرق كسب نقاط الموسم">
+      <img src="assets/ui/sp-ic-plus.png" alt="" width="12" height="12">
+    </button>
+  </div>
+
+  <nav class="sp-nav" aria-label="روابط سريعة">
+    <button class="sp-navbtn" type="button" id="historyBtn">
+      <img src="assets/ui/sp-ic-cart.png" alt="" width="15" height="15">
+      <span data-i18n="history">تاريخ المشتريات</span>
+    </button>
+    <a class="sp-navbtn" href="daily-quests.html">
+      <img src="assets/ui/sp-ic-gift.png" alt="" width="15" height="15">
+      <span data-i18n="daily">المكافآت اليومية</span>
+    </a>
+  </nav>
+
+  <div class="sp-tools">
+    <button class="sp-ico" type="button" id="themeBtn" aria-label="تبديل الثيم" title="تبديل الثيم">
+      <img src="assets/ui/sp-ic-sun.png" alt="" width="17" height="17" id="themeIco">
+    </button>
+    <button class="sp-lang" type="button" id="langBtn" aria-label="تغيير اللغة">EN</button>
+    <a class="sp-ico" href="notifications.html" aria-label="التنبيهات" title="التنبيهات">
+      <img src="assets/ui/sp-ic-bell.png" alt="" width="17" height="17">
+      <i class="sp-dot" aria-hidden="true"></i>
+    </a>
+    <button class="sp-ico" type="button" id="gearBtn" aria-label="إعدادات الصفحة" title="إعدادات الصفحة">
+      <img src="assets/ui/sp-ic-gear.png" alt="" width="17" height="17">
+    </button>
+  </div>
+</header>
+
+<main class="sp-wrap">
+  <section class="sp-panel sp-pass" id="passPanel" aria-labelledby="passTitle">
+    <div id="passBody"></div>
+  </section>
+
+  <section class="sp-panel sp-shop" aria-labelledby="shopTitle">
+    <div class="sp-shop-head">
+      <div class="sp-shop-title">
+        <img src="assets/ui/sp-ic-bag.png" alt="" width="26" height="26">
+        <div>
+          <h2 class="sp-shop-name" id="shopTitle" data-i18n="shopTitle">متجر العناصر والمساعدات</h2>
+          <p class="sp-shop-sub" data-i18n="shopSub">ITEM SHOP</p>
+        </div>
+      </div>
+      <div class="sp-shop-foot-note" style="display:none"></div>
+    </div>
+
+    <div class="sp-tabs" role="tablist" id="shopTabs">
+      <button class="sp-tab" role="tab" aria-selected="true" data-tab="all" type="button">
+        <img src="assets/ui/sp-ic-bag.png" alt=""><span data-i18n="tabAll">كل العناصر</span>
+      </button>
+      <button class="sp-tab" role="tab" aria-selected="false" data-tab="helpers" type="button">
+        <img src="assets/ui/sp-ic-pill.png" alt=""><span data-i18n="tabHelpers">وسائل المساعدة</span>
+      </button>
+      <button class="sp-tab" role="tab" aria-selected="false" data-tab="frames" type="button">
+        <img src="assets/ui/sp-ic-neonframe.png" alt=""><span data-i18n="tabFrames">إطارات الرمز الشخصي</span>
+      </button>
+      <button class="sp-tab" role="tab" aria-selected="false" data-tab="boxes" type="button">
+        <img src="assets/ui/sp-ic-chest.png" alt=""><span data-i18n="tabBoxes">صناديق المفاجآت</span>
+      </button>
+      <button class="sp-tab" role="tab" aria-selected="false" data-tab="limited" type="button">
+        <img src="assets/ui/sp-ic-hourglass.png" alt=""><span data-i18n="tabLimited">العروض المؤقتة</span>
+      </button>
+    </div>
+
+    <div class="sp-grid" id="shopGrid" role="tabpanel"></div>
+
+    <div class="sp-shop-foot">
+      <div>
+        <span data-i18n="balance">رصيدك</span>: <b id="footCoins">0</b>
+        <span class="sp-sep-inline">·</span>
+        <span data-i18n="seasonPoints">نقاط الموسم</span>: <b id="footPts">0</b>
+      </div>
+      <div class="sp-clock">
+        <img src="assets/ui/sp-ic-hourglass.png" alt="" width="13" height="13">
+        <span data-i18n="nextRefresh">تحديث المتجر القادم خلال</span>
+        <b id="refreshClock">--:--:--</b>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="sp-sheet" id="sheet" hidden>
+  <div class="sp-sheet-bg" data-close></div>
+  <div class="sp-sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sp-sheet-top">
+      <div>
+        <h2 class="sp-sheet-title" id="sheetTitle">—</h2>
+        <p class="sp-sheet-sub" id="sheetSub"></p>
+      </div>
+      <button class="sp-close" type="button" data-close aria-label="إغلاق">
+        <img src="assets/ui/sp-ic-close.png" alt="" width="13" height="13">
+      </button>
+    </div>
+    <div class="sp-sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="sp-toast" id="toast" hidden><span></span></div>
+
+<script type="module">
+import { db, ref, get, update, onValue, currentUser, isLoggedIn, escapeHtml } from './firebase-shared.js';
+import { listenCurrentSeason, listenUserProgress, claimSeasonReward, buyVipPass } from './features/season-pass.js';
+import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+
+/* ---------------- strings ---------------- */
+const T = {
+  ar: {
+    brandSub: 'تذاكر الموسم ومتجر العناصر · SEASON PASS & ITEM SHOP',
+    history: 'تاريخ المشتريات', daily: 'المكافآت اليومية',
+    coinsLbl: 'عملة ذهبية', ptsLbl: 'نقطة موسم',
+    shopTitle: 'متجر العناصر والمساعدات', shopSub: 'ITEM SHOP',
+    tabAll: 'كل العناصر', tabHelpers: 'وسائل المساعدة', tabFrames: 'إطارات الرمز الشخصي',
+    tabBoxes: 'صناديق المفاجآت', tabLimited: 'العروض المؤقتة',
+    balance: 'رصيدك', seasonPoints: 'نقاط الموسم', nextRefresh: 'تحديث المتجر القادم خلال',
+    passSub: 'SEASON PASS', passTitle: 'تذكرة الموسم', trackNow: 'المسار الحالي',
+    endLive: 'بينتهي', endPast: 'انتهى في', endNote: 'الموسم ده انتهى. جوائزك اللي استلمتها محفوظة في حسابك، والموسم الجاي في الطريق.', endChip: 'منتهي',
+    endProgress: 'وصلت لـ', endTopTier: 'أعلى مستوى', claimEnded: 'استلم',
+    endClaimable: 'لسه فيه جوايز وصلت لها ومستنية الاستلام: {n} — تقدر تستلمها من هنا.',
+    endAllClaimed: 'استلمت كل الجوايز اللي وصلت لها في الموسم ده.',
+    tier: 'المستوى', claimNow: 'اسحب الآن!', claimed: 'تم الاستلام', vipTier: 'VIP tier',
+    locked: 'مقفول', bannerVip: 'VIP PREMIUM PASS ACTIVE · المسار المميز',
+    bannerFree: 'المسار المجاني شغال · ترقية الـ VIP بتفتح جوائز زيادة', upgrade: 'ترقية لـ VIP',
+    free: 'مجاني', vipOnly: 'VIP', freeTrack: 'بدون VIP',
+    loading: 'جاري تحميل الموسم…', loadingSub: 'ثواني ونجيب تقدمك في الموسم.',
+    emptyTitle: 'مفيش موسم شغال دلوقتي',
+    emptyText: 'الإدارة لسه ما نزلتش موسم جديد. أول ما يبدأ الموسم هتلاقي المسار والجوائز هنا، وجوائز الموسم اللي فاتت محفوظة في حسابك.',
+    emptyCta: 'روح العب كويز', retry: 'إعادة المحاولة',
+    loginTitle: 'سجل دخولك عشان تشوف تقدمك',
+    loginText: 'الموسم مربوط بحسابك: نقاطك ومستواك وجوائزك كلها بتتحفظ لما تسجل دخول.',
+    loginCta: 'تسجيل الدخول',
+    buy: 'شراء', owned: 'مُقتنى', coin: 'عملة',
+    sheetFree: 'جائزة المسار المجاني', sheetVip: 'جائزة مسار VIP',
+    claimBtn: 'استلام', claimedBtn: 'تم الاستلام', needVip: 'محتاج VIP', needXp: 'لسه ما وصلتش',
+    confirmTitle: 'تأكيد الشراء', confirmNote: 'الشراء بيخصم من عملاتك على طول، والعنصر بيتضاف لمخزونك.',
+    confirmBtn: 'أكيد، اشتري', cancel: 'إلغاء',
+    historyTitle: 'مشترياتك', historySub: 'YOUR ITEMS',
+    historyEmpty: 'لسه ما اشتريتش حاجة. أي عنصر أو إطار بتشتريه بيظهر هنا وفي مخزونك.',
+    itemsGroup: 'عناصر', framesGroup: 'إطارات',
+    settingsTitle: 'إعدادات الصفحة', settingsSub: 'PAGE SETTINGS',
+    themeLbl: 'الثيم', dark: 'غامق', light: 'فاتح', langLbl: 'اللغة', motionLbl: 'تقليل الحركة',
+    on: 'مفعل', off: 'مقفول',
+    earnTitle: 'إزاي تكسب نقاط الموسم', earnSub: 'EARN SEASON POINTS',
+    earn1: 'اخلص كويز كامل — النقاط بتتحسب على كل إجابة صح.',
+    earn2: 'خد المكافآت اليومية والمهام — فيهم بونص نقاط.',
+    earn3: 'العب معارك البطاقات والتحديات — أعلى نقاط في الموسم.',
+    earnCta: 'افتح الكويزات',
+    vipTitle: 'المسار المميز', vipActiveTxt: 'أنت VIP في الموسم ده. جوائز المسار المميز كلها مفتوحة لك.',
+    vipBuyTxt: 'المسار المميز بيدي جائزة زيادة مع كل مستوى، من غير ما تغيّر مسارك المجاني.',
+    vipPrice: 'السعر', vipBuyBtn: 'اشتري المسار المميز', vipAlready: 'أنت VIP بالفعل',
+    noLogin: 'سجل دخولك الأول عشان تشتري.', noSeason: 'مفيش موسم شغال، بس المتجر شغال عادي.',
+    noCoins: 'عملاتك مش كفاية للشراء ده.', bought: 'تم الشراء، العنصر بقى في مخزونك.',
+    claimedOk: 'تم استلام الجائزة.', err: 'حصلت مشكلة، جرب تاني.',
+    levelWord: 'مستوى', close: 'إغلاق', seasonEnds: 'بينتهي',
+    errTitle: 'مقدرناش نحمّل الموسم دلوقتي',
+    errText: 'الصفحة دي بتقرأ الموسم من قاعدة البيانات على طول، ومحصلش رد. جرّب تحديث الصفحة بعد شوية.',
+  },
+  en: {
+    brandSub: 'Season pass & item shop',
+    history: 'Purchase history', daily: 'Daily rewards',
+    coinsLbl: 'gold coins', ptsLbl: 'season points',
+    shopTitle: 'Item shop & power-ups', shopSub: 'ITEM SHOP',
+    tabAll: 'All items', tabHelpers: 'Power-ups', tabFrames: 'Profile frames',
+    tabBoxes: 'Mystery boxes', tabLimited: 'Limited offers',
+    balance: 'Your balance', seasonPoints: 'Season points', nextRefresh: 'Shop refresh in',
+    passSub: 'SEASON PASS', passTitle: 'Season pass', trackNow: 'current track',
+    endLive: 'Ends', endPast: 'Ended on', endNote: 'This season has ended. Rewards you claimed stay in your account, and the next season is on the way.', endChip: 'Ended',
+    endProgress: 'You reached', endTopTier: 'top tier', claimEnded: 'Claim',
+    endClaimable: 'Rewards you reached and never claimed: {n} — collect them here.',
+    endAllClaimed: 'You collected every reward you reached this season.',
+    tier: 'Tier', claimNow: 'Claim now!', claimed: 'Claimed', vipTier: 'VIP tier',
+    locked: 'Locked', bannerVip: 'VIP PREMIUM PASS ACTIVE · premium track',
+    bannerFree: 'Free track is live · VIP unlocks extra rewards', upgrade: 'Upgrade to VIP',
+    free: 'Free', vipOnly: 'VIP', freeTrack: 'Free track',
+    loading: 'Loading the season…', loadingSub: 'Getting your season progress.',
+    emptyTitle: 'No season is running right now',
+    emptyText: 'The next season has not started yet. Once it does, the track and every reward show up here. Past season rewards stay in your account.',
+    emptyCta: 'Play a quiz', retry: 'Try again',
+    loginTitle: 'Log in to see your progress',
+    loginText: 'The season is tied to your account: points, tier and claimed rewards are saved when you log in.',
+    loginCta: 'Log in',
+    buy: 'Buy', owned: 'Owned', coin: 'coins',
+    sheetFree: 'Free track reward', sheetVip: 'VIP track reward',
+    claimBtn: 'Claim', claimedBtn: 'Claimed', needVip: 'VIP only', needXp: 'Not reached',
+    confirmTitle: 'Confirm purchase', confirmNote: 'Coins are deducted right away and the item lands in your inventory.',
+    confirmBtn: 'Yes, buy it', cancel: 'Cancel',
+    historyTitle: 'Your purchases', historySub: 'YOUR ITEMS',
+    historyEmpty: 'Nothing bought yet. Anything you buy shows up here and in your inventory.',
+    itemsGroup: 'Items', framesGroup: 'Frames',
+    settingsTitle: 'Page settings', settingsSub: 'PAGE SETTINGS',
+    themeLbl: 'Theme', dark: 'Dark', light: 'Light', langLbl: 'Language', motionLbl: 'Reduce motion',
+    on: 'On', off: 'Off',
+    earnTitle: 'How to earn season points', earnSub: 'EARN SEASON POINTS',
+    earn1: 'Finish a full quiz — points come from every correct answer.',
+    earn2: 'Take the daily rewards and quests — they carry point bonuses.',
+    earn3: 'Play card battles and challenges — the biggest points in a season.',
+    earnCta: 'Open the quizzes',
+    vipTitle: 'Premium track', vipActiveTxt: 'You are VIP this season. Every premium track reward is open.',
+    vipBuyTxt: 'The premium track adds one extra reward at every tier without touching your free track.',
+    vipPrice: 'Price', vipBuyBtn: 'Buy the premium pass', vipAlready: 'You are VIP already',
+    noLogin: 'Log in first to buy.', noSeason: 'No season running, the shop still works.',
+    noCoins: 'Not enough coins for this one.', bought: 'Bought — the item is in your inventory.',
+    claimedOk: 'Reward claimed.', err: 'Something went wrong, try again.',
+    levelWord: 'Level', close: 'Close', seasonEnds: 'Ends',
+    errTitle: 'We could not load the season',
+    errText: 'This page reads the season straight from the database and got no answer. Try refreshing in a moment.',
+  }
+};
+
+const state = {
+  lang: (function () {
+    const q = /[?&]lang=(ar|en)/.exec(location.search);
+    if (q) return q[1];
+    try { return localStorage.getItem('lang') || 'ar'; } catch (e) { return 'ar'; }
+  })(),
+  theme: (function () {
+    const q = /[?&]theme=(dark|light)/.exec(location.search);
+    if (q) return q[1];
+    try { return localStorage.getItem('sp-theme') || 'dark'; } catch (e) { return 'dark'; }
+  })(),
+  tab: 'all',
+  pass: 'loading',           // loading | login | empty | ready
+  season: null,
+  prog: { xp: 0, isVip: false, claimedFree: {}, claimedPremium: {} },
+  wallet: { coins: 0, level: 0, name: '', xp: 0, inventory: {}, ownedThemes: {} }
+};
+const t = (k) => (T[state.lang] || T.ar)[k] || (T.ar[k] || k);
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+const esc = (s) => escapeHtml(String(s == null ? '' : s));
+
+const CATALOG=[{"id":"freeze10","ar":"تجميد الوقت 10ث","en":"Freeze 10s","da":"يوقف العداد 10 ثواني.","de":"Stops the timer 10s.","price":50,"cat":"helpers","art":"pill"},{"id":"freeze20","ar":"تجميد الوقت 20ث","en":"Freeze 20s","da":"يوقف العداد 20 ثانية.","de":"Stops the timer 20s.","price":100,"cat":"helpers","art":"pill"},{"id":"add10","ar":"إضافة 10 ثواني","en":"+10 Seconds","da":"يزود وقت السؤال 10ث.","de":"Adds 10s.","price":30,"cat":"helpers","art":"pill"},{"id":"add30","ar":"إضافة 30 ثانية","en":"+30 Seconds","da":"يزود وقت السؤال 30ث.","de":"Adds 30s.","price":80,"cat":"helpers","art":"pill"},{"id":"stop_timer","ar":"إيقاف العداد","en":"Stop Timer","da":"يوقف العداد تماماً.","de":"Stops the timer completely.","price":120,"cat":"helpers","art":"pill"},{"id":"fifty","ar":"حذف إجابتين (50/50)","en":"50/50","da":"يشيل إجابتين غلط.","de":"Removes two wrong answers.","price":60,"cat":"helpers","art":"web"},{"id":"skip","ar":"تخطي سؤال","en":"Skip Question","da":"يعدي السؤال.","de":"Skips the question.","price":80,"cat":"helpers","art":"ticket"},{"id":"hint_half","ar":"تلميح","en":"Hint","da":"يظهر نص الإجابة.","de":"Reveals half the answer.","price":100,"cat":"helpers","art":"gem"},{"id":"reveal","ar":"إظهار الإجابة","en":"Reveal Answer","da":"يظهر الإجابة فوراً.","de":"Shows the answer.","price":200,"cat":"helpers","art":"gem"},{"id":"second_chance","ar":"فرصة ثانية","en":"Second Chance","da":"تجاوب تاني لو غلطت.","de":"Try again if wrong.","price":90,"cat":"helpers","art":"ticket"},{"id":"double_xp","ar":"مضاعف XP","en":"Double XP","da":"يضاعف XP.","de":"Doubles XP.","price":200,"cat":"helpers","art":"multiplier"},{"id":"double_coins","ar":"مضاعف كوينز","en":"Double Coins","da":"يضاعف كوينز.","de":"Doubles Coins.","price":200,"cat":"helpers","art":"multiplier"},{"id":"shield","ar":"درع الحماية","en":"Shield","da":"يمنع كسر الستريك.","de":"Prevents streak break.","price":300,"cat":"helpers","art":"shield"},{"id":"double_lb","ar":"مضاعف ليدربورد","en":"Double LB","da":"يضاعف نقاط المتصدرين.","de":"Doubles Leaderboard points.","price":250,"cat":"helpers","art":"multiplier"},{"id":"fix_streak","ar":"إصلاح الستريك","en":"Fix Streak","da":"يرجع الستريك المكسور.","de":"Restores broken streak.","price":250,"cat":"helpers","art":"xp"},{"id":"box_bronze","ar":"صندوق برونزي","en":"Bronze Box","da":"جايزة عشوائية.","de":"Random reward.","price":150,"cat":"boxes","art":"chest"},{"id":"box_silver","ar":"صندوق فضي","en":"Silver Box","da":"جايزة عشوائية أكبر.","de":"Bigger random reward.","price":300,"cat":"boxes","art":"chest"},{"id":"box_gold","ar":"صندوق ذهبي","en":"Gold Box","da":"جايزة نادرة.","de":"Rare reward.","price":600,"cat":"boxes","art":"chest"},{"id":"box_diamond","ar":"صندوق ألماسي","en":"Diamond Box","da":"أفضل جايزة.","de":"Best reward.","price":1000,"cat":"boxes","art":"mysterybox"},{"id":"box_legendary","ar":"صندوق أسطوري","en":"Legendary Box","da":"جايزة أسطورية.","de":"Legendary reward.","price":2000,"cat":"boxes","art":"mysterybox"},{"id":"team_boost","ar":"دعم التيم","en":"Team Boost","da":"يضيف 1000 XP للتيم.","de":"Adds 1000 XP to team.","price":300,"cat":"helpers","art":"xp"},{"id":"ghost_mode","ar":"وضع الشبح","en":"Ghost Mode","da":"تلعب بدون اسمك.","de":"Play without name.","price":200,"cat":"helpers","art":"badge"},{"id":"starter_bundle","ar":"حزمة المبتدئين","en":"Starter Bundle","da":"50/50 + تجميد + تلميح.","de":"50/50 + Freeze + Hint.","price":150,"cat":"limited","art":"bundle"},{"id":"survival_kit","ar":"حقيبة النجاة","en":"Survival Kit","da":"درع + 50/50 + فرصة تانية.","de":"Shield + 50/50 + Second Chance.","price":450,"cat":"limited","art":"bundle"},{"id":"speed_demon","ar":"شيطان السرعة","en":"Speed Demon","da":"إضافة 30ث + إيقاف.","de":"+30s + Stop.","price":160,"cat":"limited","art":"bundle"},{"id":"ultimate_pack","ar":"الحزمة المطلقة","en":"Ultimate Pack","da":"مضاعف XP + كوينز + درع.","de":"Double XP + Coins + Shield.","price":500,"cat":"limited","art":"bundle"},{"id":"vibrant_synth","ar":"موجة اصطناعية","en":"Synthwave","da":"خلفية متحركة للرمز الشخصي · أسطوري","de":"Animated profile backdrop · Legendary","price":15000,"cat":"frames","art":"fr-vibrant_synth"},{"id":"vibrant_aurora","ar":"شفق قطبي","en":"Aurora","da":"خلفية متحركة للرمز الشخصي · أسطوري","de":"Animated profile backdrop · Legendary","price":15000,"cat":"frames","art":"fr-vibrant_aurora"},{"id":"vibrant_cosmic","ar":"ألوان كونية","en":"Cosmic Paint","da":"خلفية متحركة للرمز الشخصي · ملحمي","de":"Animated profile backdrop · Epic","price":7500,"cat":"frames","art":"fr-vibrant_cosmic"},{"id":"space_nebula","ar":"سديم أزرق","en":"Blue Nebula","da":"خلفية متحركة للرمز الشخصي · أسطوري","de":"Animated profile backdrop · Legendary","price":15000,"cat":"frames","art":"fr-space_nebula"},{"id":"nature_sunset","ar":"غروب دافئ","en":"Warm Sunset","da":"خلفية متحركة للرمز الشخصي · ملحمي","de":"Animated profile backdrop · Epic","price":7500,"cat":"frames","art":"fr-nature_sunset"},{"id":"nature_forest","ar":"غابة خضراء","en":"Green Forest","da":"خلفية متحركة للرمز الشخصي · نادر","de":"Animated profile backdrop · Rare","price":2500,"cat":"frames","art":"fr-nature_forest"},{"id":"cyber_neon","ar":"مدينة النيون","en":"Neon City","da":"خلفية متحركة للرمز الشخصي · أسطوري","de":"Animated profile backdrop · Legendary","price":15000,"cat":"frames","art":"fr-cyber_neon"},{"id":"cyber_tokyo","ar":"شوارع طوكيو","en":"Tokyo Streets","da":"خلفية متحركة للرمز الشخصي · ملحمي","de":"Animated profile backdrop · Epic","price":7500,"cat":"frames","art":"fr-cyber_tokyo"},{"id":"tech_neon","ar":"إضاءة نيون","en":"Neon Lights","da":"خلفية متحركة للرمز الشخصي · ملحمي","de":"Animated profile backdrop · Epic","price":7500,"cat":"frames","art":"fr-tech_neon"},{"id":"fan_magic","ar":"غابة سحرية","en":"Magic Forest","da":"خلفية متحركة للرمز الشخصي · ملحمي","de":"Animated profile backdrop · Epic","price":7500,"cat":"frames","art":"fr-fan_magic"},{"id":"abs_liquid","ar":"ألوان سائلة","en":"Liquid Colors","da":"خلفية متحركة للرمز الشخصي · ملحمي","de":"Animated profile backdrop · Epic","price":7500,"cat":"frames","art":"fr-abs_liquid"},{"id":"vibrant_retro","ar":"ريترو 80s","en":"Retro 80s","da":"خلفية متحركة للرمز الشخصي · نادر","de":"Animated profile backdrop · Rare","price":2500,"cat":"frames","art":"fr-vibrant_retro"},{"id":"pastel_dream","ar":"حلم مبهج","en":"Pastel Dream","da":"خلفية متحركة للرمز الشخصي · نادر","de":"Animated profile backdrop · Rare","price":2500,"cat":"frames","art":"fr-pastel_dream"},{"id":"golden_hour","ar":"الساعة الذهبية","en":"Golden Hour","da":"خلفية متحركة للرمز الشخصي · ملحمي","de":"Animated profile backdrop · Epic","price":7500,"cat":"frames","art":"fr-golden_hour"},{"id":"ocean_blue","ar":"أعماق زرقاء","en":"Deep Blue","da":"خلفية متحركة للرمز الشخصي · نادر","de":"Animated profile backdrop · Rare","price":2500,"cat":"frames","art":"fr-ocean_blue"}];
+const FEATURED=["double_xp","shield","freeze20","fifty","ultimate_pack","box_legendary","cyber_neon"];
+/* ---------------- reward art + names ---------------- */
+const ART_MAP = {
+  shield: 'shield', freeze10: 'pill', freeze20: 'pill', add10: 'pill', add30: 'pill', stop_timer: 'pill',
+  fifty: 'web', skip: 'ticket', second_chance: 'ticket', hint_half: 'gem', reveal: 'gem',
+  double_xp: 'multiplier', double_coins: 'multiplier', double_lb: 'multiplier',
+  fix_streak: 'xp', team_boost: 'xp', ghost_mode: 'badge',
+  starter_bundle: 'bundle', survival_kit: 'bundle', speed_demon: 'bundle', ultimate_pack: 'bundle',
+  ticket: 'ticket', vip_ticket: 'vip-ticket', badge: 'badge', card_pack: 'cardpack', book: 'book', chest: 'chest'
+};
+
+const FRAME_ART = {};
+CATALOG.forEach(function (it) { if (it.cat === 'frames') FRAME_ART[it.id] = 1; });
+
+function artFor(r) {
+  if (!r) return 'gift';
+  if (r.type === 'coins') return 'coins';
+  if (r.type === 'xp') return 'xp';
+  if (r.type === 'theme') return FRAME_ART[r.themeId] ? 'fr-' + r.themeId : 'frame-gold';
+  if (r.type === 'gift') return 'gift';
+  const id = String(r.itemId || r.themeId || '');
+  if (ART_MAP[id]) return ART_MAP[id];
+  if (/^box_/.test(id)) return /legendary|diamond/.test(id) ? 'mysterybox' : 'chest';
+  if (/frame/.test(id)) return 'neonframe';
+  return 'gift';
+}
+
+function catItem(id) {
+  for (let i = 0; i < CATALOG.length; i++) if (CATALOG[i].id === id) return CATALOG[i];
+  return null;
+}
+
+/* reward names follow the reference: English item names, Arabic where the
+   reference uses Arabic, so the track reads mixed on purpose */
+function rewardName(r) {
+  if (!r) return '—';
+  const ar = state.lang === 'ar';
+  if (r.type === 'coins') return ar && Number(r.amount) <= 500 ? fmt(r.amount) + ' عملة' : fmt(r.amount) + ' Coins';
+  if (r.type === 'xp') return fmt(r.amount) + ' XP';
+  if (r.type === 'gift') return 'Gift Box';
+  const it = catItem(r.itemId || r.themeId);
+  if (it && it.en) return it.en;
+  if (r.type === 'theme') return 'Cinema Gold VIP Rewind';
+  return 'Power-up';
+}
+
+function passTitleLine(s) {
+  const ch = Number((s && s.chapter) || 1);
+  const name = s && s.name ? esc(s.name) : '';
+  const arPart = (state.lang === 'en' ? 'Season pass' : 'تذكرة الموسم') + (name ? ': ' + name : '');
+  return 'SEASON PASS: CHAPTER ' + ch + ' • ' + arPart;
+}
+
+/* Every number on this page comes from the database. There is deliberately no
+   local sample season, balance or player: if the data cannot be read the page
+   says so instead of rendering invented values. */
+
+/* ---------------- progress maths ---------------- */
+function maxTier(tiers) {
+  let m = 0;
+  Object.keys(tiers || {}).forEach((k) => { const n = Number(k); if (n > m && tiers[k]) m = n; });
+  return m;
+}
+function currentTier(xp, tiers) {
+  const m = maxTier(tiers);
+  let cur = 1;
+  for (let i = 1; i <= m; i++) if (tiers[i] && xp >= Number(tiers[i].xpNeeded || 0)) cur = i;
+  return cur;
+}
+
+
+/* ---------------- render: header + pass ---------------- */
+function renderTop() {
+  $('brandSub').textContent = t('brandSub');
+  $('coinsVal').textContent = fmt(state.wallet.coins);
+  $('coinsLbl').textContent = t('coinsLbl');
+  $('ptsVal').textContent = fmt(state.prog.xp || 0);
+  $('ptsLbl').textContent = t('ptsLbl');
+  $('footCoins').textContent = fmt(state.wallet.coins);
+  $('footPts').textContent = fmt(state.prog.xp || 0);
+  const lvl = Number(state.wallet.level || 0);
+  $('vipLevel').textContent = lvl
+    ? t('levelWord') + ' ' + lvl + (state.wallet.name ? ' · ' + state.wallet.name : '')
+    : (state.wallet.name || t('passTitle'));
+  $('vipState').textContent = state.prog.isVip ? 'VIP' : t('freeTrack');
+  $('langBtn').textContent = state.lang === 'ar' ? 'EN' : 'AR';
+  $('themeIco').src = 'assets/ui/sp-ic-' + (state.theme === 'dark' ? 'sun' : 'moon') + '.png';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const k = el.getAttribute('data-i18n');
+    if (k && T[state.lang][k]) el.textContent = T[state.lang][k];
+  });
+}
+
+function nodeHtml(i, tier, xp, prog, ended) {
+  const reached = xp >= Number(tier.xpNeeded || 0);
+  const freeClaimed = !!((prog.claimedFree || {})[i]);
+  const premClaimed = !!((prog.claimedPremium || {})[i]);
+  const hasPrem = !!tier.premium;
+  const allClaimed = freeClaimed && (!hasPrem || premClaimed);
+  const st = allClaimed && reached ? 'done' : (reached ? 'now' : 'locked');
+  const reward = tier.free || tier.premium;
+  let flag = '<span></span>';
+  if (st === 'done') flag = '<span class="f-done">' + t('claimed') + '<img src="assets/ui/sp-ic-check.png" alt=""></span>';
+  else if (st === 'now') flag = '<span class="f-now">' + (ended ? t('claimEnded') : t('claimNow')) + '</span>';
+  else if (hasPrem) flag = '<span class="f-vip">' + t('vipTier') + '</span>';
+  return '<div class="sp-node" data-state="' + st + '">' +
+    '<span class="sp-dot">' + i + '</span>' +
+    '<span class="sp-flag">' + flag + '</span>' +
+    '<button class="sp-card" type="button" data-tier="' + i + '">' +
+      '<img class="sp-art" src="assets/ui/sp-ic-' + artFor(reward) + '.png" alt="" width="50" height="50" loading="lazy">' +
+      '<span class="sp-card-name">' + esc(rewardName(reward)) + '</span>' +
+      (st === 'locked' ? '<img class="sp-lock" src="assets/ui/sp-ic-lock.png" alt="">' : '') +
+    '</button>' +
+  '</div>';
+}
+
+function emptyBlock(kind) {
+  if (kind === 'loading') {
+    return '<div class="sp-pass-head"><div class="sp-pass-id"><img src="assets/ui/sp-ic-ticket.png" alt="">' +
+      '<div><h1 class="sp-pass-name">' + t('passTitle') + '</h1><p class="sp-pass-sub">' + t('passSub') + '</p></div></div></div>' +
+      '<div class="sp-skel-row">' + new Array(8).join('<div class="sp-skel"></div>') + '</div>';
+  }
+  if (kind === 'error') {
+    return '<div class="sp-empty"><img class="sp-empty-art" src="assets/ui/sp-empty.png" alt="" width="405" height="373" loading="lazy">' +
+      '<h2>' + t('errTitle') + '</h2><p>' + t('errText') + '</p>' +
+      '<button class="sp-cta" type="button" id="retryBtn">' + t('retry') + '</button></div>';
+  }
+  if (kind === 'login') {
+    return '<div class="sp-empty"><img class="sp-empty-art" src="assets/ui/sp-empty.png" alt="" width="405" height="373" loading="lazy">' +
+      '<h2>' + t('loginTitle') + '</h2><p>' + t('loginText') + '</p>' +
+      '<a class="sp-cta" href="index.html">' + t('loginCta') + '</a></div>';
+  }
+  return '<div class="sp-empty"><img class="sp-empty-art" src="assets/ui/sp-empty.png" alt="" width="405" height="373" loading="lazy">' +
+    '<h2>' + t('emptyTitle') + '</h2><p>' + t('emptyText') + '</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">' +
+      '<a class="sp-cta" href="quizzes.html">' + t('emptyCta') + '</a>' +
+      '<button class="sp-cta" type="button" id="retryBtn" style="background:rgba(255,255,255,.06);color:var(--pt-ink);box-shadow:none;border:1px solid var(--pt-line)">' + t('retry') + '</button>' +
+    '</div></div>';
+}
+
+function renderPass() {
+  const box = $('passBody');
+  if (state.pass !== 'ready') { box.innerHTML = emptyBlock(state.pass); return; }
+  const s = state.season, prog = state.prog, tiers = s.tiers || {};
+  const endTs = Number(s.endTime || 0);
+  /* a season is over when its end time passed OR when the owner closed it,
+     so an archived season can never present itself as running */
+  const ended = s.active === false || (endTs > 0 && Date.now() > endTs);
+  const endLbl = endTs
+    ? new Date(endTs).toLocaleDateString(state.lang === 'en' ? 'en-US' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
+  const xp = Number(prog.xp || 0);
+  const m = maxTier(tiers);
+  const cur = currentTier(xp, tiers);
+  const nextXP = tiers[cur + 1] ? Number(tiers[cur + 1].xpNeeded) : null;
+  const baseXP = tiers[cur] ? Number(tiers[cur].xpNeeded) : 0;
+  const span = nextXP ? Math.max(1, nextXP - baseXP) : 1;
+  const inTier = Math.max(0, xp - baseXP);
+  const pct = nextXP ? Math.min(100, Math.round((inTier / span) * 100)) : 100;
+
+  const start = Math.max(1, Math.min(cur - 3, Math.max(1, m - 9)));
+  const end = Math.min(m, start + 9);
+  let nodes = '';
+  for (let i = start; i <= end; i++) if (tiers[i]) nodes += nodeHtml(i, tiers[i], xp, prog, ended);
+
+  /* how many rewards the player reached but never took, so an ended season
+     tells them what is still collectable instead of just freezing */
+  let claimable = 0;
+  for (let i = 1; i <= m; i++) {
+    const tier = tiers[i];
+    if (!tier || xp < Number(tier.xpNeeded || 0)) continue;
+    if (!(prog.claimedFree || {})[i]) claimable++;
+    if (tier.premium && prog.isVip && !(prog.claimedPremium || {})[i]) claimable++;
+  }
+  box.setAttribute('data-ended', ended ? '1' : '0');
+
+  const banner = ended
+    ? '<div class="sp-banner sp-ended"><span>' + t('endNote') + '</span></div>'
+    : prog.isVip
+      ? '<div class="sp-banner">' + t('bannerVip') + '</div>'
+      : '<div class="sp-banner"><span>' + t('bannerFree') + '</span>' +
+        '<button type="button" id="bannerVipBtn">' + t('upgrade') + '</button></div>';
+
+  box.innerHTML =
+    '<div class="sp-pass-head">' +
+      '<div class="sp-pass-id">' +
+        '<img src="assets/ui/sp-ic-ticket.png" alt="" width="26" height="26">' +
+        '<div>' +
+          '<h1 class="sp-pass-name" id="passTitle">' + passTitleLine(s) + '</h1>' +
+          '<p class="sp-pass-sub">' + (endLbl ? (ended ? t('endPast') : t('endLive')) + ' ' + esc(endLbl) : t('passSub')) + '</p>' +
+          (ended ? '<span class="sp-end-chip">' + t('endChip') + '</span>' : '') +
+        '</div>' +
+      '</div>' +
+      '<span class="sp-prog-line">' +
+        (ended
+          ? '<span class="sp-xp">' + t('endProgress') + ' ' + fmt(xp) + ' XP</span>'
+          : '<span class="sp-xp">' + fmt(inTier) + ' / ' + fmt(nextXP ? span : inTier) + ' XP</span>') +
+        '<span class="sp-sep">•</span>' +
+        '<span class="sp-lvl">' + t(ended ? 'endTopTier' : 'levelWord') + ' <b>' + cur + '</b></span>' +
+        '<span class="sp-sep">•</span>' +
+      '</span>' +
+    '</div>' +
+    '<div class="sp-bar sp-bar-wide"><i style="width:' + pct + '%"></i></div>' +
+    (ended ? '<p class="sp-end-note">' + (claimable ? t('endClaimable').replace('{n}', String(claimable)) : t('endAllClaimed')) + '</p>' : '') +
+    '<div class="sp-track-wrap"><div class="sp-rail">' + nodes + '</div></div>' +
+    banner;
+
+  const wrap = box.querySelector('.sp-track-wrap');
+  const now = box.querySelector('.sp-node[data-state="now"]') || box.querySelector('.sp-node[data-state="done"]');
+  if (wrap && now && wrap.scrollWidth > wrap.clientWidth + 4) {
+    now.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'auto' });
+  }
+}
+
+/* ---------------- render: shop ---------------- */
+function ownedQty(it) {
+  if (it.cat === 'frames') return state.wallet.ownedThemes && state.wallet.ownedThemes[it.id] ? 1 : 0;
+  return Number((state.wallet.inventory || {})[it.id] || 0);
+}
+
+/* Owner pays nothing; Admin, Manager, Partner, Builder, Tester pay half (pricing.js) */
+function rankPrice(base) {
+  const n = Number(base) || 0;
+  return window.PTPricing ? window.PTPricing.price(n, window.PTPricing.cached().value) : n;
+}
+
+function itemHtml(it, wide) {
+  const qty = ownedQty(it);
+  const featured = it.id === 'box_legendary';
+  const en = state.lang === 'en';
+  const btn = qty
+    ? '<button class="sp-buy is-owned" type="button" disabled>' + t('owned') + (qty > 1 ? ' ×' + qty : '') + '</button>'
+    : '<button class="sp-buy" type="button" data-buy="' + it.id + '">' +
+        '<img src="assets/ui/sp-ic-cart.png" alt="">' + t('buy') + '</button>';
+  return '<article class="sp-item' + (wide ? ' wide' : '') + (featured ? ' is-featured' : '') + '">' +
+    '<div class="sp-item-txt">' +
+      '<h3 class="sp-item-name">' + esc(en ? it.en : it.ar) + '</h3>' +
+      '<p class="sp-item-en">' + esc(en ? it.ar : it.en) + '</p>' +
+      '<p class="sp-item-desc">' + esc(en ? it.de : it.da) + '</p>' +
+    '</div>' +
+    '<img class="sp-item-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="58" height="58" loading="lazy">' +
+    '<div class="sp-item-foot">' +
+      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(rankPrice(it.price)) + '</b><span>' + t('coin') + '</span></span>' +
+      btn +
+    '</div>' +
+  '</article>';
+}
+
+function renderShop() {
+  const grid = $('shopGrid');
+  let list;
+  if (state.tab === 'all') {
+    list = FEATURED.map(catItem).filter(Boolean);
+  } else {
+    list = CATALOG.filter((c) => c.cat === state.tab);
+  }
+  if (!list.length) {
+    grid.innerHTML = '<p class="sp-sheet-note" style="grid-column:1/-1">' + t('emptyTitle') + '</p>';
+    return;
+  }
+  grid.innerHTML = list.map((it, i) => itemHtml(it, state.tab === 'all' && i >= 4)).join('');
+  document.querySelectorAll('#shopTabs .sp-tab').forEach((b) => {
+    b.setAttribute('aria-selected', b.getAttribute('data-tab') === state.tab ? 'true' : 'false');
+  });
+}
+
+/* ---------------- sheet + toast ---------------- */
+let sheetOpen = false;
+function openSheet(title, sub, body) {
+  $('sheetTitle').textContent = title;
+  $('sheetSub').textContent = sub || '';
+  $('sheetBody').innerHTML = body;
+  $('sheet').hidden = false;
+  sheetOpen = true;
+  const c = document.querySelector('#sheet .sp-close');
+  if (c) c.focus();
+}
+function closeSheet() { $('sheet').hidden = true; sheetOpen = false; }
+
+let toastTimer = 0;
+function toast(msg, kind) {
+  const box = $('toast');
+  box.className = 'sp-toast' + (kind ? ' is-' + kind : '');
+  box.querySelector('span').textContent = msg;
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.hidden = true; }, 2800);
+}
+
+function rewardRow(reward, kind, tierId) {
+  const prog = state.prog;
+  const isVipRow = kind === 'vip';
+  const reached = state.season && Number(prog.xp || 0) >= Number((state.season.tiers[tierId] || {}).xpNeeded || 0);
+  const claimed = isVipRow ? !!(prog.claimedPremium || {})[tierId] : !!(prog.claimedFree || {})[tierId];
+  let btn;
+  if (!reached) btn = '<button class="sp-buy is-owned" disabled>' + t('needXp') + '</button>';
+  else if (claimed) btn = '<button class="sp-buy is-owned" disabled>' + t('claimedBtn') + '</button>';
+  else if (isVipRow && !prog.isVip) btn = '<button class="sp-buy is-owned" disabled>' + t('needVip') + '</button>';
+  else btn = '<button class="sp-buy" data-claim="' + tierId + '" data-vip="' + (isVipRow ? 1 : 0) + '">' + t('claimBtn') + '</button>';
+  return '<div class="sp-row">' +
+    '<img class="sp-row-art" src="assets/ui/sp-ic-' + artFor(reward) + '.png" alt="" width="44" height="44">' +
+    '<div class="sp-row-txt"><b>' + esc(rewardName(reward)) + '</b><span>' + (isVipRow ? t('sheetVip') : t('sheetFree')) + '</span></div>' +
+    '<div class="sp-row-btn">' + btn + '</div></div>';
+}
+
+function openTier(tierId) {
+  const tier = (state.season.tiers || {})[tierId];
+  if (!tier) return;
+  let body = rewardRow(tier.free || tier.premium, 'free', tierId);
+  if (tier.free && tier.premium) body += rewardRow(tier.premium, 'vip', tierId);
+  openSheet(t('tier') + ' ' + tierId, t('passTitle') + ' · ' + fmt(tier.xpNeeded) + ' XP', body);
+}
+
+async function claim(tierId, isVipRow) {
+  const res = await claimSeasonReward(String(tierId), !!isVipRow);
+  if (res && res.error) { toast(res.error, 'bad'); return; }
+  toast(t('claimedOk'), 'ok');
+  closeSheet();
+}
+
+/* ---------------- buy ---------------- */
+function openBuy(id) {
+  const it = catItem(id);
+  if (!it) return;
+  const en = state.lang === 'en';
+  const body = '<div class="sp-row">' +
+      '<img class="sp-row-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="44" height="44">' +
+      '<div class="sp-row-txt"><b>' + esc(en ? it.en : it.ar) + '</b><span>' + esc(en ? it.de : it.da) + '</span></div>' +
+      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(rankPrice(it.price)) + '</b></span>' +
+    '</div>' +
+    '<p class="sp-sheet-note">' + t('confirmNote') + '</p>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+      '<button class="sp-buy is-owned" type="button" data-close style="background:rgba(255,255,255,.06);color:var(--pt-ink);box-shadow:none">' + t('cancel') + '</button>' +
+      '<button class="sp-buy" type="button" data-confirm-buy="' + it.id + '">' + t('confirmBtn') + '</button>' +
+    '</div>';
+  openSheet(t('confirmTitle'), en ? it.ar : it.en, body);
+}
+
+async function doBuy(it) {
+  const cost = rankPrice(it.price);
+  if (!isLoggedIn()) { toast(t('noLogin'), 'bad'); return; }
+  try {
+    const res = await runTransaction(ref(db, 'users_data/' + currentUser + '/coins'), (c) => {
+      const v = Number(c || 0);
+      if (v < cost) return;
+      return v - cost;
+    });
+    if (!res || !res.committed) { toast(t('noCoins'), 'bad'); return; }
+    if (it.cat === 'frames') {
+      await update(ref(db, 'users_data/' + currentUser + '/ownedThemes'), { [it.id]: true });
+    } else {
+      const have = Number((state.wallet.inventory || {})[it.id] || 0);
+      await update(ref(db, 'users_data/' + currentUser + '/inventory'), { [it.id]: have + 1 });
+    }
+    toast(t('bought'), 'ok');
+    closeSheet();
+  } catch (e) {
+    toast(t('err'), 'bad');
+  }
+}
+
+/* ---------------- other sheets ---------------- */
+function openHistory() {
+  const inv = state.wallet.inventory || {};
+  const frames = state.wallet.ownedThemes || {};
+  const items = Object.keys(inv).filter((k) => Number(inv[k]) > 0 && catItem(k));
+  const fr = Object.keys(frames).filter((k) => frames[k] && catItem(k));
+  let body = '';
+  if (!items.length && !fr.length) {
+    body = '<p class="sp-sheet-note">' + t('historyEmpty') + '</p>' +
+      '<a class="sp-cta" href="shop.html">' + t('shopTitle') + '</a>';
+  } else {
+    if (items.length) {
+      body += '<p class="sp-sheet-sub">' + t('itemsGroup') + '</p>' + items.map((id) => {
+        const it = catItem(id);
+        return '<div class="sp-row"><img class="sp-row-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="44" height="44">' +
+          '<div class="sp-row-txt"><b>' + esc(state.lang === 'en' ? it.en : it.ar) + '</b><span>' + t('owned') + ' ×' + Number(inv[id]) + '</span></div></div>';
+      }).join('');
+    }
+    if (fr.length) {
+      body += '<p class="sp-sheet-sub">' + t('framesGroup') + '</p>' + fr.map((id) => {
+        const it = catItem(id);
+        return '<div class="sp-row"><img class="sp-row-art" src="assets/ui/sp-ic-neonframe.png" alt="" width="44" height="44">' +
+          '<div class="sp-row-txt"><b>' + esc(state.lang === 'en' ? it.en : it.ar) + '</b><span>' + t('owned') + '</span></div></div>';
+      }).join('');
+    }
+  }
+  openSheet(t('historyTitle'), t('historySub'), body);
+}
+
+function openSettings() {
+  const body = '<div class="sp-opt"><div><b>' + t('themeLbl') + '</b></div>' +
+      '<div class="sp-seg"><button type="button" data-theme-set="dark" aria-pressed="' + (state.theme === 'dark') + '">' + t('dark') + '</button>' +
+      '<button type="button" data-theme-set="light" aria-pressed="' + (state.theme === 'light') + '">' + t('light') + '</button></div></div>' +
+    '<div class="sp-opt"><div><b>' + t('langLbl') + '</b></div>' +
+      '<div class="sp-seg"><button type="button" data-lang-set="ar" aria-pressed="' + (state.lang === 'ar') + '">العربية</button>' +
+      '<button type="button" data-lang-set="en" aria-pressed="' + (state.lang === 'en') + '">English</button></div></div>' +
+    '<a class="sp-link" href="profile.html">' + (state.lang === 'en' ? 'Open my profile' : 'افتح ملفي الشخصي') + '</a>';
+  openSheet(t('settingsTitle'), t('settingsSub'), body);
+}
+
+function openEarn() {
+  const rows = [[t('earn1'), 'multiplier'], [t('earn2'), 'gift'], [t('earn3'), 'badge']];
+  const body = rows.map((r) => '<div class="sp-row"><img class="sp-row-art" src="assets/ui/sp-ic-' + r[1] + '.png" alt="" width="44" height="44">' +
+      '<div class="sp-row-txt"><span style="color:var(--pt-ink)">' + esc(r[0]) + '</span></div></div>').join('') +
+    '<a class="sp-cta" href="quizzes.html">' + t('earnCta') + '</a>';
+  openSheet(t('earnTitle'), t('earnSub'), body);
+}
+
+function seasonIsOver() {
+  const ts = Number((state.season && state.season.endTime) || 0);
+  return ts > 0 && Date.now() > ts;
+}
+
+function openVip() {
+  if (seasonIsOver()) { toast(t('endNote'), 'bad'); return; }
+  if (state.prog.isVip) { openSheet(t('vipTitle'), t('passSub'), '<p class="sp-sheet-note">' + t('vipActiveTxt') + '</p>'); return; }
+  const price = rankPrice(Number((state.season && state.season.vipPrice) || 0));
+  const body = '<p class="sp-sheet-note">' + t('vipBuyTxt') + '</p>' +
+    '<div class="sp-row"><img class="sp-row-art" src="assets/ui/sp-ic-frame-gold.png" alt="" width="44" height="44">' +
+      '<div class="sp-row-txt"><b>' + t('vipPrice') + '</b><span>' + t('confirmNote') + '</span></div>' +
+      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(price) + '</b></span></div>' +
+    '<button class="sp-buy" type="button" data-buy-vip style="align-self:flex-start">' + t('vipBuyBtn') + '</button>';
+  openSheet(t('vipTitle'), t('passSub'), body);
+}
+
+async function doBuyVip() {
+  const res = await buyVipPass();
+  if (res && res.error) { toast(res.error, 'bad'); return; }
+  toast(t('vipAlready'), 'ok');
+  closeSheet();
+}
+
+/* ---------------- events ---------------- */
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  try { localStorage.setItem('sp-theme', state.theme); } catch (e) {}
+  $('themeIco').src = 'assets/ui/sp-ic-' + (state.theme === 'dark' ? 'sun' : 'moon') + '.png';
+}
+function applyLang() {
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = state.lang === 'en' ? 'ltr' : 'rtl';
+  try { localStorage.setItem('lang', state.lang); } catch (e) {}
+}
+function renderAll() { renderTop(); renderPass(); renderShop(); }
+
+$('themeBtn').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+});
+$('langBtn').addEventListener('click', () => {
+  state.lang = state.lang === 'ar' ? 'en' : 'ar';
+  applyLang();
+  renderAll();
+  if (sheetOpen) closeSheet();
+});
+$('gearBtn').addEventListener('click', openSettings);
+$('earnBtn').addEventListener('click', openEarn);
+$('historyBtn').addEventListener('click', openHistory);
+$('vipChip').addEventListener('click', openVip);
+
+$('shopTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  state.tab = b.getAttribute('data-tab');
+  renderShop();
+});
+
+$('shopGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-buy]');
+  if (!b || b.disabled) return;
+  openBuy(b.getAttribute('data-buy'));
+});
+
+$('passBody').addEventListener('click', (e) => {
+  const card = e.target.closest('[data-tier]');
+  if (card) { openTier(Number(card.getAttribute('data-tier'))); return; }
+  if (e.target.closest('#retryBtn')) { initData(); return; }
+  if (e.target.closest('#bannerVipBtn')) openVip();
+});
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-close]');
+  if (el) { closeSheet(); return; }
+  const claimBtn = e.target.closest('[data-claim]');
+  if (claimBtn) { claim(Number(claimBtn.getAttribute('data-claim')), claimBtn.getAttribute('data-vip') === '1'); return; }
+  const buyBtn = e.target.closest('[data-confirm-buy]');
+  if (buyBtn) { const it = catItem(buyBtn.getAttribute('data-confirm-buy')); if (it) doBuy(it); return; }
+  if (e.target.closest('[data-buy-vip]')) { doBuyVip(); return; }
+  const th = e.target.closest('[data-theme-set]');
+  if (th) { state.theme = th.getAttribute('data-theme-set'); applyTheme(); openSettings(); return; }
+  const lg = e.target.closest('[data-lang-set]');
+  if (lg) { state.lang = lg.getAttribute('data-lang-set'); applyLang(); renderAll(); openSettings(); return; }
+});
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) closeSheet(); });
+
+/* ---------------- shop refresh clock ---------------- */
+function startClock() {
+  const cycle = 6 * 3600 * 1000;
+  const tick = () => {
+    const now = Date.now();
+    const left = Math.max(0, Math.ceil(now / cycle) * cycle - now);
+    const s = Math.floor(left / 1000);
+    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    const el = $('refreshClock');
+    if (el) el.textContent = hh + ':' + mm + ':' + ss;
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+/* ---------------- data ---------------- */
+function setWallet(d) {
+  state.wallet = {
+    coins: Number(d.coins || 0),
+    level: Number(d.level || 0),
+    name: d.username || d.displayName || currentUser || '',
+    inventory: d.inventory || {},
+    ownedThemes: d.ownedThemes || {}
+  };
+  renderTop();
+  renderShop();
+}
+
+function initData() {
+  if (!isLoggedIn()) {
+    state.pass = 'login';
+    renderPass();
+    return;
+  }
+  state.pass = 'loading';
+  renderPass();
+
+  let answered = false;
+  const watchdog = setTimeout(() => {
+    /* no answer from the database is a failure, not an empty season */
+    if (!answered) { state.pass = 'error'; renderPass(); }
+  }, 8000);
+
+  listenCurrentSeason((season) => {
+    answered = true;
+    clearTimeout(watchdog);
+    if (!season) {
+      state.pass = 'empty';
+      state.season = null;
+      renderPass();
+      return;
+    }
+    state.season = season;
+    state.pass = 'ready';
+    renderPass();
+    listenUserProgress(season.id, (prog) => {
+      state.prog = prog;
+      renderTop();
+      renderPass();
+    });
+  });
+
+  onValue(ref(db, 'users_data/' + currentUser), (snap) => {
+    setWallet(snap.val() || {});
+  });
+}
+
+/* ---------------- boot ---------------- */
+applyTheme();
+applyLang();
+renderTop();
+renderShop();
+initData();
+startClock();
+</script>
+</body>
+</html>
