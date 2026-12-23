@@ -18,6 +18,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/pt-dialog.css">
+<script src="assets/ui/pt-dialog.js"></script>
+
 <style>
 /* ══════════════════════════════════════════════════════════════════
    خريطة المغامرة — Plot Twist
@@ -1501,7 +1504,7 @@ async function buyPrize(id) {
   const coins = Number(state.me?.coins) || 0;
   if (coins < item.price) { toast(t('notEnoughCoins'), true); return; }
   const label = state.lang === 'ar' ? item.ar : item.en;
-  if (!confirm(`${t('buy')} ${label} — ${num(item.price)}?`)) return;
+  if (!(await ptConfirm(`${t('buy')} ${label} — ${num(item.price)}?`))) return;
   try {
     const paid = await spendCoins(state.cu, item.price);
     if (!paid.ok) { toast(t('notEnoughCoins'), true); return; }
@@ -1644,7 +1647,7 @@ async function joinKingdom(id) {
   if (!state.cu) { toast(t('needLogin'), true); return; }
   const k = kDef(id);
   if (!k) return;
-  if (!confirm(`${t('joinKingdom')} ${kName(k)}؟`)) return;
+  if (!(await ptConfirm(`${t('joinKingdom')} ${kName(k)}؟`))) return;
   try {
     await update(ref(db, `users_data/${state.cu}`), {
       kingdom: id, kingdomJoinedAt: Date.now(), kingdomCanChangeAt: Date.now() + COOLDOWN_MS
@@ -1656,7 +1659,7 @@ async function joinKingdom(id) {
 
 async function leaveKingdom() {
   if (!state.cu) return;
-  if (!confirm(`${t('leaveKingdom')}؟`)) return;
+  if (!(await ptConfirm(`${t('leaveKingdom')}؟`))) return;
   try {
     await update(ref(db, `users_data/${state.cu}`), { kingdom: null, kingdomJoinedAt: null, kingdomCanChangeAt: null });
     toast(t('leaveKingdom'));
