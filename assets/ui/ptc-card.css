@@ -1,0 +1,135 @@
+/* ═══════════════════════════════════════════════════════════════════
+   PLOT TWIST — card component (game cards, rarity frames)
+   One geometry for all eleven rarities. The frame PNG is 460x613 and
+   its transparent art window is 336x438 at (62,100), i.e.
+   left 13.48%  top 16.31%  width 73.04%  height 71.45%.
+   The label plate is left 30%  top 4.9%  width 40%  height 6.6%.
+   Nothing about a rarity is baked into the image: the word is text.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.ptc-card{
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 460 / 613;      /* a card is always the frame's ratio */
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0B0D14;
+  isolation: isolate;
+}
+
+/* the inner box is always exactly 460:613, so the art window and the
+   frame can never drift apart. If a slot is a different shape the inner
+   box letterboxes (centred) instead of stretching. */
+.ptc-inner{
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 460 / 613;
+  max-height: 100%;
+  container-type: inline-size;
+}
+
+.ptc-art{
+  position: absolute;
+  left: 13.48%;
+  top: 16.31%;
+  width: 73.04%;
+  height: 71.45%;
+  object-fit: cover;            /* fill the window, crop the overflow */
+  object-position: center;
+  border-radius: 5px;
+  display: block;
+  background: #0B0D14;
+}
+
+.ptc-frame{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;          /* never squash the frame */
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ptc-rarity{
+  position: absolute;
+  left: 32%;
+  top: 4.6%;
+  width: 36%;
+  height: 7.2%;
+  display: grid;
+  place-items: center;          /* centred both ways in the plate */
+  font-family: 'Cairo', system-ui, sans-serif;
+  font-weight: 900;
+  font-size: clamp(6px, 3.5cqw, 13px);
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--ptc-label, #F5F6FA);
+  /* dark outline: the plate is bright silver on the top frames */
+  text-shadow: 0 0 2px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.9), 0 -1px 2px rgba(0,0,0,.75);
+  pointer-events: none;
+}
+
+.ptc-qty{
+  position: absolute;
+  top: 8%;
+  left: 9%;
+  z-index: 2;
+  padding: 2px 8px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 999px;
+  background: rgba(5,6,10,.82);
+  color: #fff;
+  font-size: clamp(8px, 3.4cqw, 12px);
+  font-weight: 900;
+  direction: ltr;
+}
+
+/* ── label colours, straight from cards-data.js RARITY ───────────── */
+.ptc-card[data-rarity="common"]      { --ptc-label:#C9CDD6; }
+.ptc-card[data-rarity="rare"]        { --ptc-label:#7FC4FF; }
+.ptc-card[data-rarity="epic"]        { --ptc-label:#C4A2FF; }
+.ptc-card[data-rarity="legendary"]   { --ptc-label:#FFD700; }
+.ptc-card[data-rarity="mythic"]      { --ptc-label:#FF7AC8; }
+.ptc-card[data-rarity="exotic"]      { --ptc-label:#6FE9FF; }
+.ptc-card[data-rarity="immortal"]    { --ptc-label:#B6FF6B; }
+.ptc-card[data-rarity="divine"]      { --ptc-label:#FFFFFF; }
+.ptc-card[data-rarity="secret"]      { --ptc-label:#A99BC4; } /* #212121 is unreadable on the plate */
+.ptc-card[data-rarity="godly"]       { --ptc-label:#FF6B7A; }
+.ptc-card[data-rarity="transcendent"]{ --ptc-label:#F0E4FF; }
+
+/* ── transcendent: CSS-only prismatic shimmer, masked by the frame ─ */
+.ptc-card[data-rarity="transcendent"] .ptc-inner::after{
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 32%,
+              rgba(170,225,255,.85) 45%, rgba(240,190,255,.85) 56%, transparent 70%);
+  background-size: 300% 300%;
+  -webkit-mask: url(card-frame-transcendent.png) center / 100% 100% no-repeat;
+  mask: url(card-frame-transcendent.png) center / 100% 100% no-repeat;
+  mask-mode: alpha;
+  animation: ptcShimmer 4.2s linear infinite;
+}
+@keyframes ptcShimmer{
+  from { background-position: 150% 0; }
+  to   { background-position: -50% 0; }
+}
+
+/* light theme: keep the crystal edge separated from a pale page */
+[data-theme="light"] .ptc-card{ background:#EEF1F8; }
+[data-theme="light"] .ptc-frame{ filter: drop-shadow(0 2px 6px rgba(20,26,45,.28)); }
+[data-theme="light"] .ptc-rarity{ text-shadow: 0 1px 0 rgba(255,255,255,.55), 0 0 4px rgba(0,0,0,.35); }
+
+@media (prefers-reduced-motion: reduce){
+  .ptc-card[data-rarity="transcendent"] .ptc-inner::after{ animation:none; opacity:.4; }
+}
