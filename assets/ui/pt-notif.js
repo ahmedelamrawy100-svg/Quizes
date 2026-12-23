@@ -32,6 +32,11 @@
   var notificationCssHref = notificationScriptSrc
     ? new URL('pt-notif.css', notificationScriptSrc).href
     : new URL('/Quizes/assets/ui/pt-notif.css', window.location.origin).href;
+  /* the writer/normalizer lives in pt-notify-core.js; pages that only load the
+     drawer get it here, so there is one definition of a notification row */
+  var coreSrc = notificationScriptSrc
+    ? new URL('pt-notify-core.js', notificationScriptSrc).href
+    : new URL('/Quizes/assets/ui/pt-notify-core.js', window.location.origin).href;
   var notificationCssReady = false;
   var notificationCssPending = false;
 
@@ -132,25 +137,64 @@
     return one(dd, lang === 'en' ? 'd' : (dd === 1 ? 'يوم' : 'أيام'));
   }
 
-  /* ---------- data: the rows the site already writes ---------- */
+  /* ---------- data: the rows the site writes, one shape ---------- */
+  function ensureCore() {
+    if (window.PTNotify) { return Promise.resolve(true); }
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = coreSrc;
+      s.onload = function () { resolve(!!window.PTNotify); };
+      s.onerror = function () { resolve(false); };
+      (document.head || document.documentElement).appendChild(s);
+    });
+  }
+
   function fetchRows() {
     var u = user();
     if (!u) { rows = []; unread = 0; paint(); return Promise.resolve(); }
     lastFetch = Date.now();
-    return fetch(RTDB + '/user_notifications/' + encodeURIComponent(u) + '.json', { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (v) {
-        var list = [];
-        Object.keys(v || {}).forEach(function (id) {
-          var n = v[id] || {};
-          list.push({ id: id, title: n.title || '', message: n.message || '', type: n.type || 'info', time: Number(n.time) || 0, read: !!n.read });
+    return ensureCore().then(function (ok) {
+      if (ok) {
+        return window.PTNotify.list(u).then(function (list) {
+          rows = list;
+          unread = list.filter(function (n) { return !n.read; }).length;
+          paint();
         });
-        list.sort(function (a, b) { return b.time - a.time; });
-        rows = list;
-        unread = list.filter(function (n) { return !n.read; }).length;
-        paint();
-      })
-      .catch(function () { paint(); });
+      }
+      /* no core (offline, blocked): read the node directly with the same shape */
+      return fetch(RTDB + '/user_notifications/' + encodeURIComponent(u) + '.json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (v) {
+          var list = Object.keys(v || {}).map(function (id) { return window.PTNotify ? window.PTNotify.normalize(id, v[id]) : legacyRow(id, v[id]); });
+          list.sort(function (a, b) { return b.time - a.time; });
+          rows = list;
+          unread = list.filter(function (n) { return !n.read; }).length;
+          paint();
+        });
+    }).catch(function () { paint(); });
+  }
+
+  function legacyRow(id, n) {
+    n = n || {};
+    return {
+      id: id, kind: n.kind || n.type || 'info', category: n.category || 'system',
+      title: n.title || '', body: n.body != null ? n.body : (n.message || ''),
+      actor: n.actor || '', link: n.link || '', time: Number(n.time) || 0, read: !!n.read
+    };
+  }
+
+  /* tapping a row opens what it is about and marks that row read */
+  function openRow(id) {
+    var row = rows.filter(function (n) { return n.id === id; })[0];
+    var go = (row && row.link) || 'notifications.html';
+    if (row && !row.read) {
+      row.read = true;
+      unread = Math.max(0, unread - 1);
+      paint();
+      if (window.PTNotify) { window.PTNotify.markRead(id, user()); }
+    }
+    close();
+    window.location.href = go;
   }
 
   function paint() {
@@ -168,15 +212,15 @@
       return;
     }
     body.innerHTML = list.map(function (n) {
-      var warn = n.type === 'warning' || n.type === 'error';
-      return '<div class="ptnb-row">' +
+      var warn = n.kind === 'staff_ban' || n.kind === 'staff_warn' || n.kind === 'staff_kick';
+      return '<button type="button" class="ptnb-row ptnb-row--tap' + (n.read ? '' : ' is-unread') + '" data-id="' + esc(n.id) + '">' +
         '<span class="ptnb-ico">' + (warn ? ICO_BELL : ICO_TICKET) + '</span>' +
-        '<div class="ptnb-txt">' +
+        '<span class="ptnb-txt">' +
           '<span class="ptnb-t">' + esc(clean(n.title) || t('sys')) + '</span>' +
-          (clean(n.message) ? '<span class="ptnb-b">' + esc(clean(n.message)) + '</span>' : '') +
+          (clean(n.body) ? '<span class="ptnb-b">' + esc(clean(n.body)) + '</span>' : '') +
           '<span class="ptnb-when">' + esc(relTime(n.time)) + '</span>' +
-        '</div>' +
-      '</div>';
+        '</span>' +
+      '</button>';
     }).join('');
   }
 
@@ -207,6 +251,10 @@
       '<div class="ptnb-body"></div>' +
       '<div class="ptnb-foot"><a class="ptnb-all" href="notifications.html">' + esc(t('all')) + '</a></div>';
     body = drawer.querySelector('.ptnb-body');
+    body.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-id]');
+      if (row) { openRow(row.getAttribute('data-id')); }
+    });
     drawer.querySelector('.ptnb-close').addEventListener('click', close);
 
     document.body.appendChild(scrim);
@@ -374,7 +422,37 @@
     });
   }
 
+  function visibleBox(el) {
+    if (!el) { return false; }
+    var rect = el.getBoundingClientRect();
+    var style = getComputedStyle(el);
+    return !(style.display === 'none' || style.visibility === 'hidden' || rect.width <= 0 || rect.height <= 0 ||
+      rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight);
+  }
+
+  /* A page that already ships its own bell link keeps exactly that bell: the
+     homepage has one in the navbar and another header host in the menu, and
+     wiring both put two bells on the same screen. */
+  function ownBellLink() {
+    for (var i = 0; i < HEADERS.length; i++) {
+      var header = document.querySelector(HEADERS[i][0]);
+      if (!header || !visibleBox(header)) { continue; }
+      var link = header.querySelector('a[href$="notifications.html"]');
+      if (link) {
+        return { link: link, header: header, host: header.querySelector(HEADERS[i][1]) || header };
+      }
+    }
+    return null;
+  }
+
   function place() {
+    var own = ownBellLink();
+    if (own) {
+      wire(own.link, false);
+      ensureBellContrast(own.link, own.host);
+      watchBellContrast(own);
+      return;
+    }
     var found = headerOf();
     if (!found) { return; }
     var host = found.host || found.header;
@@ -429,6 +507,14 @@
     place();
     paint();
     fetchRows();
+    /* the badge is a live count, so it re-reads while the page is open */
+    setInterval(function () {
+      if (!document.hidden) { fetchRows(); }
+    }, REFRESH_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && Date.now() - lastFetch > 5000) { fetchRows(); }
+    });
+    document.addEventListener('pt:notify', function () { fetchRows(); });
 
     /* headers that are rendered by a page script (the community bar is one)
        replace their children after we place the bell; put it back once. */
@@ -470,6 +556,7 @@
     close: close,
     refresh: fetchRows,
     count: function () { return unread; },
-    rows: function () { return rows.slice(); }
+    rows: function () { return rows.slice(); },
+    openRow: openRow
   };
 })();
