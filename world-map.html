@@ -829,6 +829,7 @@ html[data-theme="light"] body.wm {
    ══════════════════════════════════════════════════════════════════ */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update, runTransaction, push, limitToLast, query } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { spendCoins } from './features/coin-spend.js';
 
 const FB = {
   apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -1010,7 +1011,8 @@ function toast(msg, isError) {
 function blip() {
   if (!state.sound) return;
   try {
-    const a = new Audio('sounds/click.wav');
+    const a = new Audio('sounds/click.mp3');
+    a.preload = 'auto'; a.load();
     a.volume = 0.25;
     a.play().catch(() => {});
   } catch (e) {}
@@ -1501,12 +1503,8 @@ async function buyPrize(id) {
   const label = state.lang === 'ar' ? item.ar : item.en;
   if (!confirm(`${t('buy')} ${label} — ${num(item.price)}?`)) return;
   try {
-    const res = await runTransaction(ref(db, `users_data/${state.cu}/coins`), cur => {
-      const c = Number(cur) || 0;
-      if (c < item.price) return; // abort
-      return c - item.price;
-    });
-    if (!res.committed) { toast(t('notEnoughCoins'), true); return; }
+    const paid = await spendCoins(state.cu, item.price);
+    if (!paid.ok) { toast(t('notEnoughCoins'), true); return; }
     const invSnap = await get(ref(db, `users_data/${state.cu}/inventory/${item.id}`));
     await update(ref(db, `users_data/${state.cu}/inventory`), { [item.id]: (Number(invSnap.val()) || 0) + 1 });
     toast(t('bought'));
