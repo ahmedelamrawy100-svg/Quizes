@@ -118,7 +118,6 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
   var pendingBuy = null;      // { id, timer } for the two-step confirm
   var busy = false;           // a purchase is in flight
   var toastTimer = null;
-  var cdTimer = null;
 
   /* ---------- helpers ---------- */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -448,19 +447,6 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
     toastTimer = setTimeout(function () { n.classList.remove('is-on'); }, 2600);
   }
 
-  /* ---------- daily bundle countdown (resets at local midnight) ---------- */
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function tickCountdown() {
-    var now = new Date();
-    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
-    var left = Math.max(0, Math.floor((end - now) / 1000));
-    var h = Math.floor(left / 3600);
-    var m = Math.floor((left % 3600) / 60);
-    var s = left % 60;
-    var out = $('#cd');
-    if (out) { out.textContent = pad(h) + ':' + pad(m) + ':' + pad(s); }
-  }
-
   /* ---------- mobile drawer ---------- */
   function initDrawer() {
     var rail = $('#rail'), scrim = $('#scrim'), btn = $('#menuBtn');
@@ -505,8 +491,6 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
     renderWallet();
     renderPills();
     renderCards();
-    tickCountdown();
-    cdTimer = setInterval(tickCountdown, 1000);
 
     var themeBtn = $('#themeBtn');
     if (themeBtn) { themeBtn.addEventListener('click', function () { applyTheme(theme === 'light' ? 'dark' : 'light'); }); }
