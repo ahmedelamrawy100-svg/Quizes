@@ -1,0 +1,134 @@
+/* ==========================================================================
+   Plot Twist — rank frames
+   One frame per rank, drawn over the avatar. Every hue comes from the design
+   tokens in pt-theme.css, so dark and light are the same component: nothing
+   here introduces a colour of its own.
+
+   Ladder, top to bottom: Owner, Admin, Partner, Manager, Tester, Builder,
+   Player. The ladder reads three ways at once, so it still works in a 30px
+   leaderboard row: band thickness, colour, and silhouette (what sits on top
+   of the ring).
+
+   Markup is produced by assets/ui/pt-rank-frame.js:
+
+     <span class="pt-rf pt-rf--owner"><svg …></svg></span>
+
+   The box is the avatar box plus 14% on every side, and the artwork is drawn
+   so the band's inner edge lands exactly on the avatar circle.
+   ========================================================================== */
+
+.pt-rf {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  display: block;
+  pointer-events: none;
+  z-index: 3;
+
+  /* defaults, overridden per rank below */
+  --rf-c: var(--pt-muted);
+  --rf-hi: color-mix(in srgb, var(--rf-c) 72%, var(--pt-ink));
+  --rf-lo: color-mix(in srgb, var(--rf-c) 48%, var(--pt-bg));
+  /* the contour: dark in dark theme, dark in light theme too, so the band
+     never bleeds into a light page */
+  --rf-ink: var(--pt-bg);
+
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--rf-ink) 45%, transparent));
+}
+
+[data-theme="light"] .pt-rf {
+  --rf-ink: var(--pt-ink);
+  /* on a light page the band has to darken downwards instead of glowing
+     downwards, so the two ends swap which side of the token they lean to */
+  --rf-hi: color-mix(in srgb, var(--rf-c) 60%, var(--pt-bg-2));
+  --rf-lo: color-mix(in srgb, var(--rf-c) 88%, var(--pt-ink));
+}
+
+.pt-rf-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* gradient stops, painted from the tokens */
+.pt-rf-svg .rf-hi { stop-color: var(--rf-hi); }
+.pt-rf-svg .rf-c { stop-color: var(--rf-c); }
+.pt-rf-svg .rf-lo { stop-color: var(--rf-lo); }
+
+/* strokes and fills used by the artwork */
+.pt-rf-svg .rf-edge { fill: none; stroke: var(--rf-ink); }
+.pt-rf-svg .rf-lip { fill: none; stroke: var(--rf-hi); }
+.pt-rf-svg .rf-line { fill: none; stroke: var(--rf-c); }
+.pt-rf-svg .rf-notch { stroke: var(--rf-lo); }
+.pt-rf-svg .rf-tick { fill: none; stroke: var(--rf-hi); stroke-linecap: round; }
+.pt-rf-svg .rf-gem { fill: var(--rf-hi); stroke: var(--rf-ink); }
+.pt-rf-svg .rf-emblem { stroke: var(--rf-ink); stroke-linejoin: round; }
+.pt-rf-svg .rf-emblem-line { fill: none; stroke: var(--rf-hi); stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- the ladder ---------- */
+.pt-rf--owner {
+  --rf-c: var(--pt-gold);
+  --rf-hi: color-mix(in srgb, var(--pt-gold-2) 88%, var(--pt-ink));
+  --rf-lo: color-mix(in srgb, var(--pt-gold) 52%, var(--pt-bg));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--pt-gold) 55%, transparent))
+          drop-shadow(0 1px 2px color-mix(in srgb, var(--rf-ink) 40%, transparent));
+}
+
+[data-theme="light"] .pt-rf--owner {
+  --rf-hi: color-mix(in srgb, var(--pt-gold) 52%, var(--pt-bg-2));
+  --rf-lo: color-mix(in srgb, var(--pt-gold) 92%, var(--pt-ink));
+}
+
+[data-theme="light"] .pt-rf--manager {
+  --rf-lo: color-mix(in srgb, var(--pt-violet) 72%, var(--pt-ink));
+}
+
+.pt-rf--admin { --rf-c: var(--pt-crimson); }
+.pt-rf--partner { --rf-c: var(--pt-violet-2); }
+.pt-rf--manager { --rf-c: var(--pt-violet); }
+.pt-rf--tester { --rf-c: var(--pt-green); }
+
+.pt-rf--builder {
+  --rf-c: var(--pt-muted);
+  --rf-hi: color-mix(in srgb, var(--pt-muted) 55%, var(--pt-ink));
+}
+
+.pt-rf--player {
+  --rf-c: var(--pt-muted);
+  --rf-hi: color-mix(in srgb, var(--pt-muted) 70%, var(--pt-ink));
+  --rf-lo: color-mix(in srgb, var(--pt-muted) 38%, var(--pt-bg));
+  opacity: 0.62;
+}
+
+[data-theme="light"] .pt-rf--player { opacity: 0.5; }
+[data-theme="light"] .pt-rf--owner {
+  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--pt-gold) 35%, transparent));
+}
+
+/* the avatar's own gold hairline would sit inside the rank band as a second
+   ring, so it steps aside wherever a rank frame is drawn */
+.pt-ava-wrap:has(> .pt-rf) .pt-ava,
+.pt-ava-wrap:has(.pt-rf) .pt-ava {
+  border-color: transparent;
+}
+
+/* ---------- contexts ---------- */
+/* profile hero: the frame is anchored to the 108px avatar inside the 132px
+   wrap, not to the wrap itself */
+.pt-ava-wrap .pt-rf {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 104%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* a single slow turn on the Owner's outer ring only */
+  .pt-rf--owner .rf-spin { animation: pt-rf-spin 26s linear infinite; transform-origin: 50% 50%; }
+  @keyframes pt-rf-spin { to { transform: rotate(360deg); } }
+}
