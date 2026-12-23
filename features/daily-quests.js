@@ -67,8 +67,8 @@ function notifyQuestComplete(questDef) {
     try {
       new Notification('مهمة مكتملة!', {
         body: `كمّلت: ${questDef.title} — استلم جايزتك الآن!`,
-        icon: '/pic/Logo.png',
-        badge: '/pic/Logo.png',
+        icon: 'pic/Logo.png',
+        badge: 'pic/Logo.png',
         tag: 'quest_' + questDef.id
       });
     } catch (e) { console.warn('Browser notif failed:', e); }
