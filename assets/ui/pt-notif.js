@@ -190,6 +190,11 @@
     drawer = document.createElement('aside');
     drawer.className = 'ptnb-drawer';
     drawer.id = 'ptnbDrawer';
+    var pageDir = document.documentElement.getAttribute('dir');
+    if (pageDir !== 'rtl' && pageDir !== 'ltr') {
+      pageDir = window.getComputedStyle(document.documentElement).direction;
+    }
+    drawer.setAttribute('dir', pageDir === 'rtl' ? 'rtl' : 'ltr');
     drawer.setAttribute('role', 'dialog');
     drawer.setAttribute('aria-modal', 'true');
     drawer.setAttribute('aria-hidden', 'true');
