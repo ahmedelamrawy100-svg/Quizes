@@ -232,6 +232,8 @@
   .cm-wa-mount .wa-chal-wrap { padding: 6px 4px 10px; }
   .cm-mobile-tabs { display: none; }
   .cm-chal--in-thread { margin: 4px 0 2px; }
+  /* no meta line under the CTA: the card's own padding closes it */
+  .cm-chal--in-thread .cm-chal-go { margin-bottom: 2px; }
   /* honest empty states in the two people columns */
   .cm-online .cm-empty, #cmDms .cm-empty { padding: 14px 10px; border-radius: 12px; gap: 4px; }
   .cm-online .cm-empty p, #cmDms .cm-empty p { font-size: 11.5px; max-width: none; line-height: 1.6; }
@@ -494,7 +496,7 @@
   };
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let friends = [], presence = {}, users = {};
+  let friends = [], presence = {}, users = {}, friendsLoaded = false;
 
   function isOnline(u) {
     const p = presence[String(u || '').toLowerCase()];
@@ -508,6 +510,7 @@
   function paintFriends() {
     const host = document.getElementById('cmOnline');
     if (!host) return;
+    if (!friendsLoaded) { host.innerHTML = ''; return; } // nothing to say until the friends node answers
     const online = friends.filter(isOnline);
     const cnt = document.getElementById('cmOnlineCount');
     if (cnt) cnt.textContent = online.length;
@@ -530,6 +533,7 @@
     if (!host) return;
     const rows = [].slice.call(document.querySelectorAll('#waList .wa-chat-item[data-ck]'))
       .filter((r) => (r.getAttribute('data-ck') || '').indexOf('private:') === 0);
+    if (!document.querySelector('#waList .wa-chats') && !rows.length) { host.innerHTML = ''; return; } // list not rendered yet
     if (!rows.length) {
       host.innerHTML = '<div class="cm-empty cm-empty--sm"><p>' + esc(TXT.dms) + '</p></div>';
       return;
@@ -562,7 +566,7 @@
   }
 
   if (ME) {
-    onValue(ref(db, 'friends/' + ME), (snap) => { friends = Object.keys(snap.val() || {}); paintFriends(); });
+    onValue(ref(db, 'friends/' + ME), (snap) => { friends = Object.keys(snap.val() || {}); friendsLoaded = true; paintFriends(); });
     onValue(ref(db, 'presence'), (snap) => { presence = snap.val() || {}; paintFriends(); });
     onValue(ref(db, 'users_data'), (snap) => { users = snap.val() || {}; paintFriends(); });
   } else {
@@ -618,8 +622,7 @@
           '<button class="cm-chal-opt" type="button" data-ar="3 - قطعة شطرنج" data-en="3 - Chess piece">3 - قطعة شطرنج</button>' +
           '<button class="cm-chal-opt" type="button" data-ar="4 - ساعة يد" data-en="4 - Wristwatch">4 - ساعة يد</button>' +
         '</div>' +
-        '<button class="cm-chal-go" type="button"><span data-ar="أجب الآن واربح" data-en="Answer now and win">أجب الآن واربح</span> <img src="assets/ui/coin-gold.png" alt=""> 50</button>' +
-        '<div class="cm-chal-meta" data-ar="شارك 342 لاعباً · متبقي 02:45" data-en="342 players joined · 02:45 left">شارك 342 لاعباً · متبقي 02:45</div>';
+        '<button class="cm-chal-go" type="button"><span data-ar="أجب الآن واربح" data-en="Answer now and win">أجب الآن واربح</span> <img src="assets/ui/coin-gold.png" alt=""> 50</button>';
       d.addEventListener('click', function (e) {
         var b = e.target.closest('.cm-chal-opt');
         if (!b) return;
