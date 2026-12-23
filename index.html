@@ -70,6 +70,9 @@
   #authScreen { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; width: 100%; max-width: 500px; margin-top: 20px;}
   .auth-input { width: 100%; padding: 15px; margin-bottom: 10px; border-radius: 10px; border: 2px solid var(--card-border); background: rgba(0,0,0,0.4); color: var(--text-color); font-family: 'Cairo'; outline: none; text-align: center; font-size: 16px; background: rgba(0,0,0,0.55);}
   .auth-input:focus { border-color: var(--accent); }
+  /* light mode kept the dark field with near-black text: what you typed was invisible */
+  html[data-theme="light"] .auth-input { background: #FFFFFF; color: #1B1730; border-color: rgba(27,23,48,0.18); }
+  html[data-theme="light"] .auth-input::placeholder { color: #6B6580; }
   .auth-btn { width: 100%; padding: 15px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-family: 'Cairo'; font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 10px; transition: 0.3s; }
   .auth-btn:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(255,0,0,0.4); }
   .auth-switch { color: var(--subtitle-color); cursor: pointer; text-decoration: underline; font-size: 14px; margin-top: 10px; }
@@ -204,6 +207,10 @@
   }
   .settings-close:hover { background: rgba(255, 46, 84, 0.9); border-color: transparent; color: #fff; transform: scale(1.06); }
   .settings-title { color: var(--pt-text, #F6F7FB); text-align: center; margin-bottom: 18px; font-size: 20px; font-weight: 900; display: flex; justify-content: center; align-items: center; gap: 8px; }
+  /* the hidden attribute must win: .menu-player-card sets display:flex, which would
+     otherwise keep an empty card on screen */
+  .menu-player-card[hidden], .menu-player-card [hidden] { display: none !important; }
+  .settings-stats[hidden] { display: none !important; }
   .settings-profile-box {
     display: flex; align-items: center; gap: 14px;
     background: rgba(255, 255, 255, 0.04); padding: 14px;
@@ -476,18 +483,18 @@
     <a href="restricted.html" class="menu-item menu-item-danger" style="justify-content: center; margin-top: 10px;" data-icon="ban"><span class="menu-label" data-ar="المناطق المحظورة" data-en="Restricted Areas">المناطق المحظورة</span></a>
   </div>
   <button class="menu-item menu-item-danger" onclick="logoutUser()" data-icon="log-out"><span class="menu-label" data-ar="تسجيل خروج" data-en="Logout">تسجيل خروج</span></button>
-  <div class="menu-player-card" aria-label="Player level and XP">
+  <div class="menu-player-card" id="menuPlayerCard" aria-label="Player level and XP" hidden>
     <div class="menu-player-avatar" id="menuPlayerAvatar" aria-hidden="true"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg></div>
     <div class="menu-player-main">
       <div class="menu-player-top">
-        <span class="menu-player-name" id="menuPlayerName">Plot Twist Player</span>
-        <span class="menu-player-level"><span data-ar="مستوى" data-en="LVL">مستوى</span> <b id="menuPlayerLevel">1</b></span>
+        <span class="menu-player-name" id="menuPlayerName"></span>
+        <span class="menu-player-level" id="menuPlayerLevelWrap" hidden><span data-ar="مستوى" data-en="LVL">مستوى</span> <b id="menuPlayerLevel"></b></span>
       </div>
       <div class="menu-player-xp-label">
         <span data-ar="نقاط الخبرة" data-en="Experience">نقاط الخبرة</span>
-        <span class="menu-player-xp-value"><b id="menuPlayerXp">0</b> XP</span>
+        <span class="menu-player-xp-value" id="menuPlayerXpWrap" hidden><b id="menuPlayerXp"></b> XP</span>
       </div>
-      <div class="menu-player-xp-track" role="progressbar" aria-label="XP progress" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0">
+      <div class="menu-player-xp-track" role="progressbar" aria-label="XP progress" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0">
         <div class="menu-player-xp-fill" id="menuPlayerXpFill"></div>
       </div>
     </div>
@@ -760,8 +767,8 @@
     <div class="settings-profile-box">
       <div id="settingsAvatar" class="settings-avatar"></div>
       <div class="settings-info">
-        <div id="settingsUsername" class="settings-username">Loading...</div>
-        <div id="settingsStats" class="settings-stats"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-coin"/></svg> 0 كوين • <svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-sparkles"/></svg> 0 XP</div>
+        <div id="settingsUsername" class="settings-username"></div>
+        <div id="settingsStats" class="settings-stats" hidden></div>
       </div>
       <a href="profile.html" style="background:var(--blue); color:#fff; padding:8px 12px; border-radius:8px; text-decoration:none; font-size:12px; font-weight:bold;" data-ar="البروفايل" data-en="Profile">البروفايل</a>
     </div>
@@ -868,8 +875,13 @@
   });
 
   function loadUserSettings(username) {
+      /* nothing is shown until a real account is known: an empty slot is honest,
+         a made-up name and a zero balance are not */
+      const card = document.getElementById('menuPlayerCard');
       const playerName = document.getElementById('menuPlayerName');
+      if (!username) { if (card) card.hidden = true; return; }
       if (playerName) playerName.textContent = username;
+      if (card) card.hidden = false;
 
       const xpValue = document.getElementById('menuPlayerXp');
       const levelValue = document.getElementById('menuPlayerLevel');
@@ -878,11 +890,18 @@
       if (window.onValue && window.ref && window.db && xpValue && levelValue && xpFill) {
           window.onValue(window.ref(window.db, `users_data/${username}/xp`), snap => {
               const xp = Math.max(0, Number(snap.val()) || 0);
-              const level = Math.min(1000, Math.floor(xp / 500) + 1);
-              const progress = xp % 500;
+              /* the site's one level rule, the same as profile.html and pt-profile.js:
+                 level = floor(xp / 1000) + 1. This card used /500 and printed a level
+                 nobody else on the site agreed with. */
+              const level = Math.min(1000, Math.floor(xp / 1000) + 1);
+              const progress = xp % 1000;
               xpValue.textContent = xp.toLocaleString('en-US');
               levelValue.textContent = String(level);
-              xpFill.style.width = `${(progress / 500) * 100}%`;
+              const levelWrap = document.getElementById('menuPlayerLevelWrap');
+              const xpWrap = document.getElementById('menuPlayerXpWrap');
+              if (levelWrap) levelWrap.hidden = false;
+              if (xpWrap) xpWrap.hidden = false;
+              xpFill.style.width = `${(progress / 1000) * 100}%`;
               if (xpTrack) xpTrack.setAttribute('aria-valuenow', String(progress));
           });
       }
@@ -1156,6 +1175,8 @@
           statsEl.innerHTML =
               '<span class="settings-stat">' + ICO('coin') + ' <b>' + coinsText + '</b>' + (L === 'en' ? ' coins' : ' كوين') + '</span>' +
               '<span class="settings-stat">' + ICO('sparkles') + ' <b>' + xpText + '</b> XP</span>';
+          /* real values are in, so the row can appear: before this it showed 0 and 0 */
+          statsEl.hidden = false;
       }
 
       const avatar = document.getElementById('settingsAvatar');
