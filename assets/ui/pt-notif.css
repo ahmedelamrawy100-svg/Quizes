@@ -1,0 +1,304 @@
+/* ==========================================================================
+   Plot Twist — notification bell + side drawer, shared by every page with a
+   site header (the version that started on shop.html, lifted out so pages stop
+   drifting: some had a bell that jumped straight to notifications.html, some
+   had none at all).
+
+   Load it once per page, next to the script:
+     <link rel="stylesheet" href="assets/ui/pt-notif.css">
+     <script src="assets/ui/pt-notif.js" defer></script>
+
+   Every rule is namespaced .ptnb- so nothing here can reach page markup, and
+   the tokens are local with a light-mode override, so the drawer looks the same
+   on pages that never loaded shop.css.
+   ========================================================================== */
+
+.ptnb-btn,
+.ptnb-bell,
+.ptnb-drawer,
+.ptnb-scrim {
+  --ptnb-card: #141828;
+  --ptnb-card-2: #1b2033;
+  --ptnb-line: rgba(255, 255, 255, 0.09);
+  --ptnb-line-2: rgba(255, 255, 255, 0.16);
+  --ptnb-ink: #f2f3f8;
+  --ptnb-muted: #9aa2b8;
+  --ptnb-violet: #a855f7;
+  --ptnb-violet-2: #c4a2ff;
+}
+
+html[data-theme="light"] .ptnb-btn,
+html[data-theme="light"] .ptnb-bell,
+html[data-theme="light"] .ptnb-drawer,
+html[data-theme="light"] .ptnb-scrim,
+body.light-mode .ptnb-btn,
+body.light-mode .ptnb-bell,
+body.light-mode .ptnb-drawer,
+body.light-mode .ptnb-scrim {
+  --ptnb-card: #ffffff;
+  --ptnb-card-2: #f6f5fb;
+  --ptnb-line: rgba(27, 23, 48, 0.1);
+  --ptnb-line-2: rgba(27, 23, 48, 0.18);
+  --ptnb-ink: #1b1730;
+  --ptnb-muted: #6b6685;
+  --ptnb-violet: #8b5cf6;
+  --ptnb-violet-2: #7c3aed;
+}
+
+/* ---------- the bell ---------- */
+.ptnb-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.ptnb-btn:hover,
+.ptnb-btn:focus-visible {
+  background: rgba(168, 85, 247, 0.18);
+  outline: none;
+}
+.ptnb-btn > svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+/* a bell that was already a link to notifications.html keeps its own look:
+   only the unread badge and the pointer come from here */
+.ptnb-bell {
+  position: relative;
+  cursor: pointer;
+}
+
+/* the profile/settings nav lists its links icon + label; the bell follows that
+   shape so it reads as one more row in the list instead of a stray icon */
+.ptnb-btn--nav {
+  width: auto;
+  height: auto;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: inherit;
+  font: 800 12.5px/1.2 Cairo, system-ui, sans-serif;
+  position: relative;
+}
+.ptnb-btn--nav > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.ptnb-label {
+  white-space: nowrap;
+}
+
+.ptnb-dot {
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font: 900 9.5px/15px Cairo, system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.ptnb-dot[hidden] {
+  display: none;
+}
+
+/* ---------- the drawer ---------- */
+.ptnb-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(4, 5, 16, 0.62);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.ptnb-scrim.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ptnb-drawer {
+  position: fixed;
+  z-index: 9001;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(360px, 92vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--ptnb-card);
+  border-inline-start: 1px solid var(--ptnb-line-2);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+  color: var(--ptnb-ink);
+  font-family: Cairo, "Segoe UI", system-ui, sans-serif;
+  transform: translateX(-102%);
+  transition: transform 0.24s ease;
+  visibility: hidden;
+}
+[dir="ltr"] .ptnb-drawer {
+  transform: translateX(102%);
+}
+.ptnb-drawer.is-on {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.ptnb-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ptnb-line);
+}
+.ptnb-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-family: Cairo, system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ptnb-ink);
+}
+.ptnb-close {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--ptnb-line-2);
+  background: transparent;
+  color: var(--ptnb-ink);
+  cursor: pointer;
+  padding: 0;
+}
+.ptnb-close:hover {
+  border-color: rgba(168, 85, 247, 0.7);
+}
+.ptnb-close svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.ptnb-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ptnb-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--ptnb-line);
+  background: var(--ptnb-card-2);
+}
+.ptnb-ico {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(124, 58, 237, 0.2);
+  color: var(--ptnb-violet-2);
+}
+.ptnb-ico svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+/* the text takes the rest of the row: a one-word message used to leave the
+   whole row looking blank next to the icon */
+.ptnb-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ptnb-t {
+  display: block;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--ptnb-ink);
+  overflow-wrap: anywhere;
+}
+/* a short message keeps its own line instead of collapsing into the title */
+.ptnb-b {
+  display: block;
+  min-height: 1.45em;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ptnb-muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ptnb-when {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--ptnb-muted);
+}
+.ptnb-empty {
+  margin: 0;
+  padding: 26px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ptnb-muted);
+}
+
+.ptnb-foot {
+  border-top: 1px solid var(--ptnb-line);
+  padding: 12px 14px;
+}
+.ptnb-all {
+  display: block;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ptnb-line-2);
+  color: var(--ptnb-ink);
+  text-decoration: none;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+}
+.ptnb-all:hover,
+.ptnb-all:focus-visible {
+  border-color: rgba(168, 85, 247, 0.7);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptnb-drawer,
+  .ptnb-scrim {
+    transition: none;
+  }
+}
