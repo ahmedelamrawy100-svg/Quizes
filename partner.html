@@ -594,18 +594,14 @@
 
  /* ============ Access Check ============ */
  async function checkAccess() {
- if (['ahmed', 'banned'].includes(currentUser.toLowerCase())) {
- document.getElementById('panelContent').style.display = 'block';
- initPanel();
- return;
- }
  try {
  const [partnerSnap, roleSnap] = await Promise.all([
  window.get(window.ref(window.db, 'roles/partners/' + currentUser)),
  window.get(window.ref(window.db, 'roles/users/' + currentUser))
  ]);
  const role = roleSnap.exists() ? roleSnap.val() : 'Player';
- if (partnerSnap.exists() || (window.NFRoles && window.NFRoles.has(role, 'Partner'))) {
+ const isOwner = window.NFRoles ? window.NFRoles.isOwner(role) : false;
+ if (isOwner || partnerSnap.exists() || (window.NFRoles && window.NFRoles.has(role, 'Partner'))) {
  document.getElementById('panelContent').style.display = 'block';
  initPanel();
  } else {
