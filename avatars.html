@@ -459,6 +459,8 @@ html[data-theme="dark"] body.as-body::before {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   height: 100%;
   padding: 4px 6px;
   font-family: var(--pt-font-head);
@@ -471,6 +473,67 @@ html[data-theme="dark"] body.as-body::before {
 }
 [data-theme="light"] .as-plaque { color: #7A4E02; text-shadow: none; }
 .as-plaque--plain { color: var(--pt-ink); text-shadow: none; }
+
+/* how many accounts hold this title, right beside its name */
+.as-owners {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: var(--pt-r-pill);
+  border: 1px solid var(--pt-line);
+  background: rgba(8, 10, 18, 0.55);
+  font-family: var(--pt-font-head);
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1.5;
+  color: var(--pt-ink);
+  text-shadow: none;
+}
+.as-owners svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: var(--pt-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+[data-theme="light"] .as-owners { background: rgba(109, 40, 217, 0.08); }
+
+/* equip / unequip control on the title row itself */
+.as-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  border-radius: 8px;
+  background: rgba(124, 58, 237, 0.16);
+  color: var(--pt-ink);
+  font-family: var(--pt-font-head);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.as-toggle:hover { background: rgba(124, 58, 237, 0.3); border-color: rgba(168, 85, 247, 0.8); }
+.as-toggle:focus-visible { outline: 2px solid var(--pt-violet-2); outline-offset: 2px; }
+.as-toggle svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.as-toggle.is-on { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.14); color: var(--pt-green); }
+.as-toggle.is-on:hover { background: rgba(34, 197, 94, 0.24); border-color: rgba(34, 197, 94, 0.8); }
+.as-toggle.is-locked { border-color: var(--pt-line); background: transparent; color: var(--pt-muted); font-weight: 800; cursor: default; }
+.as-card--titled { gap: 6px; }
+.as-card--titled.is-locked .as-plaque { opacity: 0.62; }
+/* the title this account is wearing */
+.as-card--titled.is-on:not(.is-selected) {
+  border-color: rgba(34, 197, 94, 0.5);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.2);
+}
+[data-theme="light"] .as-toggle { color: var(--pt-ink); }
+[data-theme="light"] .as-toggle.is-on { color: #12813F; }
 
 /* ---------- footer action bar ---------- */
 .as-foot {
@@ -1144,6 +1207,14 @@ const T = {
   appliedTheme:   { ar: 'الثيم مفعّل', en: 'Theme applied' },
   applyTitle:     { ar: 'تفعيل اللقب', en: 'Apply title' },
   appliedTitle:   { ar: 'اللقب مفعّل', en: 'Title applied' },
+  equip:          { ar: 'تجهيز', en: 'Equip' },
+  unequip:        { ar: 'خلع', en: 'Unequip' },
+  ownersTip:      { ar: 'لاعب معاهم اللقب ده', en: 'players own this title' },
+  ownersTip1:     { ar: 'لاعب معاه اللقب ده', en: 'player owns this title' },
+  ownersShort:    { ar: 'لاعب معاهم اللقب', en: 'owners' },
+  ownersShort1:   { ar: 'لاعب معاه اللقب', en: 'owner' },
+  ownersNone:     { ar: 'محدش معاه اللقب ده لسه', en: 'Nobody owns this title yet' },
+  toastTitleOff:  { ar: 'تم خلع اللقب', en: 'Title removed' },
   activeTheme:    { ar: 'الثيم المفعّل', en: 'Active theme' },
   activeTitle:    { ar: 'اللقب المفعّل', en: 'Active title' },
   captionNow:     { ar: 'شخصيتك الحالية', en: 'Your character' },
@@ -1159,6 +1230,7 @@ const T = {
   buy:            { ar: 'اشتري من المتجر', en: 'Buy it in the shop' },
   price:          { ar: 'السعر', en: 'Price' },
   noTitles:       { ar: 'لسه مفيش ألقاب. الألقاب بتتفتح من الإنجازات وأكواد البرومو.', en: 'No titles yet. Titles come from achievements and promo codes.' },
+  noTitlesShort:  { ar: 'لسه مفيش ألقاب', en: 'No titles yet' },
   noThemes:       { ar: 'لسه مفيش ثيمات. اشتري واحد من المتجر.', en: 'No themes yet. Buy one in the shop.' },
   toastChar:      { ar: 'تم تجهيز الشخصية', en: 'Character set' },
   toastTheme:     { ar: 'تم تفعيل الثيم', en: 'Theme applied' },
@@ -1170,7 +1242,7 @@ const T = {
 };
 
 /* ---------------- state ---------------- */
-const S = { user: {}, loaded: false, tab: 'chars', filter: 'all', zoom: 1, sel: { chars: '', themes: '', titles: '' } };
+const S = { user: {}, loaded: false, tab: 'chars', filter: 'all', zoom: 1, sel: { chars: '', themes: '', titles: '' }, titleCounts: null };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const absUrl = (p) => { try { return new URL(p, location.href).href; } catch (e) { return p; } };
@@ -1181,6 +1253,10 @@ const titleLabel = (id) => (TITLES[S.lang] && TITLES[S.lang][id]) || TITLES.ar[i
 /* language + theme are the site-wide keys, so a switch here holds everywhere */
 S.lang = (localStorage.getItem('lang') === 'en') ? 'en' : 'ar';
 S.theme = (localStorage.getItem('theme') === 'light') ? 'light' : 'dark';
+
+/* every title the game knows about, in catalogue order; a player's own titles
+   come first in the list, the rest are shown locked */
+const TITLE_IDS = Object.keys(TITLES.ar);
 
 /* ---------------- the bags, built from the player's own record ---------------- */
 const ownedThemes = () => {
@@ -1217,7 +1293,14 @@ function bagFor(tab) {
       price: th.price, art: th.bg, owned: bag[th.id] === true
     }));
   }
-  return ownedTitles().map(id => ({ id, ar: titleLabel(id), en: titleLabel(id), rarity: 'epic', owned: true }));
+  const bag = S.user.owned_titles || {};
+  const ownedIds = Object.keys(bag).filter(id => bag[id]);
+  const inCat = TITLE_IDS.filter(id => ownedIds.indexOf(id) >= 0);
+  const extraOwned = ownedIds.filter(id => TITLE_IDS.indexOf(id) < 0).sort();
+  const rest = TITLE_IDS.filter(id => ownedIds.indexOf(id) < 0);
+  return inCat.concat(extraOwned, rest).map(id => ({
+    id, ar: titleLabel(id), en: titleLabel(id), rarity: 'epic', owned: !!bag[id]
+  }));
 }
 
 /* ---------------- render: chrome ---------------- */
@@ -1263,6 +1346,45 @@ function renderFilters() {
 }
 
 /* ---------------- render: grid ---------------- */
+/* owner counts: users_data/<user>/owned_titles is a per-player map, so the
+   number beside a title is that map aggregated across every account once,
+   not something read off the signed-in player's record */
+function countTitleOwners(all) {
+  const counts = {};
+  Object.keys(all || {}).forEach(key => {
+    const bag = (all[key] || {}).owned_titles || {};
+    Object.keys(bag).forEach(id => { if (bag[id]) counts[id] = (counts[id] || 0) + 1; });
+  });
+  return counts;
+}
+/* null until the aggregate has answered, so a slow read never prints a fake 0 */
+const titleCount = (id) => (S.titleCounts ? (Number(S.titleCounts[id]) || 0) : null);
+const ownerTip = (n) => (n == null ? '' : (n ? n + ' ' + t(n === 1 ? 'ownersTip1' : 'ownersTip') : t('ownersNone')));
+
+function titleCardHtml(it) {
+  const r = RARITY[it.rarity] || RARITY.common;
+  const isSel = S.sel.titles === it.id;
+  const isEq = it.id === equippedTitleId();
+  const n = titleCount(it.id);
+  const count = n == null ? '' :
+    '<span class="as-owners" title="' + esc(ownerTip(n)) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.4"></circle><path d="M5 20c1.5-3.8 4-5.8 7-5.8s5.5 2 7 5.8"></path></svg>' +
+      '<bdi dir="ltr">' + n + '</bdi></span>';
+  const toggle = it.owned
+    ? '<button class="as-toggle' + (isEq ? ' is-on' : '') + '" type="button" data-id="' + it.id + '" aria-pressed="' + isEq + '">' +
+        '<svg aria-hidden="true"><use href="#i-' + (isEq ? 'close' : 'check') + '"></use></svg>' +
+        '<span>' + (isEq ? t('unequip') : t('equip')) + '</span></button>'
+    : '<span class="as-toggle is-locked"><svg aria-hidden="true"><use href="#i-lock"></use></svg><span>' + t('notOwned') + '</span></span>';
+  /* the card is a div here, not a button: the row carries its own button */
+  return '<div class="as-card as-card--square as-card--titled' + (isSel ? ' is-selected' : '') + (it.owned ? '' : ' is-locked') + (isEq ? ' is-on' : '') + '"' +
+    ' role="option" tabindex="0" aria-selected="' + isSel + '" data-id="' + it.id + '">' +
+    '<span class="as-card-art">' +
+      '<div class="as-plaque" style="color:' + r.c + '">' + esc(nm(it)) + count + '</div>' +
+      '<span class="as-badge" style="color:' + r.c + '">' + (S.lang === 'en' ? r.en : r.ar) + '</span>' +
+    '</span>' + toggle +
+  '</div>';
+}
+
 /* the tick means "this is what you have on", not "this is highlighted" */
 function stateRow(it) {
   const eq = S.tab === 'chars' ? equippedCharId() : S.tab === 'themes' ? equippedThemeId() : equippedTitleId();
@@ -1277,6 +1399,7 @@ function stateRow(it) {
 }
 
 function cardHtml(it) {
+  if (S.tab === 'titles') return titleCardHtml(it);
   const r = RARITY[it.rarity] || RARITY.common;
   const isSel = S.sel[S.tab] === it.id;
   let cls = 'as-card' + (isSel ? ' is-selected' : '') + (S.tab === 'themes' && !it.owned ? ' is-locked' : '');
@@ -1303,20 +1426,29 @@ function renderGrid() {
     host.innerHTML = '<p class="as-empty" style="grid-column:1/-1;color:var(--pt-muted);font-size:12.5px;text-align:center;padding:18px;line-height:1.7">' + esc(msg) + '</p>';
     return;
   }
-  host.innerHTML = list.map(cardHtml).join('');
+  /* a player with nothing unlocked still sees the catalogue, with the honest note above it */
+  const note = (S.tab === 'titles' && !ownedTitles().length)
+    ? '<p class="as-empty" style="grid-column:1/-1;color:var(--pt-muted);font-size:12px;text-align:center;padding:4px 10px 8px;line-height:1.7">' + esc(t('noTitles')) + '</p>'
+    : '';
+  host.innerHTML = note + list.map(cardHtml).join('');
 }
 
 /* ---------------- render: footer ---------------- */
 function currentItem() {
   const list = bagFor(S.tab);
-  return list.find(it => it.id === S.sel[S.tab]) || list[0] || null;
+  const hit = list.find(it => it.id === S.sel[S.tab]);
+  if (hit) return hit;
+  /* the title list carries the whole catalogue, so its fallback is the first
+     title this player can actually wear, never a locked row */
+  if (S.tab === 'titles') return list.find(it => it.owned) || null;
+  return list[0] || null;
 }
 
 function renderFoot() {
   const it = currentItem();
   const btn = $('primaryBtn');
   if (!it) {
-    $('footName').textContent = S.tab === 'titles' ? t('noTitles') : t('noThemes');
+    $('footName').textContent = S.tab === 'titles' ? t('noTitlesShort') : t('noThemes');
     $('footMeta').textContent = '';
     $('primaryLabel').textContent = S.lang === 'en' ? 'Pick one' : 'اختار حاجة';
     btn.disabled = true;
@@ -1326,17 +1458,23 @@ function renderFoot() {
   $('footName').textContent = nm(it);
   let meta = '<span style="color:' + r.c + '">' + t('rarity') + ': ' + (S.lang === 'en' ? r.en : r.ar) + '</span>';
   if (S.tab === 'themes') meta += '<span>·</span><span>' + (it.owned ? t('owned') : t('price') + ' <b><bdi dir="ltr">' + fmt(it.price) + '</bdi></b>') + '</span>';
+  if (S.tab === 'titles') {
+    const n = titleCount(it.id);
+    meta += '<span>·</span><span>' + (n == null ? '—' : '<b><bdi dir="ltr">' + n + '</bdi></b> ' + t(n === 1 ? 'ownersShort1' : 'ownersShort')) + '</span>';
+  }
   $('footMeta').innerHTML = meta;
 
   const eq = S.tab === 'chars' ? equippedCharId() : S.tab === 'themes' ? equippedThemeId() : equippedTitleId();
   if (it.id === eq) {
+    /* the worn title can be taken off from here too */
+    if (S.tab === 'titles') { $('primaryLabel').textContent = t('unequip'); btn.disabled = false; return; }
     $('primaryLabel').textContent = S.lang === 'en' ? 'Active' : 'المفعّل';
     btn.disabled = true;
     return;
   }
-  if (S.tab === 'themes' && !it.owned) {
-    $('primaryLabel').textContent = t('buy');
-    btn.disabled = false;
+  if (S.tab === 'titles' && !it.owned) {
+    $('primaryLabel').textContent = t('notOwned');
+    btn.disabled = true;
     return;
   }
   $('primaryLabel').textContent = S.tab === 'chars' ? t('equipChar') : S.tab === 'themes' ? t('applyTheme') : t('applyTitle');
@@ -1438,15 +1576,37 @@ async function primary() {
       S.user.activeTheme = { presetId: th.id, color: th.color, bgColor: th.bgColor, bgImage: th.bg, animation: 'none' };
       toast(t('toastTheme'), true);
     } else {
-      btn.disabled = true;
-      await update(ref(db, 'users_data/' + me), { currentTitle: it.id });
-      S.user.currentTitle = it.id;
-      toast(t('toastTitle'), true);
+      await setTitle(it.id);
+      return;
     }
     renderAll(true);
   } catch (e) {
     toast(t('toastErr'));
     renderFoot();
+  }
+}
+
+/* the one equip path for titles: writes users_data/<me>/currentTitle, the node
+   the profile, the leaderboard and this studio already read. A title that is
+   already worn is taken off again by removing the node, so a player can wear
+   none at all. Ownership is never granted here. */
+let titleBusy = false;
+async function setTitle(id) {
+  if (!id || titleBusy) return;
+  const bag = S.user.owned_titles || {};
+  if (!bag[id]) { toast(t('toastNotOwned')); return; }
+  const next = equippedTitleId() === id ? null : id;
+  titleBusy = true;
+  try {
+    await update(ref(db, 'users_data/' + me), { currentTitle: next });
+    S.user.currentTitle = next || '';
+    toast(next ? t('toastTitle') : t('toastTitleOff'), true);
+    renderAll(true);
+  } catch (e) {
+    toast(t('toastErr'));
+    renderFoot();
+  } finally {
+    titleBusy = false;
   }
 }
 
@@ -1487,7 +1647,16 @@ $('filters').addEventListener('click', (e) => {
   S.filter = b.getAttribute('data-filter');
   renderFilters(); renderGrid();
 });
-$('grid').addEventListener('click', (e) => { const c = e.target.closest('.as-card'); if (c) select(c.getAttribute('data-id')); });
+$('grid').addEventListener('click', (e) => {
+  const tog = e.target.closest('.as-toggle[data-id]');
+  if (tog) { e.preventDefault(); setTitle(tog.getAttribute('data-id')); return; }
+  const c = e.target.closest('.as-card'); if (c) select(c.getAttribute('data-id'));
+});
+$('grid').addEventListener('keydown', (e) => {
+  const c = e.target.closest('.as-card[role="option"]');
+  if (!c || e.target.closest('.as-toggle')) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(c.getAttribute('data-id')); }
+});
 $('primaryBtn').addEventListener('click', primary);
 $('randomBtn').addEventListener('click', randomize);
 $('prevBtn').addEventListener('click', () => cycle(-1));
@@ -1526,6 +1695,17 @@ onValue(ref(db, 'users_data/' + me), (snap) => {
   if (!S.sel.themes) S.sel.themes = equippedThemeId() || (ownedThemes()[0] || {}).id || '';
   if (!S.sel.titles) S.sel.titles = equippedTitleId() || ownedTitles()[0] || '';
   renderAll(false);
+});
+
+/* one aggregate read of the player base answers "how many people hold this
+   title"; it is read-only and independent of the signed-in player's record */
+get(ref(db, 'users_data')).then((snap) => {
+  S.titleCounts = countTitleOwners(snap.val());
+  if (S.tab === 'titles') { renderGrid(); renderFoot(); }
+}).catch(() => {
+  /* no answer means no number at all - never a 0 that would claim nobody owns it */
+  S.titleCounts = null;
+  if (S.tab === 'titles') { renderGrid(); renderFoot(); }
 });
 </script>
 <script src="pwa-manager.js" defer></script>
