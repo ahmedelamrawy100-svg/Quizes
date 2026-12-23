@@ -422,7 +422,7 @@ window.initQuiz = function(config) {
             applyLangOnLoad();
             const playScreen = document.getElementById('playScreen');
             if (playScreen && playScreen.style.display === 'block' && currentQuestions.length > 0) {
-                loadQuestion(); 
+                applyQuestionLanguage();
             }
         }
 
@@ -1454,12 +1454,13 @@ window.initQuiz = function(config) {
           if (type === 'multiple_choice' || !q.type) {
             let opts = activeLang === 'ar' ? q.options_ar : q.options_en;
             if (!opts) opts = q.options_en || q.options_ar;
-            const optsWA = opts.map((opt, i) => ({ text: opt, isCorrect: i === q.answer }));
+            const optsWA = opts.map((opt, i) => ({ text: opt, isCorrect: i === q.answer, index: i }));
             optsWA.sort(() => Math.random() - 0.5);
             optsWA.forEach((o, displayIndex) => {
               const div = document.createElement('div');
               div.className = 'option answer-option';
               decorateAnswerOption(div, displayIndex);
+              div.dataset.optIndex = String(o.index);
               div.innerText = o.text;
               div.onclick = () => checkAnswer(o.isCorrect, div);
               container.appendChild(div);
@@ -1684,6 +1685,61 @@ window.initQuiz = function(config) {
             }
             twistsUsed++;
             return true;
+        }
+
+        /* The language switch re-renders the question that is on screen. It must
+           never restart it: answered, timeLeft, the score and the shuffled order
+           all stay exactly as they were, so switching language can neither hand
+           the player a second attempt at a question they already answered nor
+           reset the clock. */
+        function applyQuestionLanguage() {
+            const q = currentQuestions[current];
+            if (!q) return;
+            const qText = (currentLang === 'ar' ? q.q_ar : q.q_en) || q.q_en || q.q_ar;
+            const questionEl = document.getElementById('question');
+            if (questionEl && qText) questionEl.innerText = qText;
+            relabelOptions(q);
+            let scoreText = currentLang === 'en'
+                ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}`
+                : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
+            if (activeBoosts.double_xp) scoreText += 'x2';
+            if (activeBoosts.double_coins) scoreText += 'x2';
+            if (activeBoosts.double_lb) scoreText += 'x2';
+            document.getElementById('score').innerText = scoreText;
+            renderProgressSteps();
+        }
+
+        /* same options, same order, same answered/correct/wrong marks - only the
+           words change */
+        function relabelOptions(q) {
+            const optEl = document.getElementById('options');
+            if (!optEl) return;
+            const nodes = Array.prototype.slice.call(optEl.querySelectorAll('.option[data-opt-index]'));
+            if (!nodes.length) return;
+            const opts = (currentLang === 'ar' ? q.options_ar : q.options_en) || q.options_en || q.options_ar || [];
+            if (!opts.length) return;
+            const keep = nodes.map(node => ({
+                index: Number(node.dataset.optIndex),
+                letterAr: node.dataset.answerLetterAr || '',
+                letterEn: node.dataset.answerLetterEn || '',
+                disabled: node.classList.contains('disabled'),
+                correct: node.classList.contains('correct'),
+                wrong: node.classList.contains('wrong')
+            }));
+            optEl.innerHTML = '';
+            keep.forEach(entry => {
+                const div = document.createElement('div');
+                div.className = 'option answer-option';
+                div.dataset.optIndex = String(entry.index);
+                if (entry.letterAr) div.dataset.answerLetterAr = entry.letterAr;
+                if (entry.letterEn) div.dataset.answerLetterEn = entry.letterEn;
+                if (entry.disabled) div.classList.add('disabled');
+                if (entry.correct) div.classList.add('correct');
+                if (entry.wrong) div.classList.add('wrong');
+                div.innerText = opts[entry.index] != null ? opts[entry.index] : '';
+                div.onclick = () => checkAnswer(entry.index === q.answer, div);
+                optEl.appendChild(div);
+            });
         }
 
         function loadQuestion() { 
