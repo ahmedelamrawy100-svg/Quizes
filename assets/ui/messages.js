@@ -12,6 +12,8 @@
    مفيش مكتبات: fetch مباشر على REST عشان الصفحة تفضل خفيفة.
    ========================================================================== */
 
+import './pt-notify-core.js';
+
 const RTDB = 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com';
 const ME = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 const GUEST = !ME || ME === 'زائر' || ME === 'unknown';
@@ -700,6 +702,7 @@ async function retryMessage(id) {
     if (key) { m.id = key; threadCache(room).lastKey = key; }
     renderThread();
     refreshConvoPreview(other, m._payload);
+    notifyPeer(other, 'dm', 'رسالة جديدة من ' + ME, '', 'messages.html?to=' + encodeURIComponent(ME));
   } catch (e) { m._failed = true; renderThread(); toast(T('sentFail')); }
 }
 
@@ -831,7 +834,7 @@ async function openChat(u) {
   }
   await loadThread(other, { incremental: !!(c && c.lastKey), keepLocal: true });
   state.loadingThread = false;
-  if (state.active === other) { renderThread(); renderThreadHead(); markReadAtBottom(); }
+  if (state.active === other) { renderThread(); renderThreadHead(); markReadAtBottom(); markDmRead(other); }
 }
 
 /* بنعلّم مقروء بس لما المحادثة تكون مفتوحة وآخر رسالة ظاهرة على الشاشة،
@@ -854,6 +857,35 @@ function markReadAtBottom() {
   });
 }
 
+/* ---------- إشعار الطرف التاني ----------
+   كل رسالة بتوصل لصاحبها كسجل إشعار حقيقي (user_notifications) فيه مين بعتها،
+   وامتى، وفين يفتحها. الزائر مابيكتبش ومابيستقبلش. */
+function previewOf(payload) {
+  if (!payload) return '';
+  if (payload.type === 'image') return 'صورة';
+  if (payload.type === 'voice') return 'رسالة صوتية';
+  if (payload.type === 'poll') return 'استفتاء: ' + String(payload.text || '').slice(0, 90);
+  if (payload.type === 'contact') return 'جهة اتصال: ' + String(payload.text || '').slice(0, 60);
+  return String(payload.text || '').slice(0, 120);
+}
+function notifyPeer(other, kind, title, body, link) {
+  if (!window.PTNotify || GUEST || !other) return;
+  window.PTNotify.send({ to: other, kind: kind, title: title, body: body, actor: ME, link: link }).then(function (res) {
+    if (res && res.ok) { document.dispatchEvent(new CustomEvent('pt:notify')); }
+  });
+}
+
+/* فتح المحادثة معناه إن رسايلها اتقريت: نسجّل إشعارات الرسايل من نفس الشخص مقروءة */
+function markDmRead(other) {
+  if (!window.PTNotify || GUEST || !other) return;
+  window.PTNotify.list(ME).then(function (rows) {
+    var mine = rows.filter(function (n) {
+      return !n.read && n.kind === 'dm' && String(n.actor || '').toLowerCase() === String(other).toLowerCase();
+    });
+    mine.forEach(function (n) { window.PTNotify.markRead(n.id, ME); });
+  }).catch(function () { });
+}
+
 /* ---------- إرسال ---------- */
 async function sendMessage(payload) {
   const other = state.active;
@@ -873,6 +905,7 @@ async function sendMessage(payload) {
     if (key) { local.id = key; c.lastKey = key; }
     renderThread();
     refreshConvoPreview(other, body);
+    notifyPeer(other, 'dm', 'رسالة جديدة من ' + ME, '', 'messages.html?to=' + encodeURIComponent(ME));
     return true;
   } catch (e) {
     local._failed = true;
@@ -905,6 +938,7 @@ async function acceptChallenge(key, code) {
     await delJSON('challenges/' + ME + '/' + key);
     const ch = state.challenges[key] || {};
     const file = challengeFile(ch);
+    if (ch.challenger) { notifyPeer(ch.challenger, 'challenge', ME + ' قبل تحدي الكويز', ch.quiz || '', 'messages.html?to=' + encodeURIComponent(ME)); }
     delete state.challenges[key];
     renderThread(); renderList();
     if (file) { location.href = file + '.html?room=' + encodeURIComponent(code || '') + '&role=player2'; }
@@ -913,8 +947,10 @@ async function acceptChallenge(key, code) {
 async function declineChallenge(key, code) {
   if (GUEST) { toast(T('guestSend')); return; }
   try {
+    const ch = state.challenges[key] || {};
     if (key) await delJSON('challenges/' + ME + '/' + key);
     if (code) await delJSON('rooms/' + code);
+    if (ch.challenger) { notifyPeer(ch.challenger, 'challenge', ME + ' رفض تحدي الكويز', ch.quiz || '', 'messages.html?to=' + encodeURIComponent(ME)); }
     delete state.challenges[key];
     renderThread(); renderList();
   } catch (e) { toast(T('sentFail')); }
@@ -1039,6 +1075,7 @@ async function sendChallenge(other, quizKey) {
     }, 'POST');
     const key = (res && res.name) || code;
     state.sentCh[key] = { other, quiz, time: now() };
+    notifyPeer(other, 'challenge', ME + ' بعتلك تحدي كويز', quiz, 'messages.html?to=' + encodeURIComponent(ME));
     toast(T('sendChallengeOk'));
     if (state.tab === 'system') renderList();
   } catch (e) { toast(T('sentFail')); }
