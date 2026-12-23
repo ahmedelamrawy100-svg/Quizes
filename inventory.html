@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المخزون — Plot Twist</title>
+<link rel="icon" type="image/png" href="pic/Logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/pt-profile.css">
+</head>
+<body>
+<div class="pt-surface" data-theme="dark">
+  <div class="pt-app">
+
+    <aside class="pt-side">
+      <div class="pt-brand">
+        <img src="pic/Logo.png" alt="">
+        <div><b data-i18n="brand">بلوت تويست</b><small data-i18n="brand_sub">PLOT TWIST</small></div>
+      </div>
+      <nav class="pt-nav">
+        <a href="profile.html"><img class="pt-nav-ico" src="assets/ui/icon-cards.png" alt=""><span data-i18n="nav_profile">الملف الشخصي</span></a>
+        <a href="index.html"><img class="pt-nav-ico" src="assets/ui/icon-tag.png" alt=""><span data-i18n="nav_home">الرئيسية</span></a>
+        <a href="achievements.html"><img class="pt-nav-ico" src="assets/ui/icon-gavel.png" alt=""><span data-i18n="nav_ach">الإنجازات</span></a>
+        <a href="inventory.html" class="is-active"><img class="pt-nav-ico" src="assets/ui/icon-shop.png" alt=""><span data-i18n="nav_inv">المخزون</span></a>
+        <a href="shop.html"><img class="pt-nav-ico" src="assets/ui/icon-coin.png" alt=""><span data-i18n="nav_shop">المتجر</span></a>
+        <a href="account.html"><img class="pt-nav-ico" src="assets/ui/icon-timer.png" alt=""><span data-i18n="nav_account">الإعدادات</span></a>
+      </nav>
+    </aside>
+
+    <div class="pt-main">
+      <div class="pt-top">
+        <div class="pt-search"><input type="search" data-i18n-ph="search_ph" placeholder="ابحث…"></div>
+        <span class="pt-pill pt-pill--gold"><img src="assets/ui/coin-gold.png" alt=""><span id="coinPill">0</span></span>
+        <button class="pt-icon-btn" type="button" data-role="theme">الوضع النهاري</button>
+        <button class="pt-icon-btn" type="button" data-role="lang">EN</button>
+        <span class="pt-me"><img id="topAva" src="assets/ui/pt-avatar-default.png" alt=""><span><b id="topName">—</b><small id="topLevel">—</small></span></span>
+      </div>
+
+      <section class="pt-card">
+        <div class="pt-card-head">
+          <div>
+            <h2 data-i18n="inv_title" style="font-size:18px">المخزون</h2>
+            <p class="pt-note" data-i18n="inv_sub" style="margin-top:4px">كل اللي اشتريته وكسبته، مقسّم بنوعه وندرته.</p>
+          </div>
+          <span class="pt-chip-tag pt-chip-tag--violet" id="totalChip">0</span>
+        </div>
+        <div class="pt-tabs">
+          <button class="pt-tab is-active" type="button" data-kind="all" data-i18n="tab_all">الكل</button>
+          <button class="pt-tab" type="button" data-kind="item" data-i18n="tab_items">المساعدات</button>
+          <button class="pt-tab" type="button" data-kind="theme" data-i18n="tab_themes">الثيمات</button>
+          <button class="pt-tab" type="button" data-kind="card" data-i18n="tab_cards">البطاقات</button>
+        </div>
+      </section>
+
+      <section class="pt-card">
+        <div class="pt-inv-grid" id="invGrid"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { PT, levelInfo, fmt, shortNum } from "./assets/ui/pt-profile.js";
+import { THEMES } from "./assets/ui/pt-themes-data.js";
+import { CARDS } from "./features/cards-data.js";
+
+const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+const app = getApps().length ? getApp() : initializeApp(cfg);
+const db = getDatabase(app);
+const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+if (!me) location.replace('index.html');
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* shop items: ids come from shop.html, names kept in sync here */
+const ITEMS = {
+  stop_timer: ['إيقاف العداد', 'Stop Timer'], fifty: ['حذف إجابتين 50/50', '50/50'],
+  skip: ['تخطي سؤال', 'Skip Question'], hint_half: ['تلميح', 'Hint'],
+  reveal: ['إظهار الإجابة', 'Reveal Answer'], second_chance: ['فرصة ثانية', 'Second Chance'],
+  double_xp: ['مضاعف XP', 'Double XP'], double_coins: ['مضاعف كوينز', 'Double Coins'],
+  shield: ['درع الحماية', 'Shield'], double_lb: ['مضاعف ليدربورد', 'Double LB'],
+  fix_streak: ['إصلاح الستريك', 'Fix Streak'], box_bronze: ['صندوق برونزي', 'Bronze Box'],
+  box_silver: ['صندوق فضي', 'Silver Box'], box_gold: ['صندوق ذهبي', 'Gold Box'],
+  box_diamond: ['صندوق ألماسي', 'Diamond Box'], box_legendary: ['صندوق أسطوري', 'Legendary Box'],
+  team_boost: ['دعم التيم', 'Team Boost'], ghost_mode: ['وضع الشبح', 'Ghost Mode'],
+  starter_bundle: ['حزمة المبتدئين', 'Starter Bundle'], survival_kit: ['حقيبة النجاة', 'Survival Kit'],
+  speed_demon: ['شيطان السرعة', 'Speed Demon'], ultimate_pack: ['الحزمة المطلقة', 'Ultimate Pack']
+};
+const ITEM_ART = id => /^box_|bundle|kit|pack/.test(id) ? 'assets/ui/trophy-gold.jpg' : (/coin|lb/.test(id) ? 'assets/ui/coin-gold.png' : 'assets/ui/hint-badge.png');
+
+const S = { user: {}, kind: 'all', loaded: false };
+
+function rarityOf(kind, id) {
+  if (kind === 'theme') { const t = THEMES.find(x => x.id === id); return t ? t.rarity : 'common'; }
+  if (kind === 'card') { const c = CARDS.find(x => x.id === id); return c ? c.rarity : 'common'; }
+  return 'common';
+}
+function nameOf(kind, id) {
+  const en = PT.lang === 'en';
+  if (kind === 'theme') { const t = THEMES.find(x => x.id === id); return t ? (en ? t.en : t.ar) : id; }
+  if (kind === 'card') { const c = CARDS.find(x => x.id === id); return c ? (en ? c.name_en : c.name_ar) : id; }
+  const it = ITEMS[id];
+  return it ? (en ? it[1] : it[0]) : id.replace(/_/g, ' ');
+}
+function artOf(kind, id) {
+  if (kind === 'theme') { const t = THEMES.find(x => x.id === id); return t && t.bg ? t.bg : 'assets/ui/bg-neon.jpg'; }
+  if (kind === 'card') { const c = CARDS.find(x => x.id === id); return c && c.image ? c.image : 'assets/ui/crest-03.jpg'; }
+  return ITEM_ART(id);
+}
+
+function collect() {
+  const u = S.user || {};
+  const rows = [];
+  Object.keys(u.inventory || {}).forEach(id => {
+    const n = Number(u.inventory[id]);
+    if (!n) return;
+    rows.push({ kind: 'item', id, count: n });
+  });
+  Object.keys(u.ownedThemes || {}).forEach(id => { if (u.ownedThemes[id]) rows.push({ kind: 'theme', id, count: 1 }); });
+  Object.keys(u.cards || {}).forEach(id => { const n = Number(u.cards[id]) || 1; rows.push({ kind: 'card', id, count: n }); });
+  return rows;
+}
+
+function render() {
+  const u = S.user || {};
+  const L = levelInfo(u.xp);
+  $('coinPill').textContent = shortNum(u.coins);
+  $('topName').textContent = me.charAt(0).toUpperCase() + me.slice(1);
+  $('topLevel').innerHTML = '<span>' + PT.t('level') + '</span> <span dir="ltr">' + L.level + '</span>';
+  if (u.profilePic && String(u.profilePic).startsWith('http')) $('topAva').src = u.profilePic;
+
+  const all = collect();
+  $('totalChip').textContent = PT.t('inv_total') + ': ' + fmt(all.length);
+  const rows = all.filter(r => S.kind === 'all' || r.kind === S.kind);
+
+  $('invGrid').innerHTML = rows.length ? rows.map(r => {
+    const rar = rarityOf(r.kind, r.id);
+    const art = artOf(r.kind, r.id);
+    const isCard = r.kind === 'card';
+    const safeRar = ['common','rare','epic','legendary','mythic','exotic','immortal','divine','secret','godly','transcendent'].includes(rar) ? rar : 'common';
+    return '<div class="pt-inv' + (isCard ? ' pt-inv--card' : '') + '"' + (isCard ? ' style="background-image:url(assets/ui/card-frame-' + safeRar + '.png)"' : '') + '>' +
+      '<span class="pt-rarity pt-rarity--' + (['common', 'rare', 'epic', 'legendary'].includes(rar) ? rar : 'common') + '">' + esc(PT.t('rarity_' + (['common', 'rare', 'epic', 'legendary'].includes(rar) ? rar : 'common'))) + '</span>' +
+      (r.count > 1 ? '<span class="pt-count">×' + fmt(r.count) + '</span>' : '') +
+      (isCard ? '<img class="pt-inv-cardart" src="' + esc(art) + '" alt="" loading="lazy" onerror="this.src=\'assets/ui/quiz-card-fallback.jpg\'">' : '') +
+      '<img class="pt-inv-art" src="' + esc(art) + '" alt="" loading="lazy" onerror="this.src=\'assets/ui/quiz-card-fallback.jpg\'"' + (isCard ? ' style="display:none"' : '') + '>' +
+      '<b class="' + (isCard ? 'pt-inv-name' : '') + '">' + esc(nameOf(r.kind, r.id)) + '</b>' +
+      (isCard ? '' : '<small>' + (r.kind === 'item' ? PT.t('inv_owned') + ': ' + fmt(r.count) : PT.t('tab_themes')) + '</small>') +
+      '</div>';
+  }).join('') : '<div class="pt-empty"><img src="assets/ui/coin-gold.png" alt=""><span>' + PT.t('inv_empty') + '</span></div>';
+}
+
+document.querySelectorAll('.pt-tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.pt-tab').forEach(x => x.classList.remove('is-active'));
+  b.classList.add('is-active');
+  S.kind = b.getAttribute('data-kind');
+  if (S.loaded) render();
+}));
+
+PT.wire();
+document.addEventListener('pt:lang', () => { if (S.loaded) render(); });
+
+onValue(ref(db, 'users_data/' + me), snap => { S.user = snap.val() || {}; S.loaded = true; render(); });
+</script>
+<script src="pwa-manager.js" defer></script>
+</body>
+</html>

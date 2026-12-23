@@ -1,1254 +1,317 @@
-<!DOCTYPE html>
-<html lang="ar">
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
-<script src="role-multi.js"></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>الملف الشخصي - Plot Twist</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الملف الشخصي — Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<script>
-  /* الاتجاه بيتحدد من لغة الصفحة، مش متثبت في الماركب */
-  (function () {
-    var lang = 'ar';
-    try { lang = localStorage.getItem('lang') || 'ar'; } catch (e) {}
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
-  })();
-</script>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="stylesheet" href="subpages.css?v=3">
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-<style>
-  /* الصفحة بتستخدم توكنز subpages.css زي باقي الصفحات الجديدة */
-  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-  .pt-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-  [dir="rtl"] .i-back { transform: scaleX(-1); }
-  .pt-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
-
-  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-  .pt-lang {
-    padding: 7px 13px; border: 1px solid var(--pt-line-strong); border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04); color: var(--pt-muted);
-    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
-  }
-  .pt-lang:hover { color: var(--pt-text); border-color: rgba(167, 139, 250, 0.55); }
-
-  /* كارت اللاعب */
-  .pf-hero { padding: 16px; margin: 0 0 14px; }
-  .pf-id { display: flex; align-items: center; gap: 13px; }
-  .pf-ava {
-    display: grid; place-items: center; flex: 0 0 auto;
-    width: 74px; height: 74px; overflow: hidden;
-    border-radius: 50%; border: 1px solid rgba(167, 139, 250, 0.5);
-    background: linear-gradient(135deg, #7C3AED, #4C1D95);
-    color: #fff; font-size: 28px; font-weight: 900;
-  }
-  .pf-ava img { width: 100%; height: 100%; object-fit: cover; }
-  .pf-ava.fire-frame { box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.85), 0 0 20px rgba(255, 90, 0, 0.5); }
-  .pf-idtext { min-width: 0; }
-  .pf-name { font-size: 18px; font-weight: 900; color: #fff; line-height: 1.3; }
-  .verified-badge {
-    display: inline-grid; place-items: center; width: 15px; height: 15px;
-    border-radius: 50%; background: var(--pt-green); color: #06281c;
-    font-size: 10px; font-weight: 900; vertical-align: middle;
-  }
-
-  .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .profile-badge {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 4px 10px; border-radius: 999px;
-    border: 1px solid var(--pt-line-strong); background: rgba(255, 255, 255, 0.04);
-    color: var(--pt-muted); font-size: 11px; font-weight: 900;
-  }
-  .profile-badge .pt-i { width: 13px; height: 13px; }
-  .persona-badge { border-color: rgba(167, 139, 250, 0.5); background: rgba(124, 58, 237, 0.16); color: #D8CCFF; }
-  .equipped-title-box { border-color: rgba(255, 209, 102, 0.4); background: rgba(255, 209, 102, 0.1); color: var(--pt-gold); }
-  .rank-box { border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.1); color: #6EE7B7; }
-  .theme-box { border-color: rgba(167, 139, 250, 0.35); background: rgba(124, 58, 237, 0.12); color: #C4B5FD; }
-
-  .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 15px; }
-  .stat-box {
-    padding: 10px 6px; border-radius: 12px; text-align: center;
-    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.55);
-  }
-  .stat-icon { display: grid; place-items: center; color: #C4B5FD; margin-bottom: 5px; }
-  .stat-icon .pt-i { width: 15px; height: 15px; }
-  .stat-val { font-size: 15.5px; font-weight: 900; color: #fff; direction: ltr; }
-  .stat-label { margin-top: 2px; color: var(--pt-muted); font-size: 10.5px; font-weight: 800; }
-
-  .progress-wrap { margin-top: 12px; }
-  .progress-bg {
-    height: 10px; overflow: hidden; border-radius: 999px;
-    border: 1px solid rgba(167, 139, 250, 0.28); background: rgba(0, 0, 0, 0.55);
-  }
-  .progress-fill {
-    height: 100%; width: 0; border-radius: inherit;
-    background: linear-gradient(90deg, #5B21B6, #A78BFA);
-    box-shadow: 0 0 12px rgba(167, 139, 250, 0.55); transition: width 0.5s ease;
-  }
-  .progress-text { margin-top: 6px; color: var(--pt-muted); font-size: 11px; font-weight: 800; direction: ltr; }
-
-  .advanced-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 11px; }
-  .adv-stat-box {
-    display: flex; flex-direction: column; justify-content: space-between;
-    min-height: 78px; padding: 10px 8px; border-radius: 12px; text-align: center;
-    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.45);
-  }
-  .adv-stat-title { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--pt-muted); font-size: 10.5px; font-weight: 800; }
-  .adv-stat-title .pt-i { width: 13px; height: 13px; }
-  .adv-stat-value { margin-top: 4px; font-size: 16px; font-weight: 900; direction: ltr; }
-  .adv-stat-value.accuracy { color: #6EE7B7; }
-  .adv-stat-value.streak { color: #FFB86B; }
-  .adv-stat-value.completed { color: #A78BFA; }
-
-  .pf-warn {
-    margin-top: 12px; padding: 10px 12px; border-radius: 11px;
-    border: 1px solid rgba(255, 61, 94, 0.45); background: rgba(255, 61, 94, 0.1);
-    color: #FF9BAE; font-size: 12px; font-weight: 800; line-height: 1.6;
-  }
-
-  .upload-section { display: none; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .upload-section input[type="file"] { display: none; }
-  .upload-label {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    padding: 8px 13px; border-radius: 10px; border: 1px solid var(--pt-line-strong);
-    background: rgba(255, 255, 255, 0.04); color: var(--pt-text);
-    font-size: 12px; font-weight: 900;
-  }
-  .upload-label .pt-i { width: 14px; height: 14px; }
-  .upload-btn {
-    padding: 8px 13px; border: 0; border-radius: 10px;
-    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
-    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer;
-  }
-
-  #lootBoxContainer { display: none; margin-top: 13px; }
-  #openBoxBtn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    width: 100%; padding: 11px; border-radius: 12px;
-    border: 1px solid rgba(255, 209, 102, 0.45);
-    background: linear-gradient(135deg, rgba(255, 209, 102, 0.2), rgba(255, 168, 0, 0.14));
-    color: #fff; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
-  }
-  #openBoxBtn:disabled { opacity: 0.75; }
-  #lootBoxTimer { display: none; margin: 8px 0 0; text-align: center; color: var(--pt-muted); font-size: 11.5px; font-weight: 800; }
-
-  /* لينكات سريعة */
-  .pf-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
-  .pf-link {
-    display: flex; align-items: center; gap: 9px; padding: 11px;
-    border: 1px solid var(--pt-line); border-radius: 13px;
-    background: linear-gradient(150deg, rgba(30, 36, 54, 0.9), rgba(16, 19, 30, 0.95));
-    color: var(--pt-text); text-decoration: none; transition: 0.2s;
-  }
-  .pf-link:hover { border-color: rgba(167, 139, 250, 0.5); transform: translateY(-2px); }
-  .pf-link-ico {
-    display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto;
-    border-radius: 10px; border: 1px solid rgba(167, 139, 250, 0.3);
-    background: rgba(124, 58, 237, 0.16); color: #C4B5FD;
-  }
-  .pf-link b { display: block; font-size: 12px; font-weight: 900; }
-  .pf-link small { display: block; margin-top: 2px; color: var(--pt-muted); font-size: 10.5px; }
-
-  /* بلوكات */
-  .pf-block { padding: 15px; margin: 0 0 14px; }
-  .pf-block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #C4B5FD; }
-  .pf-block-head h2 { margin: 0; color: #fff; font-size: 14.5px; font-weight: 900; }
-  .pf-block p.pf-note { margin: 0 0 12px; color: var(--pt-muted); font-size: 12px; line-height: 1.7; }
-
-  .achievements-grid { display: flex; flex-wrap: wrap; gap: 7px; }
-  .ach-item {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 11px; border-radius: 10px;
-    border: 1px solid rgba(255, 209, 102, 0.3); background: rgba(255, 209, 102, 0.08);
-    color: #FFE3A3; font-size: 11.5px; font-weight: 800; text-decoration: none;
-  }
-  .ach-item .pt-i { width: 14px; height: 14px; }
-  .ach-more-item { border-color: rgba(167, 139, 250, 0.35); background: rgba(124, 58, 237, 0.14); color: #D8CCFF; }
-
-  .btn-primary {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 10px 15px; border: 0; border-radius: 11px;
-    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
-    font-family: inherit; font-size: 12.5px; font-weight: 900; text-decoration: none;
-  }
-
-  .friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 9px; }
-  .friend-card {
-    padding: 12px 10px; border-radius: 12px; text-align: center;
-    border: 1px solid var(--pt-line); background: rgba(11, 13, 20, 0.5);
-  }
-  .friend-avatar {
-    display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 8px;
-    overflow: hidden; border-radius: 50%;
-    background: linear-gradient(135deg, #7C3AED, #4C1D95);
-    color: #fff; font-size: 15px; font-weight: 900;
-  }
-  .friend-name { margin-bottom: 8px; color: #fff; font-size: 12px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .action-btn {
-    display: inline-block; padding: 6px 10px; border-radius: 9px;
-    border: 1px solid var(--pt-line-strong); background: rgba(255, 255, 255, 0.05);
-    color: var(--pt-text); font-size: 11px; font-weight: 800; text-decoration: none;
-  }
-
-  .timeline { display: flex; flex-direction: column; }
-  .tl-item { display: flex; gap: 10px; padding-bottom: 13px; }
-  .tl-dot { flex: 0 0 auto; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: #A78BFA; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18); }
-  .tl-content { min-width: 0; }
-  .tl-date { color: var(--pt-muted); font-size: 10.5px; font-weight: 800; }
-  .tl-title { margin-top: 2px; color: #fff; font-size: 12.5px; font-weight: 900; }
-  .tl-desc { margin-top: 2px; color: var(--pt-muted); font-size: 11.5px; line-height: 1.6; }
-  .no-data { padding: 14px; color: var(--pt-muted); font-size: 12.5px; text-align: center; }
-  .tl-more {
-    align-self: center; margin-top: 2px; padding: 8px 14px; border-radius: 10px;
-    border: 1px solid var(--pt-line-strong); background: rgba(255, 255, 255, 0.04);
-    color: var(--pt-muted); font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer;
-  }
-  .tl-more:hover { color: var(--pt-text); border-color: rgba(167, 139, 250, 0.5); }
-
-  .custom-alert-overlay {
-    display: none; position: fixed; inset: 0; z-index: 9999;
-    align-items: center; justify-content: center; padding: 20px;
-    background: rgba(5, 6, 10, 0.84);
-  }
-  .custom-alert-box {
-    width: 100%; max-width: 330px; padding: 20px; text-align: center;
-    border: 1px solid rgba(167, 139, 250, 0.4); border-radius: 16px; background: #131724;
-  }
-  .custom-alert-box h2 { margin: 0 0 8px; color: #fff; font-size: 16px; font-weight: 900; }
-  .custom-alert-box p { margin: 0 0 16px; color: var(--pt-muted); font-size: 12.5px; line-height: 1.7; white-space: pre-line; }
-  .custom-alert-btn {
-    width: 100%; padding: 10px; border: 0; border-radius: 11px;
-    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
-    font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
-  }
-
-  @media (max-width: 900px) {
-    .pf-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 768px) {
-    .pf-hero { padding: 13px; }
-    .pf-ava { width: 64px; height: 64px; font-size: 24px; }
-    .pf-name { font-size: 16px; }
-    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .stat-val { font-size: 14.5px; }
-    .adv-stat-box { padding: 9px 6px; }
-    .adv-stat-value { font-size: 14.5px; }
-    .pf-block { padding: 13px; }
-    .friends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  /* الثيمات: البانلات والكلام يفضلوا مقروءين فوق أي خلفية بيحطها theme-engine */
-  .pt-topbar { background: #0E1220; }
-  .pt-page-head h1 { color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 26px rgba(0, 0, 0, 0.6); }
-  .pt-page-head p { color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95); }
-  .pt-brand, .pt-back, .pt-coin { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
-  .pt-back, .pt-lang { background: #151A28; }
-  .card, .section { background: linear-gradient(150deg, #1A2030, #10131E); }
-  .stat-box { background: #141926; }
-  .list-item, .test-item { background: #10131E; }
-  .tab-btn { background: #151A28; }
-  .h-btn { background: #151A28; }
-  .audio-status { background: #10131E; }
-</style>
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/pt-profile.css">
 </head>
-<body class="pt-section-page">
-<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
-<symbol id="pt-ico-arrow" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
-<symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
-<symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-<symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
-<symbol id="pt-ico-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
-<symbol id="pt-ico-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
-<symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
-<symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
-<symbol id="pt-ico-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
-<symbol id="pt-ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
-<symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-<symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-<symbol id="pt-ico-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-<symbol id="pt-ico-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
-<symbol id="pt-ico-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
-<symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="m12 2.5 3.09 6.26L22 9.77l-5 4.87 1.18 6.86L12 18.35 5.82 21.5 7 14.64l-5-4.87 6.91-1.01z"/></symbol>
-<symbol id="pt-ico-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
-<symbol id="pt-ico-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
-<symbol id="pt-ico-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></symbol>
-<symbol id="pt-ico-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/></symbol>
-<symbol id="pt-ico-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
-<symbol id="pt-ico-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
-<symbol id="pt-ico-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
-<symbol id="pt-ico-drama" viewBox="0 0 24 24"><path d="M10 11h.01"/><path d="M14 6h.01"/><path d="M18 6h.01"/><path d="M6.5 13.1h.01"/><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3"/><path d="M17.4 9.9c-.8.8-2 .8-2.8 0"/><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7"/><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4"/></symbol>
-<symbol id="pt-ico-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
-<symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
-<symbol id="pt-ico-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
-<symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
-<symbol id="pt-ico-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
-<symbol id="pt-ico-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
-<symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
-<symbol id="pt-ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
-<symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
-<symbol id="pt-ico-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
-<symbol id="pt-ico-ghost" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v12l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2V9a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r=".6"/><circle cx="14.5" cy="10" r=".6"/><path d="M9.5 14h5"/></symbol>
-<symbol id="pt-ico-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
-<symbol id="pt-ico-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
-</svg>
+<body>
+<div class="pt-surface" data-theme="dark">
+  <div class="pt-app">
 
-<div class="pt-topbar">
-  <a class="pt-back" href="index.html"><svg class="pt-i i-back" aria-hidden="true"><use href="#pt-ico-arrow"></use></svg><span id="backBtn">رجوع للرئيسية</span></a>
-  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
-  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
+    <aside class="pt-side">
+      <div class="pt-brand">
+        <img src="pic/Logo.png" alt="">
+        <div><b data-i18n="brand">بلوت تويست</b><small data-i18n="brand_sub">PLOT TWIST</small></div>
+      </div>
+      <nav class="pt-nav">
+        <a href="profile.html" class="is-active"><img class="pt-nav-ico" src="assets/ui/icon-cards.png" alt=""><span data-i18n="nav_profile">الملف الشخصي</span></a>
+        <a href="index.html"><img class="pt-nav-ico" src="assets/ui/icon-tag.png" alt=""><span data-i18n="nav_home">الرئيسية</span></a>
+        <a href="achievements.html"><img class="pt-nav-ico" src="assets/ui/icon-gavel.png" alt=""><span data-i18n="nav_ach">الإنجازات</span></a>
+        <a href="inventory.html"><img class="pt-nav-ico" src="assets/ui/icon-shop.png" alt=""><span data-i18n="nav_inv">المخزون</span></a>
+        <a href="shop.html"><img class="pt-nav-ico" src="assets/ui/icon-coin.png" alt=""><span data-i18n="nav_shop">المتجر</span></a>
+        <a href="account.html"><img class="pt-nav-ico" src="assets/ui/icon-timer.png" alt=""><span data-i18n="nav_account">الإعدادات</span></a>
+      </nav>
+      <div class="pt-side-foot">
+        <a href="index.html" class="pt-nav-link" id="logoutLink"><img class="pt-nav-ico" src="assets/ui/icon-tag.png" alt=""><span data-i18n="nav_logout">تسجيل الخروج</span></a>
+      </div>
+    </aside>
+
+    <div class="pt-main">
+
+      <div class="pt-top">
+        <div class="pt-search"><input type="search" data-i18n-ph="search_ph" placeholder="ابحث…"></div>
+        <span class="pt-pill pt-pill--gold"><img src="assets/ui/coin-gold.png" alt=""><span id="coinPill">0</span></span>
+        <button class="pt-icon-btn" type="button" data-role="theme">الوضع النهاري</button>
+        <button class="pt-icon-btn" type="button" data-role="lang">EN</button>
+        <span class="pt-me"><img id="topAva" src="assets/ui/pt-avatar-default.png" alt=""><span><b id="topName">—</b><small id="topLevel">—</small></span></span>
+      </div>
+
+      <section class="pt-hero">
+        <img class="pt-hero-strip" src="assets/ui/film-strip.png" alt="">
+        <div class="pt-hero-body">
+          <div class="pt-ava-wrap">
+            <img class="pt-ring" src="assets/ui/pt-level-ring.png" alt="">
+            <div class="pt-ava" id="avatarBox">?</div>
+            <span class="pt-lvl-chip" id="lvlChip">1</span>
+          </div>
+          <div class="pt-hero-info">
+            <div class="pt-hero-name">
+              <h1 id="userName">…</h1>
+              <span class="pt-verified" id="verifiedBadge" hidden>✓</span>
+            </div>
+            <div class="pt-chips" id="chipRow"></div>
+            <div class="pt-xp">
+              <div class="pt-xp-top"><span data-i18n="xp_next">التقدم للمستوى التالي</span><b id="xpText" dir="ltr">0 / 1,000 XP</b></div>
+              <div class="pt-progress" style="padding-top:6px">
+                <div class="pt-track"><div class="pt-fill" id="xpFill" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pt-hero-side">
+          <div class="pt-hero-actions">
+            <a class="pt-btn pt-btn--gold" href="account.html" data-i18n="edit_profile">تعديل الملف الشخصي</a>
+            <button class="pt-btn" type="button" id="shareBtn" data-i18n="share_profile">مشاركة الملف</button>
+          </div>
+          <div class="pt-hero-meta">
+            <span><b id="mCoins">0</b><span data-i18n="coins">كوينز</span></span>
+            <span><b id="mPoints">0</b><span data-i18n="points">نقطة</span></span>
+            <span><b id="mLevel">1</b><span data-i18n="level">المستوى</span></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="pt-cols" id="lowerCols">
+        <section class="pt-card">
+          <div class="pt-card-head"><h2 data-i18n="perf_title">إحصائيات الأداء</h2></div>
+          <div class="pt-stats-grid">
+            <div class="pt-stat-tile"><img src="assets/ui/pt-stat-xp.png" alt=""><div><small data-i18n="stat_wins">إجمالي النقاط</small><b class="pt-num-gold" id="stPoints">0</b><i data-i18n="stat_wins_cap">من كل الكويزات</i></div></div>
+            <div class="pt-stat-tile"><img src="assets/ui/pt-stat-streak.png" alt=""><div><small data-i18n="stat_win_streak">أفضل سلسلة</small><b class="pt-num-crimson" id="stStreak">0</b><i data-i18n="stat_streak_cap">أيام متتالية</i></div></div>
+            <div class="pt-stat-tile"><img src="assets/ui/pt-stat-coins.png" alt=""><div><small data-i18n="stat_perfect">كويزات مكتملة</small><b class="pt-num-violet" id="stDone">0</b><i data-i18n="stat_perfect_cap">كويزات خلصتها</i></div></div>
+            <div class="pt-stat-tile"><img src="assets/ui/pt-stat-accuracy.png" alt=""><div><small data-i18n="stat_accuracy">دقة التصويب</small><b class="pt-num-green" id="stAcc">0%</b><i data-i18n="stat_accuracy_cap">من إجاباتك</i></div></div>
+          </div>
+        </section>
+
+        <section class="pt-card">
+          <div class="pt-card-head"><h2 data-i18n="badges_title">الشارات المفضلة</h2><a href="achievements.html" data-i18n="badges_all">كل الشارات</a></div>
+          <div class="pt-badges" id="badgeRow"></div>
+        </section>
+      </div>
+
+      <div class="pt-cols pt-cols--even" id="lowerCols2">
+        <section class="pt-card">
+          <div class="pt-card-head"><h2 data-i18n="matches_title">سجل النشاط الأخير</h2><a href="achievements.html" data-i18n="matches_all">الأرشيف الكامل</a></div>
+          <div class="pt-rows" id="matchRows"></div>
+        </section>
+        <section class="pt-card">
+          <div class="pt-card-head"><h2 data-i18n="shortcuts_title">اختصارات الحساب</h2></div>
+          <div class="pt-shortcuts">
+            <a class="pt-shortcut" href="account.html"><img src="assets/ui/icon-timer.png" alt=""><b data-i18n="nav_account">الإعدادات</b><span class="pt-chev" aria-hidden="true"></span></a>
+            <a class="pt-shortcut" href="inventory.html"><img src="assets/ui/icon-shop.png" alt=""><b data-i18n="nav_inv">المخزون</b><span class="pt-chev" aria-hidden="true"></span></a>
+            <a class="pt-shortcut" href="achievements.html"><img src="assets/ui/icon-gavel.png" alt=""><b data-i18n="nav_ach">الإنجازات</b><span class="pt-chev" aria-hidden="true"></span></a>
+            <a class="pt-shortcut" href="shop.html"><img src="assets/ui/icon-coin.png" alt=""><b data-i18n="nav_shop">المتجر</b><span class="pt-chev" aria-hidden="true"></span></a>
+          </div>
+          <div style="margin-top:12px">
+            <button class="pt-btn pt-btn--violet" type="button" id="boxBtn" style="width:100%" data-i18n="daily_box">افتح صندوقك اليومي</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="pt-card">
+        <div class="pt-card-head"><h2 data-i18n="friends_title">الأصدقاء</h2></div>
+        <div class="pt-rows" id="friendRows"></div>
+      </section>
+
+    </div>
+  </div>
 </div>
 
-<main class="pt-wrap">
-  <div class="pt-page-head">
-    <div class="pt-head-row">
-      <div>
-        <h1 data-ar="الملف الشخصي" data-en="Profile">الملف الشخصي</h1>
-        <p data-ar="مستواك، أوسمتك، أصحابك، وأرشيفك في مكان واحد." data-en="Your level, badges, friends and history in one place.">مستواك، أوسمتك، أصحابك، وأرشيفك في مكان واحد.</p>
-      </div>
-      <button class="pt-lang" type="button" onclick="toggleLanguage()" id="langBtn">EN</button>
-    </div>
-  </div>
-
-  <div class="custom-alert-overlay" id="customAlert">
-    <div class="custom-alert-box">
-      <h2 id="alertTitle">تنبيه</h2>
-      <p id="alertMessage">رسالة التنبيه</p>
-      <button class="custom-alert-btn" type="button" onclick="closeCustomAlert()" id="alertOkBtn">حسناً</button>
-    </div>
-  </div>
-
-  <section class="feature-card pf-hero">
-    <div class="pf-id">
-      <div class="pf-ava" id="userAvatar">A</div>
-      <div class="pf-idtext">
-        <div class="pf-name" id="userName"><span id="userNameText">جاري التحميل...</span></div>
-        <div class="badges-row" id="badgesRow">
-          <span class="profile-badge persona-badge" id="personaBadge" style="display: none;"></span>
-          <span class="profile-badge equipped-title-box" id="equippedTitleBox" style="display: none;">
-            <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-medal"></use></svg><span id="equippedTitleName">اللقب</span>
-          </span>
-          <span class="profile-badge rank-box" id="rankBox" style="display: none;">
-            <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-shield"></use></svg><span id="userRankValue">لاعب</span>
-          </span>
-          <span class="profile-badge theme-box" id="themeBox" style="display: none;">
-            <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-palette"></use></svg><span id="equippedThemeName">الثيم</span>
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-icon"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-trophy"></use></svg></div>
-        <div class="stat-val" id="totalScoreDisplay">0</div>
-        <div class="stat-label" id="pointsText">نقطة</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-icon"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-sparkles"></use></svg></div>
-        <div class="stat-val" id="xpDisplay">0</div>
-        <div class="stat-label">XP</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-icon"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-star"></use></svg></div>
-        <div class="stat-val" id="levelDisplay">1</div>
-        <div class="stat-label" id="levelText">المستوى</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-icon"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"></use></svg></div>
-        <div class="stat-val" id="coinsDisplay">0</div>
-        <div class="stat-label" id="coinsText">كوينز</div>
-      </div>
-    </div>
-
-    <div class="progress-wrap">
-      <div class="progress-bg"><div class="progress-fill" id="xpProgressBar"></div></div>
-      <div class="progress-text" id="xpProgressText">1 / 1000</div>
-    </div>
-
-    <div class="advanced-stats">
-      <div class="adv-stat-box">
-        <div class="adv-stat-title"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-target"></use></svg><span id="accLabel">دقة التصويب</span></div>
-        <div class="adv-stat-value accuracy" id="accuracyDisplay">0%</div>
-      </div>
-      <div class="adv-stat-box">
-        <div class="adv-stat-title"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-flame"></use></svg><span id="streakLabel">أفضل ستريك</span></div>
-        <div class="adv-stat-value streak" id="bestStreakDisplay">0</div>
-      </div>
-      <div class="adv-stat-box">
-        <div class="adv-stat-title"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-gamepad"></use></svg><span id="compLabel">كويزات مكتملة</span></div>
-        <div class="adv-stat-value completed" id="completedDisplay">0</div>
-      </div>
-    </div>
-
-    <div class="pf-warn" id="warningBox" style="display: none;"></div>
-
-    <div class="upload-section" id="uploadSection" style="display: none;">
-      <label for="imageUpload" class="upload-label">
-        <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-camera"></use></svg><span id="uploadLabelText">اختر صورة</span>
-      </label>
-      <input type="file" id="imageUpload" accept="image/*" onchange="window.previewImage(event)">
-      <button id="saveImgBtn" class="upload-btn" type="button" onclick="window.uploadProfilePic()">حفظ الصورة</button>
-      <button class="upload-btn" type="button" style="background: rgba(255, 61, 94, 0.9); display: none;" id="removeImgBtn" onclick="window.removeProfilePic()">مسح</button>
-    </div>
-
-    <div id="lootBoxContainer">
-      <button id="openBoxBtn" type="button" onclick="window.openLootBox()">
-        <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-gift"></use></svg>افتح صندوقك اليومي
-      </button>
-      <p id="lootBoxTimer"></p>
-    </div>
-  </section>
-
-  <nav class="pf-links">
-    <a class="pf-link" href="player-dna.html">
-      <span class="pf-link-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-fingerprint"></use></svg></span>
-      <span><b id="dnaBtn">الحمض النووي</b><small data-ar="تحليل أسلوبك" data-en="How you play">تحليل أسلوبك</small></span>
-    </a>
-    <a class="pf-link" href="achievements.html">
-      <span class="pf-link-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-trophy"></use></svg></span>
-      <span><b id="achCtrlBtn">الإنجازات والمخزون</b><small data-ar="اللي فتحته" data-en="What you unlocked">اللي فتحته</small></span>
-    </a>
-    <a class="pf-link" href="avatars.html">
-      <span class="pf-link-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-user"></use></svg></span>
-      <span><b data-ar="متجر الشخصيات" data-en="Character shop">متجر الشخصيات</b><small data-ar="غيّر شكلك" data-en="Change your look">غيّر شكلك</small></span>
-    </a>
-    <a class="pf-link" href="badges.html">
-      <span class="pf-link-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-medal"></use></svg></span>
-      <span><b data-ar="الرتب والبادجات" data-en="Ranks &amp; badges">الرتب والبادجات</b><small data-ar="مين معاه إيه" data-en="Who holds what">مين معاه إيه</small></span>
-    </a>
-    <a class="pf-link" href="daily-quests.html">
-      <span class="pf-link-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-target"></use></svg></span>
-      <span><b data-ar="المهام اليومية" data-en="Daily quests">المهام اليومية</b><small data-ar="جايزة كل يوم" data-en="A reward every day">جايزة كل يوم</small></span>
-    </a>
-    <a class="pf-link" href="season-pass.html">
-      <span class="pf-link-ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-ticket"></use></svg></span>
-      <span><b data-ar="تذكرة الموسم" data-en="Season pass">تذكرة الموسم</b><small data-ar="جوائز الموسم" data-en="Season rewards">جوائز الموسم</small></span>
-    </a>
-  </nav>
-
-  <section class="feature-card pf-block" id="badgesSection" style="display: none;">
-    <div class="pf-block-head">
-      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-medal"></use></svg>
-      <h2 id="badgesTitle">أوسمة وإنجازات</h2>
-    </div>
-    <div class="achievements-grid" id="achievementsGrid"></div>
-  </section>
-
-  <section class="feature-card pf-block">
-    <div class="pf-block-head">
-      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-trophy"></use></svg>
-      <h2 id="achTitleTxt">صفحة الإنجازات الكاملة</h2>
-    </div>
-    <p class="pf-note" id="achDescTxt">عشان تشوف الإنجازات المقفولة، تفتح صناديق، أو تستلم ألقاب جديدة.. ادخل هنا.</p>
-    <a href="achievements.html" class="btn-primary" id="achBtnTxt">فتح صفحة الإنجازات والمخزون</a>
-  </section>
-
-  <section class="feature-card pf-block">
-    <div class="pf-block-head">
-      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-users"></use></svg>
-      <h2 id="friendsSectionTitle">الأصدقاء</h2>
-    </div>
-    <div class="friends-grid" id="friendsList">
-      <div class="no-data" id="loadingFriendsTxt">جاري التحميل...</div>
-    </div>
-  </section>
-
-  <section class="feature-card pf-block">
-    <div class="pf-block-head">
-      <svg class="pt-i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>
-      <h2 id="timelineTitle">أرشيفك الزمني</h2>
-    </div>
-    <div class="timeline" id="timelineList">
-      <div class="no-data" id="loadingTimelineTxt">جاري التحميل...</div>
-    </div>
-  </section>
-</main>
-
 <script type="module">
-  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, get, set, update, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-  
-  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  
-  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-  
-  window.db = db; window.ref = ref; window.get = get; window.set = set; window.update = update; window.push = push; window.onValue = onValue; window.remove = remove;
-  
-  const IMGBB_API_KEY = "3e7c71a0a091350d70363ef5909198d7";
-  const urlParams = new URLSearchParams(window.location.search);
-  let loggedInUser = localStorage.getItem('loggedInUser');
-  
-  if (loggedInUser) loggedInUser = loggedInUser.toLowerCase();
-  let profileUser = urlParams.get('user') ? urlParams.get('user').toLowerCase() : loggedInUser; 
-  if (!profileUser) { window.location.href = 'index.html'; }
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName } from "./assets/ui/pt-profile.js";
+import { ACH } from "./assets/ui/pt-achievements-data.js";
 
+const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+const app = getApps().length ? getApp() : initializeApp(cfg);
+const db = getDatabase(app);
 
-  /* أدوات الصفحة الجديدة */
-  const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu;
-  function stripEmojiTree(root) {
-    if (!root) return;
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    nodes.forEach(function (n) {
-      const v = n.nodeValue;
-      if (!v) return;
-      const c = v.replace(EMOJI_RE, '').replace(/[ \t]{2,}/g, ' ');
-      if (c !== v) n.nodeValue = c;
+const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+if (!me) location.replace('index.html');
+
+const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- stats ---------- */
+function computeStats() {
+  const sc = S.scores || {};
+  let points = 0, done = 0, correct = 0, totalQ = 0, perfect = 0;
+  Object.keys(sc).forEach(q => {
+    const tries = sc[q] || {};
+    let best = 0, bestTotal = 0;
+    Object.keys(tries).forEach(k => {
+      const a = tries[k] || {};
+      const s = Number(a.score) || 0, t = Number(a.total) || 0;
+      if (s > best) { best = s; bestTotal = t; }
+      if (t > 0) { const c = Math.max(0, Math.min(s, t)); correct += c; totalQ += t; if (c >= t) perfect++; }
     });
-  }
-  function setBoxLabel(text) {
-    const btn = document.getElementById('openBoxBtn');
-    if (!btn) return;
-    btn.innerHTML = '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-gift"></use></svg>' + text;
-  }
-  function setNavCoin(n) {
-    const el = document.getElementById('navCoinValue');
-    if (!el) return;
-    const c = Number(n || 0);
-    el.textContent = c >= 1e12 ? (c / 1e12).toFixed(0) + 'T' : c >= 1e9 ? (c / 1e9).toFixed(0) + 'B' : c >= 1e4 ? (c / 1e3).toFixed(0) + 'K' : c.toLocaleString('en-US');
-    const pill = document.getElementById('navCoinDisplay');
-    if (pill) pill.title = c.toLocaleString('en-US') + ' كوين';
-  }
-  function stripEmojiStr(s) {
-    return String(s == null ? '' : s).replace(EMOJI_RE, '').replace(/[ \t]{2,}/g, ' ').trim();
-  }
-  function stripEmojiValues(obj) {
-    if (!obj || typeof obj !== 'object') return obj;
-    Object.keys(obj).forEach(function (k) {
-      const v = obj[k];
-      if (typeof v === 'string') obj[k] = stripEmojiStr(v);
-      else if (v && typeof v === 'object') stripEmojiValues(v);
-    });
-    return obj;
-  }
-  const AVATAR_NAMES = {
-    ar: { default: 'الافتراضي', ninja: 'نينجا', knight: 'فارس', wizard: 'ساحر', dragon: 'تنين', pirate: 'قرصان', ghost: 'شبح', robot: 'روبوت', alien: 'فضائي', king: 'ملك', phoenix: 'عنقاء', mystery_rare: 'أسطوري' },
-    en: { default: 'Default', ninja: 'Ninja', knight: 'Knight', wizard: 'Wizard', dragon: 'Dragon', pirate: 'Pirate', ghost: 'Ghost', robot: 'Robot', alien: 'Alien', king: 'King', phoenix: 'Phoenix', mystery_rare: 'Mystic' }
+    points += best;
+    if (best > 0) done++;
+  });
+  return {
+    points, done, perfect,
+    accuracy: totalQ ? Math.round((correct / totalQ) * 100) : 0,
+    streak: Number(S.user.streak || 0)
   };
-  function setAvatarPill(id) {
-    const row = document.getElementById('badgesRow');
-    if (!row) return;
-    let pill = document.getElementById('avatarBox');
-    const name = (AVATAR_NAMES[currentLang] || AVATAR_NAMES.ar)[id];
-    if (!name || id === 'default') { if (pill) pill.remove(); return; }
-    if (!pill) {
-      pill = document.createElement('span');
-      pill.className = 'profile-badge avatar-box';
-      pill.id = 'avatarBox';
-      pill.innerHTML = '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-user"></use></svg><span></span>';
-      row.appendChild(pill);
-    }
-    pill.querySelector('span').textContent = name;
+}
+
+function historyRows(n) {
+  const h = S.user.history || {};
+  return Object.keys(h).map(k => h[k]).filter(Boolean)
+    .sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0)).slice(0, n);
+}
+
+/* ---------- render ---------- */
+function render() {
+  const u = S.user || {};
+  const L = levelInfo(u.xp);
+  const st = computeStats();
+  const name = me.charAt(0).toUpperCase() + me.slice(1);
+
+  $('userName').textContent = name;
+  $('topName').textContent = name;
+  $('topLevel').innerHTML = '<span>' + PT.t('level') + '</span> <span dir="ltr">' + L.level + '</span>';
+  $('verifiedBadge').hidden = !S.verified;
+
+  const ava = u.profilePic && String(u.profilePic).startsWith('http') ? u.profilePic : 'assets/ui/pt-avatar-default.png';
+  $('avatarBox').innerHTML = '<img src="' + esc(ava) + '" alt="">';
+  $('topAva').src = ava;
+  $('lvlChip').textContent = L.level;
+
+  const chips = [];
+  chips.push('<span class="pt-chip-tag pt-chip-tag--gold">' + esc(rankTitle(L.level, PT.lang)) + '</span>');
+  if (u.currentTitle) chips.push('<span class="pt-chip-tag pt-chip-tag--violet">' + esc(titleName(u.currentTitle, PT.lang)) + '</span>');
+  if (u.persona) chips.push('<span class="pt-chip-tag">' + esc(u.persona) + '</span>');
+  $('chipRow').innerHTML = chips.join('');
+
+  $('xpText').textContent = fmt(L.xpInLevel) + ' / ' + fmt(1000) + ' XP (' + Math.round(L.pct) + '%)';
+  $('xpFill').style.width = L.pct + '%';
+
+  $('mCoins').textContent = shortNum(u.coins);
+  $('mPoints').textContent = shortNum(st.points);
+  $('mLevel').textContent = L.level;
+  $('coinPill').textContent = shortNum(u.coins);
+
+  $('stPoints').textContent = fmt(st.points);
+  $('stStreak').textContent = fmt(st.streak);
+  $('stDone').textContent = fmt(st.done);
+  $('stAcc').textContent = st.accuracy + '%';
+
+  /* favourite badges: unlocked achievements, first five */
+  const unlocked = u.achievements || {};
+  const isOn = id => unlocked[id] === true || unlocked[id] === 1 || (unlocked[id] && unlocked[id].unlocked === true);
+  const seen = new Set();
+  const got = [];
+  ACH.filter(a => isOn(a.id)).forEach(a => {
+    if (got.length >= 5 || seen.has(a.stat)) return;
+    seen.add(a.stat);
+    got.push(a);
+  });
+  $('badgeRow').innerHTML = got.length
+    ? got.map(a => '<div class="pt-badge"><img src="assets/ui/pt-medal-unlocked.png" alt=""><span>' + esc(PT.lang === 'en' ? a.en : a.ar) + '</span></div>').join('')
+    : '<div class="pt-empty" style="grid-column:1/-1"><img src="assets/ui/pt-medal-locked.png" alt=""><span>' + PT.t('no_events') + '</span></div>';
+
+  const hist = historyRows(5);
+  $('matchRows').innerHTML = hist.length ? hist.map(h => {
+    const title = String(h.title || '');
+    const desc = String(h.description || '');
+    const m = desc.match(/(\d+)\s*(?:من|of)\s*(\d+)/);
+    const scoreChip = m ? (m[1] + '/' + m[2]) : (title.indexOf('كويز') >= 0 ? PT.t('xp') : '★');
+    return '<div class="pt-row"><span class="pt-status ' + (m ? 'pt-status--win' : 'pt-status--info') + '" dir="ltr">' + esc(scoreChip) + '</span>' +
+      '<div class="pt-row-main"><b>' + esc(title) + '</b><small>' + esc(desc) + '</small></div>' +
+      '<span class="pt-row-side">' + esc(relTime(h.time, PT.lang)) + '</span></div>';
+  }).join('') : '<div class="pt-empty"><span>' + PT.t('no_events') + '</span></div>';
+
+  const fr = Object.keys(S.friends || {});
+  $('friendRows').innerHTML = fr.length
+    ? fr.slice(0, 8).map(n => {
+        const ini = esc(String(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?');
+        return '<div class="pt-row"><span class="pt-ava-mini">' + ini + '</span>' +
+          '<div class="pt-row-main"><b>' + esc(n) + '</b><small>' + esc(PT.t('player')) + '</small></div>' +
+          '<span class="pt-chev" aria-hidden="true"></span></div>';
+      }).join('')
+    : '<div class="pt-empty"><span>' + PT.t('no_friends') + '</span></div>';
+
+  renderBoxButton();
+}
+
+/* ---------- daily box ---------- */
+const BOX_WAIT = 24 * 3600 * 1000;
+function renderBoxButton() {
+  const btn = $('boxBtn');
+  if (!btn) return;
+  const last = Number(S.user.lastLootBox || 0);
+  const left = last + BOX_WAIT - Date.now();
+  if (left > 0) {
+    const h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
+    btn.disabled = true;
+    btn.textContent = PT.t('box_ready') + h + ':' + String(m).padStart(2, '0');
+  } else {
+    btn.disabled = false;
+    btn.textContent = PT.t('daily_box');
   }
+}
+$('boxBtn').addEventListener('click', async () => {
+  const btn = $('boxBtn');
+  btn.disabled = true;
+  btn.textContent = PT.t('box_opening');
+  const rewards = [
+    { type: 'coins', amount: 50 }, { type: 'coins', amount: 100 },
+    { type: 'xp', amount: 100 }, { type: 'xp', amount: 200 }, { type: 'frame' }
+  ];
+  let pick = rewards[Math.floor(Math.random() * 4)];
+  if (Math.random() > 0.7) pick = rewards[4];
+  const updates = {};
+  updates['users_data/' + me + '/lastLootBox'] = Date.now();
+  updates['mystery_boxes/' + me + '/totalOpened'] = (Number(S.boxes) || 0) + 1;
+  if (pick.type === 'coins') updates['users_data/' + me + '/coins'] = (Number(S.user.coins) || 0) + pick.amount;
+  if (pick.type === 'xp') updates['users_data/' + me + '/xp'] = (Number(S.user.xp) || 0) + pick.amount;
+  if (pick.type === 'frame') updates['users_data/' + me + '/profileFrame'] = 'gold';
+  try { await update(ref(db), updates); S.boxes = (Number(S.boxes) || 0) + 1; }
+  catch (e) { btn.disabled = false; btn.textContent = PT.t('box_err'); }
+});
 
+$('shareBtn').addEventListener('click', async () => {
+  const url = location.origin + location.pathname + '?user=' + encodeURIComponent(me);
+  try { await navigator.clipboard.writeText(url); $('shareBtn').textContent = '✓'; setTimeout(() => { $('shareBtn').textContent = PT.t('share_profile'); }, 1600); } catch (e) {}
+});
+$('logoutLink').addEventListener('click', e => {
+  e.preventDefault();
+  try { localStorage.removeItem('loggedInUser'); } catch (err) {}
+  location.href = 'index.html';
+});
 
-  /* خرايط الأسماء — عربي/إنجليزي حسب اللغة */
-  const titlesMap = {
- ar: {
- 'title_beginner': ' المبتدئ', 'title_pro': ' المحترف', 'title_expert': ' الخبير', 
- 'title_genius': ' العبقري', 'title_legend': ' الأسطورة', 'title_coin_king': ' ملك الكوينز',
- 'title_millionaire': ' المليونير', 'title_theme_king': ' ملك الثيمات', 'title_collector': ' الجامع',
- 'title_legendary_lover': ' محب الأسطورية', 'title_night_star': ' نجم الليل', 'title_everyone_friend': ' صديق الجميع',
- 'title_team_leader': ' قائد التيم', 'title_comp_champ': ' بطل المسابقات', 'title_always_first': ' الأول دايماً',
- 'title_fast': ' السريع', 'title_precise': ' الدقيق', 'title_persistent': ' المثابر', 'title_constant': ' المستمر',
- 'title_loyal': ' المخلص', 'title_box_king': ' ملك الصناديق', 'title_smart': ' الذكي', 'title_creator': ' المبدع',
- 'title_designer': ' المصمم', 'title_adventurer': ' المغامر', 'title_conqueror': ' الفاتح', 'title_legendary': ' الأسطوري',
- 'title_trophy_hunter': ' صائد الجوائز', 'title_lb_star': ' نجم الليدر', 'title_living_legend': ' الأسطورة الحية'
- },
- en: {
- 'title_beginner': ' Beginner', 'title_pro': ' Pro', 'title_expert': ' Expert',
- 'title_genius': ' Genius', 'title_legend': ' Legend', 'title_coin_king': ' Coin King',
- 'title_millionaire': ' Millionaire', 'title_theme_king': ' Theme King', 'title_collector': ' Collector',
- 'title_legendary_lover': ' Legendary Lover', 'title_night_star': ' Night Star', 'title_everyone_friend': " Everyone's Friend",
- 'title_team_leader': ' Team Leader', 'title_comp_champ': ' Contest Champion', 'title_always_first': ' Always First',
- 'title_fast': ' Speedy', 'title_precise': ' Precise', 'title_persistent': ' Persistent', 'title_constant': ' Consistent',
- 'title_loyal': ' Loyal', 'title_box_king': ' Box King', 'title_smart': ' Smart', 'title_creator': ' Creator',
- 'title_designer': ' Designer', 'title_adventurer': ' Adventurer', 'title_conqueror': ' Conqueror', 'title_legendary': ' Legendary',
- 'title_trophy_hunter': ' Trophy Hunter', 'title_lb_star': ' Leaderboard Star', 'title_living_legend': ' Living Legend'
- }
- };
- const titleName = (id) => (titlesMap[currentLang] || titlesMap.ar)[id] || id;
+/* ---------- data ---------- */
+PT.wire();
+render();
+document.addEventListener('pt:lang', () => { if (S.loaded) render(); });
 
-  const achievementsMap = {
- ar: {
- 'first_quiz': ' أول اختبار', 'quiz_10': ' 10 اختبارات', 'quiz_50': ' 50 اختبار', 'quiz_100': ' 100 اختبار',
- 'quiz_500': ' 500 اختبار', 'quiz_1000': ' 1000 اختبار', 'correct_10': ' 10 صح', 'correct_50': ' 50 صح',
- 'correct_100': ' 100 صح', 'correct_500': ' 500 صح', 'correct_1000': ' 1000 صح', 'perfect_quiz': ' اختبار كامل',
- 'streak_3': ' 3 أيام', 'streak_7': ' أسبوع', 'streak_30': ' شهر', 'coins_1000': ' 1000 كوين',
- 'first_theme': ' أول ثيم', 'themes_5': ' 5 ثيمات', 'first_friend': ' أول صديق', 'first_team': ' أول تيم',
- 'comp_first': ' أول مسابقة', 'box_first': ' أول صندوق', 'level_10': ' مستوى 10', 'level_50': ' مستوى 50',
- 'night_owl': ' بومة الليل', 'speedster': ' سريع', 'completionist': ' كامل',
- 'avatar_first': ' أول أفاتار', 'avatars_5': ' 5 أفاتارات', 'birthday': ' عيد ميلاد',
- 'box_10': ' 10 صناديق', 'box_50': ' 50 صندوق', 'box_100': ' 100 صندوق', 'box_legendary': ' صندوق أسطوري',
- 'coins_100': ' 100 كوين', 'coins_10000': ' 10K كوين', 'coins_100000': ' 100K كوين', 'coins_1000000': ' مليون كوين',
- 'coins_5000': ' 5000 كوين', 'coins_50000': ' 50K كوين', 'coins_500000': ' 500K كوين',
- 'coins_spend_10000': ' صرفت 10K', 'coins_spend_100000': ' صرفت 100K',
- 'comp_10': ' 10 مسابقات', 'comp_50': ' 50 مسابقة', 'comp_champion': ' بطل', 'comp_finalist': ' في النهائي',
- 'comp_top1_10': ' الأول 10 مرات', 'comp_top3': ' توب 3', 'comp_win': ' فوز مسابقة',
- 'correct_5000': ' 5000 صح', 'correct_10000': ' 10000 صح', 'custom_theme': ' ثيم مخصص',
- 'early_bird': ' بكري', 'first_1000_xp': ' أول 1000 XP', 'first_legendary': ' أول أسطورية', 'first_match': ' أول ماتش',
- 'friends_5': ' 5 أصدقاء', 'friends_10': ' 10 أصدقاء', 'friends_25': ' 25 صديق', 'friends_50': ' 50 صديق',
- 'item_first': ' أول أداة', 'items_50': ' 50 أداة', 'items_100': ' 100 أداة',
- 'leaderboard_top1': ' توب 1 ليدر', 'legendary_5': ' 5 أسطوريات', 'legendary_all': ' كل الأسطوريات',
- 'level_25': ' مستوى 25', 'level_100': ' مستوى 100', 'login_100': ' 100 يوم دخول', 'login_365': ' سنة دخول',
- 'lucky_7': ' حظ 7', 'matches_50': ' 50 ماتش', 'perfect_10': ' 10 اختبارات كاملة',
- 'play_30days': ' 30 يوم لعب', 'play_100days': ' 100 يوم لعب', 'ramadan': ' رمضان', 'sniper': ' قناص',
- 'social_5': ' اجتماعي', 'streak_14': ' أسبوعين', 'streak_50': ' 50 يوم', 'streak_60': ' 60 يوم',
- 'streak_100': ' 100 يوم', 'streak_365': ' سنة', 'streak_break_1': ' كسرت ستريك', 'streak_save': ' نجات ستريك',
- 'team_leader': ' قائد تيم', 'team_top1': ' تيم توب 1', 'themes_10': ' 10 ثيمات', 'themes_20': ' 20 ثيم',
- 'themes_30': ' 30 ثيم', 'themes_all': ' كل الثيمات', 'xp_1000': ' 1000 XP', 'xp_10000': ' 10000 XP',
- ' مبتدئ XP': ' مبتدئ XP', ' قناص': ' قناص', ' امبراطور': ' امبراطور', ' غني': ' غني',
- ' أول خطوة': ' أول خطوة', ' عصيّ على القراءة': ' عصيّ على القراءة', ' جامع XP': ' جامع XP',
- ' مبتدئ': ' مبتدئ', ' أول خطوة': ' أول خطوة', ' اجتماعي': ' اجتماعي'
- },
- en: {
- 'first_quiz': ' First Quiz', 'quiz_10': ' 10 Quizzes', 'quiz_50': ' 50 Quizzes', 'quiz_100': ' 100 Quizzes',
- 'quiz_500': ' 500 Quizzes', 'quiz_1000': ' 1000 Quizzes', 'correct_10': ' 10 Correct', 'correct_50': ' 50 Correct',
- 'correct_100': ' 100 Correct', 'correct_500': ' 500 Correct', 'correct_1000': ' 1000 Correct', 'perfect_quiz': ' Perfect Quiz',
- 'streak_3': ' 3 Days', 'streak_7': ' A Week', 'streak_30': ' A Month', 'coins_1000': ' 1000 Coins',
- 'first_theme': ' First Theme', 'themes_5': ' 5 Themes', 'first_friend': ' First Friend', 'first_team': ' First Team',
- 'comp_first': ' First Contest', 'box_first': ' First Box', 'level_10': ' Level 10', 'level_50': ' Level 50',
- 'night_owl': ' Night Owl', 'speedster': ' Speedy', 'completionist': ' Completionist',
- 'avatar_first': ' First Avatar', 'avatars_5': ' 5 Avatars', 'birthday': ' Birthday',
- 'box_10': ' 10 Boxes', 'box_50': ' 50 Boxes', 'box_100': ' 100 Boxes', 'box_legendary': ' Legendary Box',
- 'coins_100': ' 100 Coins', 'coins_10000': ' 10K Coins', 'coins_100000': ' 100K Coins', 'coins_1000000': ' 1M Coins',
- 'coins_5000': ' 5000 Coins', 'coins_50000': ' 50K Coins', 'coins_500000': ' 500K Coins',
- 'coins_spend_10000': ' Spent 10K', 'coins_spend_100000': ' Spent 100K',
- 'comp_10': ' 10 Contests', 'comp_50': ' 50 Contests', 'comp_champion': ' Champion', 'comp_finalist': ' Finalist',
- 'comp_top1_10': ' Top 1 × 10', 'comp_top3': ' Top 3', 'comp_win': ' Contest Win',
- 'correct_5000': ' 5000 Correct', 'correct_10000': ' 10000 Correct', 'custom_theme': ' Custom Theme',
- 'early_bird': ' Early Bird', 'first_1000_xp': ' First 1000 XP', 'first_legendary': ' First Legendary', 'first_match': ' First Match',
- 'friends_5': ' 5 Friends', 'friends_10': ' 10 Friends', 'friends_25': ' 25 Friends', 'friends_50': ' 50 Friends',
- 'item_first': ' First Power-up', 'items_50': ' 50 Power-ups', 'items_100': ' 100 Power-ups',
- 'leaderboard_top1': ' Leaderboard #1', 'legendary_5': ' 5 Legendaries', 'legendary_all': ' All Legendaries',
- 'level_25': ' Level 25', 'level_100': ' Level 100', 'login_100': ' 100 Logins', 'login_365': ' A Year of Logins',
- 'lucky_7': ' Lucky 7', 'matches_50': ' 50 Matches', 'perfect_10': ' 10 Perfect Quizzes',
- 'play_30days': ' 30 Days Played', 'play_100days': ' 100 Days Played', 'ramadan': ' Ramadan', 'sniper': ' Sniper',
- 'social_5': ' Social', 'streak_14': ' 2 Weeks', 'streak_50': ' 50 Days', 'streak_60': ' 60 Days',
- 'streak_100': ' 100 Days', 'streak_365': ' A Year', 'streak_break_1': ' Streak Broken', 'streak_save': ' Streak Saved',
- 'team_leader': ' Team Leader', 'team_top1': ' Team #1', 'themes_10': ' 10 Themes', 'themes_20': ' 20 Themes',
- 'themes_30': ' 30 Themes', 'themes_all': ' All Themes', 'xp_1000': ' 1000 XP', 'xp_10000': ' 10000 XP',
- ' مبتدئ XP': ' XP Rookie', ' قناص': ' Sniper', ' امبراطور': ' Emperor', ' غني': ' Rich',
- ' أول خطوة': ' First Step', ' عصيّ على القراءة': ' Rebel', ' جامع XP': ' XP Collector',
- ' مبتدئ': ' Rookie', ' أول خطوة': ' First Step', ' اجتماعي': ' Social'
- }
- };
- const achName = (id) => (achievementsMap[currentLang] || achievementsMap.ar)[id] || id;
-
-  const themeNames = {
- ar: {
- 'vibrant_synth': 'موجة اصطناعية', 'vibrant_aurora': 'شفق قطبي', 'vibrant_cosmic': 'ألوان كونية',
- 'space_nebula': 'سديم أزرق', 'nature_sunset': 'غروب دافئ', 'nature_forest': 'غابة خضراء',
- 'cyber_neon': 'مدينة النيون', 'cyber_tokyo': 'شوارع طوكيو', 'tech_neon': 'إضاءة نيون',
- 'fan_magic': 'غابة سحرية', 'abs_liquid': 'ألوان سائلة', 'vibrant_retro': 'ريترو 80s',
- 'pastel_dream': 'حلم مبهج', 'golden_hour': 'الساعة الذهبية', 'ocean_blue': 'أعماق زرقاء',
- 'default': 'الافتراضي'
- },
- en: {
- 'vibrant_synth': 'Synthwave', 'vibrant_aurora': 'Aurora', 'vibrant_cosmic': 'Cosmic Colors',
- 'space_nebula': 'Blue Nebula', 'nature_sunset': 'Warm Sunset', 'nature_forest': 'Green Forest',
- 'cyber_neon': 'Neon City', 'cyber_tokyo': 'Tokyo Streets', 'tech_neon': 'Neon Lights',
- 'fan_magic': 'Magic Forest', 'abs_liquid': 'Liquid Colors', 'vibrant_retro': 'Retro 80s',
- 'pastel_dream': 'Pastel Dream', 'golden_hour': 'Golden Hour', 'ocean_blue': 'Deep Blue',
- 'default': 'Default'
- }
- };
- const themeDisplayName = (id) => (themeNames[currentLang] || themeNames.ar)[id] || id || ((currentLang === 'en') ? 'Custom' : 'مخصص');
-
-  window.showAlert = function(title, message) {
-      document.getElementById('alertTitle').innerText = title;
-      document.getElementById('alertMessage').innerText = message;
-      document.getElementById('customAlert').style.display = 'flex';
-  };
-  window.closeCustomAlert = function() { document.getElementById('customAlert').style.display = 'none'; };
-
-  document.getElementById('userNameText').innerText = profileUser;
-
-  let currentLang = localStorage.getItem('lang') || 'ar';
-  const translations = {
- ar: { 
- back: " رجوع", rank: "الرتبة:", points: "نقطة", level: " المستوى:", coins: "كوينز", uploadLabel: " اختر صورة", saveImg: "حفظ الصورة", removeImg: " مسح", friends: " أصدقاء", noFriends: "لسه مفيش أصدقاء.", loading: "جاري التحميل...", visitProfile: "زيارة البروفايل", warnPrefix: " تحذير: ", confirmRemove: "هل أنت متأكد من مسح صورتك؟", removedImg: "تم مسح الصورة بنجاح! ", uploadedImg: "تم رفع الصورة بنجاح! ", errorImg: "فشل رفع الصورة، حاول تاني.", rankPlayer: " لاعب عادي", rankOwner: " الأونر", rankAdmin: " أدمن", accuracy: " دقة التصويب", bestStreak: " أفضل ستريك", completed: " كويزات مكتملة", errTitle: "خطأ", successTitle: "تم بنجاح", okBtn: "حسناً", timeline: " أرشيفك الزمني", noEvents: "لا يوجد أحداث بعد. ابدأ اللعب!", achTitle: " صفحة الإنجازات الكاملة", achDesc: "عشان تشوف الإنجازات المقفولة، تفتح صناديق، أو تستلم ألقاب جديدة.. ادخل هنا.", achBtn: " فتح صفحة الإنجازات والمخزون", badgesTitle: " أوسمة وإنجازات",
- lootBoxBtn: " افتح صندوقك اليومي", lootBoxLocked: " الصندوق مقفول", lootBoxTimerPrefix: "متاح بعد: ", lootBoxOpening: "جاري الفتح... ", lootBoxCongrats: " مبروك!", lootBoxResult: "لقد فتحت الصندوق وحصلت على:\n", rewardCoins50: " 50 كوينز!", rewardCoins100: " 100 كوينز!", rewardXp100: " 100 XP!", rewardXp200: " 200 XP!", rewardFrame: " إطار ناري أسطوري!", lootBoxError: "حدث خطأ أثناء فتح الصندوق.", h: "س", m: "د", s: "ث",
- dnaBtn: " الحمض النووي", achCtrlBtn: " الإنجازات والمخزون",
- alertTitle: "تنبيه", verified: "حساب موثّق",
- notifPicTitle: " صورة جديدة", notifPicBody: "تم تغيير صورة البروفايل بنجاح.",
- notifBoxTitle: " صندوق يومي", notifBoxBody: (r) => `لقد فتحت صندوقك اليومي وحصلت على: ${r}`
- },
- en: { 
- back: " Back", rank: "Rank:", points: "Points", level: " Level:", coins: "Coins", uploadLabel: " Choose Image", saveImg: "Save Image", removeImg: " Remove", friends: " Friends of", noFriends: "No friends yet.", loading: "Loading...", visitProfile: "Visit Profile", warnPrefix: " Warning: ", confirmRemove: "Are you sure you want to remove your picture?", removedImg: "Image removed successfully! ", uploadedImg: "Image uploaded successfully! ", errorImg: "Failed to upload image, try again.", rankPlayer: " Normal Player", rankOwner: " Owner", rankAdmin: " Admin", accuracy: " Accuracy", bestStreak: " Best Streak", completed: " Quizzes Completed", errTitle: "Error", successTitle: "Success", okBtn: "OK", timeline: " Your Timeline", noEvents: "No events yet. Start playing!", achTitle: " Full Achievements Page", achDesc: "To see locked achievements, open boxes, or claim new titles.. go here.", achBtn: " Open Achievements & Inventory", badgesTitle: " Badges & Achievements",
- lootBoxBtn: " Open Daily Box", lootBoxLocked: " Box Locked", lootBoxTimerPrefix: "Available after: ", lootBoxOpening: "Opening... ", lootBoxCongrats: " Congratulations!", lootBoxResult: "You opened the box and got:\n", rewardCoins50: " 50 Coins!", rewardCoins100: " 100 Coins!", rewardXp100: " 100 XP!", rewardXp200: " 200 XP!", rewardFrame: " Legendary Fire Frame!", lootBoxError: "An error occurred while opening the box.", h: "h", m: "m", s: "s",
- dnaBtn: " Player DNA", achCtrlBtn: " Achievements & Inventory",
- alertTitle: "Alert", verified: "Verified Account",
- notifPicTitle: " New Picture", notifPicBody: "Profile picture changed successfully.",
- notifBoxTitle: " Daily Box", notifBoxBody: (r) => `You opened your daily box and got: ${r}`
- }
- };
-
- [titlesMap, achievementsMap, themeNames, translations].forEach(stripEmojiValues);
-
- let currentUserData = {};
-  let currentTimelineEvents = null;
-
-  /* ── معادلة المستوى الموحّدة للموقع كله ─────────────────────────────
-     level = floor(xp/1000)+1 ، xpInLevel = xp-(level-1)*1000
-     نفس المعادلة اللي في quiz-core.js و leaderboard.html.
-     لما ينزل الهيلبر المشترك من الفاونديشن، بنستبدل الدالة دي بيه. */
-  const XP_PER_LEVEL = 1000;
-  function levelFromXp(xpRaw) {
-      const xp = Math.max(0, Math.floor(Number(xpRaw) || 0));
-      const level = Math.floor(xp / XP_PER_LEVEL) + 1;
-      const xpInLevel = xp - (level - 1) * XP_PER_LEVEL;
-      const pct = Math.max(0, Math.min(100, (xpInLevel / XP_PER_LEVEL) * 100));
-      return { xp: xp, level: level, xpInLevel: xpInLevel, pct: pct };
-  }
-  window.ptLevelFromXp = levelFromXp;
-
-  function applyLanguage() {
-      const t = translations[currentLang];
-      document.documentElement.lang = currentLang;
-      document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-      document.getElementById('backBtn').innerText = t.back;
-      document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-      
-      document.getElementById('pointsText').innerText = t.points;
-      document.getElementById('levelText').innerText = t.level;
-      document.getElementById('coinsText').innerText = t.coins;
-      
-      document.getElementById('uploadLabelText').innerText = t.uploadLabel;
-      document.getElementById('saveImgBtn').innerText = t.saveImg;
-      document.getElementById('removeImgBtn').innerText = t.removeImg;
-      document.getElementById('friendsSectionTitle').innerHTML = `${t.friends} <span id="friendsNameDisplay">${profileUser}</span>`;
-      document.getElementById('timelineTitle').innerText = t.timeline;
-      document.getElementById('accLabel').innerText = t.accuracy;
-      document.getElementById('streakLabel').innerText = t.bestStreak;
-      document.getElementById('compLabel').innerText = t.completed;
-      document.getElementById('alertOkBtn').innerText = t.okBtn;
-      document.getElementById('alertTitle').innerText = t.alertTitle;
-      
-      document.getElementById('achTitleTxt').innerText = t.achTitle;
-      document.getElementById('achDescTxt').innerText = t.achDesc;
-      document.getElementById('achBtnTxt').innerText = t.achBtn;
-      document.getElementById('badgesTitle').innerText = t.badgesTitle;
-      
-      // زراير الشريط العلوي + نصوص التحميل
-      document.getElementById('dnaBtn').innerText = t.dnaBtn;
-      document.getElementById('achCtrlBtn').innerText = t.achCtrlBtn;
-      const loadingFriends = document.getElementById('loadingFriendsTxt');
-      if (loadingFriends) loadingFriends.innerText = t.loading;
-      const loadingTimeline = document.getElementById('loadingTimelineTxt');
-      if (loadingTimeline) loadingTimeline.innerText = t.loading;
-      
-      if (profileUser.toLowerCase() === loggedInUser.toLowerCase() && document.getElementById('lootBoxContainer').style.display !== 'none') {
-          checkLootBoxTimer(currentUserData);
-      }
-      
-      if (currentTimelineEvents) {
-          renderTimeline(currentTimelineEvents);
-      }
-      document.querySelectorAll('[data-ar]').forEach(function (node) {
-          node.textContent = currentLang === 'en' ? node.getAttribute('data-en') : node.getAttribute('data-ar');
-      });
-      stripEmojiTree(document.body);
-  }
-  applyLanguage();
-
-  window.toggleLanguage = function() {
-      currentLang = currentLang === 'ar' ? 'en' : 'ar';
-      localStorage.setItem('lang', currentLang);
-      applyLanguage();
-      // نعيد رسم اللي بيتجمع وقت التحميل (أوسمة/ثيم/لقب) باللغة الجديدة
-      if (Object.keys(currentUserData).length) loadProfileData().catch(() => {});
-  }
-
-  function bootstrapProfile() {
-      const displayName = profileUser.charAt(0).toUpperCase() + profileUser.slice(1);
-      
-      window.get(window.ref(window.db, 'verified_users/' + profileUser.toLowerCase())).then(vSnap => {
-          const badge = vSnap.exists() ? ` <span class="verified-badge" title="${translations[currentLang].verified}"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-check"></use></svg></span>` : '';
-          document.getElementById('userNameText').innerHTML = displayName + badge;
-          document.getElementById('friendsNameDisplay').innerText = displayName;
-      }).catch(() => {
-          document.getElementById('userNameText').innerText = displayName;
-          document.getElementById('friendsNameDisplay').innerText = displayName;
-      });
-
-      if (profileUser.toLowerCase() === loggedInUser.toLowerCase()) {
-          document.getElementById('uploadSection').style.display = 'flex';
-      }
-      
-      loadProfileData();
-  }
-  
-  bootstrapProfile();
-
-  async function loadProfileData() {
-      const dbUser = profileUser.toLowerCase();
-      
-      const friendsPromise = loadFriendsData(dbUser).catch(e => console.warn('friends load:', e));
-      
-      try {
-          const results = await Promise.allSettled([
-              window.get(window.ref(window.db, 'users_data/' + dbUser)),
-              window.get(window.ref(window.db, 'scores/' + dbUser)),
-              window.get(window.ref(window.db, 'roles/admins')),
-              window.get(window.ref(window.db, 'roles/users')),
-              window.get(window.ref(window.db, 'warnings/' + dbUser)),
-              window.get(window.ref(window.db, 'users_data/' + dbUser + '/history')),
-              window.get(window.ref(window.db, 'avatars/current/' + dbUser)),
-              window.get(window.ref(window.db, 'badges/' + dbUser)),
-              window.get(window.ref(window.db, 'users_data/' + dbUser + '/achievements')),
-              window.get(window.ref(window.db, 'users_data/' + dbUser + '/activeTheme'))
-          ]);
-          
-          const getUser = (i) => results[i].status === 'fulfilled' ? results[i].value : null;
-          
-          const userSnap = getUser(0);
-          const userData = (userSnap && userSnap.val()) || {};
-          currentUserData = userData;
-          
-          const avatarEl = document.getElementById('userAvatar');
-          const currentAvatarSnap = getUser(6);
-          const currentAvatarId = currentAvatarSnap && currentAvatarSnap.exists() ? currentAvatarSnap.val() : 'default';
-          
-          if (userData.profilePic && userData.profilePic.startsWith('http')) {
-              avatarEl.innerHTML = `<img src="${userData.profilePic}">`;
-              if (profileUser.toLowerCase() === loggedInUser.toLowerCase()) document.getElementById('removeImgBtn').style.display = 'block';
-          } else {
-              avatarEl.textContent = (profileUser.charAt(0) || '?').toUpperCase();
-              setAvatarPill(currentAvatarId);
-              if (profileUser.toLowerCase() === loggedInUser.toLowerCase()) document.getElementById('removeImgBtn').style.display = 'none';
-          }
-          
-          if (userData.profileFrame === 'fire') { avatarEl.classList.add('fire-frame'); }
-          
-          if (userData.persona) {
-              const badge = document.getElementById('personaBadge');
-              badge.innerText = userData.persona;
-              badge.style.display = 'inline-flex';
-          }
-
-          if (userData.currentTitle) {
-              document.getElementById('equippedTitleBox').style.display = 'inline-flex';
-              const titleId = userData.currentTitle;
-              document.getElementById('equippedTitleName').innerText = titleName(titleId);
-          }
-
-          const activeThemeSnap = getUser(9);
-          if (activeThemeSnap && activeThemeSnap.exists()) {
-              const themeData = activeThemeSnap.val();
-              const themeName = themeDisplayName(themeData.presetId);
-              document.getElementById('themeBox').style.display = 'inline-flex';
-              document.getElementById('equippedThemeName').innerText = themeName;
-          }
-
-          // جمع الأوسمة
-          const badgesData = getUser(7) ? getUser(7).val() : {};
-          const oldAchData = getUser(8) ? getUser(8).val() : {};
-          const achievementsGrid = document.getElementById('achievementsGrid');
-          const badgesSection = document.getElementById('badgesSection');
-          
-          let allTags = new Set();
-          if (oldAchData) Object.keys(oldAchData).forEach(id => { if (oldAchData[id]) allTags.add(id); });
-          if (badgesData) Object.keys(badgesData).forEach(name => allTags.add(name));
-
-          if (allTags.size > 0) {
-              badgesSection.style.display = 'block';
-              let gridHtml = '';
-              
-              const tagsArray = Array.from(allTags);
-              const MAX_DISPLAY = 8; // عدد الأوسمة اللي بتظهر (تقدر تغيره)
-              const displayedTags = tagsArray.slice(0, MAX_DISPLAY);
-              const remainingCount = tagsArray.length - MAX_DISPLAY;
-
-              displayedTags.forEach(tag => {
-                  const full = achName(tag);
-                  gridHtml += '<div class="ach-item"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-medal"></use></svg><span>' + full + '</span></div>';
-              });
-
-              // لو فيه بادجات تانية مخفية، نضيف زرار +الرقم
-              if (remainingCount > 0) {
-                  gridHtml += '<a href="achievements.html" class="ach-item ach-more-item">' +
-                      '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-sparkles"></use></svg>' +
-                      '<span>+' + remainingCount + '</span></a>';
-              }
-
-              achievementsGrid.innerHTML = gridHtml;
-          } else {
-              badgesSection.style.display = 'none';
-          }
-          
-          let xp = userData.xp || 0;
-          document.getElementById('xpDisplay').innerText = xp;
-          
-          let coins = userData.coins || 0;
-          document.getElementById('coinsDisplay').innerText = coins;
-          setNavCoin(coins);
-          
-          /* المستوى والبار من المعادلة الموحّدة: البار بيمتلي بالـ XP جوه المستوى الحالي */
-          const lvl = levelFromXp(xp);
-          document.getElementById('levelDisplay').innerText = lvl.level;
-          document.getElementById('xpProgressText').innerText = `${lvl.xpInLevel.toLocaleString('en-US')} / ${XP_PER_LEVEL.toLocaleString('en-US')} XP`;
-          document.getElementById('xpProgressBar').style.width = `${lvl.pct}%`;
-          
-          let streak = userData.streak || 0;
-          document.getElementById('bestStreakDisplay').innerText = streak;
-          
-          const scoresSnap = getUser(1);
-          const scoresData = scoresSnap ? scoresSnap.val() : null;
-          
-          let totalPoints = 0, totalCorrect = 0, totalQuestions = 0, completedCount = 0;
-          if (scoresData) {
-              for (let quizKey in scoresData) {
-                  const attempts = scoresData[quizKey];
-                  let bestScoreForQuiz = 0, bestTotalForQuiz = 0;
-                  for (let attemptId in attempts) {
-                      const attempt = attempts[attemptId];
-                      if (attempt && attempt.score !== undefined) {
-                          if (attempt.score > bestScoreForQuiz) { bestScoreForQuiz = attempt.score; bestTotalForQuiz = attempt.total || 0; }
-                      }
-                  }
-                  totalPoints += bestScoreForQuiz;
-                  totalCorrect += bestScoreForQuiz;
-                  totalQuestions += bestTotalForQuiz;
-                  if (bestScoreForQuiz > 0) completedCount++;
-              }
-          }
-          document.getElementById('totalScoreDisplay').innerText = totalPoints;
-          document.getElementById('completedDisplay').innerText = completedCount;
-          if (totalQuestions > 0) {
-              let accuracy = Math.round((totalCorrect / totalQuestions) * 100);
-              document.getElementById('accuracyDisplay').innerText = accuracy + '%';
-          } else { document.getElementById('accuracyDisplay').innerText = '0%'; }
-          
-          const adminsSnap = getUser(2);
-          const ranksSnap = getUser(3);
-          const admins = (adminsSnap && adminsSnap.val()) || {};
-          const ranks = (ranksSnap && ranksSnap.val()) || {};
-          const isOwner = dbUser === 'ahmed';
-          let isAdmin = false;
-          for (let adminName in admins) { if (adminName.toLowerCase() === dbUser) { isAdmin = true; break; } }
-          
-          let rankText = translations[currentLang].rankPlayer;
-          for (let user in ranks) { if (user.toLowerCase() === dbUser) { rankText = ranks[user]; break; } }
-          if (isOwner) rankText = translations[currentLang].rankOwner;
-          else if (isAdmin && (rankText.includes('لاعب') || rankText.includes('Player'))) rankText = translations[currentLang].rankAdmin;
-          
-          document.getElementById('rankBox').style.display = 'inline-flex';
-          document.getElementById('userRankValue').innerText = rankText;
-          
-          const warningSnap = getUser(4);
-          if (warningSnap && warningSnap.exists()) {
-              const w = warningSnap.val();
-              if (w && w.text) {
-                  document.getElementById('warningBox').style.display = 'block';
-                  document.getElementById('warningBox').innerText = translations[currentLang].warnPrefix + w.text;
-              }
-          } else { 
-              document.getElementById('warningBox').style.display = 'none'; 
-          }
-          
-          const historySnap = getUser(5);
-          if (historySnap && historySnap.exists()) {
-              currentTimelineEvents = historySnap.val();
-              renderTimeline(currentTimelineEvents);
-          } else {
-              currentTimelineEvents = null;
-              document.getElementById('timelineList').innerHTML = `<div class="no-data">${translations[currentLang].noEvents}</div>`;
-          }
-          
-          if (profileUser.toLowerCase() === loggedInUser.toLowerCase()) {
-              document.getElementById('lootBoxContainer').style.display = 'block';
-              checkLootBoxTimer(userData);
-          }
-          
-          await friendsPromise;
-          stripEmojiTree(document.body);
-          
-      } catch (error) { 
-          console.error("حدث خطأ أثناء تحميل البيانات:", error);
-      }
-  }
-
-  function renderTimeline(events) {
-      const historyList = document.getElementById('timelineList');
-      historyList.innerHTML = '';
-      
-      if (!events || Object.keys(events).length === 0) {
-          historyList.innerHTML = `<div class="no-data">${translations[currentLang].noEvents}</div>`;
-          return;
-      }
-
-      const sortedEvents = Object.values(events).sort((a, b) => b.time - a.time);
-      const makeItem = (event) => {
-          const date = new Date(event.time).toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-          
-          let tTitle = event.title || '';
-          let tDesc = event.description || '';
-          
-          if (currentLang === 'en') {
-              if (tTitle.includes('أنهى كويز: ')) tTitle = tTitle.replace('أنهى كويز: ', 'Finished Quiz: ');
-              if (tDesc.includes('بنتيجة ')) tDesc = tDesc.replace('بنتيجة ', 'Score: ').replace(' من ', ' / ');
-          } else {
-              if (tTitle.includes('Finished Quiz: ')) tTitle = tTitle.replace('Finished Quiz: ', 'أنهى كويز: ');
-              if (tDesc.includes('Score: ')) tDesc = tDesc.replace('Score: ', 'بنتيجة ').replace(' / ', ' من ');
-          }
-
-          const wrapper = document.createElement('div');
-          wrapper.className = 'tl-item';
-          wrapper.innerHTML = `
-              <div class="tl-dot"></div>
-              <div class="tl-content">
-                  <div class="tl-date">${date}</div>
-                  <div class="tl-title">${tTitle}</div>
-                  <div class="tl-desc">${tDesc}</div>
-              </div>
-          `;
-          return wrapper;
-      };
-      const LIMIT = 15;
-      sortedEvents.slice(0, LIMIT).forEach(function (ev) { historyList.appendChild(makeItem(ev)); });
-      const rest = sortedEvents.slice(LIMIT);
-      if (rest.length) {
-          const more = document.createElement('button');
-          more.type = 'button';
-          more.className = 'tl-more';
-          more.textContent = currentLang === 'en' ? 'Show the rest (' + rest.length + ')' : 'عرض الباقي (' + rest.length + ')';
-          more.addEventListener('click', function () {
-              more.remove();
-              rest.forEach(function (ev) { historyList.appendChild(makeItem(ev)); });
-              stripEmojiTree(historyList);
-          });
-          historyList.appendChild(more);
-      }
-      stripEmojiTree(historyList);
-  }
-
-  async function loadFriendsData(dbUser) {
-      const friendsListEl = document.getElementById('friendsList');
-      try {
-          let friendsSnap = await window.get(window.ref(window.db, 'friends/' + dbUser));
-          let myFriends = friendsSnap.exists() ? friendsSnap.val() : null;
-          
-          if (!myFriends) {
-              const allSnap = await window.get(window.ref(window.db, 'friends'));
-              if (allSnap.exists()) {
-                  const allFriendsData = allSnap.val();
-                  for (let key in allFriendsData) {
-                      if (key.toLowerCase() === dbUser) { myFriends = allFriendsData[key]; break; }
-                  }
-              }
-          }
-          
-          if (!myFriends || Object.keys(myFriends).length === 0) {
-              friendsListEl.innerHTML = `<div class="no-data">${translations[currentLang].noFriends}</div>`;
-              return;
-          }
-          
-          friendsListEl.innerHTML = `<div class="no-data">${translations[currentLang].loading}</div>`;
-          
-          const friendNames = Object.keys(myFriends);
-          const friendData = await Promise.all(
-              friendNames.map(async (name) => {
-                  try {
-                      const picSnap = await window.get(window.ref(window.db, `users_data/${name.toLowerCase()}/profilePic`));
-                      return { name, pic: picSnap.exists() ? picSnap.val() : null };
-                  } catch { return { name, pic: null }; }
-              })
-          );
-          
-          friendsListEl.innerHTML = '';
-          friendData.forEach(({ name, pic }) => {
-              let avatarHTML = name.charAt(0).toUpperCase();
-              if (pic && pic.startsWith('http')) avatarHTML = `<img src="${pic}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
-              
-              const card = document.createElement('div');
-              card.className = 'friend-card';
-              card.innerHTML = `
-                  <div class="friend-avatar">${avatarHTML}</div>
-                  <div class="friend-name">${name}</div>
-                  <a href="profile.html?user=${name}" class="action-btn">${translations[currentLang].visitProfile}</a>
-              `;
-              friendsListEl.appendChild(card);
-          });
-          stripEmojiTree(friendsListEl);
-      } catch (error) { 
-          friendsListEl.innerHTML = `<div class="no-data" style="color:var(--accent);">Error</div>`; 
-      }
-  }
-
-  let selectedFile = null;
-  window.previewImage = function(event) {
-    selectedFile = event.target.files[0];
-    if (selectedFile) {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const avatarEl = document.getElementById('userAvatar');
-        avatarEl.innerHTML = `<img src="${e.target.result}">`;
-        document.getElementById('saveImgBtn').style.display = 'block';
-        document.getElementById('removeImgBtn').style.display = 'block';
-      }
-      reader.readAsDataURL(selectedFile);
-    }
-  }
-
-  window.uploadProfilePic = async function() {
-    if (!selectedFile || profileUser.toLowerCase() !== loggedInUser.toLowerCase()) return;
-    const btn = document.getElementById('saveImgBtn');
-    const t = translations[currentLang];
-    btn.innerText = '...'; btn.disabled = true;
-    const formData = new FormData();
-    formData.append('image', selectedFile);
-    try {
-      const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData });
-      const data = await response.json();
-      if (data.success) {
-          await window.set(window.ref(window.db, 'users_data/' + profileUser.toLowerCase() + '/profilePic'), data.data.url);
-          if (window.triggerNotification) {
-              window.triggerNotification(profileUser, t.notifPicTitle, t.notifPicBody, "success");
-          }
-          showAlert(t.successTitle, t.uploadedImg);
-          btn.style.display = 'none';
-      } else { showAlert(t.errTitle, t.errorImg); }
-    } catch (error) { showAlert(t.errTitle, error.message); }
-    btn.innerText = t.saveImg; btn.disabled = false;
-  }
-
-  window.removeProfilePic = async function() {
-    if (profileUser.toLowerCase() !== loggedInUser.toLowerCase()) return;
-    const t = translations[currentLang];
-    if (confirm(t.confirmRemove)) {
-      try {
-        await window.set(window.ref(window.db, 'users_data/' + profileUser.toLowerCase() + '/profilePic'), null);
-        const avatarEl = document.getElementById('userAvatar');
-        avatarEl.innerText = loggedInUser.charAt(0).toUpperCase();
-        document.getElementById('saveImgBtn').style.display = 'none';
-        document.getElementById('removeImgBtn').style.display = 'none';
-        showAlert(t.successTitle, t.removedImg);
-      } catch(e) { showAlert(t.errTitle, e.message); }
-    }
-  }
-
-  function checkLootBoxTimer(userData) {
-      const t = translations[currentLang];
-      const lastBox = userData.lastLootBox || 0;
-      const now = Date.now();
-      const cooldown = 24 * 60 * 60 * 1000;
-      const timeLeft = (lastBox + cooldown) - now;
-      const btn = document.getElementById('openBoxBtn');
-      const timerText = document.getElementById('lootBoxTimer');
-
-      if (timeLeft > 0) {
-          btn.disabled = true; 
-          btn.style.background = '#1E2436'; 
-          btn.style.boxShadow = 'none'; 
-          btn.style.cursor = 'not-allowed'; 
-          setBoxLabel(t.lootBoxLocked);
-          
-          timerText.style.display = 'block';
-          
-          if (window.lootBoxInterval) clearInterval(window.lootBoxInterval);
-          
-          window.lootBoxInterval = setInterval(() => {
-              const newTimeLeft = (lastBox + cooldown) - Date.now();
-              if (newTimeLeft <= 0) {
-                  btn.disabled = false; 
-                  btn.style.background = 'linear-gradient(135deg, #7C3AED, #5B21B6)'; 
-                  btn.style.boxShadow = '0 0 18px rgba(124, 58, 237, 0.45)'; 
-                  btn.style.cursor = 'pointer'; 
-                  setBoxLabel(translations[currentLang].lootBoxBtn); 
-                  timerText.style.display = 'none'; 
-                  clearInterval(window.lootBoxInterval);
-                  return;
-              }
-              const hours = Math.floor(newTimeLeft / (1000 * 60 * 60));
-              const minutes = Math.floor((newTimeLeft % (1000 * 60 * 60)) / (1000 * 60));
-              const seconds = Math.floor((newTimeLeft % (1000 * 60)) / 1000);
-              timerText.innerText = `${translations[currentLang].lootBoxTimerPrefix}${hours}${translations[currentLang].h} ${minutes}${translations[currentLang].m} ${seconds}${translations[currentLang].s}`;
-          }, 1000);
-      } else {
-          btn.disabled = false; 
-          setBoxLabel(t.lootBoxBtn);
-          btn.style.background = 'linear-gradient(135deg, #7C3AED, #5B21B6)'; 
-          btn.style.boxShadow = '0 0 18px rgba(124, 58, 237, 0.45)'; 
-          btn.style.cursor = 'pointer';
-          timerText.style.display = 'none';
-      }
-  }
-
-  window.openLootBox = async function() {
-      const t = translations[currentLang];
-      const btn = document.getElementById('openBoxBtn');
-      const user = profileUser.toLowerCase();
-      
-      setBoxLabel(t.lootBoxOpening); 
-      btn.disabled = true;
-      
-      try {
-          const rewards = [ 
-              { type: 'coins', amount: 50, text: t.rewardCoins50 }, 
-              { type: 'coins', amount: 100, text: t.rewardCoins100 }, 
-              { type: 'xp', amount: 100, text: t.rewardXp100 }, 
-              { type: 'xp', amount: 200, text: t.rewardXp200 }, 
-              { type: 'frame', text: t.rewardFrame } 
-          ];
-          
-          let randomReward = rewards[Math.floor(Math.random() * 4)]; 
-          if (Math.random() > 0.7) randomReward = rewards[4]; 
-
-          const updates = {}; 
-          updates[`users_data/${user}/lastLootBox`] = Date.now();
-
-          /* عدّاد الصناديق المفتوحة — نفس العدّاد اللي بيقراه إنجاز «أول صندوق» */
-          const boxSnap = await window.get(window.ref(window.db, `mystery_boxes/${user}/totalOpened`));
-          updates[`mystery_boxes/${user}/totalOpened`] = (boxSnap.exists() ? Number(boxSnap.val()) || 0 : 0) + 1;
-
-          if (randomReward.type === 'coins') {
-              const coinSnap = await window.get(window.ref(window.db, `users_data/${user}/coins`));
-              updates[`users_data/${user}/coins`] = (coinSnap.exists() ? coinSnap.val() : 0) + randomReward.amount;
-          } else if (randomReward.type === 'xp') {
-              const xpSnap = await window.get(window.ref(window.db, `users_data/${user}/xp`));
-              updates[`users_data/${user}/xp`] = (xpSnap.exists() ? xpSnap.val() : 0) + randomReward.amount;
-          } else if (randomReward.type === 'frame') {
-              updates[`users_data/${user}/profileFrame`] = 'fire'; 
-              // طبّق الفريم فوراً على الصورة — من غير ما تعمل refresh
-              document.getElementById('userAvatar').classList.add('fire-frame');
-          }
-
-          await window.update(window.ref(window.db), updates);
-          
-          if (window.triggerNotification) {
-              window.triggerNotification(user, t.notifBoxTitle, t.notifBoxBody(randomReward.text), "warning");
-          }
-
-          confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 } });
-          
-          showAlert(t.lootBoxCongrats, `${t.lootBoxResult}${randomReward.text}`);
-          
-          const userSnap = await window.get(window.ref(window.db, 'users_data/' + user));
-          const newData = userSnap.val() || {};
-          checkLootBoxTimer(newData);
-          document.getElementById('coinsDisplay').innerText = newData.coins || 0;
-          setNavCoin(newData.coins || 0);
-          document.getElementById('xpDisplay').innerText = newData.xp || 0;
-
-      } catch(e) {
-          showAlert(t.errTitle, t.lootBoxError);
-          setBoxLabel(t.lootBoxBtn); 
-          btn.disabled = false;
-      }
-  }
-
-  setTimeout(function () { stripEmojiTree(document.body); }, 1500);
+const safe = p => p.catch(() => null);
+(async () => {
+  const [fr, vf, bx] = await Promise.all([
+    safe(get(ref(db, 'friends/' + me))),
+    safe(get(ref(db, 'verified_users/' + me))),
+    safe(get(ref(db, 'mystery_boxes/' + me + '/totalOpened')))
+  ]);
+  S.friends = fr ? (fr.val() || {}) : {};
+  S.verified = !!(vf && vf.exists());
+  S.boxes = bx ? (Number(bx.val()) || 0) : 0;
+  const sc = await safe(get(ref(db, 'scores/' + me)));
+  S.scores = sc ? (sc.val() || {}) : {};
+  onValue(ref(db, 'users_data/' + me), snap => {
+    S.user = snap.val() || {};
+    S.loaded = true;
+    render();
+  });
+})();
+setInterval(renderBoxButton, 30000);
 </script>
-<script type="module" src="notifications.js"></script>
-<script type="module" src="features/quick-match.js"></script>
-<script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>
