@@ -252,9 +252,17 @@ function toast(msg, bad) {
 }
 
 /* ---------- theme ---------- */
+/* one theme key for the whole site ('theme'); an older 'pt-theme' choice is
+   carried over the first time this page reads it */
 function currentTheme() {
   if (window.__qbTheme) return window.__qbTheme;
-  try { return localStorage.getItem("pt-theme") === "light" ? "light" : "dark"; } catch (e) { return "dark"; }
+  try {
+    const v = localStorage.getItem("theme");
+    if (v === "light" || v === "dark") return v;
+    const old = localStorage.getItem("pt-theme");
+    if (old === "light" || old === "dark") { localStorage.setItem("theme", old); return old; }
+  } catch (e) {}
+  return "dark";
 }
 function applyTheme() {
   const th = currentTheme();
@@ -848,7 +856,7 @@ $("#qbCoverClear").addEventListener("click", () => {
 $("#qbBtnTheme").addEventListener("click", () => {
   const next = currentTheme() === "light" ? "dark" : "light";
   window.__qbTheme = null;
-  try { localStorage.setItem("pt-theme", next); } catch (e) { }
+  try { localStorage.setItem("theme", next); } catch (e) { }
   applyTheme();
 });
 $("#qbBtnLang").addEventListener("click", () => {
