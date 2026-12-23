@@ -26,6 +26,8 @@ const I18N = {
     composerPh: 'اكتب رسالة أو ارسل تحديا...',
     online: 'متصل الآن', offline: 'غير متصل', lastSeen: 'آخر ظهور', typing: 'يكتب الآن...',
     noMsgs: 'لسه مفيش رسائل — ابدأ الكلام',
+    noConvos: 'لسه مفيش محادثات — ابدأ واحدة جديدة',
+    startChat: 'ابدأ محادثة',
     today: 'اليوم', yesterday: 'أمس', now: 'الآن',
     preview: 'وضع المعاينة', previewHint: 'دي بيانات تجريبية — سجّل دخول عشان تشوف رسائلك الحقيقية',
     emptyTitle: 'اختار محادثة',
@@ -76,6 +78,8 @@ const I18N = {
     composerPh: 'Write a message or send a challenge...',
     online: 'Online now', offline: 'Offline', lastSeen: 'Last seen', typing: 'typing...',
     noMsgs: 'No messages yet — say hi',
+    noConvos: 'No conversations yet — start one',
+    startChat: 'Say hi',
     today: 'Today', yesterday: 'Yesterday', now: 'now',
     preview: 'Preview mode', previewHint: 'Demo data — sign in to see your real messages',
     emptyTitle: 'Pick a conversation',
@@ -216,6 +220,8 @@ const delJSON = (path) => fetch(RTDB + '/' + path + '.json', { method: 'DELETE' 
 /* ---------- حالة ---------- */
 const state = {
   tab: 'dms',
+  loaded: false,         // first friends pass finished
+  loadFailed: false,
   active: null,          // username الطرف التاني
   convos: [],            // [{other,name,pic,online,unread,last}]
   msgs: [],              // رسائل المحادثة المفتوحة
@@ -292,6 +298,18 @@ async function loadProfile(u) {
   return state.users[k];
 }
 
+async function loadInboxFast() {
+  if (GUEST) return;
+  const friends = (await getJSON('friends/' + ME)) || {};
+  const list = Object.keys(friends).filter((u) => String(u).toLowerCase() !== ME);
+  const keep = {};
+  state.convos.forEach((c) => { keep[String(c.other).toLowerCase()] = c; });
+  state.convos = list.map((u) => keep[String(u).toLowerCase()] || { other: u, unread: 0, last: null });
+  state.loaded = true;
+  state.loadFailed = false;
+  renderList();
+}
+
 async function loadInbox(light) {
   if (!light) {
     const friends = (await getJSON('friends/' + ME)) || {};
@@ -320,6 +338,7 @@ async function loadInbox(light) {
       } catch (e) { }
     }));
   }
+  state.loaded = true;
   state.convos.sort((a, b) => ((b.last && b.last.time) || 0) - ((a.last && a.last.time) || 0));
 }
 
@@ -365,7 +384,7 @@ async function loadThread(other) {
 /* ---------- رندر: القائمة ---------- */
 function lastPreview(c) {
   const m = c.last;
-  if (!m) return T('noMsgs');
+  if (!m) return T('startChat');
   if (m.deleted) return T('deleted');
   if (m.type === 'image') return LANG === 'ar' ? 'صورة' : 'Photo';
   if (m.type === 'voice') return LANG === 'ar' ? 'رسالة صوتية' : 'Voice note';
@@ -373,6 +392,15 @@ function lastPreview(c) {
   if (m.type === 'poll') return (LANG === 'ar' ? 'استطلاع: ' : 'Poll: ') + (m.text || '');
   if (m.type === 'contact') return (LANG === 'ar' ? 'جهة اتصال: ' : 'Contact: ') + (m.text || '');
   return m.text || '';
+}
+
+function skeletonRows(n) {
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    out += '<div class="convo convo-sk"><div class="convo-av sk-av"></div>' +
+      '<div class="convo-main"><div class="sk-line"></div><div class="sk-line sm"></div></div></div>';
+  }
+  return out;
 }
 
 function renderList() {
@@ -392,7 +420,8 @@ function renderList() {
     });
   }
   if (!items.length) {
-    box.innerHTML = '<div class="sys-empty">' + (q ? esc(T('noResults')) : esc(T('noMsgs'))) + '</div>';
+    if (!state.loaded && !q) { box.innerHTML = skeletonRows(3); return; }
+    box.innerHTML = '<div class="sys-empty">' + (q ? esc(T('noResults')) : esc(T('noConvos'))) + '</div>';
     return;
   }
   box.innerHTML = items.map((c) => {
@@ -934,7 +963,7 @@ function startPolling() {
   state.listTimer = setInterval(async () => {
     if (document.hidden) return;
     await loadPresence();
-    try { await loadInbox(true); } catch (e) { }
+    try { await loadInbox(state.convos.length > 0); } catch (e) { }
     try { await loadChallenges(); } catch (e) { }
     renderList();
     if (state.active) { renderThreadHead(); }
@@ -1027,10 +1056,18 @@ async function boot() {
 
   $('#previewChip').style.display = 'none';
   renderList();
+  try { await loadInboxFast(); } catch (e) { }
   await Promise.all([loadPresence(), loadChallenges(), loadBlocks()]);
   await loadProfile(ME);
   try { state.allUsers = (await getJSON('usernames')) || {}; } catch (e) { }
-  try { await loadInbox(); } catch (e) { toast(T('errNet')); }
+  try { await loadInbox(); } catch (e) { state.loadFailed = true; toast(T('errNet')); }
+  if (!state.convos.length) {
+    // first load came back empty or failed: retry instead of leaving "no messages" on screen
+    setTimeout(async () => {
+      try { await loadInboxFast(); await loadInbox(); } catch (e) { }
+      renderList();
+    }, 1500);
+  }
   try { await loadNotifs(); } catch (e) { }
   renderList();
   renderThread();
