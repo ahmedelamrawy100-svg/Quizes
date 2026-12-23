@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
 <link rel="stylesheet" href="assets/ui/pt-profile.css">
+<link rel="stylesheet" href="assets/ui/pt-rank-frame.css">
 <style>
   /* rows that lead somewhere look and behave like rows, but keep their focus ring */
   a.pt-row--link { text-decoration: none; color: inherit; }
@@ -54,7 +55,7 @@
         <img class="pt-hero-strip" src="assets/ui/film-strip.png" alt="">
         <div class="pt-hero-body">
           <div class="pt-ava-wrap">
-            <img class="pt-ring" id="rankRing" src="assets/ui/frames/rank-player.svg" alt="" title="">
+            <span class="pt-rf pt-rf--player" id="rankRing" aria-hidden="true"></span>
             <div class="pt-ava" id="avatarBox">?</div>
             <span class="pt-lvl-chip" id="lvlChip">1</span>
           </div>
@@ -143,6 +144,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName, rankOf, rankFrameSrc } from "./assets/ui/pt-profile.js";
+import { rankFrameSVG, rankFrameHTML } from "./assets/ui/pt-rank-frame.js";
 import { planFriendAction } from "./assets/ui/users-directory.friend.js";
 /* the catalogue is optional: if it is missing the page still paints the profile */
 let ACH = [];
@@ -160,7 +162,7 @@ const qUser = (new URLSearchParams(location.search).get('user') || '').trim().to
 const target = qUser && qUser !== me ? qUser : me;
 const isMe = target === me;
 
-const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: '', roles: {}, pics: {}, friend: false, pendingIn: false, pendingOut: false };
+const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: null, roles: {}, pics: {}, friend: false, pendingIn: false, pendingOut: false };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -205,13 +207,24 @@ function render() {
   $('topLevel').innerHTML = '<span>' + PT.t('level') + '</span> <span dir="ltr">' + L.level + '</span>';
   $('verifiedBadge').hidden = !S.verified;
 
-  /* the avatar frame comes from the rank; the profileFrame field stays untouched */
+  /* the avatar frame comes from the rank; the profileFrame field stays untouched.
+     role is null until the rank read settles: drawing nothing is right, because a
+     player ring that upgrades to the Owner's frame is a lie for that half second. */
   const ring = $('rankRing');
-  if (ring && !ring._fb) { ring._fb = 1; ring.addEventListener('error', () => { ring.onerror = null; ring.setAttribute('src', 'assets/ui/pt-level-ring.png'); }); }
   if (ring) {
-    const src = rankFrameSrc(S.role);
-    if (ring.getAttribute('src') !== src) ring.setAttribute('src', src);
-    ring.setAttribute('title', PT.t('rank_' + rankOf(S.role)));
+    if (S.role === null) {
+      ring.removeAttribute('data-rank');
+      ring.removeAttribute('title');
+      ring.innerHTML = '';
+    } else {
+      const k = rankOf(S.role);
+      if (ring.getAttribute('data-rank') !== k) {
+        ring.className = 'pt-rf pt-rf--' + k;
+        ring.setAttribute('data-rank', k);
+        ring.innerHTML = rankFrameSVG(S.role);
+        ring.setAttribute('title', PT.t('rank_' + k));
+      }
+    }
   }
 
   const ava = u.profilePic && /^(https?:|assets\/)/.test(String(u.profilePic)) ? u.profilePic : 'assets/ui/pt-avatar-default.png';
@@ -273,7 +286,7 @@ function render() {
           : ini;
         const role = (S.roles || {})[n];
         return '<a class="pt-row pt-row--link" href="profile.html?user=' + encodeURIComponent(n) + '"><span class="pt-ava-mini" data-ini="' + ini + '" title="' + esc(PT.t('rank_' + rankOf(role))) + '">' +
-          '<img class="pt-mini-frame" src="' + rankFrameSrc(role) + '" alt="">' + face + '</span>' +
+          rankFrameHTML(role, { lang: PT.lang, title: false }) + face + '</span>' +
           '<div class="pt-row-main"><b>' + esc(n) + '</b><small>' + esc(PT.t('player')) + '</small></div>' +
           '<span class="pt-chev" aria-hidden="true"></span></a>';
       }).join('')
@@ -458,6 +471,8 @@ const safe = p => p.catch(() => null);
   if (fr) S.friends = fr.val() || {};   /* a failed read keeps the previous list, it never wipes it */
   S.verified = !!(vf && vf.exists());
   if (rl) S.role = String(rl.val() || '');
+  else S.role = '';         /* the read failed: no rank known, so an ordinary player's ring */
+  render();   /* the rank read can land after the first paint */
   S.boxes = bx ? (Number(bx.val()) || 0) : 0;
   /* avatars for the friends rows - one read per friend, failures ignored one by one */
   const names = Object.keys(S.friends || {}).slice(0, 8);
@@ -476,6 +491,7 @@ const safe = p => p.catch(() => null);
   const roles = {};
   names.forEach((n, i) => { const snap = roleSnaps[i]; if (snap && snap.exists()) roles[n] = String(snap.val() || ''); });
   S.roles = roles;
+  render();   /* friends' ranks land after their photos */
 
   const sc = await safe(get(ref(db, 'scores/' + target)));
   S.scores = sc ? (sc.val() || {}) : {};
