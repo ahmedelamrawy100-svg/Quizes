@@ -12,6 +12,11 @@ import './assets/ui/pt-sound.js';
 import './assets/ui/pt-dialog.js';
 // the site's one level curve, so the end screen agrees with the profile
 import { levelInfo } from './assets/ui/pt-level.mjs';
+/* the shared avatar helper. Loaded after the quiz is running, and never fatal:
+   a quiz page that cannot fetch it shows the letter it always did. */
+import('./assets/ui/pt-avatar.js').then(function () {
+    if (window.PTAvatar) window.PTAvatar.upgrade();
+}).catch(function () {});
 
 /* the site's own dialog (assets/ui/pt-dialog.js), with the browser box kept
    only as a last resort if that file fails to load */
@@ -877,8 +882,13 @@ window.initQuiz = function(config) {
 
         function nfDuelCard(side, name, level) {
             const initial = (name || '?').trim().charAt(0).toUpperCase();
+            /* the player's own picture, with the letter of their name underneath
+               it until it lands; the letter alone if the helper is not here yet */
+            const face = window.PTAvatar
+                ? window.PTAvatar.html(name, 'nf-duel-avatar')
+                : '<span class="nf-duel-avatar" data-ptav-name="' + String(name || '').replace(/"/g, '') + '"><span class="ptav-ini">' + initial + '</span></span>';
             return '<div class="nf-duel-card nf-duel-' + side + '">'
-                + '<div class="nf-duel-frame"><span class="nf-duel-avatar">' + initial + '</span></div>'
+                + '<div class="nf-duel-frame">' + face + '</div>'
                 + '<div class="nf-duel-name">' + (name || '—') + '</div>'
                 + '<div class="nf-duel-level">' + (level ? (nfDuelV('مستوى ', 'Level ') + level) : '') + '</div>'
                 + '</div>';
@@ -914,6 +924,7 @@ window.initQuiz = function(config) {
                     + '<button type="button" class="nf-duel-btn nf-duel-wa">' + nfDuelV('ابعته واتساب', 'Send on WhatsApp') + '</button>'
                     + '</div></div>';
                 document.body.appendChild(el);
+                if (window.PTAvatar) window.PTAvatar.upgrade(el);
                 const url = function () {
                     const u = new URL(location.href); u.search = ''; u.hash = '';
                     if (code) u.searchParams.set('room', code);
