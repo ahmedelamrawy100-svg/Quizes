@@ -247,7 +247,7 @@
     top.style.setProperty('--nf-role', panel.tint);
     top.innerHTML =
       '<a class="nf-top-back" href="index.html">' + svg('chev', 'nf-ico-back') + '<span>' + esc(T('رجوع للرئيسية', 'Back home')) + '</span></a>' +
-      '<span class="nf-top-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>' +
+      '<span class="nf-top-brand"><img src="pic/Logo.png" alt="">Boss Rush</span>' +
       '<span class="nf-top-spacer"></span>' +
       '<span class="nf-top-role"><i></i>' + esc(T(panel.ar, panel.en)) + '</span>' +
       '<button class="nf-top-btn" type="button" data-nf-lang>' + (T('EN', 'ع')) + '</button>' +
