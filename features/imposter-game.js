@@ -3,6 +3,11 @@
    ════════════════════════════════════════════════════════════════════ */
 
 import { db, ref, get, set, update, push, onValue, currentUser, showToast, escapeHtml } from './firebase-shared.js';
+
+/* The page owns the EN/AR switch (window.PTLang). Every interface string goes through T
+   so one click moves the shell and the game text together. Movie names, player names and
+   the question bank are content and stay as they are. */
+const T = (ar, en) => (window.PTLang && window.PTLang.current() === 'en') ? en : ar;
 import { runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
@@ -134,8 +139,8 @@ function findQuizData(movieKey) {
 
 window._createImposterRoom = async function() {
     const name = (document.getElementById('playerName').value || '').trim();
-    if (!name) { showToast('الرجاء إدخال اسمك', 'error'); return; }
-    if (!me) { showToast('سجل دخول الأول', 'error'); return; }
+    if (!name) { showToast(T('الرجاء إدخال اسمك', 'Enter your name'), 'error'); return; }
+    if (!me) { showToast(T('سجل دخول الأول', 'Log in first'), 'error'); return; }
     localStorage.setItem('imp_playerName', name);
 
     const code = generateCode();
@@ -149,14 +154,14 @@ window._createImposterRoom = async function() {
         movie: null, round: 0, currentQuestion: null, roundEndTime: 0,
         answers: {}, votes: {}, imposterGuess: null, imposterUid: null, finalResult: null
     });
-    showToast(`تم إنشاء الغرفة بالكود: ${code}`, 'success');
+    showToast(T(`تم إنشاء الغرفة بالكود: ${code}`, `Room created with the code: ${code}`), 'success');
     _joinRoomByCode(code);
 };
 
 window._joinImposterRoom = function() {
     const code = document.getElementById('joinCode').value.trim().toUpperCase();
     const name = (document.getElementById('playerName').value || '').trim();
-    if (!code) { showToast('الرجاء إدخال كود الغرفة', 'error'); return; }
+    if (!code) { showToast(T('الرجاء إدخال كود الغرفة', 'Enter the room code'), 'error'); return; }
     if (!name) { showToast('الرجاء إدخال اسمك', 'error'); return; }
     if (!me) { showToast('سجل دخول الأول', 'error'); return; }
     localStorage.setItem('imp_playerName', name);
@@ -166,7 +171,7 @@ window._joinImposterRoom = function() {
 window._joinRoomByCode = async function(code) {
     roomCode = code;
     const snap = await get(ref(db, `imposter_rooms/${code}`));
-    if (!snap.exists()) { showToast('كود الغرفة غير صحيح', 'error'); return; }
+    if (!snap.exists()) { showToast(T('كود الغرفة غير صحيح', 'That room code is not valid'), 'error'); return; }
     const data = snap.val();
     const players = data.players || {};
 
@@ -174,11 +179,11 @@ window._joinRoomByCode = async function(code) {
         const name = localStorage.getItem('imp_playerName') || players[me].name || 'لاعب';
         if (players[me].name !== name) await update(ref(db, `imposter_rooms/${code}/players/${me}/name`), name);
     } else {
-        if (Object.keys(players).length >= 8) { showToast('الغرفة ممتلئة', 'error'); return; }
+        if (Object.keys(players).length >= 8) { showToast(T('الغرفة ممتلئة', 'The room is full'), 'error'); return; }
         const name = localStorage.getItem('imp_playerName') || 'لاعب';
         await update(ref(db, `imposter_rooms/${code}/players/${me}`), { name, role: 'player', ready: false, joinedAt: Date.now() });
     }
-    showToast('انضممت إلى الغرفة بنجاح', 'success');
+    showToast(T('انضممت إلى الغرفة بنجاح', 'You joined the room'), 'success');
     _listenRoom(code);
 };
 
@@ -237,13 +242,13 @@ window._addBotToRoom = async function() {
     await update(ref(db, `imposter_rooms/${roomCode}/players/${botUid}`), {
         name: botName, role: 'player', ready: true, joinedAt: Date.now(), isBot: true
     });
-    showToast(`تم إضافة البوت: ${botName}`, 'success');
+    showToast(T(`تم إضافة البوت: ${botName}`, `Bot added: ${botName}`), 'success');
 };
 
 window._startImposterGame = async function() {
     if (!roomCode || !roomData || me !== roomData.host) return;
     const players = roomData.players || {};
-    if (Object.keys(players).length < 4) { showToast('4 لاعبين على الأقل', 'error'); return; }
+    if (Object.keys(players).length < 4) { showToast(T('4 لاعبين على الأقل', 'You need at least 4 players'), 'error'); return; }
 
     const movie = MOVIES[Math.floor(Math.random() * MOVIES.length)];
     const uids = Object.keys(players);
@@ -256,7 +261,7 @@ window._startImposterGame = async function() {
         status: 'reveal', movie, imposterUid, round: 0,
         answers: {}, votes: {}, imposterGuess: null, finalResult: null, players: newPlayers
     });
-    showToast('تم بدء اللعبة!', 'success');
+    showToast(T('تم بدء اللعبة!', 'The game has started!'), 'success');
 };
 
 function showRevealScreen(data) {
@@ -268,9 +273,9 @@ function showRevealScreen(data) {
     if (isImposter) {
         content.innerHTML = `
             <div class="imposter-card">
-                <h2><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></svg> أنت الجاسوس!</h2>
-                <p>حاول تخمين الفيلم دون أن ينكشف أمرك!</p>
-                <p style="font-size:14px;margin-top:15px;color:#ffd700;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 18.2h5.2"/><path d="M10.4 21h3.2"/><path d="M12 3.2a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.2z"/></svg> هتحتاج تخمن الفيلم صح في مرحلة التصويت عشان تكسب</p>
+                <h2><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></svg> ${T('أنت الجاسوس!', 'You are the impostor!')}</h2>
+                <p>${T('حاول تخمين الفيلم دون أن ينكشف أمرك!', 'Guess the movie without giving yourself away!')}</p>
+                <p style="font-size:14px;margin-top:15px;color:#ffd700;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M9.4 18.2h5.2"/><path d="M10.4 21h3.2"/><path d="M12 3.2a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.2z"/></svg> ${T('هتحتاج تخمن الفيلم صح في مرحلة التصويت عشان تكسب', 'You have to guess the movie right at the voting stage to win')}</p>
             </div>
         `;
     } else {
@@ -278,15 +283,29 @@ function showRevealScreen(data) {
             <div class="movie-reveal">
                 <img src="${esc(data.movie.image)}" alt="${esc(data.movie.title)}" class="movie-poster" onerror="this.style.display='none'">
                 <div class="movie-title">${esc(data.movie.title)}</div>
-                <p style="color:#aaa;margin-top:10px;">كل اللاعبين يعرفون الفيلم باستثناء الجاسوس!</p>
+                <p style="color:#aaa;margin-top:10px;">${T('كل اللاعبين يعرفون الفيلم باستثناء الجاسوس!', 'Everyone knows the movie except the impostor!')}</p>
             </div>
         `;
     }
     if (readyBtn) {
         readyBtn.style.display = (me === data.host) ? 'inline-block' : 'none';
-        readyBtn.textContent = 'ابدأ الجولات';
+        readyBtn.textContent = T('ابدأ الجولات', 'Start the rounds');
     }
 }
+
+/* one click on the page switch moves the game text too */
+document.addEventListener('pt-lang-change', () => {
+    try {
+        if (!roomData) return;
+        const st = roomData.status;
+        if (st === 'reveal') showRevealScreen(roomData);
+        else if (st === 'ended' && roomData.finalResult) showResultScreen(roomData);
+        else if (st === 'qna' && roomData.currentQuestion) {
+            const qEl = document.getElementById('questionText');
+            if (qEl) qEl.textContent = roomData.currentQuestion.q;
+        }
+    } catch (e) { /* a screen that is not mounted is not an error */ }
+});
 
 window._proceedToQNA = async function() {
     if (!roomCode || !roomData || me !== roomData.host) return;
@@ -322,7 +341,7 @@ function showQNAScreen(data) {
         lastRenderedRound = newRound;
         currentRound = newRound;
         answeredCurrent = false;
-        document.getElementById('roundBadge').textContent = `الجولة ${currentRound} / 3`;
+        document.getElementById('roundBadge').textContent = T(`الجولة ${currentRound} / 3`, `Round ${currentRound} / 3`);
         document.getElementById('nextRoundBtn').style.display = 'none';
         if (question) {
             document.getElementById('questionText').textContent = question.q;
@@ -353,7 +372,7 @@ function showQNAScreen(data) {
     const nextBtn = document.getElementById('nextRoundBtn');
     if (me === data.host) {
         nextBtn.style.display = 'inline-block';
-        nextBtn.textContent = (currentRound >= 3) ? 'انتقل للتصويت' : 'الجولة التالية';
+        nextBtn.textContent = (currentRound >= 3) ? T('انتقل للتصويت', 'Go to the vote') : T('الجولة التالية', 'Next round');
     } else {
         nextBtn.style.display = 'none';
     }
@@ -379,7 +398,7 @@ function renderQuestionOptions(question) {
             optionsArea.appendChild(d);
         });
     } else {
-        optionsArea.innerHTML = `<p style="color:#aaa;text-align:center;padding:15px;">أجب في الدردشة أسفله<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 20.2h4L20.2 8l-4-4L4 16.2z"/><path d="m14 6.2 4 4"/></svg></p>`;
+        optionsArea.innerHTML = `<p style="color:#aaa;text-align:center;padding:15px;">${T('أجب في الدردشة أسفله', 'Answer in the chat below')}<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 20.2h4L20.2 8l-4-4L4 16.2z"/><path d="m14 6.2 4 4"/></svg></p>`;
     }
 }
 
@@ -434,10 +453,10 @@ async function submitQNAAnswer(text, isCorrect) {
             uid: me, round: currentRound, text, isCorrect: !!isCorrect, time: Date.now()
         });
         await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: me, text, time: Date.now() });
-        showToast(isCorrect ? 'إجابة صحيحة!' : 'تم تسجيل إجابتك', isCorrect ? 'success' : 'info');
+        showToast(isCorrect ? T('إجابة صحيحة!', 'Correct answer!') : T('تم تسجيل إجابتك', 'Answer recorded'), isCorrect ? 'success' : 'info');
     } catch (e) {
         answeredCurrent = false;
-        showToast('فشل الإرسال', 'error');
+        showToast(T('فشل الإرسال', 'Could not send that'), 'error');
     }
 }
 
@@ -450,7 +469,7 @@ window._nextImposterRound = async function(auto = false) {
     const newRound = (roomData.round || 1) + 1;
     if (newRound > 3) {
         await update(ref(db, `imposter_rooms/${roomCode}`), { status: 'voting', roundEndTime: 0 });
-        showToast('انتهت الجولات، انتقلنا إلى التصويت!', 'success');
+        showToast(T('انتهت الجولات، انتقلنا إلى التصويت!', 'Rounds are over, moving to the vote!'), 'success');
         return;
     }
     const question = pickQuestionForRound(roomData.movie.key, newRound);
@@ -583,22 +602,22 @@ window._submitImposterVote = async function() {
             voter: me, target: selectedVoteTarget, targetName: roomData?.players?.[selectedVoteTarget]?.name || '?', time: Date.now()
         });
         voted = true;
-        showToast('تم تسجيل تصويتك', 'success');
+        showToast(T('تم تسجيل تصويتك', 'Your vote is in'), 'success');
         const btn = document.getElementById('submitVoteBtn');
         if (btn) { btn.disabled = true; btn.style.display = 'none'; }
-    } catch (e) { showToast('فشل التصويت', 'error'); }
+    } catch (e) { showToast(T('فشل التصويت', 'The vote failed'), 'error'); }
 };
 
 window._submitImposterGuessFromUI = async function() {
     const select = document.getElementById('imposterGuessSelect');
     const movieKey = select.value;
-    if (!movieKey) return showToast('اختار فيلم الأول!', 'error');
+    if (!movieKey) return showToast(T('اختار فيلم الأول!', 'Pick a movie first!'), 'error');
     const ok = await window._submitImposterGuess(movieKey);
     if (ok) {
         select.disabled = true;
         const btn = document.querySelector('#imposterGuessSection button');
         btn.disabled = true;
-        btn.textContent = 'تم تسجيل تخمينك';
+        btn.textContent = T('تم تسجيل تخمينك', 'Your guess is in');
         btn.style.background = '#555';
     }
 };
@@ -608,7 +627,7 @@ window._submitImposterGuess = async function(movieKey) {
     if (roomData.imposterGuess && roomData.imposterGuess.uid === me) return false;
     try {
         await update(ref(db, `imposter_rooms/${roomCode}/imposterGuess`), { uid: me, movieKey, time: Date.now() });
-        showToast('تم تسجيل تخمينك', 'success');
+        showToast(T('تم تسجيل تخمينك', 'Your guess is in'), 'success');
         return true;
     } catch (e) { return false; }
 };
@@ -641,13 +660,13 @@ window._endImposterGame = async function() {
     await update(ref(db, `imposter_rooms/${roomCode}`), {
         status: 'ended',
         finalResult: {
-            winner, imposterUid, imposterName: data.players?.[imposterUid]?.name || 'مجهول',
+            winner, imposterUid, imposterName: data.players?.[imposterUid]?.name || T('مجهول', 'Unknown'),
             imposterGuess, imposterExposed, imposterGuessedCorrectly,
             voteCounts, revealedUid, movieTitle: movie?.title || '—', computedAt: Date.now(),
             votesLog: votes // سجل التصويت
         }
     });
-    showToast('تم إنهاء اللعبة', 'success');
+    showToast(T('تم إنهاء اللعبة', 'The game has ended'), 'success');
 };
 
 async function showResultScreen(data) {
@@ -658,13 +677,13 @@ async function showResultScreen(data) {
     let winnerText = '';
     let reward = 0;
 
-    if (result.winner === 'imposter') { winnerText = `الجاسوس ربح! ${result.imposterName}`; reward = 100; }
-    else if (result.winner === 'players_exposed') { winnerText = `تم كشف الجاسوس! اللاعبون ربحوا`; reward = 30; }
-    else { winnerText = `الجاسوس فشل في التخمين، اللاعبون ربحوا`; reward = 30; }
+    if (result.winner === 'imposter') { winnerText = T(`الجاسوس ربح! ${result.imposterName}`, `The impostor won! ${result.imposterName}`); reward = 100; }
+    else if (result.winner === 'players_exposed') { winnerText = T('تم كشف الجاسوس! اللاعبون ربحوا', 'The impostor was exposed. The players won!'); reward = 30; }
+    else { winnerText = T('الجاسوس فشل في التخمين، اللاعبون ربحوا', 'The impostor guessed wrong. The players won!'); reward = 30; }
 
-    document.getElementById('resultTitle').textContent = 'انتهت اللعبة!';
+    document.getElementById('resultTitle').textContent = T('انتهت اللعبة!', 'Game over!');
     document.getElementById('winnerBadge').textContent = winnerText;
-    document.getElementById('coinsReward').textContent = `جائزة: ${reward}`;
+    document.getElementById('coinsReward').textContent = T(`جائزة: ${reward}`, `Reward: ${reward}`);
     document.getElementById('finalMovieTitle').textContent = result.movieTitle;
     document.getElementById('finalImposterName').textContent = result.imposterName;
 
@@ -674,12 +693,12 @@ async function showResultScreen(data) {
     // سجل التصويت (Voting Log)
     const votingLogEl = document.getElementById('votingLogContainer');
     if (votingLogEl && result.votesLog) {
-        let logHtml = '<h4 style="color:#ffd700;margin:20px 0 10px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></svg> سجل التصويت</h4><div style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;">';
+        let logHtml = '<h4 style="color:#ffd700;margin:20px 0 10px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></svg> ${T('سجل التصويت', 'Voting log')}</h4><div style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;">';
         const logs = Object.values(result.votesLog).sort((a,b) => a.time - b.time);
         logs.forEach(v => {
             const voterName = data.players[v.voter]?.name || '?';
             const targetName = data.players[v.target]?.name || '?';
-            logHtml += `<div style="background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;font-size:14px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> <b style="color:#fff;">${esc(voterName)}</b> صوّت لـ <b style="color:#ffd700;">${esc(targetName)}</b></div>`;
+            logHtml += `<div style="background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;font-size:14px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="8" r="3.8"/><path d="M4.6 21v-1.4a5.6 5.6 0 0 1 5.6-5.6h3.6a5.6 5.6 0 0 1 5.6 5.6V21"/></svg> <b style="color:#fff;">${esc(voterName)}</b> ${T('صوّت لـ', 'voted for')} <b style="color:#ffd700;">${esc(targetName)}</b></div>`;
         });
         logHtml += '</div>';
         votingLogEl.innerHTML = logHtml;

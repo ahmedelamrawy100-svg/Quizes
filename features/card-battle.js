@@ -842,10 +842,21 @@ async function cleanupStaleChallenges() {
 function applyLang() {
     document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
+    /* the page owns the EN/AR switch now; reuse it so one click moves every string */
+    if (window.PTLang && typeof window.PTLang.apply === 'function') { window.PTLang.apply(lang); return; }
     document.querySelectorAll('[data-ar]').forEach(el => { el.innerHTML = el.dataset[lang]; });
-    const langBtn = document.getElementById('langBtn');
-    if (langBtn) langBtn.textContent = lang === 'ar' ? 'EN' : 'AR';
 }
+
+/* keep this module in step when the shared switch changes the language */
+document.addEventListener('pt-lang-change', (event) => {
+    const next = event.detail && event.detail.lang;
+    if (next) lang = next === 'en' ? 'en' : 'ar';
+    document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+    /* re-render even when the language did not change: the switch also fires on boot,
+       which is what draws the inventory once the page has its saved language */
+    if (typeof renderSelect === 'function') renderSelect();
+});
 
 window.toggleBattleLang = () => {
     lang = lang === 'ar' ? 'en' : 'ar';
