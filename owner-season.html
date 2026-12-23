@@ -176,9 +176,9 @@
 
         <div class="tiers-note">
           <span class="tier-chip">30 مستوى</span>
-          <span class="tier-chip">جايزة كل 5 مستويات</span>
-          <span class="tier-chip">جايزة كبيرة كل 10</span>
-          <span class="tier-chip">مسار مجاني + VIP</span>
+          <span class="tier-chip">مسارين لكل مستوى: مجاني + VIP</span>
+          <span class="tier-chip">جواهر وهدايا في الاتنين</span>
+          <span class="tier-chip">الفايبر بيتدفع بالجواهر</span>
         </div>
 
         <form id="seasonForm">
@@ -195,8 +195,8 @@
 
           <div class="row">
             <div class="input-group">
-              <label for="vipPrice">سعر الـ VIP (كوينز)</label>
-              <input type="number" id="vipPrice" class="form-control" value="1500" min="0" required>
+              <label for="vipGems">سعر الـ VIP (جواهر)</label>
+              <input type="number" id="vipGems" class="form-control" value="100" min="1" required>
             </div>
             <div class="input-group">
               <label for="xpPerTier">الـ XP المطلوب لكل مستوى</label>
@@ -260,11 +260,33 @@
       document.getElementById('mainContent').style.display = 'flex';
   }
 
+  /* ---- the reward ladder (same one the season pass page renders) ----------
+     Two tracks on every tier: free = the normal track, premium = the VIP track.
+     Gems are the premium currency (one 10/10 round pays 1). The VIP track holds
+     its gems to 60 over the whole season - under the 100-gem price, and 5 at
+     most on any one tier - and pays out in coins, boxes and themes instead. */
+  const NORMAL_GIFT = { 5: ['box_bronze', 1], 10: ['box_gold', 1], 15: ['box_silver', 1],
+                        20: ['box_gold', 1], 25: ['box_gold', 1], 30: ['box_diamond', 1] };
+  const VIP_GIFT = { 5: ['box_gold', 1], 15: ['box_diamond', 1], 25: ['box_legendary', 1] };
+  const VIP_THEME = { 10: 'vibrant_synth', 20: 'vibrant_aurora', 30: 'cyber_neon' };
+
+  function normalReward(i) {
+      if (NORMAL_GIFT[i]) return { type: 'item', itemId: NORMAL_GIFT[i][0], qty: NORMAL_GIFT[i][1] };
+      if (i % 3 === 0) return { type: 'gems', amount: 1 };
+      return { type: 'coins', amount: 50 + (i * 5) };
+  }
+  function vipReward(i) {
+      if (VIP_THEME[i]) return { type: 'theme', themeId: VIP_THEME[i] };
+      if (VIP_GIFT[i]) return { type: 'item', itemId: VIP_GIFT[i][0], qty: VIP_GIFT[i][1] };
+      if (i % 2 === 0) return { type: 'gems', amount: 5 };
+      return { type: 'coins', amount: (50 + (i * 5)) * 3 };
+  }
+
   document.getElementById('seasonForm').onsubmit = async (e) => {
       e.preventDefault();
       const name = document.getElementById('seasonName').value.trim();
       const days = parseInt(document.getElementById('seasonDays').value) || 30;
-      const vipPrice = parseInt(document.getElementById('vipPrice').value) || 1500;
+      const vipGemPrice = parseInt(document.getElementById('vipGems').value) || 100;
       const xpPerTier = parseInt(document.getElementById('xpPerTier').value) || 100;
       const tierCount = 30; // 30 مستوى
 
@@ -276,27 +298,10 @@
       const tiers = {};
 
       for (let i = 1; i <= tierCount; i++) {
-          // توزيع الجوايز بشكل تصاعدي
-          let freeReward, premiumReward;
-          
-          if (i % 10 === 0) {
-              // كل 10 مستويات (جايزة كبيرة)
-              freeReward = { type: 'item', itemId: 'box_gold', qty: 1 };
-              premiumReward = { type: 'theme', themeId: 'vibrant_synth' }; // ثيم
-          } else if (i % 5 === 0) {
-              // كل 5 مستويات (جايزة متوسطة)
-              freeReward = { type: 'coins', amount: 200 + (i * 10) };
-              premiumReward = { type: 'item', itemId: 'box_legendary', qty: 1 };
-          } else {
-              // جوايز عادية
-              freeReward = { type: 'coins', amount: 50 + (i * 5) };
-              premiumReward = { type: 'xp', amount: 100 + (i * 10) };
-          }
-
           tiers[i] = {
               xpNeeded: i * xpPerTier,
-              free: freeReward,
-              premium: premiumReward
+              free: normalReward(i),
+              premium: vipReward(i)
           };
       }
 
@@ -305,7 +310,7 @@
           name: name,
           startTime: Date.now(),
           endTime: endTime,
-          vipPrice: vipPrice,
+          vipGemPrice: vipGemPrice,   // the VIP track is bought with gems
           tiers: tiers,
           active: true
       };
