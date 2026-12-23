@@ -2,6 +2,12 @@
 <html lang="ar">
 <head>
 <meta charset="UTF-8">
+<script>
+  /* Theme bridge, first thing in the document so the first paint is already correct:
+     the site switch stores 'light' in localStorage, the design system reads data-theme. */
+  (function () { try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {} })();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>تحدي الأدوار - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
@@ -138,27 +144,99 @@
 </style>
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
 <link rel="stylesheet" href="assets/ui/pt-battles.css">
-<script src="assets/ui/pt-lang.js"></script>
+<script>
+/* inlined language switch (same code as assets/ui/pt-lang.js) so the page has no external dependency */
+/* Plot Twist — shared EN/AR switch.
+   Marks up static copy with data-ar / data-en (+ data-ar-ph / data-en-ph for
+   placeholders, data-html when the value is markup). Sets lang + dir, keeps the
+   choice in localStorage.lang (same key index.html uses), and dispatches
+   'pt-lang-change' so page scripts can re-render dynamic strings.
+   Dynamic copy: window.PTLang.t('عربي', 'English'). */
+(function () {
+  var KEY = 'lang';
+
+  function current() {
+    try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; }
+  }
+
+  function apply(lang) {
+    lang = lang === 'en' ? 'en' : 'ar';
+    var dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+    if (document.body) document.body.dir = dir;
+
+    document.querySelectorAll('[data-ar][data-en]').forEach(function (el) {
+      var v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
+      if (el.hasAttribute('data-html')) el.innerHTML = v;
+      else el.textContent = v;
+    });
+    document.querySelectorAll('[data-ar-ph][data-en-ph]').forEach(function (el) {
+      el.placeholder = lang === 'en' ? el.getAttribute('data-en-ph') : el.getAttribute('data-ar-ph');
+    });
+    document.querySelectorAll('[data-ar-label][data-en-label]').forEach(function (el) {
+      var v = lang === 'en' ? el.getAttribute('data-en-label') : el.getAttribute('data-ar-label');
+      el.setAttribute('aria-label', v);
+      el.setAttribute('title', v);
+    });
+    document.querySelectorAll('[data-pt-lang-btn]').forEach(function (b) {
+      b.textContent = lang === 'en' ? 'ع' : 'EN';
+      b.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
+      b.setAttribute('data-ar-label', 'تبديل اللغة');
+      b.setAttribute('data-en-label', 'Switch language');
+      b.setAttribute('aria-label', lang === 'en' ? 'Switch language' : 'تبديل اللغة');
+      b.setAttribute('title', lang === 'en' ? 'Switch language' : 'تبديل اللغة');
+    });
+    try { localStorage.setItem(KEY, lang); } catch (e) {}
+    document.dispatchEvent(new CustomEvent('pt-lang-change', { detail: { lang: lang } }));
+  }
+
+  window.PTLang = {
+    current: current,
+    get: current,
+    apply: apply,
+    toggle: function () { var n = current() === 'en' ? 'ar' : 'en'; apply(n); return n; },
+    t: function (ar, en) { return current() === 'en' ? en : ar; }
+  };
+
+  function boot() {
+    apply(current());
+    document.querySelectorAll('[data-pt-lang-btn]').forEach(function (b) {
+      b.addEventListener('click', function () { window.PTLang.toggle(); });
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+<style>
+  /* light theme leftovers */
+  [data-theme="light"] .ptb-code-card {
+    background: radial-gradient(80% 120% at 50% 0%, rgba(245, 181, 49, 0.16), transparent 60%), #FFFFFF;
+    border-color: rgba(201, 138, 18, 0.40);
+  }
+</style>
 </head>
 <body class="ptb-page">
 
 <div class="ptb-bar">
   <a class="ptb-brand" href="index.html">
     <img src="pic/Logo.png" alt="">
-    <span>PLOT TWIST<small data-ar="أرينا المعارك" data-en="Battle arena"></small></span>
+    <span>PLOT TWIST<small data-ar="أرينا المعارك" data-en="Battle arena">أرينا المعارك</small></span>
   </a>
   <nav class="ptb-nav">
-    <a href="rooms.html" data-ar="الغرف" data-en="Rooms"></a>
-    <a href="turn-battle.html" class="is-active" data-ar="تحدي الأدوار" data-en="Turn duel"></a>
-    <a href="card-battle.html" data-ar="معركة الكروت" data-en="Card battle"></a>
-    <a href="imposter.html" data-ar="المحتال" data-en="Impostor"></a>
-    <a href="bomb.html" data-ar="القنبلة" data-en="Bomb"></a>
+    <a href="rooms.html" data-ar="الغرف" data-en="Rooms">الغرف</a>
+    <a href="turn-battle.html" class="is-active" data-ar="تحدي الأدوار" data-en="Turn duel">تحدي الأدوار</a>
+    <a href="card-battle.html" data-ar="معركة الكروت" data-en="Card battle">معركة الكروت</a>
+    <a href="imposter.html" data-ar="المحتال" data-en="Impostor">المحتال</a>
+    <a href="bomb.html" data-ar="القنبلة" data-en="Bomb">القنبلة</a>
   </nav>
   <div class="ptb-bar-end">
     <a class="ptb-level" href="profile.html">
       <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b>48</b></span>
       <span class="ptb-level-meta">
-        <span data-ar="مستوى 48 · كريم" data-en="Level 48 · Kareem"></span>
+        <span data-ar="مستوى 48 · كريم" data-en="Level 48 · Kareem">مستوى 48 · كريم</span>
         <span class="ptb-xp"><i style="width:64%"></i></span>
       </span>
     </a>
@@ -172,12 +250,12 @@
   <div class="ptb-live-banner" id="liveStrip">
     <img src="assets/ui/badge-live.png" alt="LIVE">
     <b id="liveClock">04:32</b>
-    <span data-ar="18,420 مشاهد · نهائي الأسبوع" data-en="18,420 watching · weekly finals"></span>
+    <span data-ar="18,420 مشاهد · نهائي الأسبوع" data-en="18,420 watching · weekly finals">18,420 مشاهد · نهائي الأسبوع</span>
   </div>
 
   <div class="ptb-head" id="pageHead">
     <h1 data-ar="تحدي الأدوار" data-en="Turn duel"></h1>
-    <p data-ar="لاعب ضد لاعب، سؤال كل دور. الأعلى نقاط ياخد الجولة." data-en="One-on-one, a question every turn. Highest score takes the round."></p>
+    <p data-ar="لاعب ضد لاعب، سؤال كل دور. الأعلى نقاط ياخد الجولة." data-en="One-on-one, a question every turn. Highest score takes the round.">لاعب ضد لاعب، سؤال كل دور. الأعلى نقاط ياخد الجولة.</p>
   </div>
 
   <!-- SETUP -->
@@ -187,27 +265,27 @@
         <div class="ptb-crest"><img src="assets/ui/crest-01.jpg" alt=""></div>
         <div class="ptb-side-info">
           <span class="ptb-side-sub">Violet Knights</span>
-          <span class="ptb-side-name" data-ar="فرسان البنفسج" data-en="Violet Knights"></span>
-          <span class="ptb-side-score">38,920<small data-ar="نقطة" data-en="pts"></small></span>
+          <span class="ptb-side-name" data-ar="فرسان البنفسج" data-en="Violet Knights">فرسان البنفسج</span>
+          <span class="ptb-side-score">38,920<small data-ar="نقطة" data-en="pts">نقطة</small></span>
         </div>
       </div>
       <div class="ptb-vs-mid">
-        <img class="ptb-vs-img" src="assets/ui/badge-vs.jpg" alt="VS">
+        <span class="ptb-vs-img ptb-vs-mark" role="img" aria-label="VS">VS</span>
       </div>
       <div class="ptb-side ptb-side--right">
         <div class="ptb-crest"><img src="assets/ui/crest-02.jpg" alt=""></div>
         <div class="ptb-side-info">
           <span class="ptb-side-sub">Crimson Demons</span>
-          <span class="ptb-side-name" data-ar="شياطين القرمزي" data-en="Crimson Demons"></span>
-          <span class="ptb-side-score">42,150<small data-ar="نقطة" data-en="pts"></small></span>
+          <span class="ptb-side-name" data-ar="شياطين القرمزي" data-en="Crimson Demons">شياطين القرمزي</span>
+          <span class="ptb-side-score">42,150<small data-ar="نقطة" data-en="pts">نقطة</small></span>
         </div>
       </div>
       <div class="ptb-control">
         <div class="ptb-control-bar"><i style="width:46%"></i></div>
         <div class="ptb-control-label">
-          <span data-ar="السيطرة: 546" data-en="Control: 546"></span>
-          <b data-ar="46% · معركة شرسة" data-en="46% · neck and neck"></b>
-          <span data-ar="الخصم: 546" data-en="Rivals: 546"></span>
+          <span data-ar="السيطرة: 546" data-en="Control: 546">السيطرة: 546</span>
+          <b data-ar="46% · معركة شرسة" data-en="46% · neck and neck">46% · معركة شرسة</b>
+          <span data-ar="الخصم: 546" data-en="Rivals: 546">الخصم: 546</span>
         </div>
       </div>
     </div>
@@ -216,38 +294,38 @@
       <div class="ptb-step">
         <span class="ptb-step-num">1</span>
         <div class="ptb-step-body">
-          <b data-ar="اعمل غرفة" data-en="Create a room"></b>
-          <span data-ar="هيطلعلك كود من 6 حروف." data-en="You get a 6-character code."></span>
+          <b data-ar="اعمل غرفة" data-en="Create a room">اعمل غرفة</b>
+          <span data-ar="هيطلعلك كود من 6 حروف." data-en="You get a 6-character code.">هيطلعلك كود من 6 حروف.</span>
         </div>
       </div>
       <div class="ptb-step">
         <span class="ptb-step-num">2</span>
         <div class="ptb-step-body">
-          <b data-ar="ابعت الكود" data-en="Send the code"></b>
-          <span data-ar="صاحبك يدخل بيه من نفس الصفحة." data-en="Your rival joins with it on this page."></span>
+          <b data-ar="ابعت الكود" data-en="Send the code">ابعت الكود</b>
+          <span data-ar="صاحبك يدخل بيه من نفس الصفحة." data-en="Your rival joins with it on this page.">صاحبك يدخل بيه من نفس الصفحة.</span>
         </div>
       </div>
       <div class="ptb-step">
         <span class="ptb-step-num">3</span>
         <div class="ptb-step-body">
-          <b data-ar="العبوا بالتناوب" data-en="Play in turns"></b>
-          <span data-ar="10 أسئلة، 20 ثانية للسؤال." data-en="10 questions, 20 seconds each."></span>
+          <b data-ar="العبوا بالتناوب" data-en="Play in turns">العبوا بالتناوب</b>
+          <span data-ar="10 أسئلة، 20 ثانية للسؤال." data-en="10 questions, 20 seconds each.">10 أسئلة، 20 ثانية للسؤال.</span>
         </div>
       </div>
     </div>
 
     <div class="ptb-actions" style="margin-top:14px">
       <button class="ptb-cta" type="button" onclick="createTurnRoom()">
-        <span data-ar="أنشئ غرفة جديدة" data-en="Create new room"></span>
+        <span data-ar="أنشئ غرفة جديدة" data-en="Create new room">أنشئ غرفة جديدة</span>
         <small>1V1</small>
       </button>
-      <div class="ptb-or" data-ar="أو" data-en="OR"></div>
+      <div class="ptb-or" data-ar="أو" data-en="OR">أو</div>
       <div class="ptb-join">
-        <input type="text" id="joinCodeInput" class="ptb-input" placeholder="XXXXXX" maxlength="6"
+        <input type="text" id="joinCodeInput" class="ptb-input" placeholder="كود الغرفة" maxlength="6"
                autocomplete="off" spellcheck="false"
                data-ar-ph="كود الغرفة" data-en-ph="Room code">
         <button class="ptb-cta ptb-cta--violet" type="button" onclick="joinTurnRoom()">
-          <span data-ar="انضم بكود" data-en="Join with code"></span>
+          <span data-ar="انضم بكود" data-en="Join with code">انضم بكود</span>
         </button>
       </div>
     </div>
@@ -257,18 +335,18 @@
   <section id="waitingScreen" style="display:none;">
     <div class="ptb-code-card">
       <h2 data-ar="في انتظار الخصم..." data-en="Waiting for your rival..."></h2>
-      <p data-ar="ابعت الكود ده لصاحبك:" data-en="Send this code to your rival:"></p>
+      <p data-ar="ابعت الكود ده لصاحبك:" data-en="Send this code to your rival:">ابعت الكود ده لصاحبك:</p>
       <div class="ptb-code" id="displayCode">------</div>
-      <p class="tb-pulse" data-ar="جاري الانتظار..." data-en="Listening..."></p>
+      <p class="tb-pulse" data-ar="جاري الانتظار..." data-en="Listening...">جاري الانتظار...</p>
     </div>
   </section>
 
   <!-- GAME -->
   <section id="gameScreen" style="display:none;">
     <div class="ptb-hud">
-      <a class="ptb-hud-btn" href="index.html"><span data-ar="خروج" data-en="Exit"></span></a>
-      <button class="ptb-hud-btn" type="button" id="pauseBtn" onclick="togglePause()"><span id="pauseLabel" data-ar="إيقاف مؤقت" data-en="Pause"></span></button>
-      <span class="ptb-prize"><img src="assets/ui/trophy-gold.jpg" alt=""><span data-ar="الجائزة: 250 عملة" data-en="Prize: 250 coins"></span></span>
+      <a class="ptb-hud-btn" href="index.html"><span data-ar="خروج" data-en="Exit">خروج</span></a>
+      <button class="ptb-hud-btn" type="button" id="pauseBtn" onclick="togglePause()"><span id="pauseLabel" data-ar="إيقاف مؤقت" data-en="Pause">إيقاف مؤقت</span></button>
+      <span class="ptb-prize"><img src="assets/ui/trophy-gold.jpg" alt=""><span data-ar="الجائزة: 250 عملة" data-en="Prize: 250 coins">الجائزة: 250 عملة</span></span>
       <div class="ptb-hud-right">
         <span class="ptb-coins"><img src="assets/ui/coin-gold.png" alt="">14,520</span>
       </div>
@@ -284,20 +362,20 @@
       <div class="ptb-side" id="p1Side">
         <div class="ptb-crest"><img src="assets/ui/crest-01.jpg" alt=""></div>
         <div class="ptb-side-info">
-          <span class="ptb-side-sub" data-ar="اللاعب الأول" data-en="Player one"></span>
+          <span class="ptb-side-sub" data-ar="اللاعب الأول" data-en="Player one">اللاعب الأول</span>
           <span class="ptb-side-name" id="p1Name">Player 1</span>
-          <span class="ptb-side-score"><span id="p1Score">0</span><small data-ar="نقطة" data-en="pts"></small></span>
+          <span class="ptb-side-score"><span id="p1Score">0</span><small data-ar="نقطة" data-en="pts">نقطة</small></span>
         </div>
       </div>
       <div class="ptb-vs-mid">
-        <img class="ptb-vs-img" src="assets/ui/badge-vs.jpg" alt="VS">
+        <span class="ptb-vs-img ptb-vs-mark" role="img" aria-label="VS">VS</span>
       </div>
       <div class="ptb-side ptb-side--right" id="p2Side">
         <div class="ptb-crest"><img src="assets/ui/crest-02.jpg" alt=""></div>
         <div class="ptb-side-info">
-          <span class="ptb-side-sub" data-ar="اللاعب الثاني" data-en="Player two"></span>
+          <span class="ptb-side-sub" data-ar="اللاعب الثاني" data-en="Player two">اللاعب الثاني</span>
           <span class="ptb-side-name" id="p2Name">Player 2</span>
-          <span class="ptb-side-score"><span id="p2Score">0</span><small data-ar="نقطة" data-en="pts"></small></span>
+          <span class="ptb-side-score"><span id="p2Score">0</span><small data-ar="نقطة" data-en="pts">نقطة</small></span>
         </div>
       </div>
     </div>
@@ -310,16 +388,16 @@
 
     <div class="ptb-actionbar" style="margin-top:12px">
       <button class="ptb-abtn ptb-abtn--gold" type="button" id="skipBtn" onclick="skipQuestion()">
-        <img src="assets/ui/coin.png" alt=""><span data-ar="تخطي السؤال" data-en="Skip question"></span>
+        <img src="assets/ui/coin.png" alt=""><span data-ar="تخطي السؤال" data-en="Skip question">تخطي السؤال</span>
       </button>
       <button class="ptb-abtn" type="button" id="hintBtn" onclick="useHint()">
-        <img src="assets/ui/hint-badge.png" alt=""><span data-ar="وسيلة مساعدة" data-en="Hint"></span>
+        <img src="assets/ui/hint-badge.png" alt=""><span data-ar="وسيلة مساعدة" data-en="Hint">وسيلة مساعدة</span>
       </button>
       <span class="ptb-hud-btn" style="pointer-events:none">
-        <span data-ar="الجولة" data-en="Round"></span> <b id="roundVal">1 / 10</b>
+        <span data-ar="الجولة" data-en="Round">الجولة</span> <b id="roundVal">1 / 10</b>
       </span>
       <div class="ptb-hud-right">
-        <span class="ptb-mult is-off" id="streakPill"><span data-ar="قوة مضاعفة" data-en="Power"></span> <b id="streakVal">x1</b></span>
+        <span class="ptb-mult is-off" id="streakPill"><span data-ar="قوة مضاعفة" data-en="Power">قوة مضاعفة</span> <b id="streakVal">x1</b></span>
       </div>
     </div>
   </section>
@@ -342,7 +420,19 @@ const app = getApps().length ? getApp() : initializeApp(FB);
 const db = getDatabase(app);
 
 const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-if (!CU) window.location.href = 'index.html';
+/* No silent bounce to the home page: a visitor without a name gets a readable
+   card explaining what is needed, so the page never looks empty. */
+if (!CU) {
+  const L0 = window.PTLang ? window.PTLang.t.bind(window.PTLang) : (ar) => ar;
+  const setup = document.getElementById('setupScreen');
+  if (setup) {
+    setup.innerHTML = '<div class="ptb-code-card">' +
+      '<h2>' + L0('محتاج اسم عشان تلعب', 'You need a name to play') + '</h2>' +
+      '<p>' + L0('سجّل اسمك من الصفحة الرئيسية، وبعدها ارجع هنا واعمل غرفة أو انضم بكود.', 'Set your name on the home page, then come back here and open a room or join with a code.') + '</p>' +
+      '<a class="ptb-cta" style="text-decoration:none;margin-top:10px" href="index.html">' + L0('الرئيسية', 'Home') + '</a>' +
+      '</div>';
+  }
+}
 
 let roomCode = null, myRole = null, roomData = null, unsub = null;
 let questions = [], timerInterval = null, timeLeft = 20, answered = false;

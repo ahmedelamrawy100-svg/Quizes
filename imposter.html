@@ -18,11 +18,25 @@
   <meta name="twitter:image" content="https://ahmedelamrawy100-svg.github.io/Quizes/cards/imposter.jpg">
   <meta name="description" content="One of you is lying. Find them.">
 
+<script>
+  /* Theme bridge, first thing in the document so the first paint is already correct:
+     the site switch stores 'light' in localStorage, the design system reads data-theme. */
+  (function () {
+    try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+    var l = 'ar';
+    try { l = localStorage.getItem('lang') || 'ar'; } catch (e) {}
+    if (l !== 'en' && l !== 'ar') l = 'ar';
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
+  })();
+</script>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="subpages.css?v=3">
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/pt-battles.css">
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <style>
   /* ── room shell: same tokens as the section pages ───────────────── */
@@ -145,59 +159,142 @@
   .pt-i { display: inline-block; width: 1em; height: 1em; flex: none; vertical-align: -0.15em; }
   .pt-i-fill { fill: currentColor; stroke: none; }
 </style>
+<style>
+  /* light theme: this page's own dark palette needs its own values */
+  [data-theme="light"] {
+    --pt-night: #F3F1FD; --pt-surface: #FFFFFF; --pt-surface-2: #F7F4FF;
+    --pt-line: rgba(27, 23, 48, 0.10); --pt-line-strong: rgba(27, 23, 48, 0.16);
+    --pt-text: #1B1730; --pt-muted: #5E5878;
+    --pt-purple: #6D28D9; --pt-purple-soft: #7C3AED;
+    --pt-gold: #A96F08; --pt-green: #047857; --pt-red: #BE123C;
+  }
+  [data-theme="light"] body.pt-section-page {
+    background: radial-gradient(900px 480px at 78% -10%, rgba(124, 58, 237, 0.10), transparent 62%),
+                radial-gradient(700px 420px at 12% 4%, rgba(255, 61, 94, 0.07), transparent 60%), #F7F5FF;
+    color: #1B1730;
+  }
+  [data-theme="light"] body.pt-section-page .room-wrap { background: transparent !important; }
+  [data-theme="light"] .container {
+    background: #ffffff !important;
+    border-color: rgba(27, 23, 48, 0.12) !important;
+    box-shadow: 0 16px 36px rgba(27, 23, 48, 0.08) !important;
+  }
+  [data-theme="light"] .container h2,
+  [data-theme="light"] .room-head h1,
+  [data-theme="light"] .question-text,
+  [data-theme="light"] .result-title,
+  [data-theme="light"] .movie-title { color: #1B1730; }
+  [data-theme="light"] .field input,
+  [data-theme="light"] .field select,
+  [data-theme="light"] #joinCode,
+  [data-theme="light"] .chat-input-group input {
+    background: #ffffff !important; color: #1B1730 !important; border-color: rgba(27, 23, 48, 0.18) !important;
+  }
+  [data-theme="light"] .btn-secondary { background: #F7F5FF; color: #1B1730; border-color: rgba(27, 23, 48, 0.16); }
+  [data-theme="light"] .btn-info { background: rgba(124, 58, 237, 0.10); color: #5B21B6; border-color: rgba(124, 58, 237, 0.35); }
+  [data-theme="light"] .room-code-display,
+  [data-theme="light"] .code-display {
+    background: #F1EEFB !important; color: #8A5A05 !important; border-color: rgba(124, 58, 237, 0.35) !important;
+  }
+  [data-theme="light"] .players-list { background: #FBFAFF !important; }
+  [data-theme="light"] .player-item { color: #1B1730; }
+  [data-theme="light"] .player-item:nth-child(odd) { background: rgba(27, 23, 48, 0.03); }
+  [data-theme="light"] .role-player { background: rgba(124, 58, 237, 0.12); color: #5B21B6; }
+  [data-theme="light"] .role-imposter { background: rgba(225, 29, 72, 0.10); color: #BE123C; }
+  [data-theme="light"] .share-btn { background: #ffffff; color: #5B21B6; border-color: rgba(124, 58, 237, 0.35); }
+  [data-theme="light"] .share-btn.wa { background: #ffffff; color: #047857; border-color: rgba(4, 120, 87, 0.35); }
+  [data-theme="light"] .qna-container,
+  [data-theme="light"] .voting-container,
+  [data-theme="light"] .final-movie { background: #FBFAFF !important; }
+  [data-theme="light"] .option,
+  [data-theme="light"] .vote-option { background: #ffffff; color: #1B1730; border-color: rgba(27, 23, 48, 0.16); }
+  [data-theme="light"] .option.picked { background: rgba(4, 120, 87, 0.10); border-color: rgba(4, 120, 87, 0.45); }
+  [data-theme="light"] .vote-option.selected { background: rgba(245, 181, 49, 0.16); border-color: rgba(201, 138, 18, 0.55); }
+  [data-theme="light"] .chat-box { background: #F4F2FC !important; }
+  [data-theme="light"] .chat-msg.them { background: rgba(27, 23, 48, 0.07); color: #1B1730; }
+  [data-theme="light"] .movie-reveal { background: rgba(245, 181, 49, 0.10); border-color: rgba(201, 138, 18, 0.40); }
+  [data-theme="light"] .imposter-card {
+    background: linear-gradient(160deg, rgba(225, 29, 72, 0.10), #FFF7F8);
+    border-color: rgba(225, 29, 72, 0.45);
+  }
+  [data-theme="light"] .imposter-card h2 { color: #7F1D1D; }
+  [data-theme="light"] .imposter-card p { color: #7F1D1D; }
+  [data-theme="light"] .round-badge { background: rgba(124, 58, 237, 0.10); color: #5B21B6; border-color: rgba(124, 58, 237, 0.32); }
+  [data-theme="light"] .winner-badge { background: linear-gradient(135deg, #FFD98A, #F5B531 55%, #D08A12); color: #2A1703; }
+  [data-theme="light"] #finalMovieTitle { color: #1B1730 !important; }
+  [data-theme="light"] .nf-toast.error { background: linear-gradient(135deg, #FF3D5E, #B91C3C); }
+</style>
 </head>
 <body class="pt-section-page">
 <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-arrow-left" viewBox="0 0 24 24"><path d="M19.4 12H5.2"/><path d="m10.8 6.4-5.6 5.6 5.6 5.6"/></symbol><symbol id="pi-ballot" viewBox="0 0 24 24"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></symbol><symbol id="pi-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-detective" viewBox="0 0 24 24"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></symbol><symbol id="pi-door" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z"/><circle cx="15.2" cy="12" r="1"/></symbol><symbol id="pi-film" viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></symbol><symbol id="pi-flag" viewBox="0 0 24 24"><path d="M5.4 21V3.4"/><path d="M5.4 4h12.4v8H5.4z"/><path d="M11.6 4v8"/><path d="M5.4 8h12.4"/></symbol><symbol id="pi-gamepad" viewBox="0 0 24 24"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></symbol><symbol id="pi-hourglass" viewBox="0 0 24 24"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></symbol><symbol id="pi-refresh" viewBox="0 0 24 24"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.4 4.2v4.6h-4.6"/></symbol><symbol id="pi-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></symbol></svg>
-<div class="pt-topbar">
-  <a class="pt-back" href="rooms.html">&#8594; غرف اللعب</a>
-  <a class="pt-coin" href="shop.html" title="الكوينز"><span aria-hidden="true"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-coin"/></svg></span><b id="headerCoins">0</b></a>
-  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
+<div class="ptb-bar">
+  <a class="ptb-brand" href="index.html">
+    <img src="pic/Logo.png" alt="">
+    <span>PLOT TWIST<small data-ar="المحتال" data-en="Impostor">المحتال</small></span>
+  </a>
+  <nav class="ptb-nav">
+    <a href="rooms.html" data-ar="الغرف" data-en="Rooms">الغرف</a>
+    <a href="turn-battle.html" data-ar="تحدي الأدوار" data-en="Turn duel">تحدي الأدوار</a>
+    <a href="card-battle.html" data-ar="معركة الكروت" data-en="Card battle">معركة الكروت</a>
+    <a href="imposter.html" class="is-active" data-ar="المحتال" data-en="Impostor">المحتال</a>
+    <a href="bomb.html" data-ar="القنبلة" data-en="Bomb">القنبلة</a>
+  </nav>
+  <div class="ptb-bar-end">
+    <a class="ptb-coins" href="shop.html" style="text-decoration:none"><img src="assets/ui/coin-gold.png" alt=""><b id="headerCoins">0</b></a>
+    <a class="ptb-level" href="profile.html">
+      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b>48</b></span>
+      <span class="ptb-level-meta" style="width:auto">
+        <span data-ar="مستوى 48 · كريم" data-en="Level 48 · Kareem">مستوى 48 · كريم</span>
+      </span>
+    </a>
+    <button class="ptb-lang" type="button" id="impLangBtn" data-pt-lang-btn aria-label="Switch language">EN</button>
+  </div>
 </div>
 
 <main class="room-wrap">
 <div class="room-head">
-  <h1><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-detective"/></svg> لعبة الجاسوس</h1>
-  <p>واحد فيكم جاسوس مش عارف الفيلم. اسألوا وحاولوا تكشفوه قبل ما يخلص الوقت. من 4 لـ 8 لاعبين.</p>
+  <h1><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-detective"/></svg> <span data-ar="لعبة الجاسوس" data-en="The Impostor">لعبة الجاسوس</span></h1>
+  <p data-ar="واحد فيكم جاسوس مش عارف الفيلم. اسألوا وحاولوا تكشفوه قبل ما يخلص الوقت. من 4 لـ 8 لاعبين." data-en="One of you is the impostor and has not seen the movie. Ask questions and try to expose them before the time runs out. 4 to 8 players.">واحد فيكم جاسوس مش عارف الفيلم. اسألوا وحاولوا تكشفوه قبل ما يخلص الوقت. من 4 لـ 8 لاعبين.</p>
 </div>
 
 <!-- شاشة الإعداد -->
 <div id="setupScreen" class="container screen active">
-  <h2>ابدأ غرفة جديدة</h2>
+  <h2 data-ar="ابدأ غرفة جديدة" data-en="Start a new room">ابدأ غرفة جديدة</h2>
   <div class="field">
-    <label>اسمك</label>
-    <input type="text" id="playerName" value="" placeholder="اكتب اسمك">
+    <label data-ar="اسمك" data-en="Your name">اسمك</label>
+    <input type="text" id="playerName" value="" placeholder="اكتب اسمك" data-ar-ph="اكتب اسمك" data-en-ph="Your name">
   </div>
-  <button class="btn btn-primary" onclick="window._createImposterRoom()"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-gamepad"/></svg> اعمل غرفة</button>
-  <div class="divider">أو</div>
+  <button class="btn btn-primary" onclick="window._createImposterRoom()"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-gamepad"/></svg> <span data-ar="اعمل غرفة" data-en="Create room">اعمل غرفة</span></button>
+  <div class="divider" data-ar="أو" data-en="or">أو</div>
   <div class="field">
-    <label>كود الغرفة</label>
+    <label data-ar="كود الغرفة" data-en="Room code">كود الغرفة</label>
     <input type="text" id="joinCode" placeholder="XXXXXX" maxlength="6" style="letter-spacing:5px;text-transform:uppercase;">
   </div>
-  <button class="btn btn-info" onclick="window._joinImposterRoom()"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-door"/></svg> ادخل بكود</button>
+  <button class="btn btn-info" onclick="window._joinImposterRoom()"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-door"/></svg> <span data-ar="ادخل بكود" data-en="Join with code">ادخل بكود</span></button>
 </div>
 
 <!-- شاشة الانتظار -->
 <div id="waitingScreen" class="container screen">
-  <h2><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-hourglass"/></svg> استنى اللاعبين</h2>
-  <div class="status-text">ابعت الكود ده لأصحابك</div>
+  <h2><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-hourglass"/></svg> <span data-ar="استنى اللاعبين" data-en="Waiting for players">استنى اللاعبين</span></h2>
+  <div class="status-text" data-ar="ابعت الكود ده لأصحابك" data-en="Send this code to your friends">ابعت الكود ده لأصحابك</div>
   <div class="room-code-display" id="roomCodeBig">------</div>
   <div class="share-row">
-    <button class="share-btn" type="button" id="copyCodeBtn">نسخ الكود</button>
-    <a class="share-btn wa" id="waShareBtn" href="#" target="_blank" rel="noopener">دعوة على واتساب</a>
+    <button class="share-btn" type="button" id="copyCodeBtn" data-ar="نسخ الكود" data-en="Copy code">نسخ الكود</button>
+    <a class="share-btn wa" id="waShareBtn" href="#" target="_blank" rel="noopener" data-ar="دعوة على واتساب" data-en="Invite on WhatsApp">دعوة على واتساب</a>
   </div>
-  <div class="status-text">كود الغرفة: <span id="roomCodeDisplay" style="color:var(--pt-gold);"></span></div>
+  <div class="status-text"><span data-ar="كود الغرفة:" data-en="Room code:">كود الغرفة:</span> <span id="roomCodeDisplay" style="color:var(--pt-gold);"></span></div>
   <div class="players-list" id="playersList"></div>
-  <button class="btn btn-secondary" onclick="window._refreshImposterRoom()"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-refresh"/></svg> تحديث</button>
-  <button class="btn btn-info" id="addBotBtn" onclick="window._addBotToRoom()" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-bot"/></svg> ضيف بوت</button>
-  <button class="btn btn-danger" id="startGameBtn" onclick="window._startImposterGame()" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> ابدأ اللعبة (المضيف بس)</button>
-  <p style="color:var(--pt-muted);font-size:12px;text-align:center;margin:6px 0 0;">اللعبة محتاجة من 4 لـ 8 لاعبين.</p>
+  <button class="btn btn-secondary" onclick="window._refreshImposterRoom()"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-refresh"/></svg> <span data-ar="تحديث" data-en="Refresh">تحديث</span></button>
+  <button class="btn btn-info" id="addBotBtn" onclick="window._addBotToRoom()" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-bot"/></svg> <span data-ar="ضيف بوت" data-en="Add a bot">ضيف بوت</span></button>
+  <button class="btn btn-danger" id="startGameBtn" onclick="window._startImposterGame()" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> <span data-ar="ابدأ اللعبة (المضيف بس)" data-en="Start the game (host only)">ابدأ اللعبة (المضيف بس)</span></button>
+  <p style="color:var(--pt-muted);font-size:12px;text-align:center;margin:6px 0 0;" data-ar="اللعبة محتاجة من 4 لـ 8 لاعبين." data-en="The game needs 4 to 8 players.">اللعبة محتاجة من 4 لـ 8 لاعبين.</p>
 </div>
 
 <!-- شاشة كشف الفيلم -->
 <div id="revealScreen" class="container screen">
-  <h2><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> بدأت الجولة</h2>
+  <h2><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> <span data-ar="بدأت الجولة" data-en="The round has started">بدأت الجولة</span></h2>
   <div id="revealContent"></div>
-  <button class="btn btn-primary" onclick="window._proceedToQNA()" style="display:none;margin-top:14px;" id="revealReadyBtn"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> ابدأ الجولات</button>
+  <button class="btn btn-primary" onclick="window._proceedToQNA()" style="display:none;margin-top:14px;" id="revealReadyBtn"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> <span data-ar="ابدأ الجولات" data-en="Start the rounds">ابدأ الجولات</span></button>
 </div>
 
 <!-- شاشة الأسئلة -->
@@ -211,42 +308,81 @@
     <div class="options-grid" id="optionsArea"></div>
     <div class="chat-box" id="chatBox"></div>
     <div class="chat-input-group">
-      <input type="text" id="chatInput" placeholder="اكتب إجابتك أو اتكلم...">
-      <button onclick="window._sendImposterChat()">إرسال</button>
+      <input type="text" id="chatInput" placeholder="اكتب إجابتك أو اتكلم..." data-ar-ph="اكتب إجابتك أو اتكلم..." data-en-ph="Type your answer or talk...">
+      <button onclick="window._sendImposterChat()" data-ar="إرسال" data-en="Send">إرسال</button>
     </div>
   </div>
-  <button class="btn btn-primary" id="nextRoundBtn" onclick="window._nextImposterRound(false)" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-arrow-left"/></svg> الجولة التالية</button>
+  <button class="btn btn-primary" id="nextRoundBtn" onclick="window._nextImposterRound(false)" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-arrow-left"/></svg> <span id="nextRoundLabel" data-ar="الجولة التالية" data-en="Next round">الجولة التالية</span></button>
 </div>
 
 <!-- شاشة التصويت -->
 <div id="votingScreen" class="container screen">
-  <h2><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-ballot"/></svg> مين الجاسوس؟</h2>
-  <p>صوّت على اللي بتشك إنه الجاسوس.</p>
+  <h2><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-ballot"/></svg> <span data-ar="مين الجاسوس؟" data-en="Who is the impostor?">مين الجاسوس؟</span></h2>
+  <p data-ar="صوّت على اللي بتشك إنه الجاسوس." data-en="Vote for the player you suspect.">صوّت على اللي بتشك إنه الجاسوس.</p>
   <div class="voting-container">
     <div class="vote-options" id="voteOptions"></div>
   </div>
-  <button class="btn btn-danger" id="submitVoteBtn" onclick="window._submitImposterVote()" style="display:none;">إرسال التصويت</button>
-  <button class="btn btn-secondary" id="endGameBtn" onclick="window._endImposterGame()" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-flag"/></svg> خلص اللعبة واعرض النتيجة (المضيف)</button>
+  <button class="btn btn-danger" id="submitVoteBtn" onclick="window._submitImposterVote()" style="display:none;" data-ar="إرسال التصويت" data-en="Submit vote">إرسال التصويت</button>
+  <button class="btn btn-secondary" id="endGameBtn" onclick="window._endImposterGame()" style="display:none;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-flag"/></svg> <span data-ar="خلص اللعبة واعرض النتيجة (المضيف)" data-en="End the game and show the result (host)">خلص اللعبة واعرض النتيجة (المضيف)</span></button>
 </div>
 
 <!-- شاشة النتيجة -->
 <div id="resultScreen" class="container screen">
   <div class="result-screen">
-    <div class="result-title" id="resultTitle">انتهت اللعبة!</div>
+    <div class="result-title" id="resultTitle" data-ar="انتهت اللعبة!" data-en="Game over!">انتهت اللعبة!</div>
     <div class="winner-badge" id="winnerBadge">—</div>
     <div class="coins-reward" id="coinsReward">جائزة: 0 <svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-coin"/></svg></div>
     <div class="final-movie">
-      <div style="color:var(--pt-muted);font-size:12.5px;margin-bottom:6px;">الفيلم كان</div>
+      <div style="color:var(--pt-muted);font-size:12.5px;margin-bottom:6px;" data-ar="الفيلم كان" data-en="The movie was">الفيلم كان</div>
       <div id="finalMovieTitle" style="font-size:20px;font-weight:900;color:#fff;">—</div>
-      <img id="finalMoviePoster" class="final-movie-poster" src="" alt="Movie poster">
+      <img id="finalMoviePoster" class="final-movie-poster" src="assets/ui/quiz-card-fallback.jpg" alt="Movie poster">
     </div>
-    <div style="color:var(--pt-muted);font-size:12.5px;margin-top:12px;">الجاسوس كان <span id="finalImposterName" style="color:#FF3D5E;font-weight:900;">—</span></div>
+    <div style="color:var(--pt-muted);font-size:12.5px;margin-top:12px;"><span data-ar="الجاسوس كان" data-en="The impostor was">الجاسوس كان</span> <span id="finalImposterName" style="color:#FF3D5E;font-weight:900;">—</span></div>
     <div id="votingLogContainer"></div>
-    <a class="btn btn-secondary" href="rooms.html" style="margin-top:14px;text-decoration:none;">العودة لغرف اللعب</a>
+    <a class="btn btn-secondary" href="rooms.html" style="margin-top:14px;text-decoration:none;" data-ar="العودة لغرف اللعب" data-en="Back to the game rooms">العودة لغرف اللعب</a>
   </div>
 </div>
 </main>
 
+<script>
+/* shared inline EN/AR switch - same behaviour as rooms.html, bomb.html and card-battle.html */
+(function () {
+  var KEY = 'lang';
+  function current() { try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } }
+  function apply(lang) {
+    lang = lang === 'en' ? 'en' : 'ar';
+    var dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+    if (document.body) document.body.dir = dir;
+    document.querySelectorAll('[data-ar][data-en]').forEach(function (el) {
+      var v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
+      if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v;
+    });
+    document.querySelectorAll('[data-ar-ph][data-en-ph]').forEach(function (el) {
+      el.placeholder = lang === 'en' ? el.getAttribute('data-en-ph') : el.getAttribute('data-ar-ph');
+    });
+    document.querySelectorAll('[data-pt-lang-btn]').forEach(function (b) {
+      b.textContent = lang === 'en' ? 'ع' : 'EN';
+      b.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
+      b.setAttribute('aria-label', lang === 'en' ? 'Switch language' : 'تبديل اللغة');
+      b.setAttribute('title', lang === 'en' ? 'Switch language' : 'تبديل اللغة');
+    });
+    try { localStorage.setItem(KEY, lang); } catch (e) {}
+    document.dispatchEvent(new CustomEvent('pt-lang-change', { detail: { lang: lang } }));
+  }
+  window.PTLang = { current: current, get: current, apply: apply,
+    toggle: function () { var n = current() === 'en' ? 'ar' : 'en'; apply(n); return n; },
+    t: function (ar, en) { return current() === 'en' ? en : ar; } };
+  function boot() {
+    apply(current());
+    document.querySelectorAll('[data-pt-lang-btn]').forEach(function (b) {
+      b.addEventListener('click', function () { window.PTLang.toggle(); });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
 <script src="questions.js"></script>
 <script type="module" src="features/imposter-game.js"></script>
 <script type="module" src="theme-engine.js"></script>
