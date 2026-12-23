@@ -310,7 +310,7 @@ function renderMarket() {
         <div class="listing-price"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-coin"></use></svg>${l.price}</div>
         ${isMine 
           ? `<button class="btn-cancel" onclick="window._cancelListing('${id}')"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-x"></use></svg>${s().cancel}</button>`
-          : `<button class="btn-buy" onclick="window._buyListing('${id}')"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-shopping-cart"></use></svg>${s().buy}</button>`}
+          : `<button class="btn-buy" onclick="window._buyListing('${id}', this)"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-shopping-cart"></use></svg>${s().buy}</button>`}
       </div>
     `;
   }).join('');
@@ -358,10 +358,19 @@ window._createListing = async () => {
   showToast(s().listed, 'success');
 };
 
-window._buyListing = async (id) => {
-  const r = await window.NFMarket.buyListing(id);
-  if (r.error) return showToast(r.error, 'error');
-  showToast(s().bought, 'gold');
+window._buyListing = async (id, btn) => {
+  /* the purchase is claimed in a transaction, so a second tap cannot charge
+     twice - but the button is also held down while the call runs, so the tap
+     that lost the race cannot flash an error at the buyer */
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  try {
+    const r = await window.NFMarket.buyListing(id);
+    if (r.error) return showToast(r.error, 'error');
+    showToast(s().bought, 'gold');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 };
 
 window._cancelListing = async (id) => {
