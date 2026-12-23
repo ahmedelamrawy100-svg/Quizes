@@ -52,6 +52,14 @@
     border: 1px solid var(--pt-line); border-radius: 14px;
     background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
   }
+  /* the row itself is the tap target: it opens what the notification is about */
+  .pt-row--tap {
+    width: 100%; margin: 0; text-align: start; font: inherit; color: inherit;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .pt-row--tap:hover, .pt-row--tap:focus-visible { border-color: var(--pt-line-strong); outline: none; }
+  .pt-row.legacy .pt-row-time::after { content: ' · قديم'; opacity: 0.75; }
+  html[lang="en"] .pt-row.legacy .pt-row-time::after { content: ' · older'; }
   .pt-row.unread { border-color: rgba(167,139,250,0.45); box-shadow: inset 3px 0 0 rgba(167,139,250,0.75); }
   html[dir="ltr"] .pt-row.unread { box-shadow: inset -3px 0 0 rgba(167,139,250,0.75); }
   .pt-row-main { flex: 1; min-width: 0; }
@@ -120,6 +128,7 @@
     </div>
     <div class="pt-head-actions">
       <button class="pt-tool" type="button" id="langBtn">EN</button>
+      <button class="pt-tool" type="button" id="readAllBtn"><svg class="i" aria-hidden="true"><use href="#pt-ico-check"></use></svg><span id="readAllLabel">تعليم الكل كمقروء</span></button>
       <button class="pt-tool danger" type="button" id="clearBtn"><svg class="i" aria-hidden="true"><use href="#pt-ico-trash"></use></svg><span id="clearLabel">مسح الكل</span></button>
     </div>
   </div>
@@ -145,6 +154,7 @@
 
 <div class="pt-toast" id="toast"></div>
 
+<script src="assets/ui/pt-notify-core.js"></script>
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -171,6 +181,7 @@
       total: 'إجمالي', unread: 'غير مقروء', today: 'اليوم',
       fAll: 'الكل', fUnread: 'غير مقروء', fSystem: 'النظام', fSocial: 'المجتمع', fAdmin: 'الإدارة',
       clear: 'مسح الكل', clearAsk: 'متأكد إنك عايز تمسح كل الإشعارات؟', cleared: 'تم مسح الإشعارات.',
+      readAll: 'تعليم الكل كمقروء', readAllDone: 'تم تعليم الكل كمقروء.',
       loading: 'جاري التحميل...', empty: 'مفيش إشعارات لحد دلوقتي', emptySub: 'أي حاجة مهمة هتظهر هنا.',
       view: 'عرض', notif: 'إشعار',
       friendReq: 'طلب صداقة من', friendBody: 'افتح الصندوق عشان تقبله أو ترفضه.',
@@ -183,6 +194,7 @@
       total: 'Total', unread: 'Unread', today: 'Today',
       fAll: 'All', fUnread: 'Unread', fSystem: 'System', fSocial: 'Community', fAdmin: 'Admin',
       clear: 'Clear all', clearAsk: 'Clear all notifications?', cleared: 'Notifications cleared.',
+      readAll: 'Mark all read', readAllDone: 'All marked as read.',
       loading: 'Loading...', empty: 'No notifications yet', emptySub: 'Anything important shows up here.',
       view: 'Open', notif: 'Notification',
       friendReq: 'Friend request from', friendBody: 'Open your inbox to accept or reject it.',
@@ -250,18 +262,33 @@
     }
 
     list.innerHTML = shown.map(function (n) {
-      var tile = ICONS[n.type] || 'pt-ico-bell';
-      var cls = ICONS[n.type] ? n.type : 'info';
-      return '<div class="pt-row' + (n.read ? '' : ' unread') + '">' +
+      var kind = n.kind || 'info';
+      var cls = n.category === 'rewards' ? 'gold' : n.category === 'admin' ? 'warning' : n.category === 'social' ? 'success' : 'info';
+      var tile = cls === 'gold' ? 'pt-ico-sparkles' : cls === 'warning' ? 'pt-ico-bell' : cls === 'success' ? 'pt-ico-users' : 'pt-ico-bell';
+      return '<button type="button" class="pt-row pt-row--tap' + (n.read ? '' : ' unread') + (n.legacy ? ' legacy' : '') + '" data-id="' + esc(n.id) + '" data-kind="' + esc(kind) + '">' +
         '<span class="pt-ico-tile ' + cls + '"><svg class="i" aria-hidden="true"><use href="#' + tile + '"></use></svg></span>' +
-        '<div class="pt-row-main">' +
-          '<div class="pt-row-title">' + esc(clean(n.title)) + '</div>' +
-          (n.body ? '<div class="pt-row-sub">' + esc(clean(n.body)) + '</div>' : '') +
-          '<div class="pt-row-time"><svg class="i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>' + esc(fmtTime(n.time)) + '</div>' +
-        '</div>' +
-        (n.link ? '<a class="pt-btn" href="' + esc(n.link) + '">' + esc(t().view) + '<svg class="i" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg></a>' : '') +
-      '</div>';
+        '<span class="pt-row-main">' +
+          '<span class="pt-row-title" style="display:block">' + esc(clean(n.title)) + '</span>' +
+          (n.body ? '<span class="pt-row-sub" style="display:block">' + esc(clean(n.body)) + '</span>' : '') +
+          '<span class="pt-row-time"><svg class="i" aria-hidden="true"><use href="#pt-ico-clock"></use></svg>' + esc(fmtTime(n.time)) + '</span>' +
+        '</span>' +
+        (n.link ? '<span class="pt-btn">' + esc(t().view) + '<svg class="i" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg></span>' : '') +
+      '</button>';
     }).join('');
+  }
+
+  /* tap = read + open. The record is the state, so the count on this page, the
+     drawer and the tab title all move from the same write. */
+  function openItem(id) {
+    var n = items.filter(function (x) { return x.id === id; })[0];
+    if (!n) return;
+    var go = n.link || '';
+    if (!n.read) {
+      n.read = true;
+      render();
+      if (window.PTNotify) { window.PTNotify.markRead(id, CU); }
+    }
+    if (go) { window.location.href = go; }
   }
 
   function applyLanguage() {
@@ -272,6 +299,7 @@
     setTxt('pageSub', t().sub);
     setTxt('langBtn', lang === 'ar' ? 'EN' : 'AR');
     setTxt('clearLabel', t().clear);
+    setTxt('readAllLabel', t().readAll);
     setTxt('lblTotal', t().total);
     setTxt('lblUnread', t().unread);
     setTxt('lblToday', t().today);
@@ -299,77 +327,39 @@
   });
 
   function load() {
-    var g = window.get, r = window.ref, db = window.db;
-    if (!g || !r || !db) { setTimeout(load, 150); return; }
-
-    Promise.all([
-      g(r(db, 'user_notifications/' + CU)),
-      g(r(db, 'friend_requests/' + CU)),
-      g(r(db, 'warnings/' + CU)),
-      g(r(db, 'messages/' + CU))
-    ]).then(function (res) {
-      var out = [];
-
-      var notifs = (res[0] && res[0].val()) || {};
-      Object.keys(notifs).forEach(function (id) {
-        var n = notifs[id] || {};
-        out.push({
-          id: id, source: 'user_notifications', type: n.type || 'info',
-          title: n.title || t().notif, body: n.message || '',
-          time: n.time || 0, read: !!n.read, category: 'system'
-        });
-      });
-
-      var reqs = (res[1] && res[1].val()) || {};
-      Object.keys(reqs).forEach(function (sender) {
-        var v = reqs[sender] || {};
-        out.push({
-          id: 'req_' + sender, source: 'friend_request', type: 'warning',
-          title: t().friendReq + ' ' + sender, body: t().friendBody,
-          time: v.time || Date.now(), read: false, link: 'inbox.html', category: 'social'
-        });
-      });
-
-      var warn = res[2] && res[2].val();
-      if (warn && warn.text) {
-        out.push({
-          id: 'warning', source: 'warning', type: 'error',
-          title: t().warnTitle, body: warn.text,
-          time: warn.time || 0, read: false, category: 'admin'
-        });
-      }
-
-      var msgs = (res[3] && res[3].val()) || {};
-      Object.keys(msgs)
-        .sort(function (a, b) { return ((msgs[b] || {}).time || 0) - ((msgs[a] || {}).time || 0); })
-        .slice(0, 10)
-        .forEach(function (id) {
-          var m = msgs[id] || {};
-          out.push({
-            id: 'msg_' + id, source: 'message', type: 'info',
-            title: t().msgFrom + ' ' + (m.from || '—'), body: m.text || '',
-            time: m.time || 0, read: true, link: 'inbox.html', category: 'social'
-          });
-        });
-
-      out.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
-      items = out;
+    /* one source: the notification records themselves. Friend requests,
+       warnings and admin messages now write their own record, so reading
+       those nodes here as well would count the same event twice. */
+    if (!window.PTNotify) { setTimeout(load, 150); return; }
+    window.PTNotify.list(CU).then(function (rows) {
+      items = rows;
       render();
-    }).catch(function (e) {
+    }).catch(function () {
       $('notifList').innerHTML = '<div class="pt-empty">' + esc(t().error) + '</div>';
     });
   }
 
+  $('notifList').addEventListener('click', function (e) {
+    var row = e.target.closest('[data-id]');
+    if (row) { openItem(row.getAttribute('data-id')); }
+  });
+
+  $('readAllBtn').addEventListener('click', function () {
+    if (!window.PTNotify) return;
+    window.PTNotify.markAllRead(CU).then(function () {
+      items.forEach(function (n) { n.read = true; });
+      render();
+      toast(t().readAllDone);
+    });
+  });
+
   $('clearBtn').addEventListener('click', function () {
     if (!items.length) { toast(t().cleared); return; }
     if (!confirm(t().clearAsk)) return;
-    var upd = {};
-    items.forEach(function (n) {
-      if (n.source === 'user_notifications') upd['user_notifications/' + CU + '/' + n.id] = null;
-    });
-    if (!Object.keys(upd).length) { toast(t().cleared); return; }
-    window.update(window.ref(window.db), upd).then(function () {
-      items = items.filter(function (n) { return n.source !== 'user_notifications'; });
+    var base = 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com/user_notifications/' + encodeURIComponent(CU) + '.json';
+    fetch(base, { method: 'DELETE' }).then(function (r) {
+      if (!r.ok) { throw new Error('delete failed'); }
+      items = [];
       render();
       toast(t().cleared);
     }).catch(function () { toast(t().error, true); });
