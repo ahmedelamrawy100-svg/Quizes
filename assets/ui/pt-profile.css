@@ -456,6 +456,79 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 [data-theme="light"] .pt-inv--card .pt-inv-name { color: #1B1730; text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9); }
+
+/* the rarity word sits inside the nameplate the frame already has at the top centre:
+   measured on card-frame-*.png (460x613) - plate interior x 120..340, y 22..57 */
+.pt-inv--card { container-type: inline-size; }
+.pt-inv--card .pt-rarity {
+  inset-inline-start: auto;
+  top: 2.2%; left: 26%; right: 26%; height: 8.5%;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 0; background: none;
+  font-size: clamp(6px, 5.1cqw, 11px); line-height: 1; letter-spacing: 0.2px;
+  white-space: nowrap; overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 5px rgba(0, 0, 0, 0.8);
+}
+/* one colour per tier, dull grey at the bottom and a step up each time,
+   each hue taken from that tier's own frame png */
+.pt-inv--card .pt-rarity--common { color: #8E93A3; }
+.pt-inv--card .pt-rarity--rare { color: #2196F3; }
+.pt-inv--card .pt-rarity--epic { color: #B26BFF; }
+.pt-inv--card .pt-rarity--legendary { color: #FFD700; }
+.pt-inv--card .pt-rarity--mythic { color: #FF2D95; }
+.pt-inv--card .pt-rarity--exotic { color: #00E5FF; }
+.pt-inv--card .pt-rarity--immortal { color: #76FF03; }
+.pt-inv--card .pt-rarity--divine { color: #FFFFFF; }
+.pt-inv--card .pt-rarity--secret { color: #B9A2FF; }
+.pt-inv--card .pt-rarity--godly { color: #FF3355; }
+.pt-inv--card .pt-rarity--transcendent { color: #FF9CE8; }
+
+/* ---------- motion above mythic: six tiers, each a step stronger ----------
+   transform + opacity only, so the compositor does the work on weak GPUs.
+   one holo band sweeps the card face; tier sets its speed, brightness and how
+   many bands cross. tiers mythic and below never animate. */
+.pt-inv--card::before {
+  content: ''; position: absolute; pointer-events: none; opacity: 0;
+  animation-iteration-count: infinite; animation-timing-function: ease-in-out;
+  animation-play-state: paused;
+}
+.pt-inv--card.is-live::before { animation-play-state: running; }
+.pt-inv--card::before {
+  left: -60%; top: 0; width: 220%; height: 100%; z-index: 1;
+  background: linear-gradient(118deg, transparent 48.6%, #fff 50%, transparent 51.4%);
+}
+/* the words and the count stay above the shine so they never wash out */
+.pt-inv--card .pt-rarity,
+.pt-inv--card .pt-count,
+.pt-inv--card .pt-inv-name { z-index: 2; }
+@keyframes ptInvShine {
+  0% { transform: translateX(-28%); opacity: 0; }
+  14% { opacity: var(--pt-shine); }
+  86% { opacity: var(--pt-shine); }
+  100% { transform: translateX(28%); opacity: 0; }
+}
+.pt-inv--card--exotic::before { animation-name: ptInvShine; animation-duration: 9s; --pt-shine: 0.20; }
+.pt-inv--card--immortal::before { animation-name: ptInvShine; animation-duration: 7.5s; --pt-shine: 0.23; }
+.pt-inv--card--divine::before { animation-name: ptInvShine; animation-duration: 6s; --pt-shine: 0.26; }
+.pt-inv--card--secret::before { animation-name: ptInvShine; animation-duration: 5s; --pt-shine: 0.30; }
+.pt-inv--card--divine::before,
+.pt-inv--card--secret::before {
+  background:
+    linear-gradient(118deg, transparent 34.0%, #fff 35.2%, transparent 36.4%),
+    linear-gradient(118deg, transparent 64.0%, #fff 65.2%, transparent 66.4%);
+}
+.pt-inv--card--godly::before,
+.pt-inv--card--transcendent::before {
+  background:
+    linear-gradient(118deg, transparent 22.0%, #fff 23.2%, transparent 24.4%),
+    linear-gradient(118deg, transparent 48.0%, #fff 49.2%, transparent 50.4%),
+    linear-gradient(118deg, transparent 74.0%, #fff 75.2%, transparent 76.4%);
+}
+.pt-inv--card--godly::before { animation-name: ptInvShine; animation-duration: 4.2s; --pt-shine: 0.34; }
+.pt-inv--card--transcendent::before { animation-name: ptInvShine; animation-duration: 3.4s; --pt-shine: 0.38; }
+@media (prefers-reduced-motion: reduce) {
+  .pt-inv--card::before { animation: none; opacity: 0; }
+}
 .pt-nav-ico { width: 18px; height: 18px; flex: 0 0 auto; opacity: 0.9; }
 .pt-shortcut img { width: 20px; height: 20px; flex: 0 0 auto; }
 .pt-shortcut b { flex: 1 1 auto; font-family: var(--pt-font-head); font-size: 12px; font-weight: 700; }
