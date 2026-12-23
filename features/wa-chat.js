@@ -98,6 +98,8 @@ const T = {
     msgDeleted: 'الرسالة دي اتمسحت',
     sysOfficial: 'رسالة رسمية',
     enc: 'الرسايل متشفرة بين طرفيك — محدش تاني يقدر يقراها',
+    encGlobal: 'شات عام — كل اللاعبين يشوفوا الرسايل دي',
+    onlineNone: 'مفيش حد متصل دلوقتي',
     duration: 'المدة', today2: 'د', hour2: 'س', min2: 'دقيقة',
     attach: 'مرفقات', photosVideos: 'صور وفيديوهات', document: 'مستند', audio: 'ملف صوتي',
     contact: 'بطاقة عضو', poll: 'تصويت', event: 'حدث/موعد', voiceMsg: 'رسالة صوتية',
@@ -181,6 +183,8 @@ const T = {
     msgDeleted: 'This message was deleted',
     sysOfficial: 'Official message',
     enc: 'Messages are end-to-end between you two — no one else can read them',
+    encGlobal: 'Public room — every player can read these messages',
+    onlineNone: 'No one is online right now',
     duration: 'Duration', today2: 'd', hour2: 'h', min2: 'min',
     attach: 'Attachments', photosVideos: 'Photos & videos', document: 'Document', audio: 'Audio',
     contact: 'Contact card', poll: 'Poll', event: 'Event', voiceMsg: 'Voice message',
@@ -791,7 +795,7 @@ function renderHeader() {
   const p = parseKey(ck);
   const typingUsers = Object.keys((S.typing[ck] || {})).filter(u => u !== ME && S.typing[ck][u]);
   let sub = '', avU = null;
-  if (p.kind === 'global') { sub = `${Object.keys(S.presence).filter(u => isOnline(u)).length} ${t('online')}`; avU = null; }
+  if (p.kind === 'global') { const on = Object.keys(S.presence).filter(u => isOnline(u)).length; sub = on ? `${on} ${t('online')}` : t('onlineNone'); avU = null; }
   else if (p.kind === 'private') {
     avU = p.other;
     if (typingUsers.length) sub = `<span class="typing">${t('typing')}</span>`;
@@ -885,7 +889,8 @@ function renderMessages() {
   const meta = S.meta[ck] || {};
   const pinned = meta.pinned;
 
-  let html = `<div class="wa-encryption">${t('enc')}</div>`;
+  const kind = parseKey(ck).kind;
+  let html = `<div class="wa-encryption">${kind === 'global' ? t('encGlobal') : t('enc')}</div>`;
   if (meta.ttl) html += `<div class="wa-encryption">${t('disappearOn')}</div>`;
   let lastDay = '';
   shown.forEach(m => {
