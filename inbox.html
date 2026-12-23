@@ -194,6 +194,7 @@
 <div class="pt-toast" id="toast"></div>
 
 <script src="assets/ui/pt-level.js"></script>
+<script src="assets/ui/pt-avatar.js"></script>
 <script src="assets/ui/community-shell.js"></script>
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -263,7 +264,12 @@
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
   }
-  function initial(name) { return String(name || '?').trim().charAt(0).toUpperCase() || '?'; }
+  /* the row avatar: the player's own picture from users_data, and the letter of
+     their name for as long as that picture is loading, missing or broken */
+  function ava(name, cls) {
+    if (window.PTAvatar) return PTAvatar.html(name, cls);
+    return '<span class="' + cls + '"><span class="ptav-ini">' + esc(String(name || '?').trim().charAt(0).toUpperCase() || '?') + '</span></span>';
+  }
   function clean(s) {
     return String(s == null ? '' : s)
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu, '')
@@ -305,7 +311,7 @@
     if (!state.friends.length) { list.appendChild(emptyBox(t().noFriends)); return; }
     state.friends.forEach(function (name) {
       var d = row(
-        '<span class="pt-ava">' + esc(initial(name)) + '</span>' +
+        ava(name, 'pt-ava') +
         '<div class="pt-row-main"><div class="pt-row-title">' + esc(name) + '</div>' +
         '<div class="pt-row-sub">' + esc(t().friendLabel) + '</div></div>' +
         '<a class="pt-btn" href="messages.html?to=' + encodeURIComponent(name) + '">' +
@@ -338,7 +344,7 @@
     if (!state.requests.length) { list.appendChild(emptyBox(t().noRequests)); return; }
     state.requests.forEach(function (r) {
       var d = row(
-        '<span class="pt-ava gold">' + esc(initial(r.sender)) + '</span>' +
+        ava(r.sender, 'pt-ava gold') +
         '<div class="pt-row-main"><div class="pt-row-title">' + esc(r.sender) + '</div>' +
         '<div class="pt-row-sub">' + esc(t().tabRequests) + '</div></div>' +
         '<div class="pt-actions">' +
@@ -362,7 +368,7 @@
       d.className = 'pt-row stack';
       d.innerHTML =
         '<div class="pt-row-main" style="display:flex;align-items:center;gap:10px;width:100%">' +
-        '<span class="pt-ava">' + esc(initial(r.user)) + '</span>' +
+        ava(r.user, 'pt-ava') +
         '<div class="pt-row-main"><div class="pt-row-title">' + esc(r.user) + '</div>' +
         '<div class="pt-row-sub">' + esc(t().wantsToJoin) + ' <b style="color:#C4B5FD">' + esc(r.clanName) + '</b></div></div></div>' +
         '<div class="pt-actions" style="width:100%">' +
