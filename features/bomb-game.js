@@ -20,6 +20,16 @@
 import { db, ref, get, set, update, push, onValue, currentUser, isLoggedIn, showToast, escapeHtml } from './firebase-shared.js';
 import { runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+/* the shared avatar helper reads each player's picture from users_data; this
+   module owns its own Firebase handle, so it hands the helper that read */
+if (window.PTAvatar) {
+    window.PTAvatar.setReader(function (name) {
+        return get(ref(db, 'users_data/' + name + '/profilePic'))
+            .then((snap) => (snap && snap.exists() ? snap.val() : null))
+            .catch(() => null);
+    });
+}
+
 const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
 const MIN_PLAYERS = 4;
@@ -499,10 +509,12 @@ function renderGame(data) {
         seat.style.left = x + '%';
         seat.style.top = y + '%';
         seat.innerHTML = `
-            <div class="seat-avatar"><img class="seat-av-img" src="${avatarFor(uid, p)}" alt=""></div>
+            <div class="seat-avatar"><img class="seat-av-img" src="${avatarFor(uid, p)}" alt=""${(!isBot(uid) && p.name) ? ' data-ptav-photo="' + esc(p.name) + '"' : ''}></div>
             <div class="seat-name">${esc(p.name || '?')}</div>`;
         arena.appendChild(seat);
     });
+    /* the seat art stays; a player who has a real picture gets it on top */
+    if (window.PTAvatar) window.PTAvatar.upgradePhotos(arena);
 
     // القنبلة: كل ما الوقت يعدي بتتوهج أكتر (من غير ما نكشف الانفجار)
     updateBombGlow(data);
