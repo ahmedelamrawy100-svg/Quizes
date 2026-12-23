@@ -78,12 +78,19 @@ export async function claimSeasonReward(tierId, isPremium) {
         const curXP = (await get(ref(db, `users_data/${currentUser}/xp`))).val() || 0;
         updates[`users_data/${currentUser}/xp`] = curXP + reward.amount;
     } 
+    else if (reward.type === 'gems') {
+        // gems are the premium currency: earned from a 10/10 round, spent on the VIP pass
+        const curGems = (await get(ref(db, `users_data/${currentUser}/gems`))).val() || 0;
+        updates[`users_data/${currentUser}/gems`] = curGems + (Number(reward.amount) || 0);
+    }
     else if (reward.type === 'item') {
         const curItem = (await get(ref(db, `users_data/${currentUser}/inventory/${reward.itemId}`))).val() || 0;
         updates[`users_data/${currentUser}/inventory/${reward.itemId}`] = curItem + (reward.qty || 1);
     } 
     else if (reward.type === 'theme') {
-        updates[`purchased_themes/${currentUser}/${reward.themeId}`] = { boughtAt: Date.now(), price: 0 };
+        // ownedThemes is the key shop.html, season-pass.html and inventory.html read.
+        // It used to be written to purchased_themes/<user>/<themeId>, where nothing looked.
+        updates[`users_data/${currentUser}/ownedThemes/${reward.themeId}`] = true;
     }
 
     if (isPremium) updates[`users_data/${currentUser}/season_pass/${season.id}/claimedPremium/${tierId}`] = true;
@@ -93,32 +100,36 @@ export async function claimSeasonReward(tierId, isPremium) {
     return { success: true };
 }
 
+/* The VIP pass is bought with gems — the premium currency a 10/10 round pays.
+   season.vipGemPrice is the price the owner set; 100 gems is the fallback.
+   Codes come back so the page can say it in the player's own language. */
+export const VIP_GEM_PRICE = 100;
+
 export async function buyVipPass() {
-    if (!isLoggedIn()) return { error: 'سجل دخول الأول' };
+    if (!isLoggedIn()) return { error: 'سجل دخول الأول', code: 'login' };
 
     const seasonSnap = await get(ref(db, 'season_pass/current'));
-    if (!seasonSnap.exists()) return { error: 'لا يوجد موسم نشط' };
+    if (!seasonSnap.exists()) return { error: 'لا يوجد موسم نشط', code: 'noSeason' };
     const season = seasonSnap.val();
 
     const progressRef = ref(db, `users_data/${currentUser}/season_pass/${season.id}`);
     const progress = (await get(progressRef)).val() || {};
 
-    if (progress.isVip) return { error: 'أنت تمتلك الـ VIP بالفعل!' };
+    if (progress.isVip) return { error: 'أنت تمتلك الـ VIP بالفعل!', code: 'vip' };
 
-    const coinsSnap = await get(ref(db, `users_data/${currentUser}/coins`));
-    const coins = coinsSnap.val() || 0;
+    const price = Number(season.vipGemPrice || VIP_GEM_PRICE);
+    const gems = Number((await get(ref(db, `users_data/${currentUser}/gems`))).val() || 0);
 
-    const rank = window.PTPricing ? await window.PTPricing.load({ get, ref, db }, currentUser) : null;
-    const vipPrice = window.PTPricing ? window.PTPricing.price(season.vipPrice, rank && rank.value) : season.vipPrice;
-
-    if (coins < vipPrice) return { error: `تحتاج ${vipPrice} كوينز` };
+    if (gems < price) {
+        return { error: `تحتاج ${price} جوهرة`, code: 'gems', price, gems };
+    }
 
     await update(ref(db), {
-        [`users_data/${currentUser}/coins`]: coins - vipPrice,
+        [`users_data/${currentUser}/gems`]: gems - price,
         [`users_data/${currentUser}/season_pass/${season.id}/isVip`]: true
     });
 
-    return { success: true };
+    return { success: true, price, gems: gems - price };
 }
 
 window.NFSeasonPass = { listenCurrentSeason, listenUserProgress, addSeasonXP, claimSeasonReward, buyVipPass };
