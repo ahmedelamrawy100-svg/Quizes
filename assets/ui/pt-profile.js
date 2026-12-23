@@ -3,6 +3,29 @@
 
 export const XP_PER_LEVEL = 1000;
 
+/* One theme key for the whole site: 'theme'. Pages used to save their own
+   ('pt-theme' in the card shop and the quiz builder, 'pt_theme' here,
+   'sp-theme' on the season pass), so a choice made on one page was lost on the
+   next. Read 'theme', carry an older key over once, and write 'theme' only. */
+export const THEME_KEY = 'theme';
+const LEGACY_THEME_KEYS = ['pt-theme', 'pt_theme', 'sp-theme'];
+export function readTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+    for (const key of LEGACY_THEME_KEYS) {
+      const old = localStorage.getItem(key);
+      if (old === 'light' || old === 'dark') { localStorage.setItem(THEME_KEY, old); return old; }
+    }
+  } catch (e) {}
+  return 'dark';
+}
+export function writeTheme(theme) {
+  const v = theme === 'light' ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_KEY, v); } catch (e) {}
+  return v;
+}
+
 /* canonical level model: level = floor(xp/1000)+1 */
 export function levelInfo(xpRaw) {
   const xp = Math.max(0, Math.floor(Number(xpRaw) || 0));
@@ -140,7 +163,7 @@ const DICT = {
 
 export const PT = {
   lang: (() => { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } })(),
-  theme: (() => { try { return localStorage.getItem('pt_theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } })(),
+  theme: readTheme(),
   t(key, vars) {
     let s = (DICT[this.lang] && DICT[this.lang][key]) || (DICT.ar[key]) || key;
     if (vars) Object.keys(vars).forEach(k => { s = s.replace('{' + k + '}', vars[k]); });
@@ -169,8 +192,7 @@ export const PT = {
   },
   toggleLang() { this.setLang(this.lang === 'ar' ? 'en' : 'ar'); },
   setTheme(th) {
-    this.theme = th === 'light' ? 'light' : 'dark';
-    try { localStorage.setItem('pt_theme', this.theme); } catch (e) {}
+    this.theme = writeTheme(th);
     this.apply();
   },
   toggleTheme() { this.setTheme(this.theme === 'dark' ? 'light' : 'dark'); },
