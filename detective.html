@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المحقق — كشف الكذبة · لوحة التحقيق | Plot Twist</title>
+<meta name="description" content="لوحة تحقيق المحقق: اربط الأدلة بالخيوط الحمراء، واكشف الدليل الكاذب قبل انتهاء الوقت. Plot Twist detective board.">
+<meta name="theme-color" content="#080A12">
+<link rel="icon" type="image/png" href="pic/Logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="pic/Logo.png">
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<style>
+  /* ============================================================
+     المحقق — كشف الكذبة (detective board + chapter screens)
+     Page-local styles only. Tokens and components come from
+     assets/ui/pt-theme.css; nothing shared is redefined here.
+     ============================================================ */
+
+  #app,
+  #app[data-theme="dark"] {
+    --db-card: #141827;
+    --db-card-2: #191E31;
+    --db-card-line: rgba(255, 255, 255, .10);
+    --db-ink: #F2F3F8;
+    --db-dim: #9AA2B8;
+    --db-red: #FF2E54;
+    --db-gold: #F5B531;
+    --db-board-img: url('assets/ui/detective/board.jpg');
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  #app[data-theme="light"] {
+    --db-card: #FFFFFF;
+    --db-card-2: #F7F4FF;
+    --db-card-line: rgba(27, 23, 48, .12);
+    --db-ink: #1B1730;
+    --db-dim: #6B6685;
+    --db-red: #D91E3E;
+    --db-gold: #B07408;
+    --db-board-img: url('assets/ui/detective/board-light.jpg');
+  }
+
+  .db-stage {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 14px 16px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .db-view { display: flex; flex-direction: column; gap: 12px; }
+  .db-view[hidden] { display: none; }
+  .db-i { display: block; flex: none; }
+
+  /* ---------- utility strip: view tabs + theme/lang ---------- */
+  .db-util {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .db-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(10, 12, 20, .55); border: 1px solid var(--db-card-line); }
+  [data-theme="light"] .db-tabs { background: rgba(255, 255, 255, .8); }
+  .db-tab {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 34px; padding: 0 14px 0 11px;
+    border: 0; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--db-dim);
+    font-family: var(--pt-font-head); font-size: 12.5px; font-weight: 800;
+    transition: background .15s, color .15s;
+  }
+  .db-tab img { width: 17px; height: 17px; opacity: .7; }
+  .db-tab.is-on { background: linear-gradient(180deg, var(--pt-violet-2), var(--pt-violet)); color: #fff; box-shadow: 0 6px 16px rgba(124, 58, 237, .45); }
+  .db-tab.is-on img { opacity: 1; }
+  .db-tab span { color: inherit; }
+  .db-tab.is-on span { color: #fff; }
+  #app[data-theme="light"] .db-tab { color: #4A4363; }
+  #app[data-theme="light"] .db-tab.is-on { color: #fff; }
+  .db-switches { display: flex; gap: 6px; }
+  .db-sw {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 34px; padding: 0 12px 0 9px;
+    border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--db-card-line);
+    background: rgba(10, 12, 20, .55); color: var(--db-ink);
+    font-family: var(--pt-font-head); font-size: 12px; font-weight: 800;
+  }
+  [data-theme="light"] .db-sw { background: rgba(255, 255, 255, .9); }
+  .db-sw img { width: 16px; height: 16px; }
+  .db-sw b { font-size: 12px; letter-spacing: .5px; }
+
+  /* ---------- HUD ---------- */
+  .db-hud {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--db-card-line);
+    background: linear-gradient(180deg, rgba(22, 26, 42, .92), rgba(12, 14, 24, .92));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .35);
+  }
+  [data-theme="light"] .db-hud { background: linear-gradient(180deg, #FFFFFF, #F4F1FE); box-shadow: 0 10px 24px rgba(40, 30, 80, .10); }
+  .db-hud-end { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .db-hud-end--start { justify-content: flex-start; }
+  .db-hud-end--end { justify-content: flex-end; }
+
+  .db-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+  .db-brand img { width: 34px; height: 34px; }
+  .db-brand-txt { display: flex; flex-direction: column; line-height: 1.15; }
+  .db-brand-txt b { font-family: var(--pt-font-head); font-size: 17px; font-weight: 900; letter-spacing: .2px; }
+  .db-brand-txt small { font-size: 9.5px; font-weight: 700; color: var(--db-dim); white-space: nowrap; }
+
+  .db-player { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 6px; border-radius: 999px; border: 1px solid var(--db-card-line); background: rgba(255, 255, 255, .04); }
+  [data-theme="light"] .db-player { background: #fff; }
+  .db-ava { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(245, 181, 49, .7); }
+  .db-player-txt { display: flex; flex-direction: column; line-height: 1.2; }
+  .db-player-txt b { font-family: var(--pt-font-head); font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .db-player-txt small { font-size: 9px; font-weight: 700; color: var(--db-gold); white-space: nowrap; }
+  .db-crest { width: 26px; height: 26px; border-radius: 8px; object-fit: cover; }
+
+  .db-hud-mid { display: flex; align-items: center; gap: 12px; justify-self: center; }
+  .db-timer { position: relative; width: 84px; height: 84px; display: grid; place-items: center; flex: none; }
+  .db-timer img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .db-timer-arc {
+    position: absolute; inset: 6px; border-radius: 50%;
+    background: conic-gradient(var(--db-red) calc(var(--p, 100) * 1%), rgba(255, 46, 84, .10) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    opacity: .85;
+  }
+  .db-timer b {
+    position: relative; z-index: 1;
+    font-family: var(--pt-font-head); font-size: 25px; font-weight: 900;
+    color: #FF6B84; text-shadow: 0 0 12px rgba(255, 46, 84, .9), 0 2px 4px #000;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-theme="light"] .db-timer b { color: #B31235; text-shadow: 0 1px 2px rgba(255, 255, 255, .9); }
+  .db-timer.is-low b { animation: dbPulse .9s ease-in-out infinite; }
+  @keyframes dbPulse { 50% { transform: scale(1.12); } }
+
+  .db-mid-stack { display: flex; flex-direction: column; gap: 6px; }
+  .db-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 34px; padding: 0 12px 0 8px; border-radius: 999px;
+    border: 1px solid rgba(245, 181, 49, .5);
+    background: linear-gradient(180deg, rgba(245, 181, 49, .16), rgba(245, 181, 49, .06));
+    font-family: var(--pt-font-head); font-size: 12px; font-weight: 800; color: var(--db-ink);
+    white-space: nowrap;
+  }
+  .db-pill img { width: 20px; height: 20px; }
+  .db-pill em { font-style: normal; font-size: 10px; font-weight: 700; color: var(--db-gold); }
+  .db-coins { display: inline-flex; align-items: center; gap: 6px; font-family: var(--pt-font-head); font-size: 14px; font-weight: 900; color: var(--db-gold); }
+  .db-coins img { width: 20px; height: 20px; }
+
+  .db-lives { display: flex; gap: 4px; }
+  .db-lives img { width: 24px; height: 24px; transition: filter .2s, opacity .2s; }
+  .db-lives img.is-spent { filter: grayscale(1) brightness(.5); opacity: .5; }
+  .db-toolrow { display: flex; gap: 6px; flex-wrap: wrap; }
+  .db-tool {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 30px; padding: 0 9px 0 6px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--db-card-line);
+    background: rgba(255, 255, 255, .05); color: var(--db-ink);
+    font-family: var(--pt-font-head); font-size: 11px; font-weight: 800;
+    transition: border-color .15s, transform .15s;
+  }
+  [data-theme="light"] .db-tool { background: #fff; }
+  .db-tool:hover { border-color: rgba(245, 181, 49, .55); transform: translateY(-1px); }
+  .db-tool img { width: 16px; height: 16px; }
+  .db-tool.is-muted img { opacity: .4; }
+
+  /* ---------- case chip row ---------- */
+  .db-caserow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .db-case {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 9px;
+    background: rgba(124, 58, 237, .16); border: 1px solid rgba(168, 85, 247, .38);
+    font-family: var(--pt-font-head); font-size: 11.5px; font-weight: 800; color: var(--db-ink);
+  }
+  .db-case em { font-style: normal; color: var(--pt-violet-2); }
+  [data-theme="light"] .db-case em { color: #6D28D9; }
+  .db-case-meta { font-size: 11.5px; font-weight: 700; color: var(--db-dim); }
+  /* ---------- the board ---------- */
+  .db-board {
+    position: relative;
+    border-radius: 26px;
+    border: 1px solid var(--db-card-line);
+    background-image: var(--db-board-img);
+    background-size: cover;
+    background-position: center;
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, .55), 0 22px 50px rgba(0, 0, 0, .45);
+    padding: 26px 24px 24px;
+    min-height: 470px;
+  }
+  [data-theme="light"] .db-board { box-shadow: inset 0 0 60px rgba(90, 70, 130, .10), 0 16px 36px rgba(40, 30, 80, .16); }
+  .db-board-inner {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: 20px 14px;
+  }
+
+  /* centre film card */
+  .db-film {
+    grid-column: 2 / span 2;
+    grid-row: 1;
+    justify-self: center;
+    align-self: start;
+    position: relative;
+    width: min(100%, 366px);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #1B2033, #0C0F1A);
+    border: 1px solid rgba(255, 255, 255, .12);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, .6);
+    padding: 9px 9px 0;
+    z-index: 6;
+  }
+  [data-theme="light"] .db-film { background: linear-gradient(180deg, #FFFFFF, #F1ECFB); }
+  .db-film-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+  .db-film-lens { position: absolute; width: 26%; top: 26%; inset-inline-end: 5%; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .5)); }
+  .db-film-cap { padding: 8px 4px 8px; text-align: center; }
+  .db-film-cap b { display: block; font-family: var(--pt-font-head); font-size: 13px; font-weight: 900; color: var(--db-ink); }
+  .db-film-cap span { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--db-dim); letter-spacing: .3px; }
+  .db-film-note {
+    display: block; margin: 0 -9px; padding: 7px 10px;
+    background: rgba(6, 8, 14, .92); color: #C9CFE0;
+    font-size: 10.5px; font-weight: 700; text-align: center;
+    border-radius: 0 0 12px 12px; border-top: 1px solid rgba(255, 255, 255, .07);
+  }
+  [data-theme="light"] .db-film-note { background: #ECE6F8; color: #4A4363; border-top-color: rgba(27, 23, 48, .08); }
+
+  /* polaroids */
+  .db-pol {
+    position: absolute;
+    width: 13%;
+    min-width: 88px;
+    max-width: 132px;
+    margin: 0;
+    z-index: 2;
+    filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .55));
+  }
+  .db-pol img { display: block; width: 100%; height: auto; border-radius: 2px; }
+  .db-pol--a { inset-inline-start: 1%; top: 2%; transform: rotate(-8deg); }
+  .db-pol--b { inset-inline-start: 13%; top: 30%; transform: rotate(6deg); }
+  .db-pol--c { inset-inline-end: 13%; top: 30%; transform: rotate(-6deg); }
+  .db-pol--d { inset-inline-end: 1%; top: 2%; transform: rotate(8deg); }
+
+  /* red string web */
+  .db-strings { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; border-radius: 26px; }
+  .db-string {
+    position: absolute; height: 2px; transform-origin: 0 50%;
+    background: linear-gradient(90deg, rgba(255, 46, 84, .95), rgba(198, 22, 52, .9));
+    box-shadow: 0 0 6px rgba(255, 46, 84, .65);
+    border-radius: 2px;
+  }
+
+  /* push pins + clips */
+  .db-pin { position: absolute; width: 20px; height: 20px; background: url('assets/ui/detective/pin.png') center / contain no-repeat; z-index: 5; pointer-events: none; }
+  .db-clip { position: absolute; width: 15px; height: 32px; background: url('assets/ui/detective/clip.png') center / contain no-repeat; z-index: 5; pointer-events: none; }
+  .db-film .db-pin { width: 22px; height: 22px; }
+  .db-film .db-pin--top { top: -11px; left: 50%; margin-left: -11px; }
+  .db-film .db-pin--l { bottom: -8px; left: 12%; }
+  .db-film .db-pin--r { bottom: -8px; right: 12%; }
+  .db-pol .db-pin { top: -8px; left: 50%; margin-left: -10px; }
+
+  /* evidence cards */
+  .db-ev {
+    position: relative;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--db-card-2), var(--db-card));
+    border: 1px solid var(--db-card-line);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, .42);
+    overflow: hidden;
+    cursor: pointer;
+    text-align: start;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  [data-theme="light"] .db-ev { box-shadow: 0 10px 22px rgba(40, 30, 80, .14); }
+  .db-ev:hover { transform: translateY(-4px); border-color: rgba(245, 181, 49, .45); }
+  .db-ev:focus-visible { outline: 2px solid var(--pt-violet-2); outline-offset: 2px; }
+  .db-ev::before {
+    content: ''; position: absolute; inset-block: 10px; inset-inline-start: 1px; width: 12px; z-index: 6;
+    background-image: radial-gradient(circle at 50% 50%, rgba(222, 228, 242, .75) 0 2px, transparent 2.4px);
+    background-size: 12px 17px; background-repeat: repeat-y; opacity: .55; pointer-events: none;
+  }
+  .db-ev-art { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+  .db-ev-art > img:first-child { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .db-ev-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(10, 12, 20, .55)); }
+  [data-theme="light"] .db-ev-art::after { background: linear-gradient(180deg, transparent 60%, rgba(255, 255, 255, .35)); }
+  .db-ev-lens { position: absolute; width: 33%; inset-inline-end: 7%; bottom: 4%; z-index: 2; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .45)); }
+  .db-ev-stamp { position: absolute; top: 16%; inset-inline-start: 4%; width: 74%; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .75)); z-index: 3; opacity: 0; transform: rotate(-4deg) scale(.86); transition: opacity .25s ease, transform .25s ease; }
+  .db-ev-lie-tag { position: absolute; top: 6%; inset-inline-end: 6%; z-index: 3; font-family: var(--pt-font-head); font-size: 10px; font-weight: 900; color: #FFD3DC; text-shadow: 0 1px 3px rgba(0,0,0,.6); opacity: 0; transition: opacity .25s ease; }
+  .db-ev-body { padding: 9px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .db-ev-title { font-family: var(--pt-font-head); font-size: 12.5px; font-weight: 900; line-height: 1.35; color: var(--db-ink); }
+  .db-ev-title small { display: block; font-size: 10px; font-weight: 800; color: var(--db-gold); letter-spacing: .4px; }
+  .db-ev-desc { margin: 0; font-size: 10.5px; line-height: 1.55; color: var(--db-dim); }
+  .db-ev-claim { margin: 0; font-size: 10px; line-height: 1.45; font-weight: 800; color: #FF8FA3; }
+  [data-theme="light"] .db-ev-claim { color: #B31235; }
+  [data-theme="light"] .db-ev-lie-tag { color: #B31235; text-shadow: none; }
+  .db-ev.is-lie { border-color: rgba(255, 46, 84, .85); box-shadow: 0 0 0 1px rgba(255, 46, 84, .5), 0 0 30px rgba(255, 46, 84, .5); }
+  .db-ev.is-lie .db-ev-stamp,
+  .db-ev.is-lie .db-ev-lie-tag { opacity: 1; transform: rotate(-4deg) scale(1); }
+  .db-ev.is-lie .db-ev-art::before { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle at 50% 60%, rgba(255, 46, 84, .28), transparent 70%); }
+  .db-ev.is-picked { border-color: var(--db-gold); box-shadow: 0 0 0 2px rgba(245, 181, 49, .6), 0 0 26px rgba(245, 181, 49, .35); transform: translateY(-4px); }
+  .db-ev.is-cleared { opacity: .5; }
+  .db-ev.is-cleared .db-ev-desc { text-decoration: line-through; }
+  .db-ev .db-pin { top: -9px; left: 50%; margin-left: -10px; }
+  .db-ev .db-clip { top: -4px; inset-inline-end: 16px; }
+  .db-ev-mark { position: absolute; top: 8px; inset-inline-start: 8px; z-index: 6; width: 26px; height: 26px; }
+
+  /* ---------- action bar ---------- */
+  .db-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .db-actions-start { display: flex; gap: 8px; }
+  .db-actions-end { display: flex; gap: 8px; margin-inline-start: auto; }
+  .db-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 44px; padding: 0 15px 0 12px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--db-card-line); background: rgba(255, 255, 255, .05);
+    color: var(--db-ink); font-family: var(--pt-font-head); font-size: 12px; font-weight: 800;
+    transition: border-color .15s, transform .15s;
+  }
+  [data-theme="light"] .db-btn { background: #fff; box-shadow: 0 6px 14px rgba(40, 30, 80, .08); }
+  .db-btn:hover { border-color: rgba(245, 181, 49, .5); transform: translateY(-1px); }
+  .db-btn img { width: 18px; height: 18px; }
+  .db-cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 52px; padding: 0 34px; margin: 0 auto; border: 0; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(180deg, #A855F7, #7C3AED);
+    color: #fff; font-family: var(--pt-font-head); font-size: 15px; font-weight: 900;
+    box-shadow: 0 14px 30px rgba(124, 58, 237, .5), inset 0 1px 0 rgba(255, 255, 255, .3);
+    transition: transform .15s, filter .15s;
+  }
+  .db-cta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .db-cta:active { transform: translateY(0); }
+  .db-cta img { width: 22px; height: 22px; }
+  .db-cta[disabled] { opacity: .55; cursor: default; transform: none; }
+  /* ============================================================
+     CHAPTER VIEW (variant 1 of the mock: story-mode episode list)
+     ============================================================ */
+  .ch-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 8px 14px; border-radius: 16px; flex-wrap: wrap;
+    border: 1px solid var(--db-card-line);
+    background: linear-gradient(180deg, rgba(20, 24, 38, .92), rgba(10, 12, 20, .92));
+  }
+  [data-theme="light"] .ch-nav { background: #fff; }
+  .ch-nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; order: 2; }
+  .ch-nav-links a {
+    padding: 6px 10px; border-radius: 8px; text-decoration: none;
+    color: var(--db-dim); font-family: var(--pt-font-head); font-size: 12px; font-weight: 800;
+  }
+  .ch-nav-links a:hover { color: var(--db-ink); background: rgba(255, 255, 255, .05); }
+  .ch-nav-links a.is-on { color: var(--db-ink); background: rgba(124, 58, 237, .18); border-bottom: 2px solid var(--pt-violet-2); }
+  .ch-nav-links i { color: var(--db-dim); font-style: normal; font-size: 10px; }
+  .ch-brand { order: 3; }
+  .ch-who { display: flex; align-items: center; gap: 9px; order: 1; }
+  .ch-who img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(245, 181, 49, .6); }
+  .ch-who b { display: block; font-family: var(--pt-font-head); font-size: 12.5px; font-weight: 900; }
+  .ch-who small { display: block; font-size: 10px; font-weight: 700; color: var(--db-dim); }
+
+  .ch-hero {
+    position: relative; border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--db-card-line); min-height: 300px;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, .45);
+  }
+  [data-theme="light"] .ch-hero { box-shadow: 0 16px 34px rgba(40, 30, 80, .16); }
+  .ch-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ch-hero-txt { position: relative; z-index: 2; padding: 26px 26px 26px; display: flex; flex-direction: column; gap: 8px; max-width: 58%; }
+  .ch-hero h2 { margin: 0; font-family: var(--pt-font-head); font-size: clamp(20px, 2.7vw, 33px); font-weight: 900; color: #fff; text-shadow: 0 3px 14px rgba(0, 0, 0, .8); }
+  .ch-hero p { margin: 0; font-size: clamp(11.5px, 1.1vw, 14px); font-weight: 600; color: #C9CFE0; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); }
+  .ch-badge {
+    position: absolute; z-index: 3; inset-inline-start: 12%; bottom: 23%;
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px 6px 8px; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(124, 58, 237, .95), rgba(76, 29, 149, .95));
+    border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+  }
+  .ch-badge img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 255, 255, .5); }
+  .ch-badge b { display: block; font-family: var(--pt-font-head); font-size: 12px; font-weight: 900; color: #fff; }
+  .ch-badge small { display: block; font-size: 9.5px; font-weight: 700; color: #D8CCFF; }
+  .ch-quote {
+    position: absolute; z-index: 3; inset-inline: 24%; bottom: 6%;
+    padding: 12px 18px; border-radius: 12px;
+    background: rgba(8, 10, 18, .82); border: 1px solid rgba(255, 255, 255, .12);
+    color: #E6E8F2; font-size: 11.5px; line-height: 1.7; text-align: center;
+    backdrop-filter: blur(3px);
+  }
+  [data-theme="light"] .ch-quote { background: rgba(255, 255, 255, .9); color: #2A2440; border-color: rgba(27, 23, 48, .12); }
+  .ch-task { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; color: var(--db-dim); }
+  .ch-task img { width: 18px; height: 18px; }
+
+  .ch-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .ch-head h3 { margin: 0; font-family: var(--pt-font-head); font-size: 17px; font-weight: 900; color: var(--db-ink); }
+  .ch-head-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 11.5px; font-weight: 800; color: var(--db-dim); }
+  .ch-head-meta b { color: var(--db-gold); }
+  .ch-head-meta img { width: 14px; height: 14px; vertical-align: -2px; }
+
+  .ch-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .ch-card {
+    position: relative; display: flex; flex-direction: column; gap: 5px;
+    padding: 10px; border-radius: 14px; cursor: pointer; text-align: start;
+    border: 1px solid var(--db-card-line);
+    background: linear-gradient(180deg, var(--db-card-2), var(--db-card));
+    color: var(--db-ink); font: inherit;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  [data-theme="light"] .ch-card { box-shadow: 0 8px 18px rgba(40, 30, 80, .10); }
+  .ch-card:hover { transform: translateY(-3px); border-color: rgba(245, 181, 49, .45); }
+  .ch-card.is-current { border-color: rgba(168, 85, 247, .95); box-shadow: 0 0 0 1px rgba(168, 85, 247, .5), 0 0 26px rgba(124, 58, 237, .45); }
+  .ch-card.is-locked { opacity: .7; }
+  .ch-card.is-done { border-color: rgba(245, 181, 49, .35); }
+  .ch-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ch-ico { width: 22px; height: 22px; }
+  .ch-num { font-family: var(--pt-font-head); font-size: 9.5px; font-weight: 800; color: var(--db-dim); }
+  .ch-t { font-family: var(--pt-font-head); font-size: 12px; font-weight: 900; line-height: 1.35; min-height: 32px; }
+  .ch-state { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; color: var(--db-dim); }
+  .ch-state img { width: 13px; height: 13px; }
+  .ch-state.is-done { color: #6EE7A0; }
+  [data-theme="light"] .ch-state.is-done { color: #15803D; }
+  .ch-stars { display: flex; gap: 2px; }
+  .ch-stars img { width: 12px; height: 12px; }
+  .ch-meta { font-size: 9.5px; font-weight: 700; color: var(--db-dim); }
+  .ch-note { margin-top: auto; font-size: 9.5px; font-weight: 700; color: var(--db-gold); }
+  .ch-go {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 4px; height: 32px; border-radius: 9px; border: 0; cursor: pointer;
+    background: linear-gradient(180deg, #A855F7, #7C3AED); color: #fff;
+    font-family: var(--pt-font-head); font-size: 11px; font-weight: 900;
+    box-shadow: 0 8px 18px rgba(124, 58, 237, .45);
+  }
+  .ch-go img { width: 14px; height: 14px; }
+  .ch-panel {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; border-radius: 14px;
+    border: 1px solid rgba(245, 181, 49, .35);
+    background: linear-gradient(180deg, rgba(245, 181, 49, .10), rgba(20, 24, 38, .6));
+  }
+  [data-theme="light"] .ch-panel { background: linear-gradient(180deg, rgba(245, 181, 49, .12), #fff); }
+  .ch-panel h4 { margin: 0; font-family: var(--pt-font-head); font-size: 12px; font-weight: 900; }
+  .ch-panel .ch-row2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10px; font-weight: 800; color: var(--db-dim); }
+  .ch-panel .ch-row2 b { color: var(--db-gold); font-size: 11px; }
+  .ch-panel .ch-line { height: 1px; background: rgba(245, 181, 49, .22); }
+  .ch-panel .ch-gift { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: var(--db-gold); }
+  .ch-panel .ch-gift img { width: 20px; height: 20px; }
+
+  /* ============================================================
+     MODAL + TOAST
+     ============================================================ */
+  .db-modal { position: fixed; inset: 0; z-index: 200; display: none; place-items: center; padding: 18px; background: rgba(4, 6, 12, .74); backdrop-filter: blur(6px); }
+  .db-modal.is-open { display: grid; }
+  .db-modal-card {
+    width: min(560px, 100%); max-height: 86vh; overflow: auto;
+    border-radius: 20px; border: 1px solid var(--db-card-line);
+    background: linear-gradient(180deg, #171B2B, #0D101A);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .65);
+  }
+  [data-theme="light"] .db-modal-card { background: #fff; box-shadow: 0 24px 60px rgba(40, 30, 80, .28); }
+  .db-modal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--db-card-line); background: inherit; }
+  .db-modal-head h3 { margin: 0; font-family: var(--pt-font-head); font-size: 14.5px; font-weight: 900; color: var(--db-ink); }
+  .db-modal-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--db-card-line); background: transparent; color: var(--db-ink); font-size: 17px; line-height: 1; cursor: pointer; }
+  .db-modal-body { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .db-mrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--db-card-line); font-size: 12px; }
+  .db-mrow:last-child { border-bottom: 0; }
+  .db-mrow span { color: var(--db-dim); font-weight: 700; }
+  .db-mrow b { color: var(--db-ink); font-weight: 900; text-align: end; }
+  .db-mstep { display: flex; gap: 9px; font-size: 12px; line-height: 1.65; color: var(--db-dim); }
+  .db-mstep b { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: rgba(124, 58, 237, .22); border: 1px solid rgba(168, 85, 247, .5); color: #D8CCFF; font-size: 10.5px; }
+  .db-toolitem { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; border: 1px solid var(--db-card-line); background: rgba(255, 255, 255, .04); cursor: pointer; text-align: start; color: inherit; font: inherit; width: 100%; }
+  .db-toolitem:hover { border-color: rgba(245, 181, 49, .5); }
+  .db-toolitem img { width: 30px; height: 30px; flex: none; }
+  .db-toolitem b { display: block; font-family: var(--pt-font-head); font-size: 12.5px; font-weight: 900; }
+  .db-toolitem small { display: block; font-size: 10.5px; font-weight: 700; color: var(--db-dim); }
+  .db-toolitem em { margin-inline-start: auto; font-style: normal; font-size: 11px; font-weight: 900; color: var(--db-gold); white-space: nowrap; }
+  .db-toast {
+    position: fixed; bottom: 22px; left: 50%; z-index: 300;
+    transform: translate(-50%, 18px); opacity: 0; pointer-events: none;
+    padding: 11px 18px; border-radius: 12px; max-width: 90vw; text-align: center;
+    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+    font-family: var(--pt-font-head); font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .5); transition: opacity .22s ease, transform .22s ease;
+  }
+  .db-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+  .db-toast.is-bad { background: linear-gradient(135deg, #E11D48, #9F1239); }
+  .db-toast.is-good { background: linear-gradient(135deg, #16A34A, #15803D); }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 1080px) {
+    .db-hud { grid-template-columns: 1fr auto; grid-template-areas: "end mid" "start start"; row-gap: 10px; }
+    .db-hud-end--end { grid-area: end; }
+    .db-hud-mid { grid-area: mid; }
+    .db-hud-end--start { grid-area: start; justify-content: space-between; flex-wrap: wrap; }
+    .db-board-inner { gap: 16px 10px; }
+    .ch-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ch-panel { grid-column: span 4; }
+    .ch-hero-txt { max-width: 70%; }
+    .ch-quote { inset-inline: 12%; }
+  }
+  @media (max-width: 760px) {
+    .db-stage { padding: 10px 10px 26px; gap: 10px; }
+    .db-hud { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 10px; border-radius: 16px; }
+    .db-hud-end--end { order: 1; flex: 1 1 100%; justify-content: space-between; }
+    .db-hud-mid { order: 2; flex: 1 1 100%; justify-content: space-between; }
+    .db-hud-end--start { order: 3; flex: 1 1 100%; justify-content: space-between; gap: 8px; }
+    .db-toolrow { flex: 1 1 auto; }
+    .db-tool { flex: 1 1 0; justify-content: center; white-space: nowrap; padding: 0 6px; }
+    .db-tool span { font-size: 10px; }
+    .db-mid-stack, .db-pill, .db-coins { flex: none; }
+    .db-lives { flex: none; }
+    .db-brand-txt small { display: none; }
+    .db-hud-mid { gap: 8px; }
+    .db-timer { width: 70px; height: 70px; }
+    .db-timer b { font-size: 20px; }
+    .db-pill { height: 28px; font-size: 10.5px; padding: 0 9px 0 6px; }
+    .db-pill img { width: 16px; height: 16px; }
+    .db-pill em { display: none; }
+    .db-coins { font-size: 12px; }
+    .db-lives img { width: 20px; height: 20px; }
+    .db-tool { height: 30px; font-size: 10.5px; padding: 0 9px 0 6px; }
+    .db-tool img { width: 14px; height: 14px; }
+    .db-board { padding: 16px 12px 16px; border-radius: 20px; min-height: 0; }
+    .db-board-inner { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; gap: 12px 10px; }
+    .db-film { grid-column: 1 / -1; grid-row: 1; width: 100%; max-width: 420px; }
+    .db-pol, .db-strings { display: none; }
+    .db-ev { grid-row: auto; }
+    .db-ev-title { font-size: 11.5px; }
+    .db-ev-desc, .db-ev-claim { font-size: 9.5px; }
+    .db-actions { gap: 8px; }
+    .db-actions-start, .db-actions-end { width: 100%; }
+    .db-actions-end { margin-inline-start: 0; }
+    .db-btn { flex: 1 1 0; height: 40px; font-size: 11px; padding: 0 10px 0 8px; justify-content: center; }
+    .db-btn img { width: 15px; height: 15px; }
+    .db-cta { order: -1; width: 100%; height: 48px; font-size: 13.5px; padding: 0 18px; }
+    .ch-row { display: flex; overflow-x: auto; padding-bottom: 8px; gap: 8px; }
+    .ch-card { flex: 0 0 158px; }
+    .ch-brand { display: none; }
+    .ch-hero::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(6,8,14,.35) 0%, rgba(6,8,14,.55) 45%, rgba(6,8,14,.92) 100%); }
+    .ch-hero-art { object-position: 64% center; }
+    .ch-panel { flex: 0 0 168px; order: -1; }
+    .ch-hero { min-height: 240px; }
+    .ch-hero-txt { max-width: 100%; padding: 16px; }
+    .ch-badge { position: static; margin: 0 16px 10px; align-self: flex-start; }
+    .ch-quote { position: static; margin: 0 12px 14px; inset-inline: auto; bottom: auto; }
+    .ch-hero { display: flex; flex-direction: column; justify-content: flex-end; }
+    .ch-hero-art { opacity: .8; }
+  }
+  @media (max-width: 420px) {
+    .db-tabs { width: 100%; justify-content: space-between; }
+    .db-tab { flex: 1 1 0; justify-content: center; font-size: 11.5px; }
+    .db-switches { width: 100%; justify-content: flex-end; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="pt-surface" id="app" data-theme="dark">
+  <div class="db-stage">
+
+    <!-- ---------- view tabs + theme/lang ---------- -->
+    <div class="db-util">
+      <div class="db-tabs" role="tablist">
+        <button class="db-tab is-on" data-view="board" role="tab" aria-selected="true" type="button">
+          <img src="assets/ui/detective/i-lens.png" alt=""><span data-i18n="tab.board">لوحة التحقيق</span>
+        </button>
+        <button class="db-tab" data-view="chapter" role="tab" aria-selected="false" type="button">
+          <img src="assets/ui/detective/i-bolt.png" alt=""><span data-i18n="tab.chapter">الفصل الأول</span>
+        </button>
+      </div>
+      <div class="db-switches">
+        <button class="db-sw" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري">
+          <img id="themeIcon" src="assets/ui/detective/i-moon.png" alt=""><span id="themeLabel" data-i18n="ui.dark">ليلي</span>
+        </button>
+        <button class="db-sw" id="langBtn" type="button" aria-label="Switch language"><b>EN</b></button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         VIEW 1 — THE BOARD (mock: detective-board-2)
+         ============================================================ -->
+    <section class="db-view" id="view-board">
+
+      <header class="db-hud">
+        <div class="db-hud-end db-hud-end--end">
+          <a class="db-brand" href="index.html">
+            <img src="pic/Logo.png" alt="Plot Twist">
+            <span class="db-brand-txt"><b>Plot Twist</b><small data-i18n="brand.tag">بول تويست · مسرح الجريمة</small></span>
+          </a>
+          <div class="db-player">
+            <img class="db-ava" src="assets/ui/av-01.jpg" alt="">
+            <span class="db-player-txt"><b data-i18n="hud.detective">المحقق: كريم</b><small>Animated &amp; pale &amp; gold</small></span>
+            <img class="db-crest" src="assets/ui/crest-01.jpg" alt="">
+          </div>
+        </div>
+
+        <div class="db-hud-mid">
+          <div class="db-timer" id="timerBox" style="--p:100">
+            <img src="assets/ui/timer-ring.png" alt="">
+            <i class="db-timer-arc"></i>
+            <b id="timerText">00:18</b>
+          </div>
+          <div class="db-mid-stack">
+            <span class="db-pill"><img src="assets/ui/pt-stat-streak.png" alt=""><span data-i18n="hud.mult">مضاعف المحقق x3</span><em>+300% Bonus</em></span>
+            <span class="db-coins"><img src="assets/ui/coin.png" alt=""><b id="coinText">4,850</b></span>
+          </div>
+        </div>
+
+        <div class="db-hud-end db-hud-end--start">
+          <div class="db-toolrow">
+            <button class="db-tool" id="helpBtn" type="button"><img src="assets/ui/detective/i-bulb.png" alt=""><span data-i18n="hud.help">مساعدة</span></button>
+            <button class="db-tool" id="soundBtn" type="button"><img src="assets/ui/ops-sound.png" alt=""><span data-i18n="hud.sound">صوت</span></button>
+            <button class="db-tool" id="skipBtn" type="button"><img src="assets/ui/detective/i-skip.png" alt=""><span data-i18n="hud.skip">تخطي</span></button>
+            <button class="db-tool" id="toolsBtn" type="button"><img src="assets/ui/detective/i-toolbox.png" alt=""><span data-i18n="hud.tools">الأداة المجمعة</span></button>
+          </div>
+          <div class="db-lives" id="lives" aria-label="المحاولات"></div>
+        </div>
+      </header>
+
+      <div class="db-caserow">
+        <span class="db-case-meta" id="caseMeta"></span>
+        <span class="db-case" id="caseChip"></span>
+      </div>
+
+      <div class="db-board" id="board">
+        <div class="db-board-inner" id="boardInner">
+          <article class="db-film" id="filmCard">
+            <img class="db-film-photo" src="assets/ui/detective/film-photo.jpg" alt="">
+            <img class="db-film-lens" src="assets/ui/detective/magnifier.png" alt="">
+            <div class="db-film-cap">
+              <b id="filmTitle">فيلم: لغز في منتصف الليل</b>
+              <span id="filmSub">Midnight Mystery</span>
+            </div>
+            <span class="db-film-note" id="filmNote">مسرح الجريمة: الفيلم المشتبه به</span>
+            <i class="db-pin db-pin--top" id="pinFilmTop"></i>
+            <i class="db-pin db-pin--l" id="pinFilmL"></i>
+            <i class="db-pin db-pin--r" id="pinFilmR"></i>
+          </article>
+
+          <figure class="db-pol db-pol--a"><img src="assets/ui/detective/pol-1.jpg" alt=""><i class="db-pin" id="pinPa"></i></figure>
+          <figure class="db-pol db-pol--b"><img src="assets/ui/detective/pol-2.jpg" alt=""><i class="db-pin" id="pinPb"></i></figure>
+          <figure class="db-pol db-pol--c"><img src="assets/ui/detective/pol-3.jpg" alt=""><i class="db-pin" id="pinPc"></i></figure>
+          <figure class="db-pol db-pol--d"><img src="assets/ui/detective/pol-4.jpg" alt=""><i class="db-pin" id="pinPd"></i></figure>
+
+          <div id="evList" style="display:contents"></div>
+        </div>
+        <div class="db-strings" id="strings"></div>
+      </div>
+
+      <div class="db-actions">
+        <div class="db-actions-start">
+          <button class="db-btn" id="reportBtn" type="button"><img src="assets/ui/detective/i-report.png" alt=""><span data-i18n="act.report">تقرير القضية</span></button>
+          <button class="db-btn" id="undoBtn" type="button"><img src="assets/ui/detective/i-undo.png" alt=""><span data-i18n="act.undo">تراجع عن الاختيار</span></button>
+        </div>
+        <button class="db-cta" id="accuseBtn" type="button"><img src="assets/ui/detective/i-lens.png" alt=""><span data-i18n="act.accuse">تأكيد الاتهام · كشف الكذبة</span></button>
+        <div class="db-actions-end">
+          <button class="db-btn" id="lensBtn" type="button"><img src="assets/ui/detective/i-lens.png" alt=""><span data-i18n="act.lens">استخدم وسيلة مساعدة: عدسة كاشفة</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW 2 — CHAPTER / EPISODES (mock: detective-board-1)
+         ============================================================ -->
+    <section class="db-view" id="view-chapter" hidden>
+      <header class="ch-nav">
+        <div class="ch-nav-links">
+          <a href="index.html" data-i18n="nav.home">الرئيسية</a><i>·</i>
+          <a href="story.html" class="is-on" data-i18n="nav.story">طور القصة</a><i>·</i>
+          <a href="rooms.html" data-i18n="nav.rooms">غرف اللعب</a><i>·</i>
+          <a href="shop.html" data-i18n="nav.shop">المتجر</a><i>·</i>
+          <a href="achievements.html" data-i18n="nav.ach">الإنجازات</a>
+        </div>
+        <a class="db-brand ch-brand" href="index.html">
+          <img src="pic/Logo.png" alt="Plot Twist">
+          <span class="db-brand-txt"><b>PLOT TWIST</b><small data-i18n="brand.tag">بول تويست · مسرح الجريمة</small></span>
+        </a>
+        <div class="ch-who">
+          <img src="assets/ui/av-01.jpg" alt="">
+          <span><b data-i18n="ch.who">أحمد السيماني</b><small data-i18n="ch.whoSub">المستوى 43 · فصل: المحقق</small></span>
+        </div>
+      </header>
+
+      <div class="ch-hero">
+        <img class="ch-hero-art" src="assets/ui/detective/hero-art.jpg" alt="">
+        <div class="ch-hero-txt">
+          <h2 data-i18n="ch.title">الفصل الأول: النص المفقود</h2>
+          <p data-i18n="ch.sub">قصة التحقيق الكبرى: من يملك الحكاية الأخيرة؟</p>
+        </div>
+        <div class="ch-badge">
+          <img src="assets/ui/av-05.jpg" alt="">
+          <span><b data-i18n="ch.badge">المحقق كمال</b><small data-i18n="ch.badgeSub">رئيس التحقيق</small></span>
+        </div>
+        <div class="ch-quote" data-i18n="ch.quote">«النص الأصلي اختفى قبل التصوير بساعة واحدة... هناك شخص في هذا الاستوديو يعرف أين ذهبت الحقيقة. ابحث عن الدليل قبل أن يبدأ العرض.»</div>
+      </div>
+
+      <div class="ch-task">
+        <img src="assets/ui/detective/i-lens.png" alt=""><span data-i18n="ch.task">المهمة: تتبّع المخرج المشتبه به</span>
+      </div>
+
+      <div class="ch-head">
+        <h3 data-i18n="ch.listTitle">قائمة الحلقات والمهام · الفصل الأول</h3>
+        <div class="ch-head-meta">
+          <span><span data-i18n="ch.progress">تقدم الفصل</span>: <b id="chProgress">3/6</b></span>
+          <span><img src="assets/ui/detective/i-star.png" alt=""><b id="chStars">9/18</b></span>
+          <span id="chDone" data-i18n="ch.done">3 مهام مكتملة</span>
+        </div>
+      </div>
+
+      <div class="ch-row" id="chRow">
+        <div class="ch-panel" id="chPanel">
+          <h4 data-i18n="ch.panel">مقتنيات الفصل</h4>
+          <div class="ch-row2"><span data-i18n="ch.found">مكتشف</span><b id="chFound">2/4</b></div>
+          <div class="ch-line"></div>
+          <div class="ch-row2"><span data-i18n="ch.points">النقاط المحققة</span><b id="chPoints">1,450</b></div>
+          <div class="ch-line"></div>
+          <div class="ch-row2"><span data-i18n="ch.reward">المكافأة النهائية</span></div>
+          <div class="ch-gift"><img src="assets/ui/detective/i-gift.png" alt=""><span data-i18n="ch.rewardName">حزمة المحقق الأسطورية</span></div>
+        </div>
+        <div id="chCards" style="display:contents"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="db-modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="db-modal-card">
+    <div class="db-modal-head">
+      <h3 id="modalTitle"></h3>
+      <button class="db-modal-x" id="modalX" type="button" aria-label="إغلاق">&times;</button>
+    </div>
+    <div class="db-modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="db-toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LANG_KEY = 'pt-detective-lang', THEME_KEY = 'pt-detective-theme';
+  var CASE_SECONDS = 60, LENS_COST = 150, INK_COST = 100, ACCUSE_POINTS = 250;
+
+  /* ---------------- strings: [arabic, english] ---------------- */
+  var S = {
+    'tab.board': ['لوحة التحقيق', 'The board'],
+    'tab.chapter': ['الفصل الأول', 'Chapter one'],
+    'brand.tag': ['بول تويست · مسرح الجريمة', 'Plot Twist · Crime theatre'],
+    'hud.detective': ['المحقق: كريم', 'Detective: Karim'],
+    'hud.mult': ['مضاعف المحقق x3', 'Detective multiplier x3'],
+    'hud.help': ['مساعدة', 'Help'],
+    'hud.sound': ['صوت', 'Sound'],
+    'hud.skip': ['تخطي', 'Skip'],
+    'hud.tools': ['الأداة المجمعة', 'Tool kit'],
+    'hud.muted': ['صامت', 'Muted'],
+    'ui.dark': ['ليلي', 'Dark'],
+    'ui.light': ['نهاري', 'Light'],
+    'act.report': ['تقرير القضية', 'Case report'],
+    'act.undo': ['تراجع عن الاختيار', 'Undo choice'],
+    'act.accuse': ['تأكيد الاتهام · كشف الكذبة', 'Confirm accusation · expose the lie'],
+    'act.lens': ['استخدم وسيلة مساعدة: عدسة كاشفة', 'Hint: revealing lens'],
+    'case.chip': ['القضية {n}: {name} · ', 'Case {n}: {name} · '],
+    'case.live': ['تحقيق نشط', 'investigation live'],
+    'case.meta': ['{k} من {m} أدلة على اللوحة · {l} محاولات', '{k} of {m} clues on the board · {l} lives'],
+    'ev.label': ['الدليل', 'Clue'],
+    'ev.lieTag': ['كذبة مكشوفة!', 'Lie exposed!'],
+    'ev.cleared': ['بريء', 'Cleared'],
+    'toast.pick': ['اختر دليلاً من اللوحة أولاً', 'Pick a clue from the board first'],
+    'toast.lensUsed': ['العدسة استُخدمت في هذه القضية', 'The lens was already used on this case'],
+    'toast.noCoins': ['كوينز غير كافية', 'Not enough coins'],
+    'toast.ink': ['تحليل الحبر: {name} بريء', 'Ink analysis: {name} is clear'],
+    'toast.solved': ['اتهام صحيح · +{p} عملة', 'Correct accusation · +{p} coins'],
+    'toast.wrong': ['اتهام خاطئ · فقدت محاولة', 'Wrong accusation · one life lost'],
+    'toast.next': ['قضية جديدة على اللوحة', 'A new case is on the board'],
+    'toast.skip': ['تم تخطي القضية بدون نقاط', 'Case skipped, no points'],
+    'toast.undo': ['تم إلغاء الاختيار', 'Choice cleared'],
+    'toast.mute': ['الصوت مقفول', 'Sound off'],
+    'toast.unmute': ['الصوت شغال', 'Sound on'],
+    'modal.help': ['إزاي تلعب', 'How to play'],
+    'help.1': ['كل قضية فيها أربعة أدلة على اللوحة، واحد بس فيهم كاذب.', 'Every case puts four clues on the board. Exactly one of them is a lie.'],
+    'help.2': ['دوس على الدليل اللي شاكك فيه، ثم اضغط «تأكيد الاتهام».', 'Tap the clue you suspect, then hit confirm accusation.'],
+    'help.3': ['العدسة الكاشفة بتكشف الدليل الكاذب بـ 150 عملة، وتحليل الحبر بيبرّئ دليلاً بـ 100.', 'The revealing lens exposes the false clue for 150 coins; ink analysis clears one clue for 100.'],
+    'help.4': ['الاتهام الغلط بيكلفك محاولة من التلاتة. لو خلصت المحاولات، القضية بتتقفل وتعيدها من الأول.', 'A wrong accusation costs one of your three lives. Lose them all and the case resets.'],
+    'help.online': ['عايز تلعب مع أصحابك في غرفة أونلاين؟', 'Want to play a live room with friends?'],
+    'help.onlineBtn': ['افتح غرفة كشف الكذبة', 'Open a Spot the Lie room'],
+    'modal.tools': ['الأداة المجمعة', 'Tool kit'],
+    'tools.lens': ['عدسة كاشفة', 'Revealing lens'],
+    'tools.lensSub': ['تكشف الدليل الكاذب على اللوحة', 'Marks the false clue on the board'],
+    'tools.ink': ['تحليل الحبر', 'Ink analysis'],
+    'tools.inkSub': ['يبرّئ دليلاً واحداً ويشيله من الشك', 'Clears one clue from suspicion'],
+    'tools.cost': ['{n} عملة', '{n} coins'],
+    'modal.report': ['تقرير القضية', 'Case report'],
+    'report.film': ['الفيلم', 'Film'],
+    'report.suspect': ['المشتبه به', 'Suspect'],
+    'report.claim': ['الادعاء', 'The claim'],
+    'report.truth': ['ما أثبته التحقيق', 'What the file proves'],
+    'report.clues': ['الأدلة', 'Clues'],
+    'report.verdict': ['الحكم', 'Verdict'],
+    'report.open': ['لسه مفتوحة', 'still open'],
+    'report.marked': ['محدد للاتهام', 'accused'],
+    'report.lie': ['الدليل الكاذب', 'the false clue'],
+    'report.clear': ['تم تبرئته', 'cleared'],
+    'modal.win': ['اتهام صحيح', 'Correct accusation'],
+    'modal.lose': ['اتهام خاطئ', 'Wrong accusation'],
+    'win.body': ['الدليل «{name}» هو الكذبة. {truth}', 'The clue “{name}” is the lie. {truth}'],
+    'win.points': ['العملات المكتسبة', 'Coins earned'],
+    'win.bonus': ['مضاعف المحقق', 'Multiplier'],
+    'win.next': ['القضية التالية', 'Next case'],
+    'lose.body': ['«{name}» مش هو الكذبة. الدليل الكاذب كان «{lie}».', '“{name}” is not the lie. The false clue was “{lie}”.'],
+    'lose.retry': ['حاول تاني', 'Try again'],
+    'fail.title': ['خلصت المحاولات', 'Out of lives'],
+    'fail.body': ['القضية {n} اتقفلت. تقدر تعيدها من الأول أو تروح للفصل.', 'Case {n} is closed. Restart it, or go back to the chapter list.'],
+    'fail.retry': ['أعد القضية', 'Restart case'],
+    'fail.chapter': ['روح للفصل', 'Go to the chapter'],
+    'time.title': ['الوقت خلص', 'Time is up'],
+    'time.body': ['القضية {n} خلص وقتها قبل ما تأكد الاتهام.', 'Time ran out on case {n} before you accused.'],
+    'ch.who': ['أحمد السيماني', 'Ahmed El-Semary'],
+    'ch.whoSub': ['المستوى 43 · فصل: المحقق', 'Level 43 · Chapter: detective'],
+    'ch.title': ['الفصل الأول: النص المفقود', 'Chapter one: the missing script'],
+    'ch.sub': ['قصة التحقيق الكبرى: من يملك الحكاية الأخيرة؟', 'The big investigation: who owns the last word?'],
+    'ch.badge': ['المحقق كمال', 'Detective Kamal'],
+    'ch.badgeSub': ['رئيس التحقيق', 'Lead investigator'],
+    'ch.quote': ['«النص الأصلي اختفى قبل التصوير بساعة واحدة... هناك شخص في هذا الاستوديو يعرف أين ذهبت الحقيقة. ابحث عن الدليل قبل أن يبدأ العرض.»', '“The original script vanished an hour before the shoot... someone in this studio knows where the truth went. Find the clue before the screening starts.”'],
+    'ch.task': ['المهمة: تتبّع المخرج المشتبه به', 'Mission: follow the suspect director'],
+    'ch.listTitle': ['قائمة الحلقات والمهام · الفصل الأول', 'Episodes and missions · chapter one'],
+    'ch.progress': ['تقدم الفصل', 'Chapter progress'],
+    'ch.done': ['{n} مهام مكتملة', '{n} missions done'],
+    'ch.panel': ['مقتنيات الفصل', 'Chapter artifacts'],
+    'ch.found': ['مكتشف', 'found'],
+    'ch.points': ['النقاط المحققة', 'Points earned'],
+    'ch.reward': ['المكافأة النهائية', 'Final reward'],
+    'ch.rewardName': ['حزمة المحقق الأسطورية', 'Legendary detective bundle'],
+    'ch.doneState': ['مكتملة', 'Complete'],
+    'ch.locked': ['مغلقة', 'Locked'],
+    'ch.current': ['الحالية', 'Current'],
+    'ch.pct': ['{n}% اكتمال · {c}', '{n}% complete · {c}'],
+    'ch.go': ['متابعة القصة', 'Continue the story'],
+    'ch.need': ['يتطلب إكمال الحلقة {n}', 'Needs episode {n}'],
+    'ch.end': ['نهاية الفصل الأول', 'End of chapter one'],
+    'ch.rewardLine': ['الجائزة: {n} عملة', 'Reward: {n} coins'],
+    'ch.mission': ['مهمة تحقق', 'Check mission'],
+    'ch.start': ['ابدأ الحلقة', 'Start episode'],
+    'ch.lockedNote': ['اقفل الحلقة اللي قبلها الأول', 'Finish the episode before it first'],
+    'nav.home': ['الرئيسية', 'Home'],
+    'nav.story': ['طور القصة', 'Story mode'],
+    'nav.rooms': ['غرف اللعب', 'Game rooms'],
+    'nav.shop': ['المتجر', 'Shop'],
+    'nav.ach': ['الإنجازات', 'Achievements']
+  };
+
+  function t(key, vars) {
+    var pair = S[key];
+    var out = pair ? (lang === 'en' ? pair[1] : pair[0]) : key;
+    if (vars) Object.keys(vars).forEach(function (k) { out = out.replace('{' + k + '}', vars[k]); });
+    return out;
+  }
+
+  /* ---------------- the cases ---------------- */
+  var CASES = [
+    {
+      n: 114,
+      name: ['غرفة المخرج', 'The director room'],
+      film: ['فيلم: لغز في منتصف الليل', 'Film: Midnight Mystery'],
+      filmSub: 'Midnight Mystery',
+      note: ['مسرح الجريمة: الفيلم المشتبه به', 'Crime scene: the suspect film'],
+      suspect: ['المخرج المساعد — سامي فؤاد', 'Assistant director — Samy Fouad'],
+      claim: ['قال إنه كان في غرفة المونتاج الساعة 11:40.', 'He says he was in the editing room at 11:40.'],
+      truth: ['سجل الكاميرا يثبت إنه دخل البهو 11:52 ومخرجش قبل 12:20.', 'The camera log shows him entering the lobby at 11:52 and not leaving before 12:20.'],
+      lie: 2,
+      clues: [
+        { t: ['شهادة الشاهد', 'Witness statement'], d: ['ادعى إنه كان في قاعة السينما وقت وقوع الجريمة.', 'Claims he was in the cinema hall when it happened.'], c: ['كنت في الصف السابع أشاهد العرض الأول.', 'I was in row seven watching the premiere.'], art: 'ev-1.jpg' },
+        { t: ['تذكرة السينما', 'Cinema ticket'], d: ['التذكرة تحمل تاريخاً مختلفاً عن ليلة الجريمة.', 'The ticket carries a different date from the night of the crime.'], c: ['التذكرة بتاعة ليلة 12 مارس.', 'The ticket is from the night of 12 March.'], art: 'ev-2.jpg' },
+        { t: ['تسجيل الكاميرا', 'Camera log'], d: ['قال إنه كان في غرفة المونتاج الساعة 11:40.', 'He says he was in the editing room at 11:40.'], c: ['التحقق: دخل البهو 11:52.', 'Check: he entered the lobby at 11:52.'], art: 'ev-3.jpg' },
+        { t: ['بصمات السلاح', 'Weapon prints'], d: ['البصمات تطابق المخرج المساعد ولبس البطل.', 'Prints match the assistant director and the lead costume.'], c: ['بصمة كاملة على بكرة الفيلم.', 'A full print on the film reel.'], art: 'ev-4.jpg' }
+      ]
+    },
+    {
+      n: 115,
+      name: ['ظل الكاميرا', 'Shadow of the camera'],
+      film: ['فيلم: ظل الكاميرا', 'Film: Camera Obscura'],
+      filmSub: 'Camera Obscura',
+      note: ['مسرح الجريمة: الاستوديو رقم 4', 'Crime scene: studio four'],
+      suspect: ['مدير التصوير — هالة منير', 'Cinematographer — Hala Mounir'],
+      claim: ['قالت إنها كانت بتظبط الإضاءة لوحدها في الاستوديو 4.', 'She says she was setting the lights alone in studio four.'],
+      truth: ['سجل الكهرباء يوضح إن الاستوديو 4 كان مقفول من 10 بالليل.', 'The power log shows studio four was shut from 10 pm.'],
+      lie: 0,
+      clues: [
+        { t: ['تقرير الكهرباء', 'Power report'], d: ['الاستوديو 4 كان شغال طول الليل.', 'Studio four stayed powered all night.'], c: ['استهلاك 40 كيلوواط لحد الفجر.', 'Forty kilowatts drawn until dawn.'], art: 'ev-4.jpg' },
+        { t: ['ظل على الحيط', 'Shadow on the wall'], d: ['ظل شخص واقف ورا الكاميرا في اللقطة 12.', 'A figure stands behind the camera in take twelve.'], c: ['الظل طوله 190 سم تقريباً.', 'The shadow measures about 190 cm.'], art: 'ev-3.jpg' },
+        { t: ['تذكرة المعدات', 'Equipment slip'], d: ['هالة استلمت عدسة 35مم الساعة 9:30.', 'Hala signed for a 35 mm lens at 9:30.'], c: ['توقيعها على وصل الاستلام.', 'Her signature is on the receipt.'], art: 'ev-2.jpg' },
+        { t: ['شهادة الحارس', 'Guard statement'], d: ['الحارس شافها داخلة الاستوديو 4 الساعة 11.', 'The guard saw her enter studio four at 11.'], c: ['دخلت ومعاها شنطة عدسات.', 'She went in with a lens bag.'], art: 'ev-1.jpg' }
+      ]
+    },
+    {
+      n: 116,
+      name: ['البكرة الأخيرة', 'The last reel'],
+      film: ['فيلم: الليلة الأخيرة', 'Film: Last Reel'],
+      filmSub: 'Last Reel',
+      note: ['مسرح الجريمة: غرفة العرض', 'Crime scene: the screening room'],
+      suspect: ['المونتير — طارق عز', 'Editor — Tarek Ezz'],
+      claim: ['قال إن البكرة الأخيرة كانت في الخزنة طول الليل.', 'He says the last reel stayed in the safe all night.'],
+      truth: ['الخزنة اتفتحت مرتين بعد نص الليل بكود طارق.', 'The safe opened twice after midnight with Tarek code.'],
+      lie: 3,
+      clues: [
+        { t: ['سجل الخزنة', 'Safe log'], d: ['الخزنة اتفتحت 12:40 و 1:15 بنفس الكود.', 'The safe opened at 12:40 and 1:15 with the same code.'], c: ['الكود بتاع طارق عز.', 'Tarek Ezz code.'], art: 'ev-4.jpg' },
+        { t: ['قطعة الفيلم', 'Film fragment'], d: ['لقوا 9 فريمات مقطوعة في سلة المونتاج.', 'Nine cut frames were found in the editing bin.'], c: ['الفريمات من مشهد النهاية.', 'The frames are from the final scene.'], art: 'ev-3.jpg' },
+        { t: ['شهادة مساعد المونتاج', 'Assistant editor'], d: ['قالت إن طارق طلب منها تمشي بدري.', 'She says Tarek sent her home early.'], c: ['مشيت 10:30 وهو قعد لوحده.', 'She left at 10:30 and he stayed alone.'], art: 'ev-1.jpg' },
+        { t: ['تذكرة العرض', 'Screening pass'], d: ['طارق حضر العرض التجريبي الساعة 8 ونص.', 'Tarek attended the test screening at 8:30.'], c: ['قعد في آخر صف لوحده.', 'He sat alone in the back row.'], art: 'ev-2.jpg' }
+      ]
+    }
+  ];
+
+  /* ---------------- the chapter ---------------- */
+  var EPISODES = [
+    { n: 1, t: ['الحلقة 1: مسرح الجريمة', 'Episode 1: the crime scene'], state: 'done', stars: 3, pct: 100, coins: 2250, note: ['تم العثور على المسودة الأولى', 'First draft recovered'], ico: 'i-report.png' },
+    { n: 2, t: ['الحلقة 2: تسجيل الكاميرا', 'Episode 2: camera log'], state: 'done', stars: 3, pct: 100, coins: 2250, note: ['تم العثور على بطاقة المشهد', 'Scene card recovered'], ico: 'i-lens.png' },
+    { n: 3, t: ['الحلقة 3: شهادة الشاهد', 'Episode 3: witness statement'], state: 'done', stars: 3, pct: 100, coins: 2250, note: ['تم العثور على شريط الصوت', 'Audio strip recovered'], ico: 'i-star.png' },
+    { n: 4, t: ['الحلقة 4: المشهد المحذوف', 'Episode 4: the deleted scene'], state: 'current', stars: 0, pct: 0, coins: 500, note: ['ابحث في أرشيف المونتاج السرّي وطابق شريط التأثير', 'Search the secret editing archive and match the effect strip'], ico: 'i-bolt.png' },
+    { n: 5, t: ['الحلقة 5: مواجهة المخرج الغامض', 'Episode 5: facing the masked director'], state: 'locked', need: 4, ico: 'i-lock.png' },
+    { n: 6, t: ['الحلقة 6: الحقيقة الأخيرة', 'Episode 6: the last truth'], state: 'locked', end: true, ico: 'i-lock.png' }
+  ];
+
+  var CHAPTER = { points: 1450, found: 2, total: 4 };
+
+  /* ---------------- state ---------------- */
+  var lang = 'ar', sound = true;
+  try { lang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ar'; } catch (e) {}
+  var state = {
+    ci: 0, picked: null, revealed: true, lives: 3, coins: 4850, mult: 3,
+    time: CASE_SECONDS, cleared: [], locked: false, timer: null, view: 'board'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var app = $('app');
+  var A = 'assets/ui/detective/';
+
+  function L(pair) { return pair ? (lang === 'en' ? pair[1] : pair[0]) : ''; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function el(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
+
+  /* ---------------- sound (tiny, no files) ---------------- */
+  var actx = null;
+  function beep(kind) {
+    if (!sound) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain();
+      var f = kind === 'bad' ? 180 : kind === 'good' ? 660 : 440;
+      o.type = kind === 'bad' ? 'sawtooth' : 'triangle';
+      o.frequency.value = f;
+      g.gain.value = 0.05;
+      o.connect(g); g.connect(actx.destination);
+      var now = actx.currentTime;
+      g.gain.setValueAtTime(0.05, now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+      if (kind === 'good') o.frequency.linearRampToValueAtTime(990, now + 0.16);
+      o.start(now); o.stop(now + 0.2);
+    } catch (e) {}
+  }
+
+  /* ---------------- toast + modal ---------------- */
+  var toastTimer = null;
+  function toast(msg, kind) {
+    var box = $('toast');
+    box.textContent = msg;
+    box.className = 'db-toast is-on' + (kind ? ' is-' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.className = 'db-toast'; }, 2600);
+  }
+  function openModal(title, nodes) {
+    $('modalTitle').textContent = title;
+    var body = $('modalBody');
+    body.innerHTML = '';
+    nodes.forEach(function (n) { body.appendChild(n); });
+    $('modal').classList.add('is-open');
+  }
+  function closeModal() { $('modal').classList.remove('is-open'); }
+
+  function mrow(label, value) {
+    var r = el('div', 'db-mrow');
+    r.appendChild(el('span', null, label));
+    r.appendChild(el('b', null, value));
+    return r;
+  }
+  function mbutton(text, cls, onClick) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  /* ---------------- theme + language ---------------- */
+  function applyTheme(mode) {
+    app.setAttribute('data-theme', mode);
+    document.documentElement.setAttribute('data-theme', mode);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', mode === 'light' ? '#F3F1FD' : '#080A12');
+    $('themeIcon').src = A + (mode === 'light' ? 'i-sun.png' : 'i-moon.png');
+    $('themeLabel').setAttribute('data-i18n', mode === 'light' ? 'ui.light' : 'ui.dark');
+    $('themeLabel').textContent = t(mode === 'light' ? 'ui.light' : 'ui.dark');
+    try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+    setTimeout(drawStrings, 60);
+  }
+
+  function applyLang(next) {
+    lang = next;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    $('langBtn').innerHTML = '<b>' + (lang === 'ar' ? 'EN' : 'ع') + '</b>';
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var k = nodes[i].getAttribute('data-i18n');
+      if (S[k]) nodes[i].textContent = t(k);
+    }
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    renderCase();
+    renderChapter();
+    renderLives();
+    updateHud();
+    setTimeout(drawStrings, 60);
+  }
+
+  /* ---------------- HUD ---------------- */
+  function renderLives() {
+    var box = $('lives');
+    box.innerHTML = '';
+    for (var i = 0; i < 3; i++) {
+      var img = el('img');
+      img.src = 'assets/ui/heart.png';
+      img.alt = '';
+      if (i >= state.lives) img.className = 'is-spent';
+      box.appendChild(img);
+    }
+  }
+  function updateHud() {
+    $('coinText').textContent = num(state.coins);
+    $('timerBox').style.setProperty('--p', Math.max(0, Math.round(state.time / CASE_SECONDS * 100)));
+    $('timerText').textContent = pad2(Math.floor(state.time / 60)) + ':' + pad2(state.time % 60);
+    $('timerBox').classList.toggle('is-low', state.time <= 10);
+  }
+  function startTimer() {
+    clearInterval(state.timer);
+    state.timer = setInterval(function () {
+      if (state.locked) return;
+      state.time -= 1;
+      updateHud();
+      if (state.time <= 0) {
+        clearInterval(state.timer);
+        timeUp();
+      }
+    }, 1000);
+  }
+
+  /* ---------------- the board ---------------- */
+  function currentCase() { return CASES[state.ci]; }
+
+  function renderCase() {
+    var c = currentCase();
+    $('filmTitle').textContent = L(c.film);
+    $('filmSub').textContent = lang === 'en' ? '' : c.filmSub;
+    $('filmNote').textContent = L(c.note);
+    $('caseChip').innerHTML = t('case.chip', { n: c.n, name: L(c.name) }) + '<em>' + t('case.live') + '</em>';
+    $('caseMeta').textContent = t('case.meta', { k: c.clues.length, m: c.clues.length, l: state.lives });
+    renderClues();
+    updateHud();
+    setTimeout(drawStrings, 80);
+  }
+
+  function renderClues() {
+    var c = currentCase();
+    var list = $('evList');
+    list.innerHTML = '';
+    c.clues.forEach(function (clue, i) {
+      var card = el('button', 'db-ev');
+      card.type = 'button';
+      card.setAttribute('data-ev', i);
+      card.setAttribute('aria-label', t('ev.label') + ' ' + pad2(i + 1) + ' — ' + L(clue.t));
+
+      var art = el('div', 'db-ev-art');
+      var img = el('img');
+      img.src = A + clue.art; img.alt = '';
+      art.appendChild(img);
+      art.appendChild(el('img', 'db-ev-lens')).src = A + 'magnifier.png';
+      art.appendChild(el('img', 'db-ev-stamp')).src = A + 'stamp.png';
+      art.appendChild(el('span', 'db-ev-lie-tag', t('ev.lieTag')));
+      card.appendChild(art);
+
+      var body = el('div', 'db-ev-body');
+      body.appendChild(el('div', 'db-ev-title', '<small>' + t('ev.label') + ' ' + pad2(i + 1) + '</small>' + L(clue.t)));
+      body.appendChild(el('p', 'db-ev-desc', L(clue.d)));
+      body.appendChild(el('p', 'db-ev-claim', L(clue.c)));
+      card.appendChild(body);
+
+      var pin = el('i', 'db-pin'); pin.id = 'pinEv' + i; card.appendChild(pin);
+      card.appendChild(el('i', 'db-clip'));
+
+      card.addEventListener('click', function () { pick(i); });
+      list.appendChild(card);
+    });
+    paintClues();
+  }
+
+  function paintClues() {
+    var cards = document.querySelectorAll('.db-ev');
+    for (var i = 0; i < cards.length; i++) {
+      var idx = Number(cards[i].getAttribute('data-ev'));
+      cards[i].classList.toggle('is-picked', state.picked === idx);
+      cards[i].classList.toggle('is-cleared', state.cleared.indexOf(idx) !== -1);
+      var lie = state.revealed && idx === currentCase().lie;
+      cards[i].classList.toggle('is-lie', lie);
+    }
+    $('caseMeta').textContent = t('case.meta', { k: currentCase().clues.length, m: currentCase().clues.length, l: state.lives });
+  }
+
+  function pick(i) {
+    if (state.locked) return;
+    state.picked = state.picked === i ? null : i;
+    beep('tick');
+    paintClues();
+  }
+
+  S['toast.inkNone'] = ['مفيش دليل تاني يتبرّأ', 'No other clue left to clear'];
+  S['report.status'] = ['الحالة', 'Status'];
+
+  function resetCase() {
+    state.picked = null;
+    state.revealed = false;
+    state.lives = 3;
+    state.cleared = [];
+    state.time = CASE_SECONDS;
+    state.locked = false;
+    renderLives();
+    renderCase();
+    startTimer();
+  }
+
+  function nextCase() {
+    state.ci = (state.ci + 1) % CASES.length;
+    resetCase();
+    toast(t('toast.next'));
+  }
+
+  function winModal(gain) {
+    var c = currentCase();
+    var nodes = [
+      el('p', null, t('win.body', { name: L(c.clues[c.lie].t), truth: L(c.truth) })),
+      mrow(t('win.points'), '+' + num(gain)),
+      mrow(t('win.bonus'), 'x' + state.mult),
+      mbutton(t('win.next'), 'db-cta', function () { closeModal(); nextCase(); })
+    ];
+    nodes[0].style.cssText = 'margin:0;font-size:12.5px;line-height:1.7;color:var(--db-dim)';
+    openModal(t('modal.win'), nodes);
+  }
+
+  function loseModal(i) {
+    var c = currentCase();
+    var nodes = [
+      el('p', null, t('lose.body', { name: L(c.clues[i].t), lie: L(c.clues[c.lie].t) })),
+      mrow(t('report.clues'), t('case.meta', { k: c.clues.length, m: c.clues.length, l: state.lives })),
+      mbutton(t('lose.retry'), 'db-cta', function () { closeModal(); state.locked = false; state.picked = null; state.time = CASE_SECONDS; paintClues(); updateHud(); startTimer(); })
+    ];
+    nodes[0].style.cssText = 'margin:0;font-size:12.5px;line-height:1.7;color:var(--db-dim)';
+    openModal(t('modal.lose'), nodes);
+  }
+
+  function failModal() {
+    var nodes = [
+      el('p', null, t('fail.body', { n: currentCase().n })),
+      mbutton(t('fail.retry'), 'db-cta', function () { closeModal(); resetCase(); }),
+      mbutton(t('fail.chapter'), 'db-btn', function () { closeModal(); resetCase(); setView('chapter'); })
+    ];
+    nodes[0].style.cssText = 'margin:0;font-size:12.5px;line-height:1.7;color:var(--db-dim)';
+    openModal(t('fail.title'), nodes);
+  }
+
+  function timeUp() {
+    state.locked = true;
+    var nodes = [
+      el('p', null, t('time.body', { n: currentCase().n })),
+      mbutton(t('fail.retry'), 'db-cta', function () { closeModal(); resetCase(); })
+    ];
+    nodes[0].style.cssText = 'margin:0;font-size:12.5px;line-height:1.7;color:var(--db-dim)';
+    openModal(t('time.title'), nodes);
+  }
+
+  function accuse() {
+    if (state.locked) return;
+    if (state.picked == null) { toast(t('toast.pick')); return; }
+    var c = currentCase(), i = state.picked;
+    state.locked = true;
+    clearInterval(state.timer);
+    if (i === c.lie) {
+      var gain = ACCUSE_POINTS * state.mult;
+      state.coins += gain;
+      state.revealed = true;
+      beep('good');
+      paintClues();
+      updateHud();
+      toast(t('toast.solved', { p: num(gain) }), 'good');
+      winModal(gain);
+    } else {
+      state.lives -= 1;
+      beep('bad');
+      renderLives();
+      paintClues();
+      toast(t('toast.wrong'), 'bad');
+      if (state.lives <= 0) failModal(); else loseModal(i);
+    }
+  }
+
+  function useLens() {
+    if (state.locked) return;
+    if (state.revealed) { toast(t('toast.lensUsed')); return; }
+    if (state.coins < LENS_COST) { toast(t('toast.noCoins'), 'bad'); return; }
+    state.coins -= LENS_COST;
+    state.revealed = true;
+    beep('good');
+    updateHud();
+    paintClues();
+  }
+
+  function useInk() {
+    if (state.locked) return;
+    var c = currentCase(), cand = [];
+    c.clues.forEach(function (_, i) {
+      if (i !== c.lie && state.cleared.indexOf(i) === -1 && state.picked !== i) cand.push(i);
+    });
+    if (!cand.length) { toast(t('toast.inkNone')); return; }
+    if (state.coins < INK_COST) { toast(t('toast.noCoins'), 'bad'); return; }
+    var pickI = cand[Math.floor(Math.random() * cand.length)];
+    state.coins -= INK_COST;
+    state.cleared.push(pickI);
+    beep('tick');
+    updateHud();
+    paintClues();
+    toast(t('toast.ink', { name: L(c.clues[pickI].t) }), 'good');
+  }
+
+  function undo() {
+    if (state.locked) return;
+    if (state.picked == null) return;
+    state.picked = null;
+    paintClues();
+    toast(t('toast.undo'));
+  }
+
+  function skipCase() {
+    if (state.locked) { nextCase(); return; }
+    clearInterval(state.timer);
+    toast(t('toast.skip'));
+    nextCase();
+  }
+
+  /* ---------------- modals: report, help, tools ---------------- */
+  function caseReport() {
+    var c = currentCase();
+    var nodes = [];
+    nodes.push(mrow(t('report.film'), L(c.film)));
+    nodes.push(mrow(t('report.suspect'), L(c.suspect)));
+    nodes.push(mrow(t('report.claim'), L(c.claim)));
+    nodes.push(mrow(t('report.truth'), L(c.truth)));
+    c.clues.forEach(function (clue, i) {
+      var status = state.revealed && i === c.lie ? t('report.lie')
+        : state.picked === i ? t('report.marked')
+        : state.cleared.indexOf(i) !== -1 ? t('report.clear')
+        : t('report.open');
+      nodes.push(mrow(pad2(i + 1) + ' · ' + L(clue.t), status));
+    });
+    openModal(t('modal.report'), nodes);
+  }
+
+  function helpModal() {
+    var nodes = [];
+    ['help.1', 'help.2', 'help.3', 'help.4'].forEach(function (k, i) {
+      var row = el('div', 'db-mstep');
+      row.appendChild(el('b', null, String(i + 1)));
+      row.appendChild(el('span', null, t(k)));
+      nodes.push(row);
+    });
+    var online = el('div', 'db-mrow');
+    online.appendChild(el('span', null, t('help.online')));
+    var a = el('a', 'db-btn', t('help.onlineBtn'));
+    a.href = 'spot-the-lie.html';
+    a.style.textDecoration = 'none';
+    online.appendChild(a);
+    nodes.push(online);
+    openModal(t('modal.help'), nodes);
+  }
+
+  function toolsModal() {
+    var nodes = [];
+    [[ 'tools.lens', 'tools.lensSub', A + 'i-lens.png', LENS_COST, useLens ],
+     [ 'tools.ink', 'tools.inkSub', A + 'i-toolbox.png', INK_COST, useInk ]].forEach(function (row) {
+      var b = el('button', 'db-toolitem');
+      b.type = 'button';
+      var img = el('img'); img.src = row[2]; img.alt = '';
+      b.appendChild(img);
+      var txt = el('span', null, '<b>' + t(row[0]) + '</b><small>' + t(row[1]) + '</small>');
+      b.appendChild(txt);
+      b.appendChild(el('em', null, t('tools.cost', { n: row[3] })));
+      b.addEventListener('click', function () { closeModal(); row[4](); });
+      nodes.push(b);
+    });
+    openModal(t('modal.tools'), nodes);
+  }
+
+  /* ---------------- chapter view ---------------- */
+  function renderChapter() {
+    var done = EPISODES.filter(function (e) { return e.state === 'done'; });
+    var stars = done.reduce(function (s, e) { return s + e.stars; }, 0);
+    $('chProgress').textContent = done.length + '/' + EPISODES.length;
+    $('chStars').textContent = stars + '/' + (EPISODES.length * 3);
+    $('chDone').textContent = t('ch.done', { n: done.length });
+    $('chFound').textContent = CHAPTER.found + '/' + CHAPTER.total;
+    $('chPoints').textContent = num(CHAPTER.points);
+
+    var box = $('chCards');
+    box.innerHTML = '';
+    EPISODES.forEach(function (ep) {
+      var card = el('button', 'ch-card is-' + ep.state);
+      card.type = 'button';
+      var top = el('div', 'ch-top');
+      var ico = el('img', 'ch-ico'); ico.src = A + ep.ico; ico.alt = '';
+      top.appendChild(ico);
+      top.appendChild(el('span', 'ch-num', t('ev.label') === 'Clue' ? 'EP ' + ep.n : 'حلقة ' + ep.n));
+      card.appendChild(top);
+
+      var title = L(ep.t).replace(/^(الحلقة|Episode)\s*\d+[:：]\s*/, '');
+      card.appendChild(el('div', 'ch-t', title));
+
+      if (ep.state === 'done') {
+        var st = el('span', 'ch-state is-done');
+        var ck = el('img'); ck.src = A + 'i-check.png'; ck.alt = '';
+        st.appendChild(ck);
+        st.appendChild(el('span', null, t('ch.doneState')));
+        card.appendChild(st);
+        var starsRow = el('div', 'ch-stars');
+        for (var s = 0; s < 3; s++) {
+          var si = el('img'); si.src = A + (s < ep.stars ? 'i-star.png' : 'i-star-off.png'); si.alt = '';
+          starsRow.appendChild(si);
+        }
+        card.appendChild(starsRow);
+        card.appendChild(el('div', 'ch-meta', t('ch.pct', { n: ep.pct, c: num(ep.coins) })));
+        card.appendChild(el('div', 'ch-note', L(ep.note)));
+      } else if (ep.state === 'current') {
+        card.appendChild(el('span', 'ch-state', t('ch.mission')));
+        card.appendChild(el('div', 'ch-meta', t('ch.rewardLine', { n: ep.coins })));
+        card.appendChild(el('div', 'ch-note', L(ep.note)));
+        var go = el('button', 'ch-go');
+        go.type = 'button';
+        var pi = el('img'); pi.src = A + 'i-play.png'; pi.alt = '';
+        go.appendChild(pi);
+        go.appendChild(el('span', null, t('ch.go')));
+        go.addEventListener('click', function (ev) { ev.stopPropagation(); startFromChapter(); });
+        card.appendChild(go);
+      } else {
+        var lk = el('span', 'ch-state');
+        var li = el('img'); li.src = A + 'i-lock.png'; li.alt = '';
+        lk.appendChild(li);
+        lk.appendChild(el('span', null, t('ch.locked')));
+        card.appendChild(lk);
+        card.appendChild(el('div', 'ch-note', ep.end ? t('ch.end') : t('ch.need', { n: ep.need })));
+      }
+
+      card.addEventListener('click', function () { episodeModal(ep); });
+      box.appendChild(card);
+    });
+  }
+
+  function episodeModal(ep) {
+    var nodes = [];
+    nodes.push(mrow(t('ch.listTitle'), L(ep.t)));
+    if (ep.state === 'done') {
+      nodes.push(mrow(t('ch.doneState'), ep.stars + '/3'));
+      nodes.push(mrow(t('ch.pct', { n: ep.pct, c: num(ep.coins) }).split('·')[0], t('ch.points')));
+      nodes.push(mrow(t('ch.note') || '', L(ep.note)));
+      nodes.push(el('p', null, L(ep.note)));
+    } else if (ep.state === 'current') {
+      nodes.push(mrow(t('ch.mission'), t('ch.rewardLine', { n: ep.coins })));
+      nodes.push(mrow(t('ch.panel'), t('ch.found') + ' ' + CHAPTER.found + '/' + CHAPTER.total));
+      nodes.push(mbutton(t('ch.start'), 'db-cta', function () { closeModal(); startFromChapter(); }));
+    } else {
+      nodes.push(mrow(t('ch.locked'), ep.end ? t('ch.end') : t('ch.need', { n: ep.need })));
+      nodes.push(el('p', null, t('ch.lockedNote')));
+    }
+    openModal(L(ep.t), nodes);
+  }
+
+  function startFromChapter() {
+    state.ci = 0;
+    resetCase();
+    setView('board');
+  }
+
+  /* ---------------- view switching ---------------- */
+  function setView(v) {
+    state.view = v;
+    $('view-board').hidden = v !== 'board';
+    $('view-chapter').hidden = v !== 'chapter';
+    var tabs = document.querySelectorAll('.db-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute('data-view') === v;
+      tabs[i].classList.toggle('is-on', on);
+      tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    if (v === 'board') { startTimer(); setTimeout(drawStrings, 80); }
+    else clearInterval(state.timer);
+  }
+
+  /* ---------------- red string web ---------------- */
+  function drawStrings() {
+    var wrap = $('strings');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    if (state.view !== 'board') return;
+    if (window.innerWidth < 760) return;
+    var board = $('board').getBoundingClientRect();
+    if (!board.width) return;
+    var pairs = [
+      ['pinFilmL', 'pinPa'], ['pinFilmL', 'pinPb'], ['pinFilmR', 'pinPd'], ['pinFilmR', 'pinPc'],
+      ['pinFilmL', 'pinEv0'], ['pinFilmR', 'pinEv3'], ['pinPb', 'pinEv1'], ['pinPc', 'pinEv2'],
+      ['pinEv0', 'pinEv1'], ['pinEv2', 'pinEv3']
+    ];
+    pairs.forEach(function (p) {
+      var a = $(p[0]), b = $(p[1]);
+      if (!a || !b) return;
+      var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      var x1 = ra.left + ra.width / 2 - board.left, y1 = ra.top + ra.height / 2 - board.top;
+      var x2 = rb.left + rb.width / 2 - board.left, y2 = rb.top + rb.height / 2 - board.top;
+      var len = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+      var ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+      var line = el('div', 'db-string');
+      line.style.left = x1 + 'px';
+      line.style.top = y1 + 'px';
+      line.style.width = len + 'px';
+      line.style.transform = 'rotate(' + ang + 'deg)';
+      wrap.appendChild(line);
+    });
+  }
+
+  /* ---------------- wiring ---------------- */
+  var tabs = document.querySelectorAll('.db-tab');
+  for (var ti = 0; ti < tabs.length; ti++) {
+    (function (btn) {
+      btn.addEventListener('click', function () { setView(btn.getAttribute('data-view')); });
+    })(tabs[ti]);
+  }
+
+  $('themeBtn').addEventListener('click', function () {
+    applyTheme(app.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+  });
+  $('langBtn').addEventListener('click', function () { applyLang(lang === 'ar' ? 'en' : 'ar'); });
+  $('accuseBtn').addEventListener('click', accuse);
+  $('lensBtn').addEventListener('click', useLens);
+  $('undoBtn').addEventListener('click', undo);
+  $('reportBtn').addEventListener('click', caseReport);
+  $('helpBtn').addEventListener('click', helpModal);
+  $('toolsBtn').addEventListener('click', toolsModal);
+  $('skipBtn').addEventListener('click', skipCase);
+  $('soundBtn').addEventListener('click', function () {
+    sound = !sound;
+    $('soundBtn').classList.toggle('is-muted', !sound);
+    var label = $('soundBtn').querySelector('span');
+    label.textContent = sound ? t('hud.sound') : t('hud.muted');
+    toast(sound ? t('toast.unmute') : t('toast.mute'));
+  });
+  $('modalX').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (ev) { if (ev.target === $('modal')) closeModal(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeModal(); });
+
+  var rTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(rTimer);
+    rTimer = setTimeout(drawStrings, 140);
+  });
+
+  /* ---------------- boot ---------------- */
+  var storedTheme = 'dark';
+  try { storedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('theme') === 'light' || qs.get('theme') === 'dark') storedTheme = qs.get('theme');
+  if (qs.get('lang') === 'en' || qs.get('lang') === 'ar') lang = qs.get('lang');
+  applyTheme(storedTheme === 'light' ? 'light' : 'dark');
+  renderLives();
+  applyLang(lang);
+  if (qs.get('view') === 'chapter') setView('chapter'); else startTimer();
+  setTimeout(drawStrings, 200);
+})();
+
+</script>
+</body>
+</html>
