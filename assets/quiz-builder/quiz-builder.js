@@ -5,6 +5,7 @@
    ========================================================================== */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, set, update, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { levelInfo } from '../ui/pt-level.mjs';
 
 const CFG = {
   apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -937,8 +938,7 @@ function initUser() {
   try {
     onValue(ref(db, "users_data/" + ME), (snap) => {
       const d = snap.val() || {};
-      const xp = Math.max(0, Math.floor(Number(d.xp) || 0));
-      const level = Math.floor(xp / 1000) + 1;
+      const level = levelInfo(d.xp).level;
       paintUser(ME, level, d.profilePic || null, Number(d.coins) || 0);
     }, () => { });
   } catch (e) { }
