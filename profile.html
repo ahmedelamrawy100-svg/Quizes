@@ -695,6 +695,20 @@
  let currentUserData = {};
   let currentTimelineEvents = null;
 
+  /* ── معادلة المستوى الموحّدة للموقع كله ─────────────────────────────
+     level = floor(xp/1000)+1 ، xpInLevel = xp-(level-1)*1000
+     نفس المعادلة اللي في quiz-core.js و leaderboard.html.
+     لما ينزل الهيلبر المشترك من الفاونديشن، بنستبدل الدالة دي بيه. */
+  const XP_PER_LEVEL = 1000;
+  function levelFromXp(xpRaw) {
+      const xp = Math.max(0, Math.floor(Number(xpRaw) || 0));
+      const level = Math.floor(xp / XP_PER_LEVEL) + 1;
+      const xpInLevel = xp - (level - 1) * XP_PER_LEVEL;
+      const pct = Math.max(0, Math.min(100, (xpInLevel / XP_PER_LEVEL) * 100));
+      return { xp: xp, level: level, xpInLevel: xpInLevel, pct: pct };
+  }
+  window.ptLevelFromXp = levelFromXp;
+
   function applyLanguage() {
       const t = translations[currentLang];
       document.documentElement.lang = currentLang;
@@ -876,14 +890,11 @@
           document.getElementById('coinsDisplay').innerText = coins;
           setNavCoin(coins);
           
-          let xpPerLevel = 500;
-          let maxLevel = 1000;
-          let level = Math.floor(xp / xpPerLevel) + 1;
-          if (level > maxLevel) level = maxLevel;
-          
-          document.getElementById('levelDisplay').innerText = level;
-          document.getElementById('xpProgressText').innerText = `${level} / ${maxLevel}`;
-          document.getElementById('xpProgressBar').style.width = `${(level / maxLevel) * 100}%`;
+          /* المستوى والبار من المعادلة الموحّدة: البار بيمتلي بالـ XP جوه المستوى الحالي */
+          const lvl = levelFromXp(xp);
+          document.getElementById('levelDisplay').innerText = lvl.level;
+          document.getElementById('xpProgressText').innerText = `${lvl.xpInLevel.toLocaleString('en-US')} / ${XP_PER_LEVEL.toLocaleString('en-US')} XP`;
+          document.getElementById('xpProgressBar').style.width = `${lvl.pct}%`;
           
           let streak = userData.streak || 0;
           document.getElementById('bestStreakDisplay').innerText = streak;
@@ -1192,6 +1203,10 @@
 
           const updates = {}; 
           updates[`users_data/${user}/lastLootBox`] = Date.now();
+
+          /* عدّاد الصناديق المفتوحة — نفس العدّاد اللي بيقراه إنجاز «أول صندوق» */
+          const boxSnap = await window.get(window.ref(window.db, `mystery_boxes/${user}/totalOpened`));
+          updates[`mystery_boxes/${user}/totalOpened`] = (boxSnap.exists() ? Number(boxSnap.val()) || 0 : 0) + 1;
 
           if (randomReward.type === 'coins') {
               const coinSnap = await window.get(window.ref(window.db, `users_data/${user}/coins`));

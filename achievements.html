@@ -97,7 +97,7 @@
 
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getDatabase, ref, onValue, get, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
   const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = getApps().length ? getApp() : initializeApp(cfg);
@@ -182,6 +182,23 @@
   const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
   const fmt = n => Number(n || 0).toLocaleString('en-US');
 
+  /* «كامل» لازم يقارن بعدد الإنجازات الفعلي، مش رقم مكتوب بالإيد */
+  (function () {
+    const comp = DEFS.find(a => a.id === 'completionist');
+    if (comp) comp.target = Math.max(1, DEFS.length - 1);
+  })();
+
+  /* ── معادلة المستوى الموحّدة (نفس profile.html و quiz-core.js) ── */
+  const XP_PER_LEVEL = 1000;
+  function levelFromXp(xpRaw) {
+    const xp = Math.max(0, Math.floor(Number(xpRaw) || 0));
+    const level = Math.floor(xp / XP_PER_LEVEL) + 1;
+    return { xp: xp, level: level, xpInLevel: xp - (level - 1) * XP_PER_LEVEL };
+  }
+
+  /* بيانات مش جوه users_data — بنقراها من مكانها الحقيقي مرة واحدة */
+  const EXTRA = { scores: null, friends: null, speedruns: null, boxes: 0, clans: null, loaded: false };
+
   function buildStats(d) {
     const inv = d.inventory || {};
     const itemsBought = Object.keys(inv).reduce((s, k) => s + (Number(inv[k]) || 0), 0);
@@ -191,6 +208,34 @@
       const t = hist[k] && (hist[k].time || hist[k].date || hist[k].ts);
       if (t) { try { days.add(new Date(t).toISOString().slice(0, 10)); } catch (e) {} }
     });
+
+    /* الإجابات الصحيحة والكويزات الكاملة من scores/{user}/{quiz}/{attempt}.
+       الموقع نفسه بيحسب الصحيح في شاشة الكويز كـ min(score, total) لكل محاولة،
+       فبنجمع نفس الرقم على كل المحاولات بدل ما نخترع رقم جديد. */
+    let correct = 0, perfect = 0;
+    const scores = EXTRA.scores || {};
+    Object.keys(scores).forEach(quizKey => {
+      const tries = scores[quizKey] || {};
+      Object.keys(tries).forEach(at => {
+        const a = tries[at] || {};
+        const total = Number(a.total) || 0;
+        if (!total) return;
+        const c = Math.max(0, Math.min(Number(a.score) || 0, total));
+        correct += c;
+        if (c >= total) perfect++;
+      });
+    });
+
+    /* سبرينتات: speedrun_scores/{pushId} = {user, quiz, score, total, time, date} */
+    const runs = EXTRA.speedruns || {};
+    const myRuns = Object.keys(runs).filter(k => String((runs[k] || {}).user || '').trim().toLowerCase() === me).length;
+
+    /* تيمات: users_data/{user}/main_teams/{id} = true ، والقائد = صاحب الـ clan */
+    const mainTeams = Object.keys(d.main_teams || {});
+    const clans = EXTRA.clans || {};
+    const myClans = Object.keys(d.joined_clans || {});
+    const leadsClan = myClans.some(id => String((clans[id] || {}).owner || '').trim().toLowerCase() === me);
+
     return {
       xp: Number(d.xp || 0),
       coins: Number(d.coins || 0),
@@ -202,25 +247,50 @@
       avatars_owned: Object.keys(d.cards || {}).length,
       quizzes_played: Object.keys(d.progress || {}).length,
       days_played: days.size,
-      perfect_quizzes: null,
-      correct_count: null,
-      level: null,
-      friends_count: null,
-      boxes_opened: null,
-      speedruns_played: null,
-      team_joined: null,
-      is_team_leader: null
+      perfect_quizzes: perfect,
+      correct_count: correct,
+      level: levelFromXp(d.xp).level,
+      friends_count: Object.keys(EXTRA.friends || {}).length,
+      boxes_opened: Number(EXTRA.boxes) || 0,
+      speedruns_played: myRuns,
+      team_joined: mainTeams.length > 0 ? 1 : 0,
+      is_team_leader: leadsClan ? 1 : 0
     };
+  }
+
+  const isOnMap = (unlocked, id) => unlocked[id] === true || unlocked[id] === 1 || (unlocked[id] && unlocked[id].unlocked === true);
+
+  /* الإنجاز اللي وصل لهدفه بيتقفل في الداتابيز — قبل كده محدش كان بيكتب
+     users_data/{user}/achievements خالص، فكل الإنجازات كانت بتفضل مقفولة للأبد. */
+  const granted = new Set();
+  function grantEarned(stats, unlocked) {
+    if (!me) return;
+    const toWrite = {};
+    DEFS.forEach(a => {
+      if (!a.stat) return;
+      if (isOnMap(unlocked, a.id) || granted.has(a.id)) return;
+      const cur = stats[a.stat];
+      if (cur === null || cur === undefined) return;
+      if (Number(cur) >= Number(a.target)) { toWrite[a.id] = true; granted.add(a.id); }
+    });
+    const ids = Object.keys(toWrite);
+    if (!ids.length) return;
+    update(ref(db, 'users_data/' + me + '/achievements'), toWrite).catch(() => {
+      ids.forEach(id => granted.delete(id));
+    });
   }
 
   function render(d) {
     const stats = buildStats(d || {});
     const unlocked = d && d.achievements ? d.achievements : {};
-    const isOn = id => unlocked[id] === true || unlocked[id] === 1 || (unlocked[id] && unlocked[id].unlocked === true);
+    const isOn = id => isOnMap(unlocked, id) || granted.has(id);
+
+    grantEarned(stats, unlocked);
 
     const total = DEFS.length;
     const done = DEFS.filter(a => isOn(a.id)).length;
     const pct = total ? Math.round((done / total) * 100) : 0;
+    stats.achievements_count = done;
 
     document.getElementById('achTitle').textContent = 'مكتمل: ' + done + ' من ' + total + ' إنجاز';
     document.getElementById('achXp').textContent = fmt(stats.xp) + ' XP';
@@ -252,8 +322,30 @@
     if (pill) pill.title = fmt(c) + ' كوين';
   }
 
+  let lastUserData = null;
+
+  async function loadExtras() {
+    if (!me) return;
+    const safe = p => p.catch(() => null);
+    const [scores, friends, speed, boxes, clans] = await Promise.all([
+      safe(get(ref(db, 'scores/' + me))),
+      safe(get(ref(db, 'friends/' + me))),
+      safe(get(ref(db, 'speedrun_scores'))),
+      safe(get(ref(db, 'mystery_boxes/' + me + '/totalOpened'))),
+      safe(get(ref(db, 'clans')))
+    ]);
+    EXTRA.scores = scores ? scores.val() : null;
+    EXTRA.friends = friends ? friends.val() : null;
+    EXTRA.speedruns = speed ? speed.val() : null;
+    EXTRA.boxes = boxes ? (Number(boxes.val()) || 0) : 0;
+    EXTRA.clans = clans ? clans.val() : null;
+    EXTRA.loaded = true;
+    if (lastUserData) render(lastUserData);
+  }
+
   if (!me) { render({}); } else {
-    onValue(ref(db, 'users_data/' + me), snap => render(snap.val() || {}));
+    onValue(ref(db, 'users_data/' + me), snap => { lastUserData = snap.val() || {}; render(lastUserData); });
+    loadExtras();
   }
 </script>
 <script type="module" src="theme-engine.js"></script>
