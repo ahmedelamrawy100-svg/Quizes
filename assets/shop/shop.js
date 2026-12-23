@@ -77,7 +77,7 @@ const T = {
     emptyNotifs:'مفيش إشعارات جديدة.', remove:'إزالة', checkout:'إتمام الشراء',
     catAssist:'وسيلة مساعدة', catBox:'صندوق غامض', catBoost:'مضاعف', catBundle:'حزمة',
     rLegendary:'إطار أسطوري', rEpic:'إطار ملحمي', rRare:'إطار نادر',
-    coin:'عملة', heroKicker:'حزمة الأسبوع', heroIncludes:'تتضمن:', endsIn:'ينتهي العرض خلال:',
+    coin:'عملة', free:'مجانًا', heroKicker:'حزمة الأسبوع', heroIncludes:'تتضمن:', endsIn:'ينتهي العرض خلال:',
     buyBundle:'شراء الحزمة الآن', sortDefault:'الافتراضي', sortAsc:'الأقل سعراً', sortDesc:'الأكثر سعراً', sortName:'الاسم',
     price:'السعر', balance:'رصيدك', after:'بعد الشراء', cancel:'إلغاء', confirm:'تأكيد الشراء', notNow:'مش دلوقتي',
     ok:'تمام', inCartAlready:'الحاجة دي في السلة بالفعل.', cartFull:'السلة وصلت الحد الأقصى.',
@@ -95,7 +95,7 @@ const T = {
     emptyNotifs:'No new notifications.', remove:'Remove', checkout:'Checkout',
     catAssist:'Power-up', catBox:'Mystery box', catBoost:'Multiplier', catBundle:'Bundle',
     rLegendary:'Legendary frame', rEpic:'Epic frame', rRare:'Rare frame',
-    coin:'coins', heroKicker:'Bundle of the week', heroIncludes:'Includes:', endsIn:'Ends in:',
+    coin:'coins', free:'Free', heroKicker:'Bundle of the week', heroIncludes:'Includes:', endsIn:'Ends in:',
     buyBundle:'Buy bundle now', sortDefault:'Default', sortAsc:'Lowest price', sortDesc:'Highest price', sortName:'Name',
     price:'Price', balance:'Your balance', after:'After purchase', cancel:'Cancel', confirm:'Confirm purchase', notNow:'Not now',
     ok:'OK', inCartAlready:'That item is already in your cart.', cartFull:'Your cart is full.',
@@ -229,8 +229,7 @@ function cardHTML(it) {
       '<p class="shop-card-desc">' + desc + '</p>' +
       '<div class="shop-card-meta">' +
         '<span class="shop-chip ' + chip.cls + '">' + chip.text + '</span>' +
-        '<span class="shop-price"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"/></svg>' +
-          fmt(priceOf(it)) + '<span class="cur">' + t('coin') + '</span></span>' +
+        priceMarkup(priceOf(it)) +
       '</div>' +
       '<button type="button" class="shop-buy' + (it.kind === 'frame' && owned ? ' shop-buy--owned' : '') + '"' +
         ' data-buy="' + it.id + '"' + (it.kind === 'frame' && owned ? ' disabled' : '') + '>' +
@@ -272,7 +271,7 @@ function renderHero() {
   if (!featured) return;
   $('heroTitle').textContent = nm(featured);
   $('heroSub').textContent = t('heroIncludes') + ' ' + ds(featured);
-  $('heroPrice').textContent = fmt(priceOf(featured));
+  paintHeroPrice();
   $('heroCta').setAttribute('data-buy', featured.id);
   tickClock();
 }
@@ -305,7 +304,7 @@ function renderCart() {
   const dot = $('cartDot');
   const n = cartCount();
   dot.hidden = n === 0; dot.textContent = n;
-  $('cartTotal').textContent = fmt(cartTotal()) + ' ' + t('coin');
+  $('cartTotal').textContent = cart.length ? priceText(cartTotal()) : fmt(0) + ' ' + t('coin');
   $('cartCheckout').disabled = cart.length === 0;
   $('cartCheckout').textContent = t('checkout');
   if (!cart.length) {
@@ -317,7 +316,7 @@ function renderCart() {
     return '<div class="cart-row" data-row="' + it.id + '">' +
       '<img src="' + srcOf(it) + '" alt="" loading="lazy">' +
       '<div class="info"><span class="name">' + nm(it) + '</span>' +
-      '<span class="unit">' + fmt(priceOf(it)) + ' ' + t('coin') + '</span></div>' +
+      '<span class="unit">' + priceText(priceOf(it)) + '</span></div>' +
       '<div class="qty"><button type="button" data-step="-1" aria-label="-" ><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-minus"/></svg></button>' +
       '<span>' + r.qty + '</span>' +
       '<button type="button" data-step="1" aria-label="+"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-plus"/></svg></button></div>' +
@@ -375,13 +374,61 @@ function priceOf(it) {
   return window.PTPricing ? window.PTPricing.price(base, window.PTPricing.cached().value) : base;
 }
 
+/* pricing.js resolves the account's ranks with one fetch and fires
+   'pt:rankready' when they land. Every card is painted before that, so until
+   it fires the page is showing the un-ranked price. These helpers read the
+   cached rank at paint time, and paintPrices() repaints everything once the
+   rank arrives. A rank that pays nothing reads as "free", never as "0". */
+function rankFree() {
+  return !!(window.PTPricing && typeof window.PTPricing.isFree === 'function' &&
+    window.PTPricing.isFree(window.PTPricing.cached().value));
+}
+function priceMarkup(n) {
+  if (rankFree()) return '<span class="shop-price">' + t('free') + '</span>';
+  return '<span class="shop-price"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"/></svg>' +
+    fmt(n) + '<span class="cur">' + t('coin') + '</span></span>';
+}
+function priceText(n) { return rankFree() ? t('free') : fmt(n) + ' ' + t('coin'); }
+function paintHeroPrice() {
+  if (!featured) return;
+  const free = rankFree();
+  $('heroPrice').textContent = free ? t('free') : fmt(priceOf(featured));
+  const cur = $('heroPrice').parentElement.querySelector('.cur');
+  if (cur) cur.style.display = free ? 'none' : '';
+}
+/* repaint every price on the page in place, once the rank is known */
+function paintPrices() {
+  document.querySelectorAll('.shop-card').forEach((card) => {
+    const it = BY_ID[card.getAttribute('data-id')];
+    const el = card.querySelector('.shop-price');
+    if (!it || !el) return;
+    const box = document.createElement('span');
+    box.innerHTML = priceMarkup(priceOf(it));
+    if (box.firstElementChild) el.replaceWith(box.firstElementChild);
+  });
+  paintHeroPrice();
+  document.querySelectorAll('#cartBody .cart-row').forEach((row) => {
+    const it = BY_ID[row.getAttribute('data-row')];
+    const unit = row.querySelector('.unit');
+    if (it && unit) unit.textContent = priceText(priceOf(it));
+  });
+  $('cartTotal').textContent = cart.length ? priceText(cartTotal()) : fmt(0) + ' ' + t('coin');
+  if (pending) fillModal(pending);
+  paintWallet();
+}
+window.addEventListener('pt:rankready', paintPrices);
+
 /* ---------- buying ---------- */
 async function purchase(it) {
   if (!me) throw new Error('login');
   /* one shared spend: it answers the SDK's cold first call, so a purchase on a
      page that is not listening to the balance still goes through */
-  const paid = await spendCoins(me, priceOf(it));
-  if (!paid.ok) throw new Error('insufficient');
+  const price = priceOf(it);
+  if (price > 0) {
+    const paid = await spendCoins(me, price);
+    if (!paid.ok) throw new Error('insufficient');
+  }
+  /* price 0 is a rank that pays nothing - nothing to charge, so nothing to spend */
   if (it.kind === 'frame') {
     await update(ref(db, 'users_data/' + me + '/ownedThemes'), { [it.id]: true });
   } else {
@@ -392,20 +439,24 @@ async function purchase(it) {
 function openModal(it) {
   if (!me) return toast(t('loginFirst'), 'err');
   pending = it;
+  fillModal(it);
+  $('buyModal').classList.add('is-on');
+  $('buyOk').focus();
+}
+function fillModal(it) {
   $('buyArt').src = srcOf(it);
   $('buyName').textContent = nm(it);
   $('buyDesc').textContent = it.cat === 'frames' ? (t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) + (it.seasonal ? ' · ' + ds(it) : '')) : ds(it);
-  $('buyPrice').textContent = fmt(priceOf(it)) + ' ' + t('coin');
+  const price = priceOf(it);
+  $('buyPrice').textContent = priceText(price);
   $('buyBalance').textContent = fmt(coins) + ' ' + t('coin');
-  const after = coins - priceOf(it);
+  const after = coins - price;
   const afterEl = $('buyAfter');
   afterEl.textContent = after >= 0 ? fmt(after) + ' ' + t('coin') : t('notEnough');
   afterEl.className = after >= 0 ? '' : 'warn';
   $('buyOk').disabled = after < 0;
   $('buyOk').textContent = t('confirm');
   $('buyCancel').textContent = t('cancel');
-  $('buyModal').classList.add('is-on');
-  $('buyOk').focus();
 }
 function closeModal() {
   $('buyModal').classList.remove('is-on');
@@ -567,4 +618,7 @@ paintWallet();
 paintUser();
 applyLang();
 renderCart();
+/* if pricing.js already resolved the rank before this module finished booting,
+   the event will not fire again - paint once with whatever is cached */
+paintPrices();
 setInterval(tickClock, 1000);
