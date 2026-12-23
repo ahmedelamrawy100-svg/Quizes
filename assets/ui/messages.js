@@ -1,0 +1,1113 @@
+/* ==========================================================================
+   messages.js — منطق شاشة الرسائل الخاصة (DM inbox)
+   بيقرا ويكتب على نفس فايربيز ريال-تايم-داتابيز اللي الموقع بيستخدمه:
+     chats/<a>_<b>        رسائل المحادثة (sender, text, time, type)
+     chats_meta/<room>    آخر قراءة / مثبت
+     friends/<user>       الأصدقاء
+     users_data/<user>    الصورة + XP + كوينز
+     presence/<user>      أونلاين / آخر ظهور
+     challenges/<user>    تحديات الكويز الواردة
+     rooms/<code>         غرفة المباراة
+     notifications / user_notifications   تنبيهات النظام
+   مفيش مكتبات: fetch مباشر على REST عشان الصفحة تفضل خفيفة.
+   ========================================================================== */
+
+const RTDB = 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com';
+const ME = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+const GUEST = !ME || ME === 'زائر' || ME === 'unknown';
+let LANG = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+
+/* ---------- نصوص ---------- */
+const I18N = {
+  ar: {
+    dms: 'الرسائل الخاصة',
+    system: 'تنبيهات النظام وتحديات الكويز',
+    searchPh: 'ابحث عن لاعب أو تحد...',
+    composerPh: 'اكتب رسالة أو ارسل تحديا...',
+    online: 'متصل الآن', offline: 'غير متصل', lastSeen: 'آخر ظهور', typing: 'يكتب الآن...',
+    noMsgs: 'لسه مفيش رسائل — ابدأ الكلام',
+    today: 'اليوم', yesterday: 'أمس', now: 'الآن',
+    preview: 'وضع المعاينة', previewHint: 'دي بيانات تجريبية — سجّل دخول عشان تشوف رسائلك الحقيقية',
+    emptyTitle: 'اختار محادثة',
+    emptyBody: 'من هنا بتتكلم مع أصحابك، وتبعتلهم تحديات كويز ١ ضد ١.',
+    invite: '1v1 Quiz Challenge Invite', target: 'النتيجة المطلوب تجاوزها', points: 'نقطة',
+    minutes: 'دقيقة', accept: 'قبول المبارزة', decline: 'رفض',
+    stPending: 'في انتظار ردك', stSent: 'مستنية رد الخصم', stAccepted: 'تم القبول — جاري فتح الغرفة',
+    stDeclined: 'اترفض', stGone: 'الغرفة اتقفلت',
+    call: 'مكالمة صوتية', video: 'مكالمة فيديو', info: 'معلومات', searchIn: 'بحث في المحادثة',
+    attach: 'إرفاق', emoji: 'إيموجي', mic: 'تسجيل صوتي', send: 'إرسال', back: 'رجوع',
+    theme: 'الوضع', lang: 'EN',
+    level: 'المستوى', coins: 'كوينز', xp: 'XP',
+    block: 'حظر', unblock: 'إلغاء الحظر', delChat: 'حذف المحادثة', close: 'إغلاق',
+    blockedNote: 'الطرف ده محظور — فك الحظر عشان تكمّل',
+    guestSend: 'وضع المعاينة: الرسالة مش هتتبعت لحد',
+    sentFail: 'الرسالة مبعتتش — اتأكد من النت',
+    bigFile: 'الملف كبير — خلي الصورة أصغر من 400 كيلو',
+    micDenied: 'مفيش صلاحية مايك — اسمح للمتصفح بالمايك',
+    recNow: 'جاري التسجيل... دوس تاني عشان تبعت',
+    noResults: 'مفيش نتائج',
+    results: 'نتيجة',
+    sysEmpty: 'مفيش تنبيهات جديدة',
+    noChallenges: 'مفيش تحديات واردة',
+    challenges: 'تحديات الكويز',
+    notifs: 'تنبيهات النظام',
+    newChallenge: 'تحدي جديد',
+    pickQuiz: 'اختار الكويز', pickPlayer: 'اختار الخصم', sendChallenge: 'ابعت التحدي',
+    cancel: 'إلغاء', confirm: 'تأكيد',
+    delAsk: 'تحذف المحادثة كلها؟ مش هينفع ترجع.',
+    deleted: 'تم حذف الرسالة',
+    you: 'أنت',
+    pollVote: 'دوس تختار',
+    contact: 'جهة اتصال',
+    openChat: 'مراسلة',
+    noPlayer: 'مفيش لاعبين',
+    sendChallengeOk: 'التحدي اتبعت',
+    sysType: 'نظام',
+    guestHint: 'سجّل دخول من الرئيسية عشان تبعت رسائل وتحديات',
+    errNet: 'النت وقع — بنحاول تاني',
+    allRead: 'مقروء',
+    unreadOne: 'رسالة جديدة',
+    player: 'لاعب'
+  },
+  en: {
+    dms: 'Private messages',
+    system: 'System alerts & quiz challenges',
+    searchPh: 'Search a player or a challenge...',
+    composerPh: 'Write a message or send a challenge...',
+    online: 'Online now', offline: 'Offline', lastSeen: 'Last seen', typing: 'typing...',
+    noMsgs: 'No messages yet — say hi',
+    today: 'Today', yesterday: 'Yesterday', now: 'now',
+    preview: 'Preview mode', previewHint: 'Demo data — sign in to see your real messages',
+    emptyTitle: 'Pick a conversation',
+    emptyBody: 'Talk to your friends here and send them 1v1 quiz challenges.',
+    invite: '1v1 Quiz Challenge Invite', target: 'Score to beat', points: 'points',
+    minutes: 'min', accept: 'Accept match', decline: 'Decline',
+    stPending: 'Waiting for your answer', stSent: 'Waiting for their answer', stAccepted: 'Accepted — opening the room',
+    stDeclined: 'Declined', stGone: 'Room closed',
+    call: 'Voice call', video: 'Video call', info: 'Info', searchIn: 'Search in chat',
+    attach: 'Attach', emoji: 'Emoji', mic: 'Voice note', send: 'Send', back: 'Back',
+    theme: 'Theme', lang: 'ع',
+    level: 'Level', coins: 'Coins', xp: 'XP',
+    block: 'Block', unblock: 'Unblock', delChat: 'Delete chat', close: 'Close',
+    blockedNote: 'This player is blocked — unblock to continue',
+    guestSend: 'Preview mode: nothing is sent',
+    sentFail: 'Message failed — check your connection',
+    bigFile: 'File too big — keep images under 400 KB',
+    micDenied: 'No microphone permission — allow mic in the browser',
+    recNow: 'Recording... tap again to send',
+    noResults: 'No results',
+    results: 'result(s)',
+    sysEmpty: 'No new alerts',
+    noChallenges: 'No incoming challenges',
+    challenges: 'Quiz challenges',
+    notifs: 'System alerts',
+    newChallenge: 'New challenge',
+    pickQuiz: 'Pick a quiz', pickPlayer: 'Pick an opponent', sendChallenge: 'Send challenge',
+    cancel: 'Cancel', confirm: 'Confirm',
+    delAsk: 'Delete this whole conversation? It cannot be undone.',
+    deleted: 'Message deleted',
+    you: 'You',
+    pollVote: 'Tap to vote',
+    contact: 'Contact',
+    openChat: 'Message',
+    noPlayer: 'No players',
+    sendChallengeOk: 'Challenge sent',
+    sysType: 'System',
+    guestHint: 'Sign in from the home page to send messages and challenges',
+    errNet: 'Connection lost — retrying',
+    allRead: 'Read',
+    unreadOne: 'new message',
+    player: 'Player'
+  }
+};
+const T = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ar[k] || k;
+
+/* ---------- أدوات ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const now = () => Date.now();
+const num = (n) => Number(n || 0).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US');
+const roomOf = (a, b) => [String(a).toLowerCase(), String(b).toLowerCase()].sort().join('_');
+const shortNum = (n) => {
+  n = Number(n || 0);
+  if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+  if (n >= 1e4) return Math.round(n / 1e3) + 'K';
+  return String(Math.round(n));
+};
+const AV_FALLBACK = ['assets/ui/av-01.jpg', 'assets/ui/av-02.jpg', 'assets/ui/av-03.jpg', 'assets/ui/av-04.jpg', 'assets/ui/av-05.jpg', 'assets/ui/av-06.jpg', 'assets/ui/pt-avatar-default.png'];
+function meAvatar() {
+  if (GUEST) return 'assets/ui/av-04.jpg';
+  const d = state.users[ME];
+  return (d && (d.profilePic || d.avatar)) || 'assets/ui/av-04.jpg';
+}
+function fallbackAv(u) {
+  let h = 0;
+  const s = String(u || 'x');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return AV_FALLBACK[h % AV_FALLBACK.length];
+}
+function avFor(u) {
+  const d = state.users[String(u || '').toLowerCase()];
+  const p = d && (d.profilePic || d.avatar);
+  return p || fallbackAv(u);
+}
+function nameFor(u) {
+  const k = String(u || '').toLowerCase();
+  if (!k) return T('player');
+  if (k === ME) return T('you');
+  const d = state.users[k];
+  return (d && (d.displayName || d.name)) || u;
+}
+function isOnline(u) {
+  const p = state.presence[String(u || '').toLowerCase()];
+  return !!(p && p.status === 'online' && now() - (p.last_seen || 0) < 5 * 60 * 1000);
+}
+function lastSeenTxt(u) {
+  const p = state.presence[String(u || '').toLowerCase()];
+  if (!p || !p.last_seen) return T('offline');
+  return T('lastSeen') + ' ' + relTime(p.last_seen);
+}
+function relTime(ts) {
+  if (!ts) return '';
+  const d = now() - ts;
+  const m = Math.floor(d / 60000);
+  if (m < 1) return T('now');
+  if (m < 60) return LANG === 'ar' ? 'د ' + m : m + 'm';
+  const h = Math.floor(m / 60);
+  if (h < 24 && new Date(ts).toDateString() === new Date().toDateString()) return LANG === 'ar' ? 'س ' + h : h + 'h';
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (new Date(ts).toDateString() === y.toDateString()) return T('yesterday');
+  return new Date(ts).toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
+}
+function dayLabel(ts) {
+  const d = new Date(ts), t = new Date();
+  if (d.toDateString() === t.toDateString()) return T('today');
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return T('yesterday');
+  return d.toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function timeTxt(ts) {
+  return new Date(ts).toLocaleTimeString(LANG === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+/* ---------- REST ---------- */
+async function getJSON(path) {
+  const qi = path.indexOf('?');
+  const url = qi === -1
+    ? RTDB + '/' + path + '.json'
+    : RTDB + '/' + path.slice(0, qi) + '.json' + path.slice(qi);
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function sendJSON(path, body, method) {
+  const r = await fetch(RTDB + '/' + path + '.json', {
+    method: method || 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json().catch(() => null);
+}
+const delJSON = (path) => fetch(RTDB + '/' + path + '.json', { method: 'DELETE' });
+
+/* ---------- حالة ---------- */
+const state = {
+  tab: 'dms',
+  active: null,          // username الطرف التاني
+  convos: [],            // [{other,name,pic,online,unread,last}]
+  msgs: [],              // رسائل المحادثة المفتوحة
+  users: {},
+  presence: {},
+  challenges: {},        // الواردة ليّا: key -> challenge
+  sentCh: {},            // بعتها أنا في الجلسة دي
+  notifs: [],
+  typing: {},
+  blocks: {},
+  lastRead: {},
+  find: '',
+  q: '',
+  allUsers: {},
+  demoThreads: {},
+  pollTimer: null,
+  listTimer: null,
+  sysTimer: null,
+  demoTimer: null,
+  recording: null,
+  netWarned: false,
+  blocked: false
+};
+
+/* ---------- بيانات المعاينة (للي مش مسجل دخول) ---------- */
+const DEMO_PEOPLE = {
+  ahmed_godfather: { displayName: 'أحمد "العرّاب"', displayNameEn: 'Ahmed "The Godfather"', profilePic: 'assets/ui/av-01.jpg' },
+  sara01: { displayName: 'سارة 01', displayNameEn: 'Sara 01', profilePic: 'assets/ui/av-02.jpg' },
+  karim: { displayName: 'كريم', displayNameEn: 'Karim', profilePic: 'assets/ui/av-03.jpg' },
+  faisal: { displayName: 'فيصل التميمي', displayNameEn: 'Faisal Al-Tamimi', profilePic: 'assets/ui/av-06.jpg' }
+};
+function demoData() {
+  const t = now();
+  state.users = Object.assign({}, DEMO_PEOPLE);
+  state.presence = { ahmed_godfather: { status: 'online', last_seen: t }, sara01: { status: 'online', last_seen: t }, karim: { status: 'online', last_seen: t }, faisal: { status: 'online', last_seen: t } };
+  const M = (o) => Object.assign({ id: 'd' + Math.random().toString(36).slice(2), sender: 'ahmed_godfather' }, o);
+  state.demoThreads = {
+    ahmed_godfather: [
+      M({ text: 'مرحبا يا بطل! جاهز لتحدي الحلقة القادمة؟', time: t - 120000 }),
+      M({ sender: 'me', text: 'أهلا أحمد! أكيد، هات ما عندك!', time: t - 60000 }),
+      M({ type: 'challenge', quiz: 'لغز الحلقة الكبرى', target: 850, minutes: 10, time: t - 40000, status: 'pending' }),
+      M({ text: 'لا تتأخر! التحدي ينتهي بعد ساعتين', time: t - 30000 })
+    ],
+    sara01: [
+      M({ sender: 'sara01', text: 'أهلا أحمد! أكيد، هات ما عندك!', time: t - 600000 })
+    ],
+    karim: [
+      M({ sender: 'karim', text: 'كريم البطل الأسطوري', time: t - 600000 })
+    ],
+    faisal: [
+      M({ sender: 'faisal', text: 'اما لا تتأخر، التحدي ينتهي بعد ساعتين؟', time: t - 600000 })
+    ]
+  };
+  state.convos = [
+    { other: 'ahmed_godfather', unread: 3, last: state.demoThreads.ahmed_godfather[3] },
+    { other: 'sara01', unread: 1, last: state.demoThreads.sara01[0] },
+    { other: 'karim', unread: 1, last: state.demoThreads.karim[0] },
+    { other: 'faisal', unread: 0, last: state.demoThreads.faisal[0] }
+  ];
+  state.notifs = [
+    { id: 'n1', title: 'صندوق يومي', message: 'فتحت صندوقك اليومي وحصلت على 50 كوينز', time: t - 3600000, type: 'reward' },
+    { id: 'n2', title: 'تحدي كويز', message: 'أحمد "العرّاب" بعتلك تحدي على «لغز الحلقة الكبرى»', time: t - 7200000, type: 'challenge' }
+  ];
+}
+
+/* ---------- تحميل ---------- */
+async function loadProfile(u) {
+  const k = String(u).toLowerCase();
+  if (state.users[k] && state.users[k]._loaded) return state.users[k];
+  try {
+    const d = await getJSON('users_data/' + k);
+    state.users[k] = Object.assign({ _loaded: true }, d || {});
+  } catch (e) { state.users[k] = { _loaded: true }; }
+  return state.users[k];
+}
+
+async function loadInbox(light) {
+  if (!light) {
+    const friends = (await getJSON('friends/' + ME)) || {};
+    const list = Object.keys(friends).filter((u) => String(u).toLowerCase() !== ME);
+    await Promise.all(list.map(loadProfile));
+    state.convos = await Promise.all(list.map(async (u) => {
+      const room = roomOf(ME, u);
+      let msgs = {}, lastRead = 0;
+      try { msgs = (await getJSON('chats/' + room + '?orderBy=%22%24key%22&limitToLast=40')) || {}; } catch (e) { }
+      try { lastRead = (await getJSON('chats_meta/' + room + '/lastRead/' + ME)) || 0; } catch (e) { }
+      state.lastRead[room] = lastRead;
+      const keys = Object.keys(msgs).sort();
+      const last = keys.length ? Object.assign({ id: keys[keys.length - 1] }, msgs[keys[keys.length - 1]]) : null;
+      const unread = keys.filter((k) => String(msgs[k].sender || '').toLowerCase() !== ME && (msgs[k].time || 0) > lastRead).length;
+      return { other: u, room, last, unread };
+    }));
+  } else {
+    await Promise.all(state.convos.map(async (c) => {
+      try {
+        const arr = await getJSON('chats/' + c.room + '?orderBy=%22%24key%22&limitToLast=1');
+        if (!arr) return;
+        const k = Object.keys(arr)[0];
+        if (c.last && c.last.id === k) return;
+        c.last = Object.assign({ id: k }, arr[k]);
+        if (String(c.last.sender || '').toLowerCase() !== ME && c.other !== state.active) c.unread = (c.unread || 0) + 1;
+      } catch (e) { }
+    }));
+  }
+  state.convos.sort((a, b) => ((b.last && b.last.time) || 0) - ((a.last && a.last.time) || 0));
+}
+
+async function loadPresence() {
+  try { state.presence = (await getJSON('presence')) || {}; } catch (e) { }
+}
+
+async function loadChallenges() {
+  try { state.challenges = (await getJSON('challenges/' + ME)) || {}; } catch (e) { state.challenges = {}; }
+}
+
+async function loadBlocks() {
+  try { state.blocks = (await getJSON('wa_blocks/' + ME)) || {}; } catch (e) { state.blocks = {}; }
+}
+
+async function loadNotifs() {
+  const out = [];
+  try {
+    const a = (await getJSON('notifications/' + ME)) || {};
+    Object.keys(a).forEach((k) => out.push(Object.assign({ id: k, src: 'notif' }, a[k])));
+  } catch (e) { }
+  try {
+    const b = (await getJSON('user_notifications/' + ME)) || {};
+    Object.keys(b).forEach((k) => { if (!out.some((x) => x.id === k)) out.push(Object.assign({ id: k, src: 'unotif' }, b[k])); });
+  } catch (e) { }
+  out.sort((x, y) => (y.time || 0) - (x.time || 0));
+  state.notifs = out.slice(0, 40);
+}
+
+async function loadThread(other) {
+  const room = roomOf(ME, other);
+  if (GUEST) {
+    state.msgs = (state.demoThreads[other] || []).slice();
+    return;
+  }
+  try {
+    const arr = await getJSON('chats/' + room + '?orderBy=%22$key%22&limitToLast=60');
+    state.msgs = arr ? Object.keys(arr).map((k) => Object.assign({ id: k }, arr[k])) : [];
+    state.msgs.sort((a, b) => (a.time || 0) - (b.time || 0));
+  } catch (e) { state.msgs = []; }
+}
+
+/* ---------- رندر: القائمة ---------- */
+function lastPreview(c) {
+  const m = c.last;
+  if (!m) return T('noMsgs');
+  if (m.deleted) return T('deleted');
+  if (m.type === 'image') return LANG === 'ar' ? 'صورة' : 'Photo';
+  if (m.type === 'voice') return LANG === 'ar' ? 'رسالة صوتية' : 'Voice note';
+  if (m.type === 'challenge') return (LANG === 'ar' ? 'تحدي كويز: ' : 'Quiz challenge: ') + (m.quiz || '');
+  if (m.type === 'poll') return (LANG === 'ar' ? 'استطلاع: ' : 'Poll: ') + (m.text || '');
+  if (m.type === 'contact') return (LANG === 'ar' ? 'جهة اتصال: ' : 'Contact: ') + (m.text || '');
+  return m.text || '';
+}
+
+function renderList() {
+  const box = $('#inboxList');
+  if (!box) return;
+  const q = state.q.trim().toLowerCase();
+
+  if (state.tab === 'system') { renderSystem(box, q); return; }
+
+  let items = state.convos.slice();
+  if (q) {
+    items = items.filter((c) => (nameFor(c.other) + ' ' + (lastPreview(c))).toLowerCase().includes(q));
+    // لاعيبة مش في الأصدقاء — نقدر نبدأ محادثة جديدة
+    Object.keys(state.allUsers).forEach((u) => {
+      if (u === ME || items.some((c) => String(c.other).toLowerCase() === u)) return;
+      if ((nameFor(u) + ' ' + u).toLowerCase().includes(q)) items.push({ other: u, unread: 0 });
+    });
+  }
+  if (!items.length) {
+    box.innerHTML = '<div class="sys-empty">' + (q ? esc(T('noResults')) : esc(T('noMsgs'))) + '</div>';
+    return;
+  }
+  box.innerHTML = items.map((c) => {
+    const u = String(c.other);
+    const on = isOnline(u);
+    const act = state.active === u ? ' is-active' : '';
+    return `<div class="convo${act}" data-open="${esc(u)}">
+      <div class="convo-av"><img src="${esc(avFor(u))}" alt=""><span class="dot${on ? ' on' : ''}"></span></div>
+      <div class="convo-main">
+        <div class="convo-name">${esc(nameFor(u))}</div>
+        <div class="convo-prev">${c.last && String(c.last.sender).toLowerCase() === ME ? '<span class="who">' + esc(T('you')) + ': </span>' : ''}${esc(lastPreview(c))}</div>
+      </div>
+      <div class="convo-side">
+        <div class="convo-time">${c.last ? esc(relTime(c.last.time)) : ''}</div>
+        ${c.unread ? `<div class="convo-badge">${c.unread > 99 ? '99+' : c.unread}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  $$('[data-open]', box).forEach((el) => { el.onclick = () => openChat(el.dataset.open); });
+}
+
+/* ---------- رندر: تبويب النظام ---------- */
+function challengeFile(ch) {
+  if (!ch) return null;
+  if (ch.quizFile) return ch.quizFile;
+  const k = String(ch.quiz || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return QUIZ_FILES[k] || null;
+}
+
+function renderSystem(box, q) {
+  const parts = [];
+  const chs = Object.keys(state.challenges || {}).map((k) => Object.assign({ key: k }, state.challenges[k]))
+    .filter((c) => c.status === 'pending')
+    .sort((a, b) => (b.time || 0) - (a.time || 0));
+  const sent = Object.keys(state.sentCh).map((k) => Object.assign({ key: k, sent: true }, state.sentCh[k]));
+
+  const match = (s) => !q || String(s || '').toLowerCase().includes(q);
+
+  const chRows = chs.filter((c) => match(c.quiz) || match(c.challenger)).map((c) => `
+    <div class="sys-item">
+      <div class="sys-ico">${ICO('swords')}</div>
+      <div>
+        <div class="sys-title">${esc(nameFor(c.challenger))} · ${esc(c.quiz || '')}</div>
+        <div class="sys-msg">${esc(LANG === 'ar' ? 'تحداك في كويز ١ ضد ١' : 'challenged you to a 1v1 quiz')}</div>
+        <div class="sys-meta">${esc(relTime(c.time))}</div>
+        <div class="sys-actions">
+          <button class="sys-btn is-gold" data-accept="${esc(c.key)}" data-code="${esc(c.roomCode || '')}">${esc(T('accept'))}</button>
+          <button class="sys-btn" data-decline="${esc(c.key)}" data-code="${esc(c.roomCode || '')}">${esc(T('decline'))}</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  const sentRows = sent.filter((c) => match(c.quiz) || match(c.other)).map((c) => `
+    <div class="sys-item">
+      <div class="sys-ico is-sys">${ICO('clock')}</div>
+      <div>
+        <div class="sys-title">${esc(c.quiz || '')} · ${esc(nameFor(c.other))}</div>
+        <div class="sys-msg">${esc(T('stSent'))}</div>
+        <div class="sys-meta">${esc(relTime(c.time))}</div>
+      </div>
+    </div>`).join('');
+
+  const notifRows = state.notifs.filter((n) => match(n.title) || match(n.message)).map((n) => `
+    <div class="sys-item">
+      <div class="sys-ico is-sys">${ICO('bell')}</div>
+      <div>
+        <div class="sys-title">${esc(n.title || T('sysType'))}</div>
+        <div class="sys-msg">${esc(n.message || '')}</div>
+        <div class="sys-meta">${esc(relTime(n.time))}</div>
+      </div>
+    </div>`).join('');
+
+  parts.push(`<div class="sys-head"><span>${esc(T('challenges'))}</span><span class="grow"></span><button class="sys-btn is-gold" id="newChallenge">${esc(T('newChallenge'))}</button></div>${chRows}${sentRows}${chRows || sentRows ? '' : `<div class="sys-empty" style="padding:10px 10px 4px">${esc(T('noChallenges'))}</div>`}`);
+  if (notifRows) parts.push(`<div class="sys-head"><span>${esc(T('notifs'))}</span></div>${notifRows}`);
+
+  box.innerHTML = parts.join('');
+  const nc = $('#newChallenge');
+  if (nc) nc.onclick = openChallengeDialog;
+  $$('[data-accept]', box).forEach((b) => { b.onclick = () => acceptChallenge(b.dataset.accept, b.dataset.code); });
+  $$('[data-decline]', box).forEach((b) => { b.onclick = () => declineChallenge(b.dataset.decline, b.dataset.code); });
+}
+
+/* ---------- رندر: المحادثة ---------- */
+function renderThreadHead() {
+  const head = $('#threadHead');
+  const other = state.active;
+  if (!other) { head.innerHTML = ''; return; }
+  const on = isOnline(other);
+  const typing = Object.keys(state.typing[roomOf(ME, other)] || {}).some((u) => u !== ME && now() - (state.typing[roomOf(ME, other)][u] || 0) < 6000);
+  const sub = typing ? `<span class="thread-sub is-typing">${esc(T('typing'))}</span>`
+    : on ? `<span class="thread-sub is-online">${esc(T('online'))}</span>`
+      : `<span class="thread-sub">${esc(lastSeenTxt(other))}</span>`;
+  head.innerHTML = `
+    <button class="icon-btn thread-back" id="btnBack" title="${esc(T('back'))}">${ICO('back')}</button>
+    <div class="thread-av"><img src="${esc(avFor(other))}" alt=""><span class="dot${on ? ' on' : ''}"></span></div>
+    <div class="thread-who">
+      <div class="thread-name">${esc(nameFor(other))}</div>
+      ${sub}
+    </div>
+    <div class="thread-actions">
+      <button class="icon-btn${state.find ? ' is-on' : ''}" id="btnFind" title="${esc(T('searchIn'))}">${ICO('search')}</button>
+      <span class="thread-sep"></span>
+      <button class="icon-btn" id="btnPhone2" title="${esc(T('call'))}">${ICO('phone')}</button>
+      <button class="icon-btn" id="btnVideo" title="${esc(T('video'))}">${ICO('video')}</button>
+      <button class="icon-btn" id="btnInfo" title="${esc(T('info'))}">${ICO('info')}</button>
+    </div>`;
+  $('#btnBack').onclick = () => { document.body.classList.remove('show-thread'); };
+  $('#btnInfo').onclick = openInfoSheet;
+  $('#btnPhone2').onclick = () => startCall('voice');
+  $('#btnVideo').onclick = () => startCall('video');
+  $('#btnFind').onclick = toggleFind;
+}
+
+function pendingChallengeFrom(other) {
+  const list = Object.keys(state.challenges || {}).map((k) => Object.assign({ key: k }, state.challenges[k]));
+  return list.filter((c) => c.status === 'pending' && String(c.challenger || '').toLowerCase() === String(other).toLowerCase())
+    .sort((a, b) => (b.time || 0) - (a.time || 0))[0] || null;
+}
+
+function challengeCard(ch, mine) {
+  const foe = String(ch.challenger || ch.other || state.active).toLowerCase();
+  const me = ME && ME !== 'me' ? ME : 'me';
+  const status = ch.status || 'pending';
+  const actions = status !== 'pending' ? `<div class="qinvite-state${status === 'declined' ? ' is-dead' : ''}">${esc(status === 'accepted' ? T('stAccepted') : T('stDeclined'))}</div>`
+    : mine ? `<div class="qinvite-state is-dead">${esc(T('stSent'))}</div>`
+      : `<div class="qinvite-actions">
+          <button class="qinvite-decline" data-ch-decline="${esc(ch.key || '')}" data-code="${esc(ch.roomCode || '')}">${esc(T('decline'))}</button>
+          <button class="qinvite-accept" data-ch-accept="${esc(ch.key || '')}" data-code="${esc(ch.roomCode || '')}">${ICO('swords')}<span>${esc(T('accept'))}</span></button>
+        </div>`;
+  return `<div class="qinvite" data-chcard>
+    <div class="qinvite-eyebrow"><span>${esc(T('invite'))}</span></div>
+    <div class="qinvite-title">${esc((LANG === 'ar' ? 'تحدي ١ ضد ١: ' : '1v1 challenge: ') + (ch.quiz || ''))}</div>
+    <div class="qinvite-sub">${esc(T('target'))} ${esc(ch.target || 850)} ${esc(T('points'))}</div>
+    <div class="qinvite-vs">
+      <img src="${esc(avFor(foe))}" alt="" class="is-foe">
+      <b>VS</b>
+      <img src="${esc(meAvatar())}" alt="">
+    </div>
+    <div class="qinvite-meta"><span>${ICO('clock')}${esc(ch.minutes || 10)} ${esc(T('minutes'))}</span></div>
+    ${actions}
+  </div>`;
+}
+
+function msgBody(m, other) {
+  if (m.deleted) return `<span class="deleted">${esc(T('deleted'))}</span>`;
+  const hl = (s) => {
+    const safe = esc(s);
+    if (!state.find) return safe;
+    const q = state.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safe.replace(new RegExp(q, 'gi'), (x) => '<mark class="hl">' + x + '</mark>');
+  };
+  if (m.type === 'image' && m.data) return `<img src="${esc(m.data)}" alt="">`;
+  if (m.type === 'voice' && m.data) return `<div class="voice" data-audio="${esc(m.data)}"><button class="va-btn" type="button">${ICO('play')}</button><div class="va-track"><i></i></div><span class="va-time">0:00</span></div>`;
+  if (m.type === 'poll') {
+    const opts = m.pollOptions || [];
+    const votes = m.votes || {};
+    const myVote = votes[ME];
+    const counts = opts.map((_, i) => Object.keys(votes).filter((u) => Number(votes[u]) === i).length);
+    const total = counts.reduce((a, b) => a + b, 0) || 1;
+    return `<div class="poll-q">${hl(m.text || '')}</div>` + opts.map((o, i) =>
+      `<button class="poll-opt${Number(myVote) === i ? ' mine' : ''}" data-vote="${i}" data-mid="${esc(m.id)}"><span>${hl(o)}</span><span class="pct">${Math.round(counts[i] / total * 100)}%</span></button>`).join('');
+  }
+  if (m.type === 'contact') {
+    const u = String(m.text || '').toLowerCase();
+    return `<div class="contact-chip"><img src="${esc(avFor(u))}" alt=""><div><b>${esc(nameFor(u))}</b><small>@${esc(u)} · ${esc(T('contact'))}</small></div></div>`;
+  }
+  return hl(m.text || '');
+}
+
+function renderThread() {
+  const body = $('#threadBody');
+  if (!body) return;
+  const other = state.active;
+  if (!other) {
+    body.innerHTML = `<div class="empty">
+      <img src="assets/ui/chat-empty.jpg" alt="">
+      <h3>${esc(T('emptyTitle'))}</h3>
+      <p>${esc(T('emptyBody'))}</p>
+    </div>`;
+    return;
+  }
+  const msgs = state.msgs.filter((m) => !state.find || String(m.text || '').toLowerCase().includes(state.find.toLowerCase()) || m.type === 'challenge');
+  if (!msgs.length) {
+    body.innerHTML = `<div class="empty"><img src="assets/ui/chat-empty.jpg" alt=""><h3>${esc(T('noMsgs'))}</h3><p>${esc(state.find ? T('noResults') : '')}</p></div>`;
+    return;
+  }
+  let html = '', lastDay = '';
+  msgs.forEach((m) => {
+    const ts = m.time || 0;
+    const dl = dayLabel(ts);
+    if (dl !== lastDay) { html += `<div class="day-sep"><span>${esc(dl)}</span></div>`; lastDay = dl; }
+    if (m.type === 'challenge') {
+      html += `<div class="row in"><img class="mini-av" src="${esc(avFor(m.sender || other))}" alt=""><div class="stack is-card">${challengeCard(m, false)}</div></div>`;
+      return;
+    }
+    const mine = String(m.sender || '').toLowerCase() === ME || String(m.sender || '').toLowerCase() === 'me';
+    const cls = (m.type === 'image' ? ' is-image' : m.type === 'voice' ? ' is-voice' : '');
+    const who = mine ? meAvatar() : avFor(m.sender || other);
+    const stamp = `<span class="t">${esc(timeTxt(ts))}</span>`;
+    const inner = msgBody(m, other) + (m.type === 'image' || m.type === 'voice' ? '' : stamp);
+    html += `<div class="row ${mine ? 'out' : 'in'}">
+      <img class="mini-av" src="${esc(who)}" alt="">
+      <div class="stack"><div class="bubble${cls}" dir="auto">${inner}</div></div>
+    </div>`;
+  });
+
+  // كارت التحدي المعلّق من الطرف التاني (لو مش موجود كرسالة)
+  const pc = pendingChallengeFrom(other);
+  if (pc && !state.find) {
+    html += `<div class="row in"><img class="mini-av" src="${esc(avFor(pc.challenger))}" alt=""><div class="stack is-card">${challengeCard(pc, false)}</div></div>`;
+  }
+  body.innerHTML = html;
+
+  $$('[data-ch-accept]', body).forEach((b) => { b.onclick = () => acceptChallenge(b.dataset.chAccept, b.dataset.code); });
+  $$('[data-ch-decline]', body).forEach((b) => { b.onclick = () => declineChallenge(b.dataset.chDecline, b.dataset.code); });
+  $$('[data-vote]', body).forEach((b) => {
+    b.onclick = async () => {
+      if (GUEST) { toast(T('guestSend')); return; }
+      const mid = b.dataset.mid, idx = Number(b.dataset.vote);
+      try { await sendJSON('chats/' + roomOf(ME, other) + '/' + mid + '/votes/' + ME, idx); await loadThread(other); renderThread(); } catch (e) { toast(T('sentFail')); }
+    };
+  });
+  body.scrollTop = body.scrollHeight;
+  bindVoices(body);
+}
+
+/* مشغل صوتي خفيف بدل مشغل المتصفح */
+function bindVoices(root) {
+  $$('[data-audio]', root).forEach((el) => {
+    const btn = el.querySelector('.va-btn');
+    const bar = el.querySelector('.va-track i');
+    const lab = el.querySelector('.va-time');
+    const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const au = new Audio(el.dataset.audio);
+    au.preload = 'metadata';
+    au.onloadedmetadata = () => {
+      if (!au.duration || !isFinite(au.duration)) return;
+      lab.textContent = fmt(au.duration);
+      el.classList.add('is-ready');
+    };
+    au.ontimeupdate = () => {
+      const d = au.duration;
+      if (d && isFinite(d)) {
+        bar.style.width = (au.currentTime / d * 100) + '%';
+        lab.textContent = fmt(au.currentTime) + ' / ' + fmt(d);
+      } else {
+        // تسجيلات المتصفح بتحفظ من غير مدة، فبنعرض الوقت المنقضي
+        lab.textContent = fmt(au.currentTime);
+      }
+    };
+    au.onended = () => { btn.classList.remove('is-playing'); bar.style.width = '0%'; lab.textContent = fmt(au.duration); btn.innerHTML = ICO('play'); };
+    btn.onclick = () => {
+      if (au.paused) {
+        au.play().catch(() => { });
+        btn.classList.add('is-playing');
+        btn.innerHTML = ICO('pause');
+      } else {
+        au.pause();
+        btn.classList.remove('is-playing');
+        btn.innerHTML = ICO('play');
+      }
+    };
+  });
+}
+
+/* ---------- فتح محادثة ---------- */
+async function openChat(u) {
+  if (!u) return;
+  state.active = String(u);
+  state.find = '';
+  document.body.classList.add('show-thread');
+  renderThreadHead();
+  renderList();
+  if (!GUEST) await loadProfile(u);
+  await loadThread(u);
+  renderThread();
+  renderThreadHead();
+  if (!GUEST) {
+    const room = roomOf(ME, u);
+    state.lastRead[room] = now();
+    sendJSON('chats_meta/' + room + '/lastRead/' + ME, now()).catch(() => { });
+    const c = state.convos.find((x) => String(x.other) === String(u));
+    if (c) { c.unread = 0; renderList(); }
+  }
+  const box = $('#composerInput');
+  if (box) box.focus();
+}
+
+/* ---------- إرسال ---------- */
+async function sendMessage(payload) {
+  const other = state.active;
+  if (!other) return;
+  if (GUEST) {
+    const m = Object.assign({ id: 'd' + now(), sender: 'me', time: now() }, payload);
+    (state.demoThreads[other] = state.demoThreads[other] || []).push(m);
+    state.msgs.push(m);
+    renderThread();
+    toast(T('guestSend'));
+    return;
+  }
+  const room = roomOf(ME, other);
+  const body = Object.assign({ sender: ME, time: now() }, payload);
+  try {
+    await sendJSON('chats/' + room, body, 'POST');
+    await loadThread(other);
+    renderThread();
+    refreshConvoPreview(other, body);
+  } catch (e) {
+    toast(T('sentFail'));
+  }
+}
+function refreshConvoPreview(other, body) {
+  const c = state.convos.find((x) => String(x.other) === String(other));
+  if (c) { c.last = Object.assign({ time: now() }, body); renderList(); }
+}
+
+/* ---------- تحديات ---------- */
+async function acceptChallenge(key, code) {
+  if (GUEST) { toast(T('guestSend')); return; }
+  if (!key) return;
+  try {
+    if (code) {
+      const room = await getJSON('rooms/' + code);
+      if (!room) {
+        await delJSON('challenges/' + ME + '/' + key);
+        toast(T('stGone'));
+        await loadChallenges(); renderThread(); renderList();
+        return;
+      }
+      await sendJSON('rooms/' + code + '/status', 'playing');
+      await sendJSON('rooms/' + code + '/player2_name', ME);
+    }
+    await delJSON('challenges/' + ME + '/' + key);
+    const ch = state.challenges[key] || {};
+    const file = challengeFile(ch);
+    delete state.challenges[key];
+    renderThread(); renderList();
+    if (file) { location.href = file + '.html?room=' + encodeURIComponent(code || '') + '&role=player2'; }
+  } catch (e) { toast(T('sentFail')); }
+}
+async function declineChallenge(key, code) {
+  if (GUEST) { toast(T('guestSend')); return; }
+  try {
+    if (key) await delJSON('challenges/' + ME + '/' + key);
+    if (code) await delJSON('rooms/' + code);
+    delete state.challenges[key];
+    renderThread(); renderList();
+  } catch (e) { toast(T('sentFail')); }
+}
+
+/* ---------- مكالمات (بتتحمّل عند الطلب) ---------- */
+async function startCall(kind) {
+  if (GUEST) { toast(T('guestSend')); return; }
+  if (!state.active) return;
+  try {
+    await import('../features/wa-calls.js');
+    if (window.WACalls && window.WACalls.start) window.WACalls.start(state.active);
+    else toast(T('errNet'));
+  } catch (e) { toast(T('errNet')); }
+}
+
+/* ---------- ورقة المعلومات ---------- */
+function openInfoSheet() {
+  const u = state.active;
+  if (!u) return;
+  const d = state.users[String(u).toLowerCase()] || {};
+  const xp = Number(d.xp || 0);
+  const lvl = Math.floor(Math.sqrt(xp / 100)) + 1;
+  const blocked = !!state.blocks[String(u).toLowerCase()];
+  $('#sheetBody').innerHTML = `
+    <button class="icon-btn sheet-close" id="sheetClose">${ICO('close')}</button>
+    <img class="sheet-av" src="${esc(avFor(u))}" alt="">
+    <div class="sheet-name">${esc(nameFor(u))}</div>
+    <div class="sheet-user" dir="ltr">@${esc(u)}</div>
+    <div class="sheet-stats">
+      <div class="sheet-stat"><b>${esc(String(lvl))}</b><small>${esc(T('level'))}</small></div>
+      <div class="sheet-stat"><b>${esc(shortNum(xp))}</b><small>${esc(T('xp'))}</small></div>
+      <div class="sheet-stat"><b>${esc(shortNum(d.coins))}</b><small>${esc(T('coins'))}</small></div>
+    </div>
+    <div class="sheet-rows">
+      <button class="sheet-row" id="shCall">${ICO('phone')}<span>${esc(T('call'))}</span></button>
+      <button class="sheet-row" id="shVideo">${ICO('video')}<span>${esc(T('video'))}</span></button>
+      <button class="sheet-row" id="shBlock">${ICO('ban')}<span>${esc(blocked ? T('unblock') : T('block'))}</span></button>
+      <button class="sheet-row is-danger" id="shDel">${ICO('trash')}<span>${esc(T('delChat'))}</span></button>
+    </div>`;
+  $('#sheet').classList.add('is-open');
+  $('#sheetClose').onclick = () => $('#sheet').classList.remove('is-open');
+  $('#shCall').onclick = () => startCall('voice');
+  $('#shVideo').onclick = () => startCall('video');
+  $('#shBlock').onclick = async () => {
+    if (GUEST) { toast(T('guestSend')); return; }
+    const k = String(u).toLowerCase();
+    try {
+      if (blocked) await delJSON('wa_blocks/' + ME + '/' + k);
+      else await sendJSON('wa_blocks/' + ME + '/' + k, true);
+      state.blocks[k] = !blocked;
+      state.blocked = !blocked;
+      openInfoSheet();
+      renderComposerState();
+    } catch (e) { toast(T('sentFail')); }
+  };
+  $('#shDel').onclick = async () => {
+    if (GUEST) { toast(T('guestSend')); return; }
+    const ok = await confirmDialog(T('delAsk'));
+    if (!ok) return;
+    try {
+      await delJSON('chats/' + roomOf(ME, u));
+      state.msgs = [];
+      $('#sheet').classList.remove('is-open');
+      renderThread();
+      const c = state.convos.find((x) => String(x.other) === String(u));
+      if (c) { c.last = null; renderList(); }
+    } catch (e) { toast(T('sentFail')); }
+  };
+}
+
+/* ---------- مربع حوار ---------- */
+function dialog(html) {
+  const wrap = $('#dlg');
+  $('#dlgBody').innerHTML = html;
+  wrap.classList.add('is-open');
+  return wrap;
+}
+function closeDialog() { $('#dlg').classList.remove('is-open'); }
+function confirmDialog(text) {
+  return new Promise((res) => {
+    dialog(`<div class="dlg-title">${esc(text)}</div>
+      <div class="dlg-actions"><button class="sys-btn" id="dlgNo">${esc(T('cancel'))}</button>
+      <button class="sys-btn is-gold" id="dlgYes">${esc(T('confirm'))}</button></div>`);
+    $('#dlgNo').onclick = () => { closeDialog(); res(false); };
+    $('#dlgYes').onclick = () => { closeDialog(); res(true); };
+  });
+}
+function openChallengeDialog() {
+  const friends = state.convos.map((c) => String(c.other));
+  const opts = Object.keys(QUIZ_FILES).map((k) => `<option value="${esc(k)}">${esc(QUIZ_FILES[k])}</option>`).join('');
+  const ppl = friends.length ? friends.map((u) => `<option value="${esc(u)}">${esc(nameFor(u))}</option>`).join('') : `<option value="">${esc(T('noPlayer'))}</option>`;
+  dialog(`<div class="dlg-title">${esc(T('newChallenge'))}</div>
+    <label class="dlg-lab">${esc(T('pickQuiz'))}</label>
+    <select class="dlg-sel" id="chQuiz">${opts}</select>
+    <label class="dlg-lab">${esc(T('pickPlayer'))}</label>
+    <select class="dlg-sel" id="chWho">${ppl}</select>
+    <div class="dlg-actions"><button class="sys-btn" id="dlgNo">${esc(T('cancel'))}</button>
+    <button class="sys-btn is-gold" id="dlgSend">${esc(T('sendChallenge'))}</button></div>`);
+  $('#dlgNo').onclick = closeDialog;
+  $('#dlgSend').onclick = async () => {
+    const quizKey = $('#chQuiz').value;
+    const who = $('#chWho').value;
+    if (!who) { toast(T('noPlayer')); return; }
+    closeDialog();
+    await sendChallenge(who, quizKey);
+  };
+}
+
+async function sendChallenge(other, quizKey) {
+  const quiz = QUIZ_FILES[quizKey] || quizKey;
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  if (GUEST) { toast(T('guestSend')); return; }
+  try {
+    await sendJSON('rooms/' + code, {
+      player1_score: null, player2_score: null, status: 'waiting',
+      quizType: quizKey, created_at: now(), player1_name: ME
+    });
+    const res = await sendJSON('challenges/' + String(other).toLowerCase(), {
+      challenger: ME, quiz: quiz, quizFile: quizKey, communityId: null,
+      roomCode: code, status: 'pending', time: now(), target: 850, minutes: 10
+    }, 'POST');
+    const key = (res && res.name) || code;
+    state.sentCh[key] = { other, quiz, time: now() };
+    toast(T('sendChallengeOk'));
+    if (state.tab === 'system') renderList();
+  } catch (e) { toast(T('sentFail')); }
+}
+
+/* ---------- بحث داخل المحادثة ---------- */
+function toggleFind() {
+  if (state.find) { state.find = ''; renderThread(); renderThreadHead(); return; }
+  const q = prompt(T('searchIn'));
+  state.find = (q || '').trim();
+  renderThread(); renderThreadHead();
+}
+
+/* ---------- مربع الكتابة ---------- */
+function syncSendBtn() {
+  const ta = $('#composerInput'), b = $('#btnSend');
+  if (!ta || !b) return;
+  b.classList.toggle('is-ready', !!ta.value.trim());
+}
+
+function renderComposerState() {
+  const blocked = state.active && state.blocks[String(state.active).toLowerCase()];
+  const ta = $('#composerInput');
+  if (!ta) return;
+  ta.disabled = !!blocked;
+  ta.placeholder = blocked ? T('blockedNote') : T('composerPh');
+  $('#btnSend').disabled = !!blocked;
+}
+
+/* ---------- توست ---------- */
+let toastT = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('is-on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('is-on'), 2600);
+}
+
+/* ---------- ثيم / لغة ---------- */
+function applyTheme() {
+  const th = localStorage.getItem('pt-theme') === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', th);
+  document.body.setAttribute('data-theme', th);
+  const b = $('#btnTheme');
+  if (b) b.innerHTML = th === 'light' ? ICO('moon') : ICO('sun');
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl';
+  $$('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
+  $$('[data-i18n-ph]').forEach((el) => { el.placeholder = T(el.dataset.i18nPh); });
+  $$('[data-i18n-title]').forEach((el) => { el.title = T(el.dataset.i18nTitle); });
+  const b = $('#btnLang');
+  if (b) b.textContent = T('lang');
+}
+
+/* ---------- الاستطلاع ---------- */
+function startPolling() {
+  clearInterval(state.pollTimer); clearInterval(state.listTimer); clearInterval(state.sysTimer);
+  if (GUEST) return;
+  state.pollTimer = setInterval(async () => {
+    if (!state.active || document.hidden) return;
+    const other = state.active;
+    await loadThread(other);
+    try { state.typing = (await getJSON('typing/' + roomOf(ME, other))) || state.typing; } catch (e) { }
+    if (state.active === other) { renderThread(); renderThreadHead(); }
+  }, 6000);
+
+  state.listTimer = setInterval(async () => {
+    if (document.hidden) return;
+    await loadPresence();
+    try { await loadInbox(true); } catch (e) { }
+    try { await loadChallenges(); } catch (e) { }
+    renderList();
+    if (state.active) { renderThreadHead(); }
+  }, 25000);
+
+  state.sysTimer = setInterval(async () => {
+    if (document.hidden || state.tab !== 'system') return;
+    await loadNotifs(); renderList();
+  }, 45000);
+}
+
+/* ---------- التهيئة ---------- */
+async function boot() {
+  // ?theme=light / ?lang=en — لينكات مشاركة بتفتح بالشكل المطلوب
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('theme') === 'light' || qp.get('theme') === 'dark') localStorage.setItem('pt-theme', qp.get('theme'));
+  if (qp.get('lang') === 'en' || qp.get('lang') === 'ar') { LANG = qp.get('lang'); localStorage.setItem('lang', LANG); }
+  applyTheme();
+  applyLang();
+
+  // أدوات الشريط
+  $('#btnTheme').onclick = () => {
+    localStorage.setItem('pt-theme', localStorage.getItem('pt-theme') === 'light' ? 'dark' : 'light');
+    applyTheme();
+  };
+  $('#btnLang').onclick = () => {
+    LANG = LANG === 'en' ? 'ar' : 'en';
+    localStorage.setItem('lang', LANG);
+    applyLang(); renderList(); renderThreadHead(); renderThread(); renderComposerState();
+  };
+
+  // تبويبات
+  $$('.inbox-tab').forEach((b) => {
+    b.onclick = () => {
+      state.tab = b.dataset.tab;
+      $$('.inbox-tab').forEach((x) => x.classList.toggle('is-active', x === b));
+      renderList();
+    };
+  });
+
+  // بحث
+  const s = $('#searchInput');
+  s.oninput = () => { state.q = s.value; renderList(); };
+
+  // الكتابة
+  const ta = $('#composerInput');
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px'; };
+  ta.addEventListener('input', () => {
+    grow();
+    syncSendBtn();
+    if (GUEST || !state.active) return;
+    const room = roomOf(ME, state.active);
+    sendJSON('typing/' + room + '/' + ME, now()).catch(() => { });
+    clearTimeout(ta._t);
+    ta._t = setTimeout(() => delJSON('typing/' + room + '/' + ME).catch(() => { }), 2500);
+  });
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
+  });
+  $('#btnSend').onclick = doSend;
+  $('#btnAttach').onclick = () => $('#fileInput').click();
+  $('#fileInput').onchange = onFile;
+  $('#btnMic').onclick = toggleRecord;
+  $('#btnEmoji').onclick = (e) => { e.stopPropagation(); $('#emojiPop').classList.toggle('is-open'); };
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#emojiPop') && !e.target.closest('#btnEmoji')) $('#emojiPop').classList.remove('is-open');
+  });
+  $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') closeDialog(); });
+
+  // إيموجي
+  const EMO = ['😀', '😄', '😁', '😅', '😂', '🙂', '😉', '😍', '😎', '🤔', '😴', '😭', '😡', '🥳', '😱', '🤝', '👍', '👎', '👏', '🔥', '💀', '🎯', '🏆', '💎', '⚡', '❤️', '💜', '🎉'];
+  $('#emojiPop').innerHTML = EMO.map((c) => `<button type="button" data-emo="${esc(c)}">${c}</button>`).join('');
+  $$('[data-emo]').forEach((b) => {
+    b.onclick = () => { ta.value += b.dataset.emo; ta.focus(); grow(); };
+  });
+
+  // بيانات
+  if (GUEST) {
+    demoData();
+    state.allUsers = DEMO_PEOPLE;
+    $('#previewChip').style.display = '';
+    renderList();
+    renderThread();
+    const first = new URLSearchParams(location.search).get('to');
+    if (first) openChat(first);
+    else if (state.convos.length && window.innerWidth > 900) openChat(state.convos[0].other);
+    renderComposerState();
+    return;
+  }
+
+  $('#previewChip').style.display = 'none';
+  renderList();
+  await Promise.all([loadPresence(), loadChallenges(), loadBlocks()]);
+  await loadProfile(ME);
+  try { state.allUsers = (await getJSON('usernames')) || {}; } catch (e) { }
+  try { await loadInbox(); } catch (e) { toast(T('errNet')); }
+  try { await loadNotifs(); } catch (e) { }
+  renderList();
+  renderThread();
+  renderComposerState();
+
+  const to = new URLSearchParams(location.search).get('to');
+  if (to) { await openChat(to); }
+  else if (state.convos.length && window.innerWidth > 900) { await openChat(state.convos[0].other); }
+  startPolling();
+}
+
+/* ---------- إرسال / مرفقات / صوت ---------- */
+function doSend() {
+  const ta = $('#composerInput');
+  const text = ta.value.trim();
+  if (!text || !state.active) return;
+  ta.value = '';
+  ta.style.height = 'auto';
+  syncSendBtn();
+  sendMessage({ text });
+}
+
+function onFile(e) {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 400 * 1024) { toast(T('bigFile')); return; }
+  const fr = new FileReader();
+  fr.onload = () => sendMessage({ type: 'image', data: String(fr.result), text: '' });
+  fr.readAsDataURL(f);
+}
+
+async function toggleRecord() {
+  const btn = $('#btnMic');
+  if (state.recording) {
+    state.recording.stop();
+    return;
+  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast(T('micDenied')); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { toast(T('micDenied')); return; }
+  const rec = new MediaRecorder(stream);
+  const chunks = [];
+  rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    state.recording = null;
+    btn.classList.remove('is-rec');
+    if (!chunks.length) return;
+    const blob = new Blob(chunks, { type: 'audio/webm' });
+    if (blob.size > 900 * 1024) { toast(T('bigFile')); return; }
+    const fr = new FileReader();
+    fr.onload = () => sendMessage({ type: 'voice', data: String(fr.result), text: '' });
+    fr.readAsDataURL(blob);
+  };
+  rec.start();
+  state.recording = rec;
+  btn.classList.add('is-rec');
+  toast(T('recNow'));
+  setTimeout(() => { if (state.recording === rec) rec.stop(); }, 60000);
+}
+
+/* ---------- خريطة الكويزات (نفس مفاتيح notifications.js) ---------- */
+const QUIZ_FILES = {
+  ahmedwaahmed: 'Ahmed Wa Ahmed Quiz', akhyfok: 'Akhy Fok El Shagara Quiz', annabelle: 'Annabelle Quiz',
+  avatar: 'Avatar Quiz', avengers: 'Avengers Quiz', bahebak: 'Bahebak Quiz', barshama: 'Barshama Quiz',
+  beitelruby: 'Beit El Ruby Quiz', birdsofprey: 'Birds of Prey Quiz', conjuring: 'Conjuring Quiz',
+  elaref: 'El Aref Quiz', eleskandarany: 'El Eskandarany Quiz', elharifa: 'El Harifa Quiz',
+  elmamar: 'El Mamar Quiz', elmashroax: 'El Mashroa X Quiz', elserb: 'El Serb Quiz', elshater: 'El Shater Quiz',
+  fall: 'Fall Quiz', fasel: 'Fasel Quiz', fnaf: 'FNAF Quiz', foolelseen: 'Fol El Seen Quiz',
+  knivesout: 'Knives Out Quiz', mazerunner: 'Maze Runner Quiz', meratywzegty: 'Meraty W Zegty Quiz',
+  meratyx: 'Meraty X Quiz', misterx: 'Mister X Quiz', nadielregal: 'Nadi El Regal Quiz', rambo: 'Rambo Quiz',
+  restart: 'Restart Quiz', rockyelghalaba: 'Rocky El Ghalaba Quiz', scream: 'Scream Quiz', shako: 'Shako Quiz',
+  shalaby: 'Shalaby Quiz', sikosiko: 'Siko Siko Quiz', spiderman: 'Spider-Man Quiz', squidgame: 'Squid Game Quiz',
+  tag: 'Tag Quiz', blueelephant: 'The Blue Elephant Quiz', thenun: 'The Nun Quiz', traintobusan: 'Train to Busan Quiz',
+  venom: 'Venom Quiz', wednesday: 'Wednesday Quiz', weshxwesh: 'Wesh X Wesh Quiz'
+};
+
+document.addEventListener('DOMContentLoaded', boot);
