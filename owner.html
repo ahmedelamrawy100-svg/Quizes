@@ -399,6 +399,15 @@ async function loadPlayers() {
   S.names = Object.keys(un || {}).sort((a, b) => a.localeCompare(b));
 }
 
+
+/* every write from this panel leaves a row in admin_logs, the same node the
+   old panel wrote and the same one the dev dashboard reads */
+function logAction(action, target, details) {
+  try {
+    return push(ref(db, 'admin_logs'), { admin: CU, action: action, target: target || '', details: details || '', time: Date.now() }).catch(() => {});
+  } catch (e) { return Promise.resolve(); }
+}
+
 /* ── gate + start ── */
 async function boot() {
   if (!CU) { location.href = 'index.html'; return; }
@@ -587,8 +596,10 @@ function renderForm() {
   } else if (a === 'badge') {
     const names = [...new Set(Object.values(S.badges || {}).flatMap(v => v && typeof v === 'object' ? Object.keys(v) : []))];
     body = names.length
-      ? `<div class="pick-list" id="pickList">${names.map(n => `<button type="button" class="pick" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`
-      : `<div class="empty-state">مفيش بادجات متسجلة في الداتابيز.</div>`;
+      ? `<div class="pick-list" id="pickList">${names.map(n => `<button type="button" class="pick" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+         <p class="card-hint" style="margin-top:8px">${names.length} بادج من الداتابيز. اختار واحد.</p>`
+      : `<div class="empty-state" style="color:var(--warning)">مش قادر أقرا قائمة البادجات من الداتابيز دلوقتي. اكتب اسم البادج بإيدك وهيتسجل زي ما هو.</div>
+         <input class="field" id="badgeManual" placeholder="اسم البادج">`;
   } else if (a === 'warn' || a === 'ban') {
     body = `<textarea class="field" id="wText" placeholder="السبب (هيتسجل مع العملية)"></textarea>`;
   } else if (a === 'msg') {
@@ -608,6 +619,12 @@ function renderForm() {
   }));
 }
 
+function inlineError(msg) {
+  const box = $('wizBox');
+  let el = box.querySelector('.wiz-err');
+  if (!el) { el = document.createElement('p'); el.className = 'wiz-err card-hint'; el.style.color = 'var(--danger)'; el.style.marginTop = '8px'; box.appendChild(el); }
+  el.textContent = msg;
+}
 function collectForm() {
   const a = W.action;
   if (a === 'coins' || a === 'xp') {
@@ -615,7 +632,9 @@ function collectForm() {
     if (!v) return toast('اكتب مبلغ أكبر من صفر', 'error');
     W.amount = v;
   } else if (a === 'role' || a === 'badge') {
-    if (!W.choice) return toast('اختار من القائمة الأول', 'error');
+    const manual = $('badgeManual');
+    if (manual && manual.value.trim()) W.choice = manual.value.trim();
+    if (!W.choice) return inlineError('اختار من القائمة الأول');
   } else if (a === 'warn' || a === 'ban' || a === 'msg') {
     const v = (($('wText') || {}).value || '').trim();
     if (!v) return toast('اكتب النص الأول', 'error');
@@ -703,6 +722,7 @@ async function executeAction() {
       const cur = Number((S.players[u] || {})[field] || 0);
       const next = Math.max(0, W.mode === 'add' ? cur + W.amount : cur - W.amount);
       await update(ref(db, 'users_data/' + u), { [field]: next });
+      logAction(W.mode === 'add' ? ('add_' + field) : ('remove_' + field), u, String(W.amount));
       const check = await pull('users_data/' + u + '/' + field);
       await loadPlayers(); renderPlayers();
       return wizResult(`بقى معاه دلوقتي <bdi><b>${num(check)}</b></bdi> ${a === 'coins' ? 'كوين' : 'XP'} بدل <bdi>${num(cur)}</bdi>.`);
@@ -710,6 +730,7 @@ async function executeAction() {
 
     if (a === 'role') {
       await set(ref(db, 'roles/users/' + u), W.choice);
+      logAction('set_role', u, W.choice);
       const check = await pull('roles/users/' + u);
       await loadPlayers(); renderPlayers();
       return wizResult(`رتبة <bdi><b>${esc(u)}</b></bdi> بقت <bdi><b>${esc(check)}</b></bdi>.`);
@@ -717,6 +738,7 @@ async function executeAction() {
 
     if (a === 'badge') {
       await update(ref(db, 'badges/' + u), { [W.choice]: true });
+      logAction('give_badge', u, W.choice);
       const check = await pull('badges/' + u);
       await loadPlayers(); renderPlayers();
       return wizResult(check && check[W.choice] ? `اتسجل بادج <b>${esc(W.choice)}</b> لـ <b>${esc(u)}</b>.` : 'المكتوب ماوصلش للداتابيز — راجع تاني.', check && check[W.choice]);
@@ -724,35 +746,41 @@ async function executeAction() {
 
     if (a === 'warn') {
       await set(ref(db, 'warnings/' + u), { text: W.text, by: CU, time: Date.now() });
+      logAction('warn', u, W.text);
       await loadPlayers(); renderPlayers();
       return wizResult(`اتسجل تحذير على <b>${esc(u)}</b>.`);
     }
 
     if (a === 'unwarn') {
       await remove(ref(db, 'warnings/' + u));
+      logAction('clear_warning', u, '');
       await loadPlayers(); renderPlayers();
       return wizResult(`اتمسح تحذير <b>${esc(u)}</b>.`);
     }
 
     if (a === 'ban') {
       await set(ref(db, 'banned_users/' + u), { reason: W.text, by: CU, time: Date.now() });
+      logAction('ban', u, W.text);
       await loadPlayers(); renderPlayers();
       return wizResult(`<b>${esc(u)}</b> اتحظر. مش هيقدر يدخل الموقع.`);
     }
 
     if (a === 'unban') {
       await remove(ref(db, 'banned_users/' + u));
+      logAction('unban', u, '');
       await loadPlayers(); renderPlayers();
       return wizResult(`اترفع الحظر عن <b>${esc(u)}</b>.`);
     }
 
     if (a === 'msg') {
       await push(ref(db, 'messages/' + u), { from: '👑 Owner', text: W.text, time: Date.now() });
+      logAction('message', u, W.text.slice(0, 80));
       return wizResult(`الرسالة وصلت لصندوق <b>${esc(u)}</b>.`);
     }
 
     if (a === 'reset') {
       await remove(ref(db, 'scores/' + u));
+      logAction('reset_scores', u, '');
       return wizResult(`اتمسحت كل محاولات الكويزات بتاعة <b>${esc(u)}</b>. الحساب زي ما هو.`);
     }
 
@@ -760,6 +788,7 @@ async function executeAction() {
       for (const p of ['usernames/', 'users_data/', 'roles/users/', 'scores/', 'banned_users/', 'warnings/', 'badges/', 'presence/']) {
         await remove(ref(db, p + u));
       }
+      logAction('delete_account', u, '');
       await loadPlayers(); renderPlayers();
       return wizResult(`اتمسح حساب <b>${esc(u)}</b>.`);
     }
