@@ -605,7 +605,7 @@
           </a>
           <div class="db-player">
             <img class="db-ava" src="assets/ui/av-01.jpg" alt="">
-            <span class="db-player-txt"><b data-i18n="hud.detective">المحقق: كريم</b><small>Animated &amp; pale &amp; gold</small></span>
+            <span class="db-player-txt"><b id="detName">المحقق: زائر</b><small>Animated &amp; pale &amp; gold</small></span>
             <img class="db-crest" src="assets/ui/crest-01.jpg" alt="">
           </div>
         </div>
@@ -641,13 +641,13 @@
       <div class="db-board" id="board">
         <div class="db-board-inner" id="boardInner">
           <article class="db-film" id="filmCard">
-            <img class="db-film-photo" src="assets/ui/detective/film-photo.jpg" alt="">
+            <img class="db-film-photo" id="filmPhoto" src="assets/ui/auction-hero.jpg" alt="">
             <img class="db-film-lens" src="assets/ui/detective/magnifier.png" alt="">
             <div class="db-film-cap">
-              <b id="filmTitle">فيلم: لغز في منتصف الليل</b>
-              <span id="filmSub">Midnight Mystery</span>
+              <b id="filmTitle">المكان: متجر العملات</b>
+              <span id="filmSub">The coin shop</span>
             </div>
-            <span class="db-film-note" id="filmNote">مسرح الجريمة: الفيلم المشتبه به</span>
+            <span class="db-film-note" id="filmNote">مسرح الجريمة: سجل المتجر</span>
             <i class="db-pin db-pin--top" id="pinFilmTop"></i>
             <i class="db-pin db-pin--l" id="pinFilmL"></i>
             <i class="db-pin db-pin--r" id="pinFilmR"></i>
@@ -693,7 +693,7 @@
         </a>
         <div class="ch-who">
           <img src="assets/ui/av-01.jpg" alt="">
-          <span><b data-i18n="ch.who">أحمد السيماني</b><small data-i18n="ch.whoSub">المستوى 43 · فصل: المحقق</small></span>
+          <span><b id="chWho">زائر</b><small data-i18n="ch.whoSub">المستوى 43 · فصل: المحقق</small></span>
         </div>
       </header>
 
@@ -757,14 +757,16 @@
   'use strict';
 
   var LANG_KEY = 'pt-detective-lang', THEME_KEY = 'pt-detective-theme';
-  var CASE_SECONDS = 60, LENS_COST = 150, INK_COST = 100, ACCUSE_POINTS = 250;
+  var CASE_SECONDS = 60, LENS_COST = 40, INK_COST = 25, ACCUSE_POINTS = 50;
+  var DAILY_REWARD_CAP = 3, REWARD_KEY = 'pt-detective-reward-day';
 
   /* ---------------- strings: [arabic, english] ---------------- */
   var S = {
     'tab.board': ['لوحة التحقيق', 'The board'],
     'tab.chapter': ['الفصل الأول', 'Chapter one'],
     'brand.tag': ['بول تويست · مسرح الجريمة', 'Plot Twist · Crime theatre'],
-    'hud.detective': ['المحقق: كريم', 'Detective: Karim'],
+    'hud.detectivePrefix': ['المحقق:', 'Detective:'],
+    'hud.guest': ['زائر', 'Guest'],
     'hud.mult': ['مضاعف المحقق x3', 'Detective multiplier x3'],
     'hud.help': ['مساعدة', 'Help'],
     'hud.sound': ['صوت', 'Sound'],
@@ -797,7 +799,7 @@
     'modal.help': ['إزاي تلعب', 'How to play'],
     'help.1': ['كل قضية فيها أربعة أدلة على اللوحة، واحد بس فيهم كاذب.', 'Every case puts four clues on the board. Exactly one of them is a lie.'],
     'help.2': ['دوس على الدليل اللي شاكك فيه، ثم اضغط «تأكيد الاتهام».', 'Tap the clue you suspect, then hit confirm accusation.'],
-    'help.3': ['العدسة الكاشفة بتكشف الدليل الكاذب بـ 150 عملة، وتحليل الحبر بيبرّئ دليلاً بـ 100.', 'The revealing lens exposes the false clue for 150 coins; ink analysis clears one clue for 100.'],
+    'help.3': ['العدسة الكاشفة بـ 40 عملة، وتحليل الحبر بـ 25. القضية بتحسب 150 عملة، وبحد أقصى 3 قضايا مدفوعة في اليوم.', 'The revealing lens costs 40 coins, ink analysis 25. A case pays 150 coins, and at most three cases a day pay out.'],
     'help.4': ['الاتهام الغلط بيكلفك محاولة من التلاتة. لو خلصت المحاولات، القضية بتتقفل وتعيدها من الأول.', 'A wrong accusation costs one of your three lives. Lose them all and the case resets.'],
     'help.online': ['عايز تلعب مع أصحابك في غرفة أونلاين؟', 'Want to play a live room with friends?'],
     'help.onlineBtn': ['افتح غرفة كشف الكذبة', 'Open a Spot the Lie room'],
@@ -808,7 +810,7 @@
     'tools.inkSub': ['يبرّئ دليلاً واحداً ويشيله من الشك', 'Clears one clue from suspicion'],
     'tools.cost': ['{n} عملة', '{n} coins'],
     'modal.report': ['تقرير القضية', 'Case report'],
-    'report.film': ['الفيلم', 'Film'],
+    'report.film': ['المكان', 'Location'],
     'report.suspect': ['المشتبه به', 'Suspect'],
     'report.claim': ['الادعاء', 'The claim'],
     'report.truth': ['ما أثبته التحقيق', 'What the file proves'],
@@ -823,6 +825,9 @@
     'win.body': ['الدليل «{name}» هو الكذبة. {truth}', 'The clue “{name}” is the lie. {truth}'],
     'win.points': ['العملات المكتسبة', 'Coins earned'],
     'win.bonus': ['مضاعف المحقق', 'Multiplier'],
+    'win.today': ['قضايا مدفوعة النهاردة', 'Rewarded cases today'],
+    'win.cap': ['وصلت لحد 3 قضايا مدفوعة في اليوم. القضية دي اتحسبت لك، والكوينز هترجع بكرة.', 'You have hit the three rewarded cases for today. This case still counts as solved, and coins resume tomorrow.'],
+    'toast.cap': ['حد المكافآت اليومي خلص · تقدر تكمل لعب بدون كوينز', 'Daily reward limit reached. You can keep playing without coins'],
     'win.next': ['القضية التالية', 'Next case'],
     'lose.body': ['«{name}» مش هو الكذبة. الدليل الكاذب كان «{lie}».', '“{name}” is not the lie. The false clue was “{lie}”.'],
     'lose.retry': ['حاول تاني', 'Try again'],
@@ -834,12 +839,12 @@
     'time.body': ['القضية {n} خلص وقتها قبل ما تأكد الاتهام.', 'Time ran out on case {n} before you accused.'],
     'ch.who': ['أحمد السيماني', 'Ahmed El-Semary'],
     'ch.whoSub': ['المستوى 43 · فصل: المحقق', 'Level 43 · Chapter: detective'],
-    'ch.title': ['الفصل الأول: النص المفقود', 'Chapter one: the missing script'],
-    'ch.sub': ['قصة التحقيق الكبرى: من يملك الحكاية الأخيرة؟', 'The big investigation: who owns the last word?'],
+    'ch.title': ['الفصل الأول: صندوق الأسرار', 'Chapter one: the box of secrets'],
+    'ch.sub': ['قصة التحقيق الكبرى: مين بيلعب في أرقام الموقع؟', 'The big case: who is playing with the numbers on the site?'],
     'ch.badge': ['المحقق كمال', 'Detective Kamal'],
     'ch.badgeSub': ['رئيس التحقيق', 'Lead investigator'],
-    'ch.quote': ['«النص الأصلي اختفى قبل التصوير بساعة واحدة... هناك شخص في هذا الاستوديو يعرف أين ذهبت الحقيقة. ابحث عن الدليل قبل أن يبدأ العرض.»', '“The original script vanished an hour before the shoot... someone in this studio knows where the truth went. Find the clue before the screening starts.”'],
-    'ch.task': ['المهمة: تتبّع المخرج المشتبه به', 'Mission: follow the suspect director'],
+    'ch.quote': ['«الصندوق الأسطوري في المتجر اتفتح قبل ما حد يشتريه... وفي حد جوّه الموقع عارف مين فتحه. امسك الخيط قبل ما الرصيد يتقفل.»', '“The legendary box in the shop was opened before anyone bought it... and someone inside the site knows who opened it. Pull the thread before the balance closes.”'],
+    'ch.task': ['المهمة: تتبّع صاحب الصندوق', 'Mission: trace the box owner'],
     'ch.listTitle': ['قائمة الحلقات والمهام · الفصل الأول', 'Episodes and missions · chapter one'],
     'ch.progress': ['تقدم الفصل', 'Chapter progress'],
     'ch.done': ['{n} مهام مكتملة', '{n} missions done'],
@@ -877,64 +882,373 @@
   var CASES = [
     {
       n: 114,
-      name: ['غرفة المخرج', 'The director room'],
-      film: ['فيلم: لغز في منتصف الليل', 'Film: Midnight Mystery'],
-      filmSub: 'Midnight Mystery',
-      note: ['مسرح الجريمة: الفيلم المشتبه به', 'Crime scene: the suspect film'],
-      suspect: ['المخرج المساعد — سامي فؤاد', 'Assistant director — Samy Fouad'],
-      claim: ['قال إنه كان في غرفة المونتاج الساعة 11:40.', 'He says he was in the editing room at 11:40.'],
-      truth: ['سجل الكاميرا يثبت إنه دخل البهو 11:52 ومخرجش قبل 12:20.', 'The camera log shows him entering the lobby at 11:52 and not leaving before 12:20.'],
+      name: ['صندوق الأسطورة', 'The legendary box'],
+      film: ['المكان: متجر العملات', 'Location: the coin shop'],
+      filmSub: 'The coin shop',
+      note: ['مسرح الجريمة: سجل المتجر', 'Crime scene: the shop log'],
+      photo: 'assets/ui/auction-hero.jpg',
+      suspect: ['زياد_999 — لاعب عادي', 'Ziad_999, an ordinary player'],
+      claim: ['بيقول إنه فتح الصندوق الأسطوري بكوده الشخصي الساعة 2:10 بالليل.', 'He says he opened the legendary box with his own code at 2:10 am.'],
+      truth: ['سجل المتجر بيقول إن الصندوق اللي في إيده اتفتح الساعة 1:10 من جهاز تاني، وكوده هو اتستخدم بعدها بساعة على صندوق تاني.', 'The shop log shows the box he holds was opened at 1:10 from another device, and his own code was used an hour later on a different box.'],
       lie: 2,
       clues: [
-        { t: ['شهادة الشاهد', 'Witness statement'], d: ['ادعى إنه كان في قاعة السينما وقت وقوع الجريمة.', 'Claims he was in the cinema hall when it happened.'], c: ['كنت في الصف السابع أشاهد العرض الأول.', 'I was in row seven watching the premiere.'], art: 'ev-1.jpg' },
-        { t: ['تذكرة السينما', 'Cinema ticket'], d: ['التذكرة تحمل تاريخاً مختلفاً عن ليلة الجريمة.', 'The ticket carries a different date from the night of the crime.'], c: ['التذكرة بتاعة ليلة 12 مارس.', 'The ticket is from the night of 12 March.'], art: 'ev-2.jpg' },
-        { t: ['تسجيل الكاميرا', 'Camera log'], d: ['قال إنه كان في غرفة المونتاج الساعة 11:40.', 'He says he was in the editing room at 11:40.'], c: ['التحقق: دخل البهو 11:52.', 'Check: he entered the lobby at 11:52.'], art: 'ev-3.jpg' },
-        { t: ['بصمات السلاح', 'Weapon prints'], d: ['البصمات تطابق المخرج المساعد ولبس البطل.', 'Prints match the assistant director and the lead costume.'], c: ['بصمة كاملة على بكرة الفيلم.', 'A full print on the film reel.'], art: 'ev-4.jpg' }
+        { t: ['سجل الشراء', 'Purchase log'], d: ['الشراء اتسجل باسم زياد الساعة 1:10.', 'The purchase is logged under Ziad at 1:10.'], c: ['2,000 عملة اتخصمت من رصيده.', 'Two thousand coins left his balance.'], art: 'assets/ui/war-banner.jpg' },
+        { t: ['رقم الصندوق', 'Box serial'], d: ['رقم الصندوق مش من دفعة الشهر ده.', 'The serial is not from this month batch.'], c: ['الدفعة اللي قبله كانت خلصت.', 'The batch before it was sold out.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['كود الصندوق', 'Box code'], d: ['الكود اتفتح من جهاز زياد الساعة 2:10.', 'The code was opened from Ziad device at 2:10.'], c: ['سجل الجهاز بيوري فتحة واحدة.', 'The device log shows one opening.'], art: 'ev-1.jpg' },
+        { t: ['شات المتجر', 'Shop chat'], d: ['زياد كتب في الشات إنه مستني الصندوق.', 'Ziad wrote in chat that he was waiting for the box.'], c: ['الرسالة الساعة 12:50 بالليل.', 'The message is from 12:50 am.'], art: 'assets/ui/community-hero.jpg' }
       ]
     },
     {
       n: 115,
-      name: ['ظل الكاميرا', 'Shadow of the camera'],
-      film: ['فيلم: ظل الكاميرا', 'Film: Camera Obscura'],
-      filmSub: 'Camera Obscura',
-      note: ['مسرح الجريمة: الاستوديو رقم 4', 'Crime scene: studio four'],
-      suspect: ['مدير التصوير — هالة منير', 'Cinematographer — Hala Mounir'],
-      claim: ['قالت إنها كانت بتظبط الإضاءة لوحدها في الاستوديو 4.', 'She says she was setting the lights alone in studio four.'],
-      truth: ['سجل الكهرباء يوضح إن الاستوديو 4 كان مقفول من 10 بالليل.', 'The power log shows studio four was shut from 10 pm.'],
+      name: ['الترقية اللي محدش طلبها', 'The promotion nobody ordered'],
+      film: ['المكان: سجل الرتب', 'Location: the rank log'],
+      filmSub: 'The rank log',
+      note: ['مسرح الجريمة: لوحة الإدارة', 'Crime scene: the admin panel'],
+      photo: 'assets/ui/podium-stage.jpg',
+      suspect: ['محمود — أدمن قديم', 'Mahmoud, an old admin'],
+      claim: ['بيقول إنه هو اللي رقّى اللاعب من لوحة الإدارة الساعة 9:04 بالليل.', 'He says he promoted the player from the admin panel at 9:04 pm.'],
+      truth: ['سجل الرتب بيقول إن الترقية نزلت من جلسة الأونر، ومحمود مكانش دخل الموقع من 6 أيام.', 'The rank log shows the promotion came from the owner session, and Mahmoud had not signed in for six days.'],
       lie: 0,
       clues: [
-        { t: ['تقرير الكهرباء', 'Power report'], d: ['الاستوديو 4 كان شغال طول الليل.', 'Studio four stayed powered all night.'], c: ['استهلاك 40 كيلوواط لحد الفجر.', 'Forty kilowatts drawn until dawn.'], art: 'ev-4.jpg' },
-        { t: ['ظل على الحيط', 'Shadow on the wall'], d: ['ظل شخص واقف ورا الكاميرا في اللقطة 12.', 'A figure stands behind the camera in take twelve.'], c: ['الظل طوله 190 سم تقريباً.', 'The shadow measures about 190 cm.'], art: 'ev-3.jpg' },
-        { t: ['تذكرة المعدات', 'Equipment slip'], d: ['هالة استلمت عدسة 35مم الساعة 9:30.', 'Hala signed for a 35 mm lens at 9:30.'], c: ['توقيعها على وصل الاستلام.', 'Her signature is on the receipt.'], art: 'ev-2.jpg' },
-        { t: ['شهادة الحارس', 'Guard statement'], d: ['الحارس شافها داخلة الاستوديو 4 الساعة 11.', 'The guard saw her enter studio four at 11.'], c: ['دخلت ومعاها شنطة عدسات.', 'She went in with a lens bag.'], art: 'ev-1.jpg' }
+        { t: ['سجل الرتب', 'Rank log'], d: ['الترقية اتسجلت باسم محمود الساعة 9:04.', 'The promotion is logged under Mahmoud at 9:04.'], c: ['اللوحة كانت مفتوحة على جهازه.', 'The panel was open on his device.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['لقطة اللوحة', 'Panel screenshot'], d: ['في لقطة للوحة وقت الترقية.', 'There is a shot of the panel at that minute.'], c: ['الخانة اللي اتغيرت كانت «رتبة».', 'The field that changed was the rank field.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['سجل الدخول', 'Login log'], d: ['آخر دخول لمحمود كان قبل الترقية بـ6 أيام.', 'Mahmoud last signed in six days earlier.'], c: ['ومفيش دخول من جهازه اليوم ده.', 'No sign in from his device that day.'], art: 'ev-1.jpg' },
+        { t: ['شات الإدارة', 'Admin chat'], d: ['الأونر كتب إنه مش فاتح اللوحة من التليفون.', 'The owner wrote he was not on the panel from his phone.'], c: ['الرسالة الساعة 8:40 بالليل.', 'The message is from 8:40 pm.'], art: 'assets/ui/community-hero.jpg' }
       ]
     },
     {
       n: 116,
-      name: ['البكرة الأخيرة', 'The last reel'],
-      film: ['فيلم: الليلة الأخيرة', 'Film: Last Reel'],
-      filmSub: 'Last Reel',
-      note: ['مسرح الجريمة: غرفة العرض', 'Crime scene: the screening room'],
-      suspect: ['المونتير — طارق عز', 'Editor — Tarek Ezz'],
-      claim: ['قال إن البكرة الأخيرة كانت في الخزنة طول الليل.', 'He says the last reel stayed in the safe all night.'],
-      truth: ['الخزنة اتفتحت مرتين بعد نص الليل بكود طارق.', 'The safe opened twice after midnight with Tarek code.'],
+      name: ['قلعة الملوك', 'The kings castle'],
+      film: ['المكان: خريطة الممالك', 'Location: the kingdom map'],
+      filmSub: 'The kingdom map',
+      note: ['مسرح الجريمة: سجل الخريطة', 'Crime scene: the map log'],
+      photo: 'assets/ui/wm/map.jpg',
+      suspect: ['عمر — قائد تيم النخبة', 'Omar, leader of the elite team'],
+      claim: ['بيقول إن تيمه خد قلعة الملوك بنقاط كويزات حقيقية الساعة 4 الفجر.', 'He says his team took the kings castle with real quiz points at 4 am.'],
+      truth: ['سجل الخريطة بيقول إن الـ12,000 نقطة اتضافت مرة واحدة الساعة 4:02، ومفيش كويز اتسجل بعد 2:26.', 'The map log shows all 12,000 points landed at once at 4:02, and no quiz was recorded after 2:26.'],
+      lie: 1,
+      clues: [
+        { t: ['سجل الخريطة', 'Map log'], d: ['قلعة الملوك اتاخدت الساعة 4:02.', 'The kings castle changed hands at 4:02.'], c: ['التغيير جه من تيم النخبة.', 'The change came from the elite team.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['كشف نقاط التيم', 'Team points sheet'], d: ['التيم كسب 12,000 نقطة من كويزات بين 3 و4 الفجر.', 'The team earned 12,000 points from quizzes between 3 and 4 am.'], c: ['كله من أعضاء نشطين.', 'All of it from active members.'], art: 'assets/ui/war-banner.jpg' },
+        { t: ['سجل الكويزات', 'Quiz log'], d: ['آخر كويز اتلعب الساعة 2:26.', 'The last quiz was played at 2:26.'], c: ['بعده مفيش نتيجة اتسجلت.', 'No result was recorded after that.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['شات التيم', 'Team chat'], d: ['عمر كتب «القلعة هتبقى بتاعتنا قبل الفجر».', 'Omar wrote that the castle would be theirs before dawn.'], c: ['الرسالة الساعة 3:50.', 'The message is from 3:50.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 117,
+      name: ['البطاقة اللي طلعت من الهوا', 'The card out of nowhere'],
+      film: ['المكان: المزاد الحي', 'Location: the live auction'],
+      filmSub: 'The live auction',
+      note: ['مسرح الجريمة: مخزون البطاقات', 'Crime scene: the card stock'],
+      photo: 'assets/ui/auction-hero.jpg',
+      suspect: ['سيف — من أكبر مزايدين المزاد', 'Seif, one of the biggest bidders'],
+      claim: ['بيقول إن البطاقة الأسطورية اللي كسبها كانت معروضة في المزاد بشكل عادي.', 'He says the legendary card he won was listed in the auction like any other.'],
+      truth: ['سجل المزاد بيقول إن البطاقة دخلت المزاد من غير صاحب، ومفيش نسخة زيها في أي مخزون قبل كده.', 'The auction log shows the card entered with no owner attached, and no copy of it existed in any stock before.'],
       lie: 3,
       clues: [
-        { t: ['سجل الخزنة', 'Safe log'], d: ['الخزنة اتفتحت 12:40 و 1:15 بنفس الكود.', 'The safe opened at 12:40 and 1:15 with the same code.'], c: ['الكود بتاع طارق عز.', 'Tarek Ezz code.'], art: 'ev-4.jpg' },
-        { t: ['قطعة الفيلم', 'Film fragment'], d: ['لقوا 9 فريمات مقطوعة في سلة المونتاج.', 'Nine cut frames were found in the editing bin.'], c: ['الفريمات من مشهد النهاية.', 'The frames are from the final scene.'], art: 'ev-3.jpg' },
-        { t: ['شهادة مساعد المونتاج', 'Assistant editor'], d: ['قالت إن طارق طلب منها تمشي بدري.', 'She says Tarek sent her home early.'], c: ['مشيت 10:30 وهو قعد لوحده.', 'She left at 10:30 and he stayed alone.'], art: 'ev-1.jpg' },
-        { t: ['تذكرة العرض', 'Screening pass'], d: ['طارق حضر العرض التجريبي الساعة 8 ونص.', 'Tarek attended the test screening at 8:30.'], c: ['قعد في آخر صف لوحده.', 'He sat alone in the back row.'], art: 'ev-2.jpg' }
+        { t: ['سجل المزاد', 'Auction log'], d: ['البطاقة دخلت المزاد الساعة 11:12.', 'The card entered the auction at 11:12.'], c: ['مفيش اسم صاحب معاها.', 'No owner name came with it.'], art: 'assets/ui/war-banner.jpg' },
+        { t: ['مخزون البطاقات', 'Card stock'], d: ['مفيش نسخة من البطاقة في أي مخزون.', 'No copy of the card is in any stock.'], c: ['الندرة مسجلة «أسطوري فريد».', 'The rarity reads legendary unique.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['كشف المزايدات', 'Bid sheet'], d: ['سيف زايد 9 مرات في آخر 30 ثانية.', 'Seif bid nine times in the last 30 seconds.'], c: ['آخر مزايدة كانت 7,500.', 'The last bid was 7,500.'], art: 'ev-1.jpg' },
+        { t: ['إيصال البطاقة', 'Card receipt'], d: ['البطاقة اتسلمت لسيف من صاحبها الأصلي.', 'The card was handed to Seif by its original owner.'], c: ['الإيصال فيه توقيع صاحبها.', 'The receipt carries the owner signature.'], art: 'assets/ui/hero-banner.jpg' }
+      ]
+    },
+    {
+      n: 118,
+      name: ['الصدارة في ليلة', 'Top of the board overnight'],
+      film: ['المكان: لوحة الصدارة', 'Location: the leaderboard'],
+      filmSub: 'The leaderboard',
+      note: ['مسرح الجريمة: سجل النقاط', 'Crime scene: the points log'],
+      photo: 'assets/ui/podium-stage.jpg',
+      suspect: ['ملك_الصدارة — لاعب في التوب 3', 'Malek_Elsedara, a top three player'],
+      claim: ['بيقول إنه جمع 40,000 XP من كويزات لعبها بعد نص الليل.', 'He says he earned 40,000 XP from quizzes he played after midnight.'],
+      truth: ['سجل النقاط بيقول إن الـ40,000 اتضافوا في عملية واحدة الساعة 3:07، ومفيش كويز مرتبط بيها.', 'The points log shows the 40,000 landed in a single entry at 3:07, with no quiz attached to it.'],
+      lie: 2,
+      clues: [
+        { t: ['سجل النقاط', 'Points log'], d: ['40,000 XP اتضافوا مرة واحدة الساعة 3:07.', 'Forty thousand XP were added once at 3:07.'], c: ['مفيش كويز مرتبط بالعملية.', 'No quiz is linked to the entry.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['لقطة الترتيب', 'Rank screenshot'], d: ['اسمه طلع من المركز 9 للأول في دقيقة.', 'He went from ninth to first in a minute.'], c: ['الصورتين بنفس التاريخ.', 'Both shots carry the same date.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['شهادة صاحب الكويز', 'Quiz author statement'], d: ['صاحب الكويز أكد إنه لعب 12 كويز بعد نص الليل.', 'The quiz author confirmed he played twelve quizzes after midnight.'], c: ['وكلهم اتسجلوا باسمه.', 'All of them were recorded under his name.'], art: 'ev-1.jpg' },
+        { t: ['سجل الدخول', 'Login log'], d: ['الحساب دخل من جهازين في نفس الدقيقة.', 'The account signed in from two devices in one minute.'], c: ['واحد منهم من شبكة تانية.', 'One of them was on another network.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 119,
+      name: ['الغرفة اللي قفلت', 'The room that shut'],
+      film: ['المكان: غرف اللعب', 'Location: the game rooms'],
+      filmSub: 'The game rooms',
+      note: ['مسرح الجريمة: سجل الغرف', 'Crime scene: the room log'],
+      photo: 'assets/ui/war-banner.jpg',
+      suspect: ['كريم — مشرف غرف', 'Karim, a room moderator'],
+      claim: ['بيقول إن غرفة «كشف الكذبة» قفلت لوحدها لأن اللعبة خلصت الساعة 11:20.', 'He says the spot the lie room closed on its own when the game ended at 11:20.'],
+      truth: ['سجل الغرف بيقول إن الغرفة اتقفلت بأمر من لوحة الإشراف، واللعبة كانت لسه في الجولة التالتة.', 'The room log shows it was closed by an order from the mod panel while the game was still in round three.'],
+      lie: 0,
+      clues: [
+        { t: ['سجل الغرف', 'Room log'], d: ['الغرفة قفلت لوحدها لما اللعبة خلصت.', 'The room closed by itself when the game ended.'], c: ['الساعة 11:20 بالظبط.', 'At 11:20 exactly.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['شات الغرفة', 'Room chat'], d: ['اللاعبين كانوا لسه في الجولة التالتة.', 'The players were still in round three.'], c: ['آخر رسالة 11:19.', 'The last message is from 11:19.'], art: 'assets/ui/community-hero.jpg' },
+        { t: ['لوج الإشراف', 'Mod log'], d: ['في أمر إغلاق من حساب كريم الساعة 11:20.', 'A close order came from Karim account at 11:20.'], c: ['السبب مكتوب «إجباري».', 'The reason reads forced.'], art: 'ev-1.jpg' },
+        { t: ['كشف الدخول', 'Entry sheet'], d: ['5 لاعبين دفعوا 200 عملة دخول.', 'Five players paid 200 coins to enter.'], c: ['مفيش استرجاع اتسجل بعدها.', 'No refund was recorded after.'], art: 'assets/ui/auction-hero.jpg' }
+      ]
+    },
+    {
+      n: 120,
+      name: ['بادج الموسم', 'The season badge'],
+      film: ['المكان: تذكرة الموسم', 'Location: the season pass'],
+      filmSub: 'The season pass',
+      note: ['مسرح الجريمة: سجل الموسم', 'Crime scene: the season log'],
+      photo: 'assets/ui/podium-stage.jpg',
+      suspect: ['سماوي_١ — لاعب جديد', 'Samawy_1, a new player'],
+      claim: ['بيقول إن بادج الموسم جه لوحده لأنه كمّل 60 نقطة موسم.', 'He says the season badge arrived on its own once he hit 60 season points.'],
+      truth: ['سجل الموسم بيقول إن البادج اتحول له يدوي من لوحة الإدارة، ونقاطه كانت 4 بس.', 'The season log shows the badge was handed over manually from the admin panel, and he had only 4 points.'],
+      lie: 1,
+      clues: [
+        { t: ['نقاط الموسم', 'Season points'], d: ['نقاطه في الموسم 4 نقاط.', 'He has four season points.'], c: ['ومفيش تقدم بعدها.', 'No progress after that.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['سجل البادجات', 'Badge log'], d: ['البادج جه تلقائي عند 60 نقطة.', 'The badge arrived automatically at 60 points.'], c: ['النظام سجّل 60 نقطة في يوم.', 'The system recorded 60 points in a day.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['التحويل اليدوي', 'Manual transfer'], d: ['في عملية تحويل بادج باسمه الساعة 7:40.', 'A badge transfer under his name at 7:40.'], c: ['اتنفذت من لوحة الإدارة.', 'It ran from the admin panel.'], art: 'ev-1.jpg' },
+        { t: ['شات الموسم', 'Season chat'], d: ['هو نفسه سأل «البادج بيجي إمتى؟».', 'He asked when the badge would come.'], c: ['الرسالة قبل التحويل بساعة.', 'The message came an hour before the transfer.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 121,
+      name: ['الكويز المسروق', 'The stolen quiz'],
+      film: ['المكان: كويزات المجتمع', 'Location: community quizzes'],
+      filmSub: 'Community quizzes',
+      note: ['مسرح الجريمة: سجل النشر', 'Crime scene: the publish log'],
+      photo: 'assets/ui/hero-banner.jpg',
+      suspect: ['صاحب كويز «عاصفة الأسئلة»', 'The author of Storm of Questions'],
+      claim: ['بيقول إنه كتب كويز «عاصفة الأسئلة» بنفسه على quiz-builder.', 'He says he wrote Storm of Questions himself in the quiz builder.'],
+      truth: ['سجل النشر بيقول إن الكويز طلع نسخة من كويز قديم، نفس 20 سؤال بنفس الترتيب، وصاحبه الأصلي اشتكى قبل النشر.', 'The publish log shows it is a copy of an older quiz, same 20 questions in the same order, and the original author had complained before it went live.'],
+      lie: 3,
+      clues: [
+        { t: ['سجل النشر', 'Publish log'], d: ['الكويز اتنشر 3 مرات بنفس الأسئلة.', 'The quiz was published three times with the same questions.'], c: ['كل نسخة باسم مختلف.', 'Each copy under a different name.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['مقارنة الأسئلة', 'Question match'], d: ['20 سؤال من 20 متطابقين مع كويز قديم.', 'Twenty of twenty questions match an old quiz.'], c: ['نفس الترتيب ونفس الإجابات.', 'Same order, same answers.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['شكوى صاحب الكويز', 'Author complaint'], d: ['صاحب الكويز الأصلي اشتكى قبل النشر بـ3 أيام.', 'The original author complained three days before.'], c: ['الشكوى فيها رابط الكويز الأصلي.', 'The complaint links the original quiz.'], art: 'assets/ui/community-hero.jpg' },
+        { t: ['نسخة المسودة', 'Draft copy'], d: ['في مسودة باسمه بتاريخ قبل الكويز الأصلي.', 'A draft under his name dated before the original.'], c: ['المسودة فيها نفس الأسئلة.', 'The draft holds the same questions.'], art: 'ev-1.jpg' }
+      ]
+    },
+    {
+      n: 122,
+      name: ['العجلة اللي لفت مرتين', 'The wheel that spun twice'],
+      film: ['المكان: عجلة الحظ', 'Location: the wheel'],
+      filmSub: 'The wheel',
+      note: ['مسرح الجريمة: سجل اللفات', 'Crime scene: the spin log'],
+      photo: 'assets/ui/hero-banner.jpg',
+      suspect: ['حظ_واحد — لاعب نشط', 'Haz_Wahed, an active player'],
+      claim: ['بيقول إن العجلة وقفت على الجايزة الكبيرة مرتين بالحظ.', 'He says the wheel landed on the big prize twice by luck.'],
+      truth: ['سجل العجلة بيقول إن اللفتين اتسجلوا في نفس الثانية بنفس رقم اللفة، والجايزة الكبيرة ملهاش سهم على العجلة.', 'The spin log shows both spins recorded in the same second under one spin id, and the big prize has no slot on the wheel.'],
+      lie: 2,
+      clues: [
+        { t: ['سجل العجلة', 'Spin log'], d: ['اللفتين بنفس رقم اللفة ونفس الثانية.', 'Both spins share one id and one second.'], c: ['النتيجة اتسجلت مرتين.', 'The result was written twice.'], art: 'assets/ui/war-banner.jpg' },
+        { t: ['صورة العجلة', 'Wheel shot'], d: ['الجايزة الكبيرة مش موجودة على العجلة.', 'The big prize is not on the wheel.'], c: ['في 8 سهام بس.', 'There are only eight slots.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['كشف الجوايز', 'Prize sheet'], d: ['الجايزة الكبيرة موجودة على العجلة بشكل طبيعي.', 'The big prize sits on the wheel normally.'], c: ['والاحتمال 1 من 8.', 'Its chance is one in eight.'], art: 'ev-1.jpg' },
+        { t: ['رصيد الحساب', 'Balance log'], d: ['الجايزة اتضافت مرتين في 4 ثواني.', 'The prize was added twice in four seconds.'], c: ['وبعدها الرصيد اتقفل.', 'Then the balance was frozen.'], art: 'assets/ui/podium-stage.jpg' }
+      ]
+    },
+    {
+      n: 123,
+      name: ['الستريك اللي اتصلح لوحده', 'The streak that fixed itself'],
+      film: ['المكان: الستريك', 'Location: the streak'],
+      filmSub: 'The streak',
+      note: ['مسرح الجريمة: سجل النقاط', 'Crime scene: the points log'],
+      photo: 'assets/ui/podium-stage.jpg',
+      suspect: ['نينجا_٢٠٠٥ — لاعب قديم', 'Ninja_2005, an old player'],
+      claim: ['بيقول إن الستريك بتاعه اتصلح لوحده بعد ما نسي يوم.', 'He says his streak repaired itself after he missed a day.'],
+      truth: ['سجل المتجر بيقول إن مفيش «إصلاح ستريك» اتشرى على حسابه، والستريك طلع من 12 لـ30 يوم في يوم واحد.', 'The shop log shows no streak repair was bought on his account, and the streak jumped from 12 to 30 days in one day.'],
+      lie: 0,
+      clues: [
+        { t: ['سجل الستريك', 'Streak log'], d: ['الستريك رجع لوحده بعد يوم غياب.', 'The streak came back by itself after a missed day.'], c: ['النظام سجّل «إصلاح تلقائي».', 'The system logged an automatic repair.'], art: 'assets/ui/war-banner.jpg' },
+        { t: ['سجل الشراء', 'Purchase log'], d: ['مفيش إصلاح ستريك في مشترياته.', 'No streak repair among his purchases.'], c: ['آخر شراء كان صندوق فضي.', 'The last buy was a silver box.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['سجل النقاط', 'Points log'], d: ['الستريك طلع من 12 لـ30 في يوم.', 'The streak went from 12 to 30 in a day.'], c: ['وهو واقف على 12 من أسبوعين.', 'It had sat at 12 for two weeks.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['شات الأصحاب', 'Friends chat'], d: ['صحابه سألوه «ستريكك رجع إزاي؟».', 'His friends asked how the streak came back.'], c: ['ردّ بضحكة ومقالش حاجة.', 'He laughed and said nothing.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 124,
+      name: ['نقاط من غير لاعب', 'Points from no player'],
+      film: ['المكان: حرب التيمات', 'Location: the team war'],
+      filmSub: 'The team war',
+      note: ['مسرح الجريمة: سجل الحرب', 'Crime scene: the war log'],
+      photo: 'assets/ui/war-banner.jpg',
+      suspect: ['قائد تيم «صقور الليل»', 'The leader of Night Hawks'],
+      claim: ['بيقول إن تيمه خد نقاط الحرب من عضو لعب 40 كويز الأسبوع ده.', 'He says his team points came from a member who played 40 quizzes this week.'],
+      truth: ['سجل الحرب بيقول إن النقاط جت من عضو ملوش أي كويز مسجل، وحسابه متقفل من 3 شهور.', 'The war log shows the points came from a member with no quiz on record, on an account closed for three months.'],
+      lie: 1,
+      clues: [
+        { t: ['سجل الحرب', 'War log'], d: ['صقور الليل خدوا 8,000 نقطة في يوم.', 'Night Hawks took 8,000 points in a day.'], c: ['كلها من عضو واحد.', 'All of it from one member.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['كشف العضو', 'Member sheet'], d: ['العضو لعب 40 كويز الأسبوع ده.', 'The member played 40 quizzes this week.'], c: ['وكلهم محسوبين للحرب.', 'All counted toward the war.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['سجل الكويزات', 'Quiz log'], d: ['العضو ملوش أي كويز مسجل.', 'The member has no quiz on record.'], c: ['آخر نشاط ليه من 3 شهور.', 'Last activity was three months ago.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['حالة الحساب', 'Account state'], d: ['حساب العضو متقفل من 3 شهور.', 'The account has been closed three months.'], c: ['والقفل كان بطلب منه.', 'He asked for the closure himself.'], art: 'ev-1.jpg' }
+      ]
+    },
+    {
+      n: 125,
+      name: ['الدرع اللي اختفى', 'The shield that vanished'],
+      film: ['المكان: المخزون', 'Location: the inventory'],
+      filmSub: 'The inventory',
+      note: ['مسرح الجريمة: سجل المخزون', 'Crime scene: the inventory log'],
+      photo: 'assets/ui/auction-hero.jpg',
+      suspect: ['فارس — لاعب بيشتكي', 'Fares, a player with a complaint'],
+      claim: ['بيقول إن درع الحماية اختفى من مخزونه لوحده بعد التحديث.', 'He says his protection shield vanished from his inventory after the update.'],
+      truth: ['سجل المخزون بيقول إن الدرع استُخدم في غرفة الساعة 6:14، ومفيش أي تحديث نزل اليوم ده.', 'The inventory log shows the shield was used in a room at 6:14, and no update shipped that day.'],
+      lie: 3,
+      clues: [
+        { t: ['سجل المخزون', 'Inventory log'], d: ['الدرع خرج من المخزون الساعة 6:14.', 'The shield left the inventory at 6:14.'], c: ['العملية مسجلة «استخدام».', 'The entry reads used.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['سجل الغرف', 'Room log'], d: ['الدرع اتفعّل في غرفة بومب الساعة 6:14.', 'The shield fired in a bomb room at 6:14.'], c: ['وصاحب الحساب كان في الغرفة.', 'The account holder was in that room.'], art: 'assets/ui/war-banner.jpg' },
+        { t: ['سجل التحديثات', 'Update log'], d: ['مفيش تحديث نزل اليوم ده.', 'No update shipped that day.'], c: ['آخر تحديث قبلها بـ9 أيام.', 'The last one was nine days earlier.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['شهادة صاحب الغرفة', 'Host statement'], d: ['صاحب الغرفة أكد إن الدرع مكانش شغال.', 'The host says no shield was active.'], c: ['وإن اللعبة وقفت بسببه.', 'And that the game stopped because of it.'], art: 'ev-1.jpg' }
+      ]
+    },
+    {
+      n: 126,
+      name: ['الإطار المسروق', 'The borrowed frame'],
+      film: ['المكان: إطارات الأفاتار', 'Location: avatar frames'],
+      filmSub: 'Avatar frames',
+      note: ['مسرح الجريمة: مشتريات الحساب', 'Crime scene: the account purchases'],
+      photo: 'assets/ui/auction-hero.jpg',
+      suspect: ['بريق — لاعب في التوب 10', 'Bareq, a top ten player'],
+      claim: ['بيقول إن إطار «سديم أزرق» بتاعه لأنه اشتراه من المتجر.', 'He says the Blue Nebula frame is his because he bought it in the shop.'],
+      truth: ['سجل المتجر بيقول إن الإطار مش في مشترياته، وأصلاً مش بيتباع — بيتاخد من الصندوق الأسطوري.', 'The shop log shows the frame is not among his purchases, and it is not sold at all: it drops from the legendary box.'],
+      lie: 2,
+      clues: [
+        { t: ['مشتريات الحساب', 'Purchase sheet'], d: ['مفيش سديم أزرق في مشترياته.', 'Blue Nebula is not in his purchases.'], c: ['آخر إطار اشتراه «غروب دافئ».', 'His last frame was Warm Sunset.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['شات المتجر', 'Shop chat'], d: ['سأل «الإطار ده بيتشترى إزاي؟».', 'He asked how that frame is bought.'], c: ['قبل ما يحطه بيومين.', 'Two days before he wore it.'], art: 'assets/ui/community-hero.jpg' },
+        { t: ['إيصال الشراء', 'Purchase receipt'], d: ['الإطار اتشرى بـ1,500 عملة.', 'The frame was bought for 1,500 coins.'], c: ['الإيصال بتاريخ 12.', 'The receipt is dated the 12th.'], art: 'ev-1.jpg' },
+        { t: ['قواعد الإطارات', 'Frame rules'], d: ['سديم أزرق بيتاخد من الصندوق الأسطوري بس.', 'Blue Nebula only drops from the legendary box.'], c: ['ومش موجود في المتجر.', 'It is not in the shop.'], art: 'assets/ui/hero-banner.jpg' }
+      ]
+    },
+    {
+      n: 127,
+      name: ['مهمة اليوم في دقيقتين', 'The daily quest in two minutes'],
+      film: ['المكان: المهام اليومية', 'Location: daily quests'],
+      filmSub: 'Daily quests',
+      note: ['مسرح الجريمة: سجل المهام', 'Crime scene: the quest log'],
+      photo: 'assets/ui/hero-banner.jpg',
+      suspect: ['سرعة_الضوء — لاعب جديد', 'Speed of Light, a new player'],
+      claim: ['بيقول إنه خلّص مهمة «العب 5 كويزات» في دقيقتين لأنه سريع.', 'He says he cleared the play five quizzes quest in two minutes because he is fast.'],
+      truth: ['سجل المهام بيقول إن الخمس نتائج اتسجلوا في 40 ثانية، وكلهم بنفس الإجابات ونفس الترتيب.', 'The quest log shows all five results landed within 40 seconds, with identical answers in identical order.'],
+      lie: 1,
+      clues: [
+        { t: ['سجل المهام', 'Quest log'], d: ['المهمة اتقفلت بعد 40 ثانية من بدايتها.', 'The quest closed 40 seconds after it opened.'], c: ['5 نتائج في 40 ثانية.', 'Five results in 40 seconds.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['سجل النتائج', 'Result log'], d: ['كل كويز خد وقته الطبيعي.', 'Each quiz took its normal time.'], c: ['المتوسط 3 دقايق للكويز.', 'Three minutes a quiz on average.'], art: 'ev-1.jpg' },
+        { t: ['مقارنة الإجابات', 'Answer match'], d: ['الإجابات الخمسة متطابقة حرف بحرف.', 'The five answer sets are identical.'], c: ['ونفس ترتيب الأسئلة.', 'Same question order too.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['شات المهام', 'Quest chat'], d: ['كتب «المهمة سهلة» قبل ما يبدأها.', 'He wrote the quest is easy before starting.'], c: ['الرسالة 11:58.', 'The message is from 11:58.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 128,
+      name: ['الزعيم اللي مات في ٩ ثواني', 'The boss that died in nine seconds'],
+      film: ['المكان: تحدي الزعيم', 'Location: the boss challenge'],
+      filmSub: 'The boss challenge',
+      note: ['مسرح الجريمة: سجل المعركة', 'Crime scene: the battle log'],
+      photo: 'assets/ui/war-banner.jpg',
+      suspect: ['قناص_الظل — لاعب في تيم', 'Shadow Sniper, a team player'],
+      claim: ['بيقول إنه هزّم الزعيم في 9 ثواني بضربة قاضية.', 'He says he killed the boss in nine seconds with one finishing hit.'],
+      truth: ['سجل الزعيم بيقول إن ضرره في المعركة كان 0، والزعيم اتسجل مقتول بعد ثانيتين من بداية الجولة.', 'The boss log shows his damage was zero, and the boss was marked dead two seconds into the round.'],
+      lie: 0,
+      clues: [
+        { t: ['سجل الزعيم', 'Boss log'], d: ['الزعيم مات من ضربة قاضية واحدة.', 'The boss died from one finishing hit.'], c: ['والضربة كانت من قناص_الظل.', 'And that hit was his.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['كشف الضرر', 'Damage sheet'], d: ['ضرره في المعركة 0.', 'His damage in the battle was zero.'], c: ['مفيش ضربة باسمه.', 'No hit is recorded under his name.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['توقيت المعركة', 'Battle timing'], d: ['الزعيم اتسجل مقتول بعد ثانيتين.', 'The boss was marked dead after two seconds.'], c: ['والجولة مدتها 5 دقايق.', 'The round runs five minutes.'], art: 'ev-1.jpg' },
+        { t: ['شات الفريق', 'Team chat'], d: ['زمايله سألوا «إزاي؟».', 'His teammates asked how.'], c: ['ردّ «متسألوش».', 'He replied do not ask.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 129,
+      name: ['الرسالة اللي اختفت', 'The message that disappeared'],
+      film: ['المكان: الشات العام', 'Location: the global chat'],
+      filmSub: 'The global chat',
+      note: ['مسرح الجريمة: سجل الشات', 'Crime scene: the chat log'],
+      photo: 'assets/ui/community-hero.jpg',
+      suspect: ['شبح_الشات — لاعب نشط', 'Chat Ghost, an active player'],
+      claim: ['بيقول إن رسالته في الشات العام اختفت لوحدها بعد ثانية.', 'He says his message in the global chat vanished on its own a second later.'],
+      truth: ['سجل الشات بيقول إن الرسالة اتمسحت بأمر إشراف بعد 4 دقايق، والحساب اللي مسحها مش من المشرفين.', 'The chat log shows it was deleted by a moderation order four minutes later, from an account with no mod rank.'],
+      lie: 3,
+      clues: [
+        { t: ['سجل الشات', 'Chat log'], d: ['الرسالة اتمسحت بعد 4 دقايق.', 'The message was deleted four minutes later.'], c: ['السبب مكتوب «إشراف».', 'The reason reads moderation.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['قائمة المشرفين', 'Mod list'], d: ['الحساب اللي مسح مش في القائمة.', 'The deleting account is not on the list.'], c: ['مفيش رتبة إشراف على حسابه.', 'It holds no mod rank.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['لقطة الشات', 'Chat shot'], d: ['رسالة تانية من نفس الحساب اتمسحت قبله.', 'Another message of his was deleted earlier.'], c: ['قبلها بـ10 دقايق.', 'Ten minutes before.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['شهادة اللاعبين', 'Player statements'], d: ['لاعبين شافوا الرسالة اختفت لوحدها.', 'Players saw the message vanish by itself.'], c: ['وقالوا إنها كانت ثانية واحدة.', 'They say it lasted one second.'], art: 'ev-1.jpg' }
+      ]
+    },
+    {
+      n: 130,
+      name: ['الغرفة المقفولة', 'The locked room'],
+      film: ['المكان: غرف الأصدقاء', 'Location: friends rooms'],
+      filmSub: 'Friends rooms',
+      note: ['مسرح الجريمة: سجل دخول الغرف', 'Crime scene: the room entry log'],
+      photo: 'assets/ui/war-banner.jpg',
+      suspect: ['زميل_قديم — لاعب من زمان', 'Old Buddy, a long time player'],
+      claim: ['بيقول إنه دخل غرفة الأصدقاء بالكود اللي معاه من زمان.', 'He says he got into the friends room with the code he has had for ages.'],
+      truth: ['سجل الغرف بيقول إن كود الأصدقاء اتغير قبلها بيوم، والدخول تم بكود الغرفة الرئيسية.', 'The room log shows the friends code changed a day earlier, and he entered with the main room code.'],
+      lie: 2,
+      clues: [
+        { t: ['سجل الدخول', 'Entry log'], d: ['الدخول كان بكود الغرفة الرئيسية.', 'He entered with the main room code.'], c: ['مش بكود الأصدقاء.', 'Not the friends code.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['تغيير الأكواد', 'Code change'], d: ['كود الأصدقاء اتغير قبلها بيوم.', 'The friends code changed a day before.'], c: ['والباقي اتبعتلهم الجديد.', 'Everyone else got the new one.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['شهادة الكود', 'Code statement'], d: ['الكود القديم كان لسه شغال.', 'The old code still worked.'], c: ['ومحدش غيّره.', 'Nobody changed it.'], art: 'ev-1.jpg' },
+        { t: ['شات الغرفة', 'Room chat'], d: ['صاحب الغرفة سأل «مين ده؟».', 'The host asked who that was.'], c: ['الرسالة 9:12.', 'The message is from 9:12.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 131,
+      name: ['الفصل اللي اتفتح بدري', 'The chapter opened early'],
+      film: ['المكان: طور القصة', 'Location: story mode'],
+      filmSub: 'Story mode',
+      note: ['مسرح الجريمة: سجل التقدم', 'Crime scene: the progress log'],
+      photo: 'assets/ui/hero-banner.jpg',
+      suspect: ['لاعب_القصة — لاعب جديد', 'Story Player, a new player'],
+      claim: ['بيقول إن الفصل التالت اتفتح له لأنه خلّص الحلقة الأخيرة.', 'He says chapter three opened because he finished the last episode.'],
+      truth: ['سجل القصة بيقول إنه واقف عند الحلقة 3 من 6، والفتح اتسجل قبل ما يخلص الحلقة الأخيرة بـ4 أيام.', 'The story log shows he is on episode three of six, and the chapter opened four days before that.'],
+      lie: 1,
+      clues: [
+        { t: ['سجل التقدم', 'Progress log'], d: ['تقدمه في القصة الحلقة 3 من 6.', 'He is on episode three of six.'], c: ['ومفيش نتيجة للحلقة 4.', 'Episode four has no result.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['سجل الفتح', 'Unlock log'], d: ['الفصل اتفتح بعد إتمام الحلقة الأخيرة.', 'The chapter opened after the last episode.'], c: ['والتاريخ 18.', 'Dated the 18th.'], art: 'ev-1.jpg' },
+        { t: ['توقيت الفتح', 'Unlock timing'], d: ['الفتح اتسجل يوم 14.', 'The unlock is logged on the 14th.'], c: ['قبل ما يخلص الحلقة 4 بأيام.', 'Days before episode four.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['شات القصة', 'Story chat'], d: ['سأل «الفصل التالت بيتفتح إزاي؟».', 'He asked how chapter three opens.'], c: ['يوم 13.', 'On the 13th.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 132,
+      name: ['إشعار لكل الناس', 'A notice for everyone'],
+      film: ['المكان: الإشعارات', 'Location: notifications'],
+      filmSub: 'Notifications',
+      note: ['مسرح الجريمة: سجل الإرسال', 'Crime scene: the send log'],
+      photo: 'assets/ui/hero-banner.jpg',
+      suspect: ['أدمن_جديد — رتبة أدمن', 'New Admin, an admin ranked account'],
+      claim: ['بيقول إن الإشعار الجماعي طلع لوحده من النظام.', 'He says the mass notification went out on its own from the system.'],
+      truth: ['سجل الإشعارات بيقول إنه اتبعت من حسابه، والنظام مش بيبعت إشعار جماعي من غير أمر من لوحة.', 'The notice log shows it was sent from his account, and the system never sends a mass notice without a panel order.'],
+      lie: 0,
+      clues: [
+        { t: ['سجل الإشعارات', 'Notice log'], d: ['الإشعار طلع تلقائي من النظام.', 'The notice went out automatically.'], c: ['من غير أي أمر من لوحة.', 'With no panel order at all.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['سجل الإرسال', 'Send log'], d: ['الإشعار اتبعت من حساب أدمن_جديد.', 'It was sent from New Admin account.'], c: ['الساعة 5:30 الصبح.', 'At 5:30 in the morning.'], art: 'ev-1.jpg' },
+        { t: ['قواعد الإشعارات', 'Notice rules'], d: ['الإشعار الجماعي بيحتاج رتبة أونر.', 'A mass notice needs owner rank.'], c: ['والأدمن ملهوش الصلاحية دي.', 'An admin does not have it.'], art: 'assets/ui/podium-stage.jpg' },
+        { t: ['شات الإدارة', 'Admin chat'], d: ['الأونر سأل مين بعت الإشعار.', 'The owner asked who sent the notice.'], c: ['قبل ما حد يرد عليه.', 'Before anyone answered.'], art: 'assets/ui/community-hero.jpg' }
+      ]
+    },
+    {
+      n: 133,
+      name: ['البادج الأزرق', 'The blue badge'],
+      film: ['المكان: التوثيق', 'Location: verification'],
+      filmSub: 'Verification',
+      note: ['مسرح الجريمة: قائمة الموثّقين', 'Crime scene: the verified list'],
+      photo: 'assets/ui/podium-stage.jpg',
+      suspect: ['حساب باسم لاعب موثّق', 'An account using a verified player name'],
+      claim: ['بيقول إن البادج الأزرق ظهر على حسابه لأنه اتوثّق من الإدارة.', 'He says the blue badge appeared because the team verified his account.'],
+      truth: ['سجل التوثيق بيقول إن اسمه مش في قائمة الموثّقين، والباج ظهر بعد ما غيّر اسمه لاسم لاعب موثّق.', 'The verification log shows his name is not on the list, and the badge appeared two minutes after he renamed himself to a verified player name.'],
+      lie: 3,
+      clues: [
+        { t: ['قائمة الموثّقين', 'Verified list'], d: ['اسمه مش في verified_users.', 'His name is not in verified_users.'], c: ['ومفيش طلب توثيق باسمه.', 'No verification request under it.'], art: 'assets/ui/auction-hero.jpg' },
+        { t: ['تغيير الاسم', 'Name change'], d: ['غيّر اسمه يوم 20.', 'He renamed himself on the 20th.'], c: ['والباج ظهر بعدها بدقيقتين.', 'The badge appeared two minutes later.'], art: 'assets/ui/hero-banner.jpg' },
+        { t: ['مقارنة الحسابين', 'Account compare'], d: ['الحساب الأصلي لسه موجود باسمه القديم.', 'The real account still holds the old name.'], c: ['وله نفس الصورة.', 'With the same picture.'], art: 'ev-1.jpg' },
+        { t: ['شهادة الإدارة', 'Team statement'], d: ['الإدارة أكدت إنه اتوثّق يوم 20.', 'The team confirmed he was verified on the 20th.'], c: ['وفي سجل بذلك.', 'And that a record exists.'], art: 'assets/ui/community-hero.jpg' }
       ]
     }
   ];
 
   /* ---------------- the chapter ---------------- */
   var EPISODES = [
-    { n: 1, t: ['الحلقة 1: مسرح الجريمة', 'Episode 1: the crime scene'], state: 'done', stars: 3, pct: 100, coins: 2250, note: ['تم العثور على المسودة الأولى', 'First draft recovered'], ico: 'i-report.png' },
-    { n: 2, t: ['الحلقة 2: تسجيل الكاميرا', 'Episode 2: camera log'], state: 'done', stars: 3, pct: 100, coins: 2250, note: ['تم العثور على بطاقة المشهد', 'Scene card recovered'], ico: 'i-lens.png' },
-    { n: 3, t: ['الحلقة 3: شهادة الشاهد', 'Episode 3: witness statement'], state: 'done', stars: 3, pct: 100, coins: 2250, note: ['تم العثور على شريط الصوت', 'Audio strip recovered'], ico: 'i-star.png' },
-    { n: 4, t: ['الحلقة 4: المشهد المحذوف', 'Episode 4: the deleted scene'], state: 'current', stars: 0, pct: 0, coins: 500, note: ['ابحث في أرشيف المونتاج السرّي وطابق شريط التأثير', 'Search the secret editing archive and match the effect strip'], ico: 'i-bolt.png' },
-    { n: 5, t: ['الحلقة 5: مواجهة المخرج الغامض', 'Episode 5: facing the masked director'], state: 'locked', need: 4, ico: 'i-lock.png' },
+    { n: 1, t: ['الحلقة 1: أول صندوق مشبوه', 'Episode 1: the first suspicious box'], state: 'done', stars: 3, pct: 100, coins: 300, note: ['تم العثور على سجل الشراء', 'Purchase log recovered'], ico: 'i-report.png' },
+    { n: 2, t: ['الحلقة 2: سجل الرتب', 'Episode 2: the rank log'], state: 'done', stars: 3, pct: 100, coins: 300, note: ['تم العثور على قائمة الترقيات', 'Promotion list recovered'], ico: 'i-lens.png' },
+    { n: 3, t: ['الحلقة 3: كلام في الشات', 'Episode 3: words in the chat'], state: 'done', stars: 3, pct: 100, coins: 300, note: ['تم العثور على محفوظات الشات', 'Chat records recovered'], ico: 'i-star.png' },
+    { n: 4, t: ['الحلقة 4: الحساب المتقفل', 'Episode 4: the closed account'], state: 'current', stars: 0, pct: 0, coins: 150, note: ['دوّر في سجل الحسابات المقفولة وطابق النشاط', 'Search the closed account log and match the activity'], ico: 'i-bolt.png' },
+    { n: 5, t: ['الحلقة 5: مواجهة الأدمن المخفي', 'Episode 5: facing the hidden admin'], state: 'locked', need: 4, ico: 'i-lock.png' },
     { n: 6, t: ['الحلقة 6: الحقيقة الأخيرة', 'Episode 6: the last truth'], state: 'locked', end: true, ico: 'i-lock.png' }
   ];
 
@@ -944,7 +1258,7 @@
   var lang = 'ar', sound = true;
   try { lang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ar'; } catch (e) {}
   var state = {
-    ci: 0, picked: null, revealed: true, lives: 3, coins: 4850, mult: 3,
+    ci: 0, picked: null, revealed: false, lives: 3, coins: 4850, mult: 3,
     time: CASE_SECONDS, cleared: [], locked: false, timer: null, view: 'board'
   };
 
@@ -955,6 +1269,19 @@
   function L(pair) { return pair ? (lang === 'en' ? pair[1] : pair[0]) : ''; }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function todayKey() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function rewardsToday() {
+    try {
+      var raw = localStorage.getItem(REWARD_KEY);
+      if (!raw) return 0;
+      var o = JSON.parse(raw);
+      if (!o || o.d !== todayKey()) return 0;
+      return Math.min(DAILY_REWARD_CAP, Number(o.n) || 0);
+    } catch (e) { return 0; }
+  }
+  function addReward() {
+    try { localStorage.setItem(REWARD_KEY, JSON.stringify({ d: todayKey(), n: rewardsToday() + 1 })); } catch (e) {}
+  }
   function el(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
 
   /* ---------------- sound (tiny, no files) ---------------- */
@@ -1021,6 +1348,19 @@
     setTimeout(drawStrings, 60);
   }
 
+  var DETECTIVE_NAME = '';
+  function renderDetName() {
+    var who = DETECTIVE_NAME || t('hud.guest');
+    var b = $('detName');
+    if (b) b.textContent = t('hud.detectivePrefix') + ' ' + who;
+    var c = $('chWho');
+    if (c) c.textContent = who;
+  }
+  window.ptDetectiveName = function (name) {
+    DETECTIVE_NAME = String(name == null ? '' : name).trim();
+    renderDetName();
+  };
+
   function applyLang(next) {
     lang = next;
     document.documentElement.lang = lang;
@@ -1032,6 +1372,7 @@
       if (S[k]) nodes[i].textContent = t(k);
     }
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    renderDetName();
     renderCase();
     renderChapter();
     renderLives();
@@ -1075,6 +1416,7 @@
 
   function renderCase() {
     var c = currentCase();
+    if (c.photo) $('filmPhoto').src = c.photo;
     $('filmTitle').textContent = L(c.film);
     $('filmSub').textContent = lang === 'en' ? '' : c.filmSub;
     $('filmNote').textContent = L(c.note);
@@ -1097,7 +1439,7 @@
 
       var art = el('div', 'db-ev-art');
       var img = el('img');
-      img.src = A + clue.art; img.alt = '';
+      img.src = clue.art.indexOf('/') !== -1 ? clue.art : A + clue.art; img.alt = '';
       art.appendChild(img);
       art.appendChild(el('img', 'db-ev-lens')).src = A + 'magnifier.png';
       art.appendChild(el('img', 'db-ev-stamp')).src = A + 'stamp.png';
@@ -1159,14 +1501,22 @@
     toast(t('toast.next'));
   }
 
-  function winModal(gain) {
+  function winModal(gain, paid) {
     var c = currentCase();
     var nodes = [
-      el('p', null, t('win.body', { name: L(c.clues[c.lie].t), truth: L(c.truth) })),
-      mrow(t('win.points'), '+' + num(gain)),
-      mrow(t('win.bonus'), 'x' + state.mult),
-      mbutton(t('win.next'), 'db-cta', function () { closeModal(); nextCase(); })
+      el('p', null, t('win.body', { name: L(c.clues[c.lie].t), truth: L(c.truth) }))
     ];
+    if (paid) {
+      nodes.push(mrow(t('win.points'), '+' + num(gain)));
+      nodes.push(mrow(t('win.bonus'), 'x' + state.mult));
+    } else {
+      var capNote = el('p', null, t('win.cap'));
+      capNote.style.cssText = 'margin:0 0 4px;font-size:12.5px;line-height:1.7;color:#E4B03A';
+      nodes.push(capNote);
+      nodes.push(mrow(t('win.points'), '+0'));
+    }
+    nodes.push(mrow(t('win.today'), rewardsToday() + '/' + DAILY_REWARD_CAP));
+    nodes.push(mbutton(t('win.next'), 'db-cta', function () { closeModal(); nextCase(); }));
     nodes[0].style.cssText = 'margin:0;font-size:12.5px;line-height:1.7;color:var(--db-dim)';
     openModal(t('modal.win'), nodes);
   }
@@ -1209,14 +1559,15 @@
     state.locked = true;
     clearInterval(state.timer);
     if (i === c.lie) {
-      var gain = ACCUSE_POINTS * state.mult;
-      state.coins += gain;
+      var paid = rewardsToday() < DAILY_REWARD_CAP;
+      var gain = paid ? ACCUSE_POINTS * state.mult : 0;
+      if (paid) { state.coins += gain; addReward(); }
       state.revealed = true;
       beep('good');
       paintClues();
       updateHud();
-      toast(t('toast.solved', { p: num(gain) }), 'good');
-      winModal(gain);
+      toast(paid ? t('toast.solved', { p: num(gain) }) : t('toast.cap'), paid ? 'good' : null);
+      winModal(gain, paid);
     } else {
       state.lives -= 1;
       beep('bad');
@@ -1506,6 +1857,17 @@
   setTimeout(drawStrings, 200);
 })();
 
+</script>
+<script>
+  /* detective name: the signed-in account, the way profile.html reads it */
+  (function () {
+    var me = '';
+    try { me = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {}
+    var low = me.toLowerCase();
+    if (!me || me === 'زائر' || low === 'guest' || low === 'unknown') return;
+    var name = me.charAt(0).toUpperCase() + me.slice(1);
+    if (window.ptDetectiveName) window.ptDetectiveName(name);
+  })();
 </script>
 </body>
 </html>
