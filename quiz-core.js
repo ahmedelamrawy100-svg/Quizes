@@ -1925,6 +1925,12 @@ window.initQuiz = function(config) {
                         let currentCoins = coinSnap.exists() ? coinSnap.val() : 0; window.set(window.ref(window.db, 'users_data/' + currentUser + '/coins'), currentCoins + coinGain);
                     });
 
+                    // win / loss counters — same line the confetti already uses:
+                    // more than half the questions right counts as a win
+                    const roundWin = score > (currentQuestions.length / 2);
+                    runTransaction(window.ref(window.db, 'users_data/' + currentUser + '/stats/' + (roundWin ? 'quizWins' : 'quizLosses')), (cur) => (Number(cur) || 0) + 1)
+                        .catch(e => console.warn('stat write failed', e));
+
                     if (gemGain > 0) {
                         runTransaction(window.ref(window.db, 'users_data/' + currentUser + '/gems'), (cur) => (Number(cur) || 0) + gemGain)
                             .catch(e => console.warn('gem award failed', e));
