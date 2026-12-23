@@ -416,6 +416,79 @@
     border-color: rgba(201, 138, 18, 0.40);
   }
 </style>
+<style>
+  /* open-room list: every row is a real room from turn_rooms, nothing invented */
+  .tb-open { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .tb-open-card {
+    display: flex; align-items: center; gap: 11px;
+    padding: 12px 13px; border-radius: 14px;
+    border: 1px solid rgba(168, 85, 247, 0.28);
+    background: linear-gradient(140deg, rgba(124, 58, 237, 0.14), rgba(11, 13, 20, 0.9));
+  }
+  .tb-open-ava {
+    width: 38px; height: 38px; flex: none; border-radius: 12px;
+    display: grid; place-items: center;
+    font-family: var(--pt-font-head); font-weight: 900; font-size: 13px; color: #FFF3D6;
+    background: linear-gradient(160deg, #7C3AED, #4C1D95);
+    border: 1px solid rgba(245, 181, 49, 0.45);
+  }
+  .tb-open-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .tb-open-name { font-family: var(--pt-font-head); font-weight: 900; font-size: 13.5px; color: var(--pt-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-open-meta { font-size: 11px; color: var(--pt-muted); }
+  .tb-open-code { font-size: 11px; color: var(--pt-gold-2); direction: ltr; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+  .tb-open-btn {
+    margin-inline-start: auto; flex: none; height: 30px; padding: 0 13px; border-radius: 999px; cursor: pointer;
+    border: 1px solid transparent; font-family: var(--pt-font-head); font-size: 11.5px; font-weight: 900;
+    color: #120B22; background: linear-gradient(180deg, #F7CB6B, #E0A32B);
+  }
+  .tb-open-btn.ghost { background: transparent; color: var(--pt-muted); border-color: var(--pt-line-strong); }
+  .tb-open-empty {
+    grid-column: 1 / -1; padding: 16px 18px; border-radius: 14px;
+    border: 1px dashed rgba(168, 85, 247, 0.32); color: var(--pt-muted);
+    font-size: 12.5px; line-height: 1.75;
+  }
+  [data-theme="light"] .tb-open-card { background: linear-gradient(140deg, rgba(139, 92, 246, 0.09), #FFFFFF); border-color: rgba(124, 58, 237, 0.20); }
+  [data-theme="light"] .tb-open-name { color: #1B1730; }
+  [data-theme="light"] .tb-open-empty { border-color: rgba(124, 58, 237, 0.28); color: #5E5878; }
+</style>
+<style>
+  /* idle hero: two crests and a VS, no invented names or scores */
+  .tb-idle {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px;
+    margin-top: 14px; padding: 22px 18px; border-radius: 18px;
+    border: 1px solid rgba(168, 85, 247, 0.22);
+    background: radial-gradient(120% 140% at 50% 0%, rgba(124, 58, 237, 0.16), transparent 62%),
+                linear-gradient(180deg, rgba(18, 20, 32, 0.9), rgba(11, 13, 20, 0.95));
+  }
+  .tb-idle-side { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+  .tb-idle-side img {
+    width: 76px; height: 76px; border-radius: 16px; object-fit: cover;
+    border: 1px solid rgba(245, 181, 49, 0.35); opacity: 0.75; filter: saturate(0.85);
+  }
+  .tb-idle-side span { font-family: var(--pt-font-head); font-size: 12px; font-weight: 900; color: var(--pt-muted); }
+  .tb-idle-vs {
+    font-family: var(--pt-font-head); font-size: 20px; font-weight: 900; letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.55); direction: ltr;
+  }
+  [data-theme="light"] .tb-idle { background: linear-gradient(180deg, #FFFFFF, #F7F4FF); border-color: rgba(124, 58, 237, 0.18); }
+  [data-theme="light"] .tb-idle-vs { color: rgba(27, 23, 48, 0.45); }
+  [data-theme="light"] .tb-idle-side span { color: #5E5878; }
+  @media (max-width: 560px) {
+    .tb-idle { padding: 16px 12px; gap: 8px; }
+    .tb-idle-side img { width: 58px; height: 58px; border-radius: 13px; }
+    .tb-idle-vs { font-size: 16px; }
+  }
+</style>
+<style>
+  .tb-invite { margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .tb-invite p { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--pt-muted); text-align: center; }
+  .tb-invite-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .tb-invite-row a.tb-open-btn { display: inline-flex; align-items: center; text-decoration: none; }
+</style>
+<style>
+  /* light mode: the room-code placeholder was nearly white on white */
+  [data-theme="light"] .ptb-input::placeholder { color: #5E5878; opacity: 1; }
+</style>
 </head>
 <body class="ptb-page">
 
@@ -432,14 +505,14 @@
     <a href="bomb.html" data-ar="القنبلة" data-en="Bomb">القنبلة</a>
   </nav>
   <div class="ptb-bar-end">
-    <a class="ptb-level" href="profile.html">
-      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b>48</b></span>
+    <a class="ptb-level" href="profile.html" id="barLevel" style="display:none">
+      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b id="barLevelNum">1</b></span>
       <span class="ptb-level-meta">
-        <span data-ar="مستوى 48 · كريم" data-en="Level 48 · Kareem">مستوى 48 · كريم</span>
-        <span class="ptb-xp"><i style="width:64%"></i></span>
+        <span id="barLevelMeta" data-ar="" data-en=""></span>
+        <span class="ptb-xp"><i id="barXpFill" style="width:0%"></i></span>
       </span>
     </a>
-    <span class="ptb-coins"><img src="assets/ui/coin-gold.png" alt="">14,520</span>
+    <a class="ptb-coins" href="shop.html" id="barCoins" style="display:none;text-decoration:none"><img src="assets/ui/coin-gold.png" alt=""><b id="barCoinsValue">0</b></a>
     <button class="ptb-lang" type="button" data-pt-lang-btn aria-label="Switch language">EN</button>
   </div>
 </div>
@@ -447,23 +520,18 @@
 <!-- reference/team-battle-vs.jpg: the grand-prize banner and the four battle actions -->
 <div class="tb-rail">
   <div class="tb-prize">
-    <img src="assets/ui/trophy-gold.jpg" alt="">
-    <span data-ar="الجائزة الكبرى:" data-en="Grand prize:">الجائزة الكبرى:</span>
-    <b data-ar="90,000 عملة ذهبية + تذاكر أسطورية" data-en="90,000 gold coins + legendary tickets">90,000 عملة ذهبية + تذاكر أسطورية</b>
+    <img src="assets/ui/icon-timer.png" alt="">
+    <span data-ar="1 ضد 1 · 10 أسئلة · 20 ثانية للسؤال" data-en="1v1 · 10 questions · 20 seconds each">1 ضد 1 · 10 أسئلة · 20 ثانية للسؤال</span>
   </div>
   <div class="tb-tabs">
     <button class="tb-tab" type="button" id="tbRulesBtn" aria-expanded="false" aria-controls="tbRules">
       <img src="assets/ui/sp-ic-book.png" alt="">
       <span data-ar="قوانين المعركة" data-en="Battle rules">قوانين المعركة</span>
     </button>
-    <a class="tb-tab tb-tab--live" href="#liveStrip">
+    <a class="tb-tab tb-tab--live" href="#liveStrip" id="tbLiveTab">
       <i aria-hidden="true"></i>
-      <span data-ar="البث المباشر" data-en="Live stream">البث المباشر</span>
+      <span data-ar="الغرف المفتوحة" data-en="Open rooms">الغرف المفتوحة</span>
     </a>
-    <span class="tb-tab tb-tab--voice">
-      <img src="assets/ui/ops-sound.png" alt="">
-      <span data-ar="متصل بالصوت" data-en="Voice connected">متصل بالصوت</span>
-    </span>
     <a class="tb-tab tb-tab--leave" href="rooms.html">
       <img src="assets/ui/btn-exit.png" alt="">
       <span data-ar="مغادرة" data-en="Leave">مغادرة</span>
@@ -479,7 +547,6 @@
     <a class="tb-side-link" href="season-pass.html"><img src="assets/ui/wm/ticket.png" alt=""><span data-ar="تذاكر البطولات" data-en="Tournament tickets">تذاكر البطولات</span></a>
     <a class="tb-side-link" href="teams.html"><img class="is-line" src="assets/ui/lb-ico-chart.png" alt=""><span data-ar="ترتيب التحالفات" data-en="Alliance standings">ترتيب التحالفات</span></a>
     <a class="tb-side-link" href="shop.html"><img src="assets/ui/sp-ic-gift.png" alt=""><span data-ar="متجر الجوائز" data-en="Prize shop">متجر الجوائز</span></a>
-    <a class="tb-side-link" href="chat.html"><img src="assets/ui/ops-sound.png" alt=""><span data-ar="المحادثة الصوتية" data-en="Voice chat">المحادثة الصوتية</span></a>
   </nav>
   <div class="tb-side-foot">
     <a class="tb-side-link" href="account.html"><img class="is-line" src="assets/ui/lb-ico-gear.png" alt=""><span data-ar="الإعدادات" data-en="Settings">الإعدادات</span></a>
@@ -488,10 +555,10 @@
 
 <main class="ptb-wrap">
 
-  <div class="ptb-live-banner" id="liveStrip">
+  <div class="ptb-live-banner" id="liveStrip" style="display:none">
     <img src="assets/ui/badge-live.png" alt="LIVE">
-    <b id="liveClock">04:32</b>
-    <span data-ar="18,420 مشاهد · نهائي الأسبوع" data-en="18,420 watching · weekly finals">18,420 مشاهد · نهائي الأسبوع</span>
+    <b id="liveRoomsCount">0</b>
+    <span id="liveRoomsText" data-ar="غرف مستنية خصم دلوقتي" data-en="rooms waiting for a rival right now">غرف مستنية خصم دلوقتي</span>
   </div>
 
   <div class="ptb-head" id="pageHead">
@@ -507,131 +574,38 @@
         <li data-ar="١٠ أسئلة للفريقين، ٢٠ ثانية للسؤال الواحد." data-en="10 questions per team, 20 seconds each.">١٠ أسئلة للفريقين، ٢٠ ثانية للسؤال الواحد.</li>
         <li data-ar="الإجابة الصح بتضيف نقاط، والغلط بيحوّل الدور للخصم." data-en="A correct answer scores; a miss hands the turn over.">الإجابة الصح بتضيف نقاط، والغلط بيحوّل الدور للخصم.</li>
         <li data-ar="٣ إجابات صح ورا بعض بتضاعف النقاط لحد x3." data-en="Three correct answers in a row multiply points up to x3.">٣ إجابات صح ورا بعض بتضاعف النقاط لحد x3.</li>
-        <li data-ar="الفريق الأعلى نقاط بياخد 5,000 عملة لكل لاعب + لقب بطل الموسم." data-en="The higher-scoring team takes 5,000 coins per player plus the season champion title.">الفريق الأعلى نقاط بياخد 5,000 عملة لكل لاعب + لقب بطل الموسم.</li>
+        <li data-ar="اللي يجيب أعلى نقاط بعد السؤال العاشر يكسب الجولة." data-en="Whoever has more points after question ten takes the round.">اللي يجيب أعلى نقاط بعد السؤال العاشر يكسب الجولة.</li>
       </ul>
     </div>
-    <div class="ptb-arena">
-      <div class="ptb-side">
-        <div class="ptb-crest"><img src="assets/ui/crest-01.jpg" alt=""></div>
-        <div class="ptb-side-info">
-          <span class="ptb-side-sub">Violet Knights</span>
-          <span class="ptb-side-name" data-ar="فرسان البنفسج" data-en="Violet Knights">فرسان البنفسج</span>
-          <span class="ptb-side-score">38,920<small data-ar="نقطة" data-en="pts">نقطة</small></span>
-        </div>
-      </div>
-      <div class="ptb-vs-mid">
-        <span class="ptb-vs-img ptb-vs-mark" role="img" aria-label="VS">VS</span>
-      </div>
-      <div class="ptb-side ptb-side--right">
-        <div class="ptb-crest"><img src="assets/ui/crest-02.jpg" alt=""></div>
-        <div class="ptb-side-info">
-          <span class="ptb-side-sub">Crimson Demons</span>
-          <span class="ptb-side-name" data-ar="شياطين القرمزي" data-en="Crimson Demons">شياطين القرمزي</span>
-          <span class="ptb-side-score">42,150<small data-ar="نقطة" data-en="pts">نقطة</small></span>
-        </div>
-      </div>
-      <div class="ptb-control">
-        <div class="ptb-control-bar"><i style="width:46%"></i></div>
-        <div class="ptb-control-label">
-          <span data-ar="السيطرة: 546" data-en="Control: 546">السيطرة: 546</span>
-          <b data-ar="46% · معركة شرسة" data-en="46% · neck and neck">46% · معركة شرسة</b>
-          <span data-ar="الخصم: 546" data-en="Rivals: 546">الخصم: 546</span>
-        </div>
-      </div>
+    <div class="tb-idle" aria-hidden="true">
+      <div class="tb-idle-side"><img src="assets/ui/crest-01.jpg" alt=""><span data-ar="انت" data-en="You">انت</span></div>
+      <div class="tb-idle-vs">VS</div>
+      <div class="tb-idle-side"><img src="assets/ui/crest-02.jpg" alt=""><span data-ar="خصمك" data-en="Your rival">خصمك</span></div>
+    </div>
 
-      <!-- two rosters of three, the join CTA between them -->
-      <div class="tb-teams">
-        <div class="tb-roster">
-          <div class="tb-roster-head">
-            <span data-ar="تشكيلة فرسان البنفسج" data-en="Violet Knights lineup">تشكيلة فرسان البنفسج</span>
-            <span data-ar="3 لاعبين" data-en="3 players">3 لاعبين</span>
-          </div>
-          <div class="tb-ply tb-ply--v">
-            <span class="tb-ply-ava"><img class="tb-ply-img" src="assets/ui/av-02.jpg" alt=""><img class="tb-ply-ring" src="assets/ui/avatar-frame-gold.png" alt=""></span>
-            <span class="tb-ply-body">
-              <span class="tb-ply-name"><img src="assets/ui/lb-crown-gold.png" alt="">باسيمين_ف <small style="font-weight:700;opacity:.7" data-ar="(قائد)" data-en="(captain)">(قائد)</small></span>
-              <span class="tb-ply-dmg">11,400 <small>DMG</small></span>
-            </span>
-            <span class="tb-ply-bonus">+2.5</span>
-            <span class="tb-ply-state"><i aria-hidden="true"></i><span data-ar="نشط" data-en="Active">نشط</span></span>
-          </div>
-          <div class="tb-ply tb-ply--v">
-            <span class="tb-ply-ava"><img class="tb-ply-img" src="assets/ui/av-01.jpg" alt=""><img class="tb-ply-ring" src="assets/ui/avatar-frame-purple.png" alt=""></span>
-            <span class="tb-ply-body">
-              <span class="tb-ply-name">طارق_99</span>
-              <span class="tb-ply-dmg">9,150 <small>DMG</small></span>
-            </span>
-            <span class="tb-ply-state"><i aria-hidden="true"></i><span data-ar="نشط" data-en="Active">نشط</span></span>
-          </div>
-          <div class="tb-ply tb-ply--v">
-            <span class="tb-ply-ava"><img class="tb-ply-img" src="assets/ui/pt-av-hacker.jpg" alt=""><img class="tb-ply-ring" src="assets/ui/avatar-frame-purple.png" alt=""></span>
-            <span class="tb-ply-body">
-              <span class="tb-ply-name">ليلى_نوار</span>
-              <span class="tb-ply-dmg">7,850 <small>DMG</small></span>
-            </span>
-            <span class="tb-ply-state"><i aria-hidden="true"></i><span data-ar="نشط" data-en="Active">نشط</span></span>
-          </div>
-        </div>
-
-        <div class="tb-joinwrap">
-          <button class="tb-joinbtn" type="button" onclick="createTurnRoom()">
-            <img src="assets/ui/wm/crest.png" alt="">
-            <span>
-              <b data-ar="انضم للمعركة الآن" data-en="Join the battle now">انضم للمعركة الآن</b>
-              <small>JOIN BATTLE</small>
-            </span>
-          </button>
-          <span class="tb-energy"><img src="assets/ui/detective/i-bolt.png" alt=""><span data-ar="طاقة" data-en="Energy">طاقة</span> <b>15</b></span>
-        </div>
-
-        <div class="tb-roster">
-          <div class="tb-roster-head">
-            <span data-ar="تشكيلة شياطين القرمزي" data-en="Crimson Demons lineup">تشكيلة شياطين القرمزي</span>
-            <span data-ar="3 لاعبين" data-en="3 players">3 لاعبين</span>
-          </div>
-          <div class="tb-ply tb-ply--r">
-            <span class="tb-ply-ava"><img class="tb-ply-img" src="assets/ui/av-04.jpg" alt=""><img class="tb-ply-ring" src="assets/ui/avatar-frame-gold.png" alt=""></span>
-            <span class="tb-ply-body">
-              <span class="tb-ply-name"><img src="assets/ui/lb-crown-gold.png" alt="">أحمد_نوار <small style="font-weight:700;opacity:.7" data-ar="(قائد)" data-en="(captain)">(قائد)</small></span>
-              <span class="tb-ply-dmg">12,850 <small>DMG</small></span>
-            </span>
-            <span class="tb-ply-bonus">x3</span>
-            <span class="tb-ply-state"><i aria-hidden="true"></i><span data-ar="نشط" data-en="Active">نشط</span></span>
-          </div>
-          <div class="tb-ply tb-ply--r">
-            <span class="tb-ply-ava"><img class="tb-ply-img" src="assets/ui/pt-av-agent.jpg" alt=""><img class="tb-ply-ring" src="assets/ui/avatar-frame-purple.png" alt=""></span>
-            <span class="tb-ply-body">
-              <span class="tb-ply-name">سارة_سينما</span>
-              <span class="tb-ply-dmg">9,620 <small>DMG</small></span>
-            </span>
-            <span class="tb-ply-state"><i aria-hidden="true"></i><span data-ar="نشط" data-en="Active">نشط</span></span>
-          </div>
-          <div class="tb-ply tb-ply--r">
-            <span class="tb-ply-ava"><img class="tb-ply-img" src="assets/ui/pt-av-reporter.jpg" alt=""><img class="tb-ply-ring" src="assets/ui/avatar-frame-purple.png" alt=""></span>
-            <span class="tb-ply-body">
-              <span class="tb-ply-name">مروان_X</span>
-              <span class="tb-ply-dmg">8,400 <small>DMG</small></span>
-            </span>
-            <span class="tb-ply-state"><i aria-hidden="true"></i><span data-ar="نشط" data-en="Active">نشط</span></span>
-          </div>
-        </div>
+    <div class="ptb-actions" style="margin-top:14px">
+      <button class="ptb-cta" type="button" onclick="createTurnRoom()">
+        <span data-ar="أنشئ غرفة جديدة" data-en="Create new room">أنشئ غرفة جديدة</span>
+        <small>1V1</small>
+      </button>
+      <div class="ptb-or" data-ar="أو" data-en="OR">أو</div>
+      <div class="ptb-join">
+        <input type="text" id="joinCodeInput" class="ptb-input" placeholder="كود الغرفة" maxlength="6"
+               autocomplete="off" spellcheck="false"
+               data-ar-ph="كود الغرفة" data-en-ph="Room code">
+        <button class="ptb-cta ptb-cta--violet" type="button" onclick="joinTurnRoom()">
+          <span data-ar="انضم بكود" data-en="Join with code">انضم بكود</span>
+        </button>
       </div>
+    </div>
 
-      <!-- bottom ticker: prize line, kill feed, clock -->
-      <div class="tb-ticker">
-        <span class="tb-tick tb-tick--prize">
-          <img src="assets/ui/lb-trophy-gold.png" alt="">
-          <span data-ar="جائزة الفريق الفائز: 5,000 عملة لكل لاعب + لقب بطل الموسم" data-en="Winning team prize: 5,000 coins per player + season champion title">جائزة الفريق الفائز: 5,000 عملة لكل لاعب + لقب بطل الموسم</span>
-        </span>
-        <span class="tb-tick tb-tick--feed">
-          <img src="assets/ui/pt-stat-streak.png" alt="">
-          <span><b>@أحمد_نوار</b> <span data-ar="حقق ضربة قاضية! +1,500 نقطة" data-en="landed a knockout! +1,500 pts">حقق ضربة قاضية! +1,500 نقطة</span></span>
-        </span>
-        <span class="tb-tick tb-tick--time">
-          <img src="assets/ui/icon-timer.png" alt="">
-          <b id="tickerClock">04:32</b>
-          <span data-ar="متبقي على نهاية الجولة" data-en="left in the round">متبقي على نهاية الجولة</span>
-        </span>
+    <div class="ptb-band" style="margin-top:16px">
+      <div class="ptb-band-head">
+        <h2 data-ar="غرف مستنية خصم" data-en="Rooms waiting for a rival">غرف مستنية خصم</h2>
+        <span id="openRoomsMeta" data-ar="" data-en=""></span>
+      </div>
+      <div id="openRoomsList" class="tb-open" aria-live="polite">
+        <div class="tb-open-empty" data-ar="بجيب الغرف من السيرفر..." data-en="Loading rooms...">بجيب الغرف من السيرفر...</div>
       </div>
     </div>
 
@@ -659,21 +633,6 @@
       </div>
     </div>
 
-    <div class="ptb-actions" style="margin-top:14px">
-      <button class="ptb-cta" type="button" onclick="createTurnRoom()">
-        <span data-ar="أنشئ غرفة جديدة" data-en="Create new room">أنشئ غرفة جديدة</span>
-        <small>1V1</small>
-      </button>
-      <div class="ptb-or" data-ar="أو" data-en="OR">أو</div>
-      <div class="ptb-join">
-        <input type="text" id="joinCodeInput" class="ptb-input" placeholder="كود الغرفة" maxlength="6"
-               autocomplete="off" spellcheck="false"
-               data-ar-ph="كود الغرفة" data-en-ph="Room code">
-        <button class="ptb-cta ptb-cta--violet" type="button" onclick="joinTurnRoom()">
-          <span data-ar="انضم بكود" data-en="Join with code">انضم بكود</span>
-        </button>
-      </div>
-    </div>
   </section>
 
   <!-- WAITING -->
@@ -683,6 +642,20 @@
       <p data-ar="ابعت الكود ده لصاحبك:" data-en="Send this code to your rival:">ابعت الكود ده لصاحبك:</p>
       <div class="ptb-code" id="displayCode">------</div>
       <p class="tb-pulse" data-ar="جاري الانتظار..." data-en="Listening...">جاري الانتظار...</p>
+      <div class="tb-invite" id="tbInvite" style="display:none">
+        <p id="tbOppLine"></p>
+        <div class="tb-invite-row">
+          <button class="tb-open-btn" type="button" id="tbCopyLink">
+            <span data-ar="انسخ لينك الدعوة" data-en="Copy the invite link">انسخ لينك الدعوة</span>
+          </button>
+          <a class="tb-open-btn ghost" id="tbWaLink" href="#" target="_blank" rel="noopener">
+            <span data-ar="ابعتها على واتساب" data-en="Send on WhatsApp">ابعتها على واتساب</span>
+          </a>
+        </div>
+      </div>
+      <button class="ptb-cta ptb-cta--violet" type="button" id="cancelRoomBtn" style="margin-top:12px">
+        <span data-ar="إلغاء الغرفة" data-en="Cancel the room">إلغاء الغرفة</span>
+      </button>
     </div>
   </section>
 
@@ -691,9 +664,8 @@
     <div class="ptb-hud">
       <a class="ptb-hud-btn" href="index.html"><span data-ar="خروج" data-en="Exit">خروج</span></a>
       <button class="ptb-hud-btn" type="button" id="pauseBtn" onclick="togglePause()"><span id="pauseLabel" data-ar="إيقاف مؤقت" data-en="Pause">إيقاف مؤقت</span></button>
-      <span class="ptb-prize"><img src="assets/ui/trophy-gold.jpg" alt=""><span data-ar="الجائزة: 250 عملة" data-en="Prize: 250 coins">الجائزة: 250 عملة</span></span>
       <div class="ptb-hud-right">
-        <span class="ptb-coins"><img src="assets/ui/coin-gold.png" alt="">14,520</span>
+        <span class="ptb-coins" id="hudCoins" style="display:none"><img src="assets/ui/coin-gold.png" alt=""><b id="hudCoinsValue">0</b></span>
       </div>
     </div>
 
@@ -835,6 +807,15 @@ window.createTurnRoom = async () => {
 };
 
 // ═══════════ JOIN ROOM ═══════════
+window._rejoinTurnRoom = (code) => {
+  roomCode = code; myRole = 'player1';
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('pageHead').style.display = 'none';
+  document.getElementById('waitingScreen').style.display = 'block';
+  document.getElementById('displayCode').textContent = code;
+  listenRoom(code);
+};
+
 window.joinTurnRoom = async () => {
   const code = (document.getElementById('joinCodeInput').value || '').trim().toUpperCase();
   if (!code || code.length < 4) return alert('اكتب كود صحيح');
@@ -857,6 +838,7 @@ window.joinTurnRoom = async () => {
 
 // ═══════════ LISTEN ROOM ═══════════
 function listenRoom(code) {
+  window._currentTurnRoom = code;
   if (unsub) unsub();
   unsub = onValue(ref(db, `turn_rooms/${code}`), snap => {
     if (!snap.exists()) {
@@ -1121,6 +1103,251 @@ document.addEventListener('pt-lang-change', function () {
     var sync = function () { tick.textContent = (clock.textContent || '').trim() || '04:32'; };
     try { new MutationObserver(sync).observe(clock, { childList: true, characterData: true, subtree: true }); } catch (e) {}
     sync();
+  }
+})();
+</script>
+<script type="module">
+/* ── Real numbers only ────────────────────────────────────────────────
+   The account pill, the open-room list and the cancel button read from
+   the database. Anything the page cannot know stays hidden instead of
+   showing a made-up name, balance or score. */
+import { db, ref, get, onValue, remove } from './firebase-shared.js';
+
+const L = (ar, en) => (window.PTLang && window.PTLang.current() === 'en') ? en : ar;
+const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+
+function compact(n) {
+  const v = Number(n) || 0, a = Math.abs(v), trim = (x) => String(x).replace(/\.0$/, '');
+  if (a >= 1e15) return trim((v / 1e15).toFixed(1)) + 'Q';
+  if (a >= 1e12) return trim((v / 1e12).toFixed(1)) + 'T';
+  if (a >= 1e9) return trim((v / 1e9).toFixed(1)) + 'B';
+  if (a >= 1e4) return trim((v / 1e3).toFixed(1)) + 'K';
+  return v.toLocaleString('en-US');
+}
+const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+/* ── account pill ── */
+if (CU && CU !== 'زائر' && CU !== 'unknown') {
+  get(ref(db, 'users_data/' + CU)).then((snap) => {
+    const u = snap.val();
+    if (!u) return;
+    const xp = Number(u.xp) || 0, coins = Number(u.coins) || 0, level = Math.floor(xp / 1000) + 1;
+    setText('barLevelNum', level);
+    setText('barCoinsValue', compact(coins));
+    const coinsEl = document.getElementById('barCoins');
+    if (coinsEl) { coinsEl.title = coins.toLocaleString('en-US') + ' كوين'; coinsEl.style.display = ''; }
+    const meta = document.getElementById('barLevelMeta');
+    if (meta) {
+      meta.dataset.ar = 'مستوى ' + level + ' · ' + CU;
+      meta.dataset.en = 'Level ' + level + ' · ' + CU;
+      meta.textContent = meta.dataset[(window.PTLang && window.PTLang.current() === 'en') ? 'en' : 'ar'];
+    }
+    const fill = document.getElementById('barXpFill');
+    if (fill) fill.style.width = (((xp % 1000) / 1000) * 100).toFixed(1) + '%';
+    const lvl = document.getElementById('barLevel');
+    if (lvl) lvl.style.display = '';
+    setText('hudCoinsValue', compact(coins));
+    const hud = document.getElementById('hudCoins');
+    if (hud) hud.style.display = '';
+  }).catch(() => {});
+}
+
+/* ── open rooms ── */
+const FRESH_MS = 30 * 60 * 1000;
+const listEl = document.getElementById('openRoomsList');
+const metaEl = document.getElementById('openRoomsMeta');
+const stripEl = document.getElementById('liveStrip');
+let lastRooms = null;
+
+function ageText(ts) {
+  const m = Math.max(0, Math.round((Date.now() - (Number(ts) || Date.now())) / 60000));
+  if (m < 1) return L('دلوقتي', 'just now');
+  if (m < 60) return L('من ' + m + ' دقيقة', m + ' min ago');
+  const h = Math.round(m / 60);
+  return L('من ' + h + ' ساعة', h + ' h ago');
+}
+function initials(name) {
+  return (String(name).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) || '?').toUpperCase();
+}
+
+function renderRooms(all) {
+  if (!listEl) return;
+  const now = Date.now();
+  const open = Object.entries(all || {})
+    .filter(([, r]) => r && r.status === 'waiting' && (!r.createdAt || now - r.createdAt < FRESH_MS))
+    .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+  if (!open.length) {
+    listEl.innerHTML = '<div class="tb-open-empty">' +
+      L('مفيش غرفة مستنية دلوقتي. اعمل غرفة تحت، وابعت الكود لصاحبك.', 'No room is waiting right now. Open one below and send the code to your rival.') +
+      '</div>';
+  } else {
+    listEl.innerHTML = open.map(([code, r]) => {
+      const host = String(r.player1 || '');
+      const mine = host.toLowerCase() === CU;
+      const btn = mine
+        ? '<button class="tb-open-btn ghost" type="button" data-rejoin="' + code + '">' + L('رجوع للغرفة', 'Back to room') + '</button>'
+        : '<button class="tb-open-btn" type="button" data-join="' + code + '">' + L('انضم', 'Join') + '</button>';
+      return '<div class="tb-open-card">' +
+        '<span class="tb-open-ava">' + initials(host) + '</span>' +
+        '<span class="tb-open-body">' +
+          '<span class="tb-open-name">' + host.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) + (mine ? ' · ' + L('غرفتك', 'yours') : '') + '</span>' +
+          '<span class="tb-open-meta">' + ageText(r.createdAt) + '</span>' +
+          '<span class="tb-open-code">#' + code + '</span>' +
+        '</span>' + btn + '</div>';
+    }).join('');
+  }
+
+  if (metaEl) {
+    metaEl.dataset.ar = open.length ? open.length + ' غرفة' : '';
+    metaEl.dataset.en = open.length ? open.length + (open.length === 1 ? ' room' : ' rooms') : '';
+    metaEl.textContent = metaEl.dataset[(window.PTLang && window.PTLang.current() === 'en') ? 'en' : 'ar'];
+  }
+  if (stripEl) {
+    if (open.length) {
+      setText('liveRoomsCount', open.length);
+      stripEl.style.display = 'inline-flex';
+    } else {
+      stripEl.style.display = 'none';
+    }
+  }
+}
+
+if (listEl) {
+  onValue(ref(db, 'turn_rooms'), (snap) => { lastRooms = snap.val() || {}; renderRooms(lastRooms); },
+    () => { listEl.innerHTML = '<div class="tb-open-empty">' + L('مش قادر أجيب الغرف دلوقتي.', 'Could not load the rooms right now.') + '</div>'; });
+  listEl.addEventListener('click', (e) => {
+    const join = e.target.closest('[data-join]');
+    if (join) {
+      const code = join.getAttribute('data-join');
+      const input = document.getElementById('joinCodeInput');
+      if (input) input.value = code;
+      if (typeof window.joinTurnRoom === 'function') window.joinTurnRoom();
+      return;
+    }
+    const back = e.target.closest('[data-rejoin]');
+    if (back && typeof window._rejoinTurnRoom === 'function') window._rejoinTurnRoom(back.getAttribute('data-rejoin'));
+  });
+  document.addEventListener('pt-lang-change', () => { if (lastRooms) renderRooms(lastRooms); });
+}
+
+/* ── cancel the room you opened ── */
+const cancelBtn = document.getElementById('cancelRoomBtn');
+if (cancelBtn) {
+  cancelBtn.addEventListener('click', async () => {
+    const code = window._currentTurnRoom;
+    if (!code) { location.href = 'turn-battle.html'; return; }
+    try { await remove(ref(db, 'turn_rooms/' + code)); } catch (e) {}
+    location.href = 'turn-battle.html';
+  });
+}
+</script>
+<script type="module">
+/* ── Deep links ───────────────────────────────────────────────────────
+   ?opponent=NAME  opens a room and shows an invite for that player.
+   ?room=CODE      joins that room straight away (the link the invite carries).
+   A 1v1 needs both sides, so a challenge link can open the room and hand
+   over the code; it cannot drag the other player in on its own. */
+import { db, ref, get } from './firebase-shared.js';
+
+(function () {
+  const params = new URLSearchParams(location.search);
+  const opponent = (params.get('opponent') || '').trim();
+  const roomParam = (params.get('room') || '').trim().toUpperCase();
+  if (!opponent && !roomParam) return;
+
+  const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  const L = (ar, en) => (window.PTLang && window.PTLang.current() === 'en') ? en : ar;
+  const waitFor = (fn, then) => {
+    let tries = 0;
+    const t = setInterval(() => {
+      tries++;
+      if (typeof window[fn] === 'function') { clearInterval(t); then(); }
+      else if (tries > 80) clearInterval(t);
+    }, 250);
+  };
+  const linkFor = (code) => location.origin + location.pathname + '?room=' + encodeURIComponent(code);
+
+  function paintInvite(name, code) {
+    const box = document.getElementById('tbInvite');
+    const line = document.getElementById('tbOppLine');
+    const wa = document.getElementById('tbWaLink');
+    const copy = document.getElementById('tbCopyLink');
+    if (!box) return;
+    box.style.display = 'flex';
+    if (line) {
+      line.textContent = L('دعوة لـ ' + name + ' — ابعتله اللينك ده وهو يدخل على طول.',
+                           'Invite for ' + name + ' — send them this link and they drop straight in.');
+    }
+    const url = linkFor(code);
+    if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(L('تعال نلعب تحدي الأدوار على Plot Twist: ', 'Come play a turn duel on Plot Twist: ') + url);
+    if (copy) {
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(url); } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = url; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          ta.remove();
+        }
+        copy.dataset.ar = copy.dataset.en = '';
+        copy.textContent = L('اتنسخ ✓', 'Copied ✓');
+        setTimeout(() => { copy.textContent = L('انسخ لينك الدعوة', 'Copy the invite link'); }, 2200);
+      };
+    }
+  }
+
+  if (!CU || CU === 'زائر' || CU === 'unknown') return;
+
+  /* An unknown name must never turn into a random opponent or a made-up one. */
+  function showNotFound(name) {
+    const setup = document.getElementById('setupScreen');
+    if (!setup) return;
+    const shown = name.replace(/[<>&"]/g, '');
+    setup.innerHTML = '<div class="ptb-code-card">' +
+      '<h2>' + L('مفيش لاعب بالاسم ده', 'No player with that name') + '</h2>' +
+      '<p>' + L('مفيش حساب اسمه «' + shown + '». اتأكد من الاسم أو ابدأ غرفة عادية وابعت الكود لصاحبك.',
+                'There is no account called "' + shown + '". Check the name, or open a normal room and send the code to your rival.') + '</p>' +
+      '<a class="ptb-cta" style="text-decoration:none;margin-top:10px" href="turn-battle.html">' +
+        L('رجوع لصفحة الغرف', 'Back to the rooms page') + '</a>' +
+      '</div>';
+  }
+
+  async function resolveUser(name) {
+    const want = name.toLowerCase();
+    try {
+      const snap = await get(ref(db, 'users_data/' + want));
+      if (snap.exists()) return want;
+      const all = await get(ref(db, 'users_data'));
+      const keys = all.exists() ? Object.keys(all.val() || {}) : [];
+      const hit = keys.find((k) => k.toLowerCase() === want);
+      return hit || null;
+    } catch (e) { return null; }
+  }
+
+  if (opponent && opponent.toLowerCase() !== CU) {
+    waitFor('createTurnRoom', async () => {
+      const raw = opponent.replace(/^@+/, '');
+      const real = await resolveUser(raw);
+      if (!real) { showNotFound(raw); return; }
+      document.querySelectorAll('.ptb-head p').forEach((p) => { p.textContent = L('تحدي مباشر ضد ' + real, 'A direct duel against ' + real); });
+      window.createTurnRoom();
+      /* the room code is a value, not a function: poll for it */
+      let tries = 0;
+      const t = setInterval(() => {
+        tries++;
+        const code = window._currentTurnRoom;
+        if (code) { clearInterval(t); paintInvite(real, code); }
+        else if (tries > 80) clearInterval(t);
+      }, 250);
+    });
+  }
+
+  if (roomParam) {
+    waitFor('joinTurnRoom', () => {
+      const input = document.getElementById('joinCodeInput');
+      if (input) input.value = roomParam;
+      window.joinTurnRoom();
+    });
   }
 })();
 </script>
