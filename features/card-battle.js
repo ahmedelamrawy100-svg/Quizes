@@ -151,7 +151,8 @@ function renderSelect() {
         const lvl = cardLevels[cardId] || 1;
         const pw = cardPower(card, lvl);
         const selected = teamIds.includes(cardId);
-        const cost = upCost(card, lvl);
+        const baseCost = upCost(card, lvl);
+        const cost = window.PTPricing ? window.PTPricing.price(baseCost, window.PTPricing.cached().value) : baseCost;
         return `
         <div class="battle-card ${selected ? 'selected' : ''}" onclick="window._toggleTeamSelect('${cardId}')">
             <div class="poster-wrap">
@@ -214,7 +215,9 @@ const validTeamIds = () => teamIds.filter(id => Number(myCards[id]) > 0);
 window._upgradeCard = async (cardId) => {
     const lvl = Number(cardLevels[cardId]) || 1;
     if (lvl >= MAX_LV) return;
-    const cost = upCost(cardId, lvl);
+    const baseCost = upCost(cardId, lvl);
+    const rank = window.PTPricing ? await window.PTPricing.load({ get, ref, db }, currentUser) : null;
+    const cost = window.PTPricing ? window.PTPricing.price(baseCost, rank && rank.value) : baseCost;
 
     // خصم الكوينز مع التحقق من الرصيد (Number() عشان لو الرصيد مخزن كنص مش يتضخم)
     const coinRes = await runTransaction(ref(db, `users_data/${currentUser}/coins`), (curr) => {
