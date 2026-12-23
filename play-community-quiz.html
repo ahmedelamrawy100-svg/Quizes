@@ -207,11 +207,22 @@
 
 <script type="module">
 import './features/quiz-builder.js';
-import { db, ref, push } from './firebase-shared.js';
+import { db, ref, push, get } from './firebase-shared.js';
 
 const NF = window.NFQuizBuilder;
 const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-const isAdmin = CU === 'ahmed';
+/* Owner and Admin ranks can edit any community quiz */
+let isAdmin = false;
+function rankHas(value, name) {
+  const target = String(name || '').toLowerCase();
+  if (window.NFRoles) return window.NFRoles.has(value, name);
+  return String(value || '').split(',').some(r => r.trim().toLowerCase() === target);
+}
+const adminReady = CU ? get(ref(db, 'roles/users/' + CU)).then(s => {
+  const v = s.exists() ? s.val() : '';
+  isAdmin = rankHas(v, 'owner') || rankHas(v, 'admin');
+  return isAdmin;
+}).catch(() => false) : Promise.resolve(false);
 const params = new URLSearchParams(location.search);
 const quizId = params.get('id');
 
@@ -276,6 +287,7 @@ function escapeHtml(s) {
 }
 
 async function loadQuiz() {
+  await adminReady;
   if (!quizId) {
     document.getElementById('content').innerHTML = `<div class="loading">${t().noId}</div>`;
     return;
