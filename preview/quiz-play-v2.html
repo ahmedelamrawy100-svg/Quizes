@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Plot Twist — شاشة الكويز (معاينة)</title>
+<style>
+  /* self-hosted fonts — the same files the site already ships */
+  @font-face{font-family:'Cairo';font-style:normal;font-weight:100 900;font-display:swap;
+    src:url('../assets/ui/fonts/cairo-arabic.woff2') format('woff2');
+    unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+  @font-face{font-family:'Cairo';font-style:normal;font-weight:100 900;font-display:swap;
+    src:url('../assets/ui/fonts/cairo-latin.woff2') format('woff2');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+
+  :root{
+    --bg:#07050A;
+    --ink:#F2F3F8;
+    --gold:#F5B531;
+    --gold-2:#FFD166;
+    --pink:#FF2E54;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(680px 460px at 2% -12%, rgba(109,40,217,.42), transparent 64%),
+      radial-gradient(520px 380px at 14% 6%, rgba(168,85,247,.14), transparent 66%),
+      radial-gradient(600px 460px at 99% 2%, rgba(255,46,84,.10), transparent 64%),
+      radial-gradient(900px 520px at 50% 122%, rgba(76,22,116,.34), transparent 62%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Cairo',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:24px 20px 26px;
+  }
+
+  /* ---------- app panel ---------- */
+  .app{
+    width:100%;max-width:1160px;margin:0 auto;
+    padding:12px 20px;
+    border-radius:18px;
+    background:linear-gradient(180deg,#0F1320 0%,#0B0D15 44%,#0A0C12 100%);
+    border:1px solid rgba(255,255,255,.07);
+    box-shadow:
+      0 30px 90px rgba(0,0,0,.7),
+      inset 0 1px 0 rgba(255,255,255,.06);
+  }
+
+  /* ---------- header ---------- */
+  .top{display:flex;align-items:center;gap:22px;height:30px}
+
+  .brand{display:flex;align-items:center;gap:10px;flex:none;direction:ltr}
+  .brand b{
+    font-size:27px;font-weight:900;letter-spacing:.3px;line-height:1;color:#fff;
+    direction:ltr;unicode-bidi:isolate;
+    text-shadow:0 0 22px rgba(255,255,255,.16);
+  }
+  .brand img{width:42px;height:42px;display:block;border-radius:10px}
+
+  .prog{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+  .qcount{font-size:13px;font-weight:700;color:#C9CBD6;white-space:nowrap;letter-spacing:.2px}
+
+  .track{position:relative;flex:1;height:9px;border-radius:99px;background:#242B39;direction:ltr}
+  .track .fill{
+    position:absolute;left:0;top:0;bottom:0;width:66.7%;border-radius:99px;
+    background:linear-gradient(90deg,#6D28D9 0%,#8B5CF6 18%,#C026D3 52%,#E11D48 78%,#FF2E54 100%);
+    box-shadow:0 0 12px rgba(255,46,84,.5),0 0 22px rgba(168,85,247,.3);
+  }
+  .track .dots{position:absolute;inset:0;margin:0;padding:0;list-style:none}
+  .track .dots li{
+    position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;
+    background:#2C3444;box-shadow:inset 0 0 0 2px #1B2130;
+  }
+  .track .dots li.on{background:transparent;box-shadow:inset 0 0 0 2px rgba(8,6,14,.5)}
+  .track .dots li.now{
+    width:15px;height:15px;margin:-7.5px 0 0 -7.5px;background:#FF5A6E;
+    box-shadow:0 0 10px rgba(255,60,90,.95),0 0 22px rgba(255,46,84,.65),inset 0 0 0 3px rgba(255,255,255,.85);
+  }
+
+  /* ---------- controls ---------- */
+  .ctrl{position:relative;display:flex;align-items:center;justify-content:space-between;height:36px;margin-top:16px}
+
+  /* the two clusters flow left-to-right like the reference; every pill inside
+     is RTL again so its Arabic reads normally */
+  .cluster,.who{display:flex;align-items:center;gap:6px;direction:ltr}
+  .who{gap:10px}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;direction:rtl;
+    height:32px;padding:0 12px;border-radius:10px;
+    background:linear-gradient(180deg,#1E2432,#171C27);
+    border:1px solid rgba(255,255,255,.09);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 12px rgba(0,0,0,.35);
+    color:#E7E9F2;font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap;
+    font-family:inherit;
+  }
+  .pill.sq{width:36px;padding:0;justify-content:center}
+  .pill img{display:block;flex:none}
+  .pill .ic{width:16px;height:16px}
+  .pill .ic-lg{width:17px;height:17px}
+  .pill .heart{width:16px;height:16px}
+  .pill b{font-weight:800;font-size:12.5px}
+  .pill .sep{color:#6B7285;font-weight:700;margin:0 1px}
+
+  .pill.coins img{width:16px;height:16px}
+  .pill.coins b{color:var(--gold-2);font-size:13px;letter-spacing:.3px}
+  .pill.user{gap:9px;padding:0 6px 0 12px}
+  .pill.hints b{color:#F5B531;text-shadow:0 0 10px rgba(245,181,49,.35)}
+
+  .pill.user .av{width:24px;height:24px;border-radius:50%;object-fit:cover;
+    box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 12px rgba(124,58,237,.3)}
+
+  /* timer ring, centred over the controls row */
+  .timer{position:absolute;left:50%;top:-2px;transform:translateX(-50%);width:84px;height:84px;
+    display:grid;place-items:center;pointer-events:none}
+  .timer .ring{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from -24deg,#FFD166 0deg,#F5B531 130deg,#C98A12 268deg,rgba(255,255,255,.05) 268deg 360deg);
+    -webkit-mask:radial-gradient(circle,#000 0 37px,transparent 37px 42px);
+            mask:radial-gradient(circle,#000 0 37px,transparent 37px 42px);
+    filter:drop-shadow(0 0 10px rgba(245,181,49,.6)) drop-shadow(0 0 26px rgba(245,181,49,.28));
+  }
+  .timer .face{
+    position:absolute;inset:10px;border-radius:50%;
+    background:radial-gradient(circle at 50% 32%,#12141F,#08090F 72%);
+    box-shadow:inset 0 0 16px rgba(245,181,49,.13);
+  }
+  .timer .digits{position:relative;font-size:21px;font-weight:800;color:#FFF1CF;letter-spacing:.5px;
+    direction:ltr;text-shadow:0 0 12px rgba(245,181,49,.4)}
+
+  /* ---------- question card ---------- */
+  .qwrap{position:relative;width:100%;max-width:764px;margin:72px auto 0}
+  .qglow{
+    position:absolute;inset:-4px;border-radius:22px;z-index:0;
+    background:linear-gradient(102deg,#22D3EE 0%,#7C3AED 22%,#C026D3 48%,#FF2E54 76%,#FF7A3D 100%);
+    filter:blur(18px);opacity:.44;
+  }
+  .qcard{
+    position:relative;z-index:1;border-radius:20px;padding:28px 28px 20px;text-align:center;
+    background:
+      radial-gradient(120% 130% at 50% 0%,rgba(255,46,84,.10),transparent 58%),
+      radial-gradient(90% 120% at 6% 100%,rgba(34,211,238,.06),transparent 60%),
+      linear-gradient(104deg,transparent 44%,rgba(255,46,84,.035) 48%,transparent 52%),
+      linear-gradient(96deg,transparent 68%,rgba(34,211,238,.03) 72%,transparent 76%),
+      url('../assets/ui/play/pt-noise.png') repeat,
+      linear-gradient(180deg,#0B0A11,#090810);
+    box-shadow:inset 0 0 70px rgba(124,58,237,.10);
+  }
+  .qcard::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;
+    background:linear-gradient(100deg,#22D3EE 0%,#7C3AED 10%,#C026D3 30%,#E11D48 55%,#FF2E54 78%,#FF7A3D 96%,#FFB03D 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+            mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+            mask-composite:exclude;
+    filter:drop-shadow(0 0 7px rgba(255,46,84,1)) drop-shadow(0 0 22px rgba(192,38,211,.6)) drop-shadow(0 0 44px rgba(255,46,84,.28));
+  }
+
+  .rule{
+    position:absolute;top:-15px;left:50%;transform:translateX(-50%);
+    display:inline-flex;align-items:center;gap:8px;direction:rtl;
+    height:30px;padding:0 16px;border-radius:99px;
+    background:linear-gradient(180deg,#1B0810,#150610);
+    border:1px solid rgba(255,46,84,.85);
+    box-shadow:0 0 18px rgba(255,46,84,.42),inset 0 1px 0 rgba(255,255,255,.07);
+    white-space:nowrap;
+  }
+  .rule img{width:15px;height:15px;display:block}
+  .rule .ar-amber{color:#F5B531;font-size:11.5px;font-weight:800}
+  .rule .ar{color:#EDEFF6;font-size:11.5px;font-weight:700}
+  .rule .dot{color:#8A5A6A;font-size:12px}
+  .rule .en{color:#FF5A6E;font-size:10px;font-weight:800;letter-spacing:.9px;direction:ltr;unicode-bidi:isolate}
+
+  .qcard h1{margin:0;font-size:24.5px;font-weight:900;line-height:1.55;letter-spacing:-.3px;color:#FDFDFF;
+    text-shadow:0 2px 18px rgba(0,0,0,.55)}
+  .qcard p{margin:8px 0 0;font-size:14px;font-weight:600;color:#9BA1B5}
+
+  /* ---------- answers ---------- */
+  .answers{width:100%;max-width:764px;margin:34px auto 0;display:grid;
+    grid-template-columns:1fr 1fr;gap:26px 20px}
+  .ans{
+    position:relative;display:flex;align-items:center;gap:12px;
+    height:62px;padding:0 12px;border-radius:14px;
+    background:linear-gradient(160deg,#1B2030 0%,#141824 55%,#111420 100%);
+    border:1px solid rgba(255,255,255,.075);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 22px rgba(0,0,0,.4);
+    font-family:inherit;color:inherit;cursor:pointer;
+  }
+  .ans::after{
+    content:"";position:absolute;left:12%;right:12%;bottom:-4px;height:7px;border-radius:99px;
+    background:linear-gradient(90deg,rgba(124,58,237,0),#A855F7 30%,#FF2E54 72%,rgba(255,46,84,0));
+    filter:blur(5px);opacity:.78;
+  }
+  .ans .tile{width:40px;height:40px;flex:none;display:block;border-radius:11px}
+  .ans .txt{flex:1;min-width:0;text-align:center}
+  .ans .name{display:block;font-size:15px;font-weight:800;color:#F4F5FA;line-height:1.3;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ans .name .en{font-weight:700;font-size:14.5px;direction:ltr;unicode-bidi:isolate}
+  .ans .cap{display:block;margin-top:1px;font-size:11px;font-weight:500;color:#8B90A3;
+    direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ans .thumb{
+    width:56px;height:44px;flex:none;border-radius:10px;object-fit:cover;display:block;
+    box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.45);
+    filter:grayscale(1) contrast(1.05);
+  }
+
+  /* ---------- bottom bar ---------- */
+  .bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;margin-top:58px}
+  .grp{display:flex;align-items:center;gap:10px;direction:ltr}
+
+  .pill.skip{gap:8px}
+  .pill.skip b{color:var(--gold-2);font-size:13px}
+  .pill.skip img{width:16px;height:16px}
+  .pill.hint{gap:9px}
+  .pill.hint img{width:15px;height:15px}
+
+  .hearts{display:flex;align-items:center;direction:ltr}
+  .hearts img{
+    width:24px;height:24px;padding:3px;border-radius:50%;
+    background:linear-gradient(180deg,#1C2130,#141824);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);
+    margin-left:-6px;
+  }
+  .hearts img:first-child{margin-left:0}
+
+  .x2{display:flex;align-items:center;gap:9px;height:34px;padding:0 6px 0 13px;border-radius:11px;
+    background:linear-gradient(180deg,rgba(124,88,20,.55),rgba(64,46,10,.55));
+    border:1px solid rgba(245,181,49,.75);
+    box-shadow:0 0 20px rgba(245,181,49,.15),inset 0 1px 0 rgba(255,220,150,.2);
+    direction:rtl}
+  .x2 span{font-size:12px;font-weight:800;color:#F6E4C0;white-space:nowrap}
+  .x2 b{font-size:12.5px;font-weight:900;color:#2A1B00;border-radius:7px;padding:4px 8px;
+    background:linear-gradient(180deg,#FFD166,#F0A81C);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+
+  /* ---------- narrow screens ---------- */
+  @media (max-width:820px){
+    body{padding:12px 10px 18px}
+    .app{padding:10px 12px}
+    .brand b{font-size:16px}
+    .brand img{width:28px;height:28px}
+    .qcount{font-size:11px}
+    .pill{font-size:11px;height:29px;padding:0 9px}
+    .pill.sq{width:32px}
+    .pill .ic,.pill .heart,.pill.coins img{width:14px;height:14px}
+    .pill .ic-lg{width:15px;height:15px}
+    .pill.user .av{width:20px;height:20px}
+    .timer{width:60px;height:60px}
+    .timer .ring{-webkit-mask:radial-gradient(circle,#000 0 25px,transparent 25px 30px);mask:radial-gradient(circle,#000 0 25px,transparent 25px 30px)}
+    .timer .face{inset:8px}
+    .timer .digits{font-size:15px}
+    .qwrap{margin-top:62px}
+    .qcard{padding:26px 16px 18px}
+    .qcard h1{font-size:17px;line-height:1.6}
+    .qcard p{font-size:11.5px}
+    .rule{height:26px;padding:0 10px;gap:6px;top:-13px}
+    .rule .ar,.rule .ar-amber{font-size:10px}
+    .rule .en{display:none}
+    .answers{grid-template-columns:1fr;gap:14px}
+    .ans{height:56px;gap:8px}
+    .ans .tile{width:34px;height:34px}
+    .ans .name{font-size:12.5px}
+    .ans .name .en{font-size:12px}
+    .ans .cap{font-size:9.5px}
+    .ans .thumb{width:46px;height:36px}
+    .bottom{height:auto;flex-wrap:wrap;gap:8px;margin-top:24px}
+    .x2{height:30px}
+    .hearts img{width:21px;height:21px}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ header ============ -->
+  <div class="top">
+    <div class="brand">
+      <b>PLOT TWIST!</b>
+      <img src="../assets/ui/play/pt-logo-badge.png" alt="">
+    </div>
+
+    <div class="prog">
+      <div class="track" role="progressbar" aria-valuenow="14" aria-valuemin="0" aria-valuemax="20">
+        <div class="fill"></div>
+        <ol class="dots" aria-hidden="true">
+          <li class="on" style="left:0%"></li>
+          <li class="on" style="left:11.1%"></li>
+          <li class="on" style="left:22.2%"></li>
+          <li class="on" style="left:33.3%"></li>
+          <li class="on" style="left:44.4%"></li>
+          <li class="on" style="left:55.6%"></li>
+          <li class="now" style="left:66.7%"></li>
+          <li style="left:77.8%"></li>
+          <li style="left:88.9%"></li>
+          <li style="left:100%"></li>
+        </ol>
+      </div>
+      <span class="qcount"><span dir="ltr" style="unicode-bidi:isolate">14 / 20</span> السؤال</span>
+    </div>
+  </div>
+
+  <!-- ============ controls ============ -->
+  <div class="ctrl">
+    <div class="who">
+      <div class="pill coins">
+        <img src="../assets/ui/play/pt-coin.png" alt="">
+        <b>2,840</b>
+      </div>
+      <div class="pill user">
+        <img class="av" src="../assets/ui/play/pt-avatar.jpg" alt="">
+        <span>مستوى 42 · كريم</span>
+      </div>
+    </div>
+
+    <div class="cluster">
+      <button class="pill" type="button">
+        <img class="ic" src="../assets/ui/play/pt-ic-exit.png" alt="">
+        <span>خروج</span>
+      </button>
+      <button class="pill sq" type="button" aria-label="كتم الصوت">
+        <img class="ic-lg" src="../assets/ui/play/pt-ic-mute.png" alt="">
+      </button>
+      <button class="pill sq" type="button" aria-label="إيقاف مؤقت">
+        <img class="ic-lg" src="../assets/ui/play/pt-ic-pause.png" alt="">
+      </button>
+      <div class="pill hints" title="مساعدات">
+        <img class="ic" src="../assets/ui/play/pt-ic-bulb.png" alt="">
+        <img class="ic" src="../assets/ui/play/pt-ic-key.png" alt="">
+        <b>2</b>
+      </div>
+      <div class="pill" aria-label="3 محاولات">
+        <img class="heart" src="../assets/ui/play/pt-heart.png" alt="">
+        <img class="heart" src="../assets/ui/play/pt-heart.png" alt="">
+        <img class="heart" src="../assets/ui/play/pt-heart.png" alt="">
+        <b>3</b>
+      </div>
+    </div>
+
+    <div class="timer" role="timer" aria-label="الوقت المتبقي">
+      <span class="ring"></span>
+      <span class="face"></span>
+      <span class="digits">00:08</span>
+    </div>
+  </div>
+
+  <!-- ============ question ============ -->
+  <div class="qwrap">
+    <div class="qglow" aria-hidden="true"></div>
+    <div class="qcard">
+      <div class="rule">
+        <img src="../assets/ui/play/pt-ic-warn.png" alt="">
+        <span class="ar-amber">قاعدة الالتواء:</span>
+        <span class="ar">الإجابة الخاطئة هي الصحيحة!</span>
+        <span class="dot">•</span>
+        <span class="en">REVERSE PSYCHOLOGY RULE</span>
+      </div>
+      <h1>أي من هؤلاء المخرجين لم يقم بإخراج فيلم رعب طوال مسيرته؟</h1>
+      <p>احذر: اختر المخرج الذي لم يقترب من الرعب نهائيًا</p>
+    </div>
+  </div>
+
+  <!-- ============ answers ============ -->
+  <div class="answers">
+    <button class="ans" type="button">
+      <img class="tile" src="../assets/ui/play/pt-tile-film.png" alt="">
+      <span class="txt">
+        <span class="name">أ - ستانلي كوبريك <span class="en">(Stanley Kubrick)</span></span>
+        <span class="cap">Glass bevel, clue hint</span>
+      </span>
+      <img class="thumb" src="../assets/ui/play/pt-ans-kubrick.jpg" alt="">
+    </button>
+
+    <button class="ans" type="button">
+      <img class="tile" src="../assets/ui/play/pt-tile-ticket.png" alt="">
+      <span class="txt">
+        <span class="name">ب - ستيفن سبيليبغ <span class="en">(Steven Spielberg)</span></span>
+        <span class="cap">Subtle cinema badge</span>
+      </span>
+    </button>
+
+    <button class="ans" type="button">
+      <img class="tile" src="../assets/ui/play/pt-tile-cam.png" alt="">
+      <span class="txt">
+        <span class="name">ج - كريستوفر نولان <span class="en">(Christopher Nolan)</span></span>
+        <span class="cap">Glass reflection and 3D bevel</span>
+      </span>
+    </button>
+
+    <button class="ans" type="button">
+      <img class="tile" src="../assets/ui/play/pt-tile-clap.png" alt="">
+      <span class="txt">
+        <span class="name">د - ديفيد فينشر <span class="en">(David Fincher)</span></span>
+        <span class="cap">Subtle neon highlight</span>
+      </span>
+    </button>
+  </div>
+
+  <!-- ============ bottom bar ============ -->
+  <div class="bottom">
+    <div class="grp">
+      <div class="hearts" aria-label="3 قلوب">
+        <img src="../assets/ui/play/pt-heart.png" alt="">
+        <img src="../assets/ui/play/pt-heart.png" alt="">
+        <img src="../assets/ui/play/pt-heart.png" alt="">
+      </div>
+      <div class="x2"><b>x2</b><span>قوة مضاعفة نشطة</span></div>
+    </div>
+
+    <div class="grp">
+      <div class="pill hint">
+        <img src="../assets/ui/play/pt-ic-bust.png" alt="">
+        <span>استخدم وسيلة مساعدة</span>
+      </div>
+      <div class="pill skip">
+        <img src="../assets/ui/play/pt-coin.png" alt="">
+        <b>150</b>
+        <span class="sep">·</span>
+        <span>تخطي السؤال</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
