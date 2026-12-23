@@ -1,4 +1,5 @@
 import { db, ref, get, set, update, onValue, currentUser, isLoggedIn, showToast } from '../firebase-shared.js';
+import '../assets/ui/pt-notify-core.js';
 
 export function listenCurrentSeason(callback) {
     if (!isLoggedIn()) return () => {};
@@ -97,6 +98,9 @@ export async function claimSeasonReward(tierId, isPremium) {
     else updates[`users_data/${currentUser}/season_pass/${season.id}/claimedFree/${tierId}`] = true;
 
     await update(ref(db), updates);
+    notifySelf('season_reward', 'استلمت جايزة الموسم',
+      'المستوى ' + tierId + ' · ' + (reward.type || '') + ' ' + (reward.amount || reward.itemId || reward.themeId || ''),
+      'season-pass.html');
     return { success: true };
 }
 
@@ -130,6 +134,11 @@ export async function buyVipPass() {
     });
 
     return { success: true, price, gems: gems - price };
+}
+
+function notifySelf(kind, title, body, link) {
+    if (!window.PTNotify) return;
+    window.PTNotify.send({ to: currentUser, kind: kind, title: title, body: body || '', actor: '', link: link || '' }).catch(() => { });
 }
 
 window.NFSeasonPass = { listenCurrentSeason, listenUserProgress, addSeasonXP, claimSeasonReward, buyVipPass };
