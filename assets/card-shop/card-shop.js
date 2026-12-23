@@ -1,15 +1,29 @@
 /* ==========================================================================
    Plot Twist — متجر البطاقات / Card shop
    Reference: reference/card-collection.jpg
-   No build step, no dependencies. Renders the grid from CARD data, keeps the
-   wallet + owned cards in localStorage, and runs the daily-bundle countdown.
+   No build step, no dependencies beyond the site's own Firebase modules.
+
+   The wallet is the signed-in account, never a local copy:
+     users_data/<user>/coins        the balance the header shows and a buy charges
+     users_data/<user>/gems         the second header chip
+     users_data/<user>/cards/<id>   the collection inventory.html reads
+   A purchase spends through features/coin-spend.js (the one place a player pays)
+   and then adds the card to users_data/<user>/cards, so the card really lands in
+   the collection and the balance really drops. There is no localStorage wallet.
+
+   Card ids, prices and art come from features/card-shop-cards.js, which
+   inventory.html also reads, so a bought card shows up there by name.
+
    Theme / language contract (same as the rest of the site):
      <html data-theme="dark|light" lang="ar|en" dir="rtl|ltr">
-     localStorage keys: 'pt-theme' and 'lang'
+     localStorage keys: 'theme' and 'lang' (the keys every other page reads)
      ?theme=light&lang=en override for a single link (and are remembered)
-     If assets/ui/pt-mode.js is present it exposes window.PTMode; when it has
-     setTheme/setLang we call through to it so the two stay in sync.
    ========================================================================== */
+import { db, ref, onValue } from '../../firebase-shared.js';
+import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+import { spendCoins } from '../../features/coin-spend.js';
+import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+
 (function () {
   'use strict';
 
@@ -34,6 +48,10 @@
       'online': 'متصل', 'empty': 'مفيش بطاقة بالاسم ده',
       'toast.bought': 'تم شراء البطاقة، بقت في مجموعتك',
       'toast.need': 'مش معاك عملات كفاية للبطاقة دي',
+      'toast.login': 'سجّل دخولك الأول عشان تشتري',
+      'toast.err': 'حصلت مشكلة والشراء ما كملش، جرّب تاني',
+      'toast.grant': 'العملات اتخصمت بس البطاقة لسه ما ظهرتش، حدّث الصفحة',
+      'search.scope': 'البحث شغال على كل التصنيفات',
       'theme': 'تبديل الوضع', 'lang': 'التبديل للإنجليزي', 'menu': 'القائمة',
       'stat.attack': 'الهجوم', 'stat.defense': 'الدفاع', 'stat.stealth': 'التخفي',
       'stat.mystery': 'الغموض', 'stat.influence': 'النفوذ', 'stat.intellect': 'الذكاء',
@@ -59,6 +77,10 @@
       'online': 'Online', 'empty': 'No card with that name',
       'toast.bought': 'Card bought, it is in your collection now',
       'toast.need': 'Not enough coins for this card',
+      'toast.login': 'Sign in first to buy a card',
+      'toast.err': 'Something went wrong and the purchase did not finish, try again',
+      'toast.grant': 'The coins were charged but the card has not shown up yet, refresh the page',
+      'search.scope': 'Searching every category',
       'theme': 'Toggle theme', 'lang': 'Switch to Arabic', 'menu': 'Menu',
       'stat.attack': 'Attack', 'stat.defense': 'Defense', 'stat.stealth': 'Stealth',
       'stat.mystery': 'Mystery', 'stat.influence': 'Influence', 'stat.intellect': 'Intellect',
@@ -70,57 +92,30 @@
   var RARITY_EN = { legendary: 'LEGENDARY', epic: 'EPIC', rare: 'RARE' };
   var RARITY_RANK = { legendary: 3, epic: 2, rare: 1 };
 
-  var CARDS = [
-    { id: 'phantom', rarity: 'legendary', art: 'assets/ui/pt-av-phantom.jpg', price: 3500,
-      cats: ['cinematic'], name: { ar: 'الشبح', en: 'The Phantom' }, sub: { ar: 'سيد الظلال', en: 'Lord of Shadows' },
-      stats: [['attack', 98], ['defense', 92], ['stealth', 95]] },
+  /* the shelf, from the one shared list (inventory.html reads the same file) */
+  var CARDS = CARD_SHOP_CARDS;
 
-    { id: 'hacker', rarity: 'epic', art: 'assets/ui/pt-av-hacker.jpg', price: 2400,
-      cats: ['games', 'superhero'], name: { ar: 'الهاكر', en: 'The Hacker' }, sub: { ar: 'اختراق الأنظمة', en: 'System Breaker' },
-      stats: [['attack', 94], ['defense', 88], ['mystery', 96]] },
-
-    { id: 'director', rarity: 'legendary', art: 'assets/ui/pt-av-director.jpg', price: 3800,
-      cats: ['cinematic'], name: { ar: 'المخرج', en: 'The Director' }, sub: { ar: 'صانع المشاهد', en: 'Scene Maker' },
-      stats: [['attack', 85], ['influence', 99], ['intellect', 97]] },
-
-    { id: 'detective', rarity: 'rare', art: 'assets/ui/pt-av-detective.jpg', price: 1650,
-      cats: ['mystery'], name: { ar: 'المحقق', en: 'The Detective' }, sub: { ar: 'عين المدينة', en: 'Eye of the City' },
-      stats: [['attack', 89], ['speed', 91], ['magic', 84]] },
-
-    { id: 'agent', rarity: 'epic', art: 'assets/ui/pt-av-agent.jpg', price: 2900,
-      cats: ['mystery', 'superhero'], name: { ar: 'العميل', en: 'The Agent' }, sub: { ar: 'الظل الأول', en: 'First Shadow' },
-      stats: [['attack', 92], ['speed', 94], ['mystery', 90]] },
-
-    { id: 'android', rarity: 'legendary', art: 'assets/ui/pt-av-android.jpg', price: 4200,
-      cats: ['superhero', 'games'], name: { ar: 'الأندرويد', en: 'The Android' }, sub: { ar: 'آلة الحرب', en: 'War Machine' },
-      stats: [['attack', 97], ['defense', 99], ['intellect', 93]] },
-
-    { id: 'reporter', rarity: 'rare', art: 'assets/ui/pt-av-reporter.jpg', price: 1450,
-      cats: ['mystery'], name: { ar: 'المراسل', en: 'The Reporter' }, sub: { ar: 'صوت الحقيقة', en: 'Voice of Truth' },
-      stats: [['attack', 86], ['speed', 88], ['influence', 92]] },
-
-    { id: 'intern', rarity: 'rare', art: 'assets/ui/pt-av-intern.jpg', price: 1200,
-      cats: ['games', 'cinematic'], name: { ar: 'المتدرب', en: 'The Intern' }, sub: { ar: 'الورقة الجديدة', en: 'The New Card' },
-      stats: [['attack', 81], ['defense', 84], ['intellect', 90]] }
-  ];
-
-  var DEFAULT_STATE = {
-    coins: 14520, gems: 480, tickets: 18,
-    progressNow: 42, progressAll: 120,
-    owned: { agent: 2, reporter: 1, intern: 3 }
-  };
-
-  var KEY = 'pt-cardshop-v1';
   var LANG_KEY = 'lang';
-  var THEME_KEY = 'pt-theme';
+  var THEME_KEY = 'theme';                 // the key the whole site reads
+  var LEGACY_THEME_KEYS = ['pt-theme', 'pt_theme', 'sp-theme'];
+  var LEGACY_WALLET_KEY = 'pt-cardshop-v1'; // the old fake local wallet, dropped on sight
 
-  var state = load();
+  var me = (function () {
+    try { return (localStorage.getItem('loggedInUser') || '').trim().toLowerCase(); } catch (e) { return ''; }
+  })();
+  var signedIn = !!me && me !== 'زائر' && me !== 'unknown';
+
+  /* the account as the database has it. coins/gems stay null until it answers,
+     so the chips never show a made-up number. */
+  var acct = { loaded: false, coins: null, gems: null, xp: 0, cards: {}, profilePic: '' };
+
   var lang = currentLang();
   var theme = currentTheme();
   var filter = 'all';
   var sort = 'new';
   var query = '';
   var pendingBuy = null;      // { id, timer } for the two-step confirm
+  var busy = false;           // a purchase is in flight
   var toastTimer = null;
   var cdTimer = null;
 
@@ -128,7 +123,7 @@
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function t(key) { return (I18N[lang] && I18N[lang][key]) || (I18N.ar[key] || key); }
-  function nf(n) { return Number(n).toLocaleString(lang === 'en' ? 'en-US' : 'en-US'); }
+  function nf(n) { return Number(n).toLocaleString('en-US'); }
   function el(tag, cls, html) {
     var n = document.createElement(tag);
     if (cls) { n.className = cls; }
@@ -136,26 +131,11 @@
     return n;
   }
   function ico(name) { return '<span class="cs-ico cs-ico--' + name + '" aria-hidden="true"></span>'; }
+  function ownedCount(id) { return Number(acct.cards[id]) || 0; }
+  function balance() { return Number(acct.coins) || 0; }
 
-  function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (!raw) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
-      var s = JSON.parse(raw);
-      return {
-        coins: typeof s.coins === 'number' ? s.coins : DEFAULT_STATE.coins,
-        gems: typeof s.gems === 'number' ? s.gems : DEFAULT_STATE.gems,
-        tickets: typeof s.tickets === 'number' ? s.tickets : DEFAULT_STATE.tickets,
-        progressNow: typeof s.progressNow === 'number' ? s.progressNow : DEFAULT_STATE.progressNow,
-        progressAll: typeof s.progressAll === 'number' ? s.progressAll : DEFAULT_STATE.progressAll,
-        owned: s.owned && typeof s.owned === 'object' ? s.owned : {}
-      };
-    } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
-  }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
-  }
-  function ownedCount(id) { return state.owned[id] || 0; }
+  /* drop the old local wallet so nothing can read a stale 14,520 again */
+  try { localStorage.removeItem(LEGACY_WALLET_KEY); } catch (e) {}
 
   /* ---------- theme + language ---------- */
   function readParam(name) {
@@ -167,15 +147,27 @@
     try { if (localStorage.getItem(LANG_KEY) === 'en') { return 'en'; } } catch (e) {}
     return 'ar';
   }
+  /* one theme key for the whole site. A player who picked a theme back when this
+     page wrote 'pt-theme' (or 'pt_theme' / 'sp-theme' elsewhere) keeps it. */
   function currentTheme() {
     var p = readParam('theme');
     if (p === 'light' || p === 'dark') { return p; }
-    try { if (localStorage.getItem(THEME_KEY) === 'light') { return 'light'; } } catch (e) {}
+    try {
+      var saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') { return saved; }
+      for (var i = 0; i < LEGACY_THEME_KEYS.length; i++) {
+        var old = localStorage.getItem(LEGACY_THEME_KEYS[i]);
+        if (old === 'light' || old === 'dark') {
+          localStorage.setItem(THEME_KEY, old);
+          return old;
+        }
+      }
+    } catch (e) {}
     return 'dark';
   }
 
   function applyTheme(next, remember) {
-    theme = next;
+    theme = next === 'light' ? 'light' : 'dark';
     var html = document.documentElement;
     html.setAttribute('data-theme', theme);
     if (remember !== false) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
@@ -185,13 +177,13 @@
       btn.setAttribute('title', t('theme'));
       btn.innerHTML = '<span class="cs-ico cs-ico--' + (theme === 'light' ? 'sun' : 'moon') + '"></span>';
     }
-    if (window.PTMode && typeof window.PTMode.setTheme === 'function') {
-      try { window.PTMode.setTheme(theme); } catch (e) {}
+    if (window.PTMode && typeof window.PTMode.set === 'function') {
+      try { window.PTMode.set(theme); } catch (e) {}
     }
   }
 
   function applyLang(next, remember) {
-    lang = next;
+    lang = next === 'en' ? 'en' : 'ar';
     var html = document.documentElement;
     html.setAttribute('lang', lang);
     html.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
@@ -204,7 +196,7 @@
     translate();
     renderPills();
     renderCards();
-    renderStats();
+    renderWallet();
     if (window.PTMode && typeof window.PTMode.setLang === 'function') {
       try { window.PTMode.setLang(lang); } catch (e) {}
     }
@@ -239,13 +231,20 @@
   }
 
   /* ---------- cards ---------- */
+  function matches(c, q) {
+    var hay = (c.name_ar + ' ' + c.sub_ar + ' ' + c.name_en + ' ' + c.sub_en + ' ' + c.id).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  /* A search looks at every card on the shelf: picking "Superheroes" and typing
+     "phantom" must find The Phantom, not claim no such card exists. The pills
+     still filter the list, but never behind a search's back - the note under the
+     filters says the search covers every category. */
   function visibleCards() {
     var q = query.trim().toLowerCase();
     var list = CARDS.filter(function (c) {
-      if (filter !== 'all' && c.cats.indexOf(filter) === -1) { return false; }
-      if (!q) { return true; }
-      var hay = (c.name.ar + ' ' + c.sub.ar + ' ' + c.name.en + ' ' + c.sub.en + ' ' + c.id).toLowerCase();
-      return hay.indexOf(q) !== -1;
+      if (q) { return matches(c, q); }
+      return filter === 'all' || c.cats.indexOf(filter) !== -1;
     });
     if (sort === 'rar') {
       list = list.slice().sort(function (a, b) { return RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity]; });
@@ -268,14 +267,14 @@
       var panel = el('div', 'cs-card__panel');
 
       var art = el('div', 'cs-card__art');
-      art.innerHTML = '<img src="' + c.art + '" alt="' + c.name[lang] + ' · ' + c.sub[lang] + '" loading="eager" decoding="sync">';
+      art.innerHTML = '<img src="' + c.art + '" alt="' + c['name_' + lang] + ' · ' + c['sub_' + lang] + '" loading="eager" decoding="sync">';
       panel.appendChild(art);
       if (owned > 1) {
         panel.appendChild(el('span', 'cs-card__dup', '×' + owned));
       }
 
       var name = el('h3', 'cs-card__name');
-      name.innerHTML = c.name[lang] + '<i>•</i>' + c.sub[lang];
+      name.innerHTML = c['name_' + lang] + '<i>•</i>' + c['sub_' + lang];
       panel.appendChild(name);
 
       var stats = el('div', 'cs-card__stats');
@@ -300,6 +299,9 @@
         var btn = el('button', 'cs-buy', ico('cart') + '<span>' + t('buy') + '</span>');
         btn.type = 'button';
         btn.setAttribute('data-buy', c.id);
+        /* a signed-out player still gets a tap: the click says to sign in first,
+           which a disabled button could never do */
+        btn.disabled = busy;
         btn.addEventListener('click', function () { onBuyClick(c, btn); });
         foot.appendChild(btn);
       }
@@ -310,34 +312,67 @@
 
     var empty = $('#empty');
     if (empty) { empty.hidden = list.length > 0; }
+
+    /* say out loud that a search is not limited to the selected pill */
+    var note = $('#searchNote');
+    if (note) {
+      var show = !!query.trim() && filter !== 'all';
+      note.hidden = !show;
+      note.textContent = show ? t('search.scope') : '';
+    }
   }
 
   /* ---------- wallet + buying ---------- */
-  function renderStats() {
+  function renderWallet() {
     var coins = $('[data-bal="coins"]');
     var gems = $('[data-bal="gems"]');
-    var tickets = $('[data-bal="tickets"]');
-    if (coins) { coins.textContent = nf(state.coins); }
-    if (gems) { gems.textContent = nf(state.gems); }
-    if (tickets) { tickets.textContent = nf(state.tickets); }
-    var now = $('#progNow');
-    var all = $('#progAll');
-    var fill = $('#progFill');
-    if (now) { now.textContent = nf(state.progressNow); }
-    if (all) { all.textContent = nf(state.progressAll); }
-    if (fill) { fill.style.width = Math.min(100, (state.progressNow / state.progressAll) * 100).toFixed(2) + '%'; }
+    var chips = $('#curChips');
+    if (acct.coins == null) {
+      if (chips) { chips.style.display = 'none'; }
+      return;
+    }
+    if (coins) { coins.textContent = nf(acct.coins); }
+    if (gems) { gems.textContent = nf(acct.gems == null ? 0 : acct.gems); }
+    if (chips) { chips.style.display = ''; }
+  }
+
+  function renderProfile() {
+    if (!acct.loaded) { return; }
+    var nameEl = $('#profName');
+    var lvlEl = $('#profLevel');
+    var lvlTxt = $('#profLevelTxt');
+    var xpEl = $('#profXp');
+    var ava = $('#profAva');
+    var dots = $('#xpDots');
+    var xp = Number(acct.xp) || 0;
+    var level = Math.floor(xp / 1000) + 1;
+    var into = xp % 1000;
+    if (nameEl) { nameEl.textContent = me || ''; }
+    if (lvlEl) { lvlEl.textContent = String(level); }
+    if (lvlTxt) { lvlTxt.textContent = 'LEVEL ' + level; }
+    if (xpEl) { xpEl.innerHTML = nf(into) + ' / 1,000 XP <i>(' + Math.round(into / 10) + '%)</i>'; }
+    if (ava && acct.profilePic) { ava.src = acct.profilePic; }
+    if (dots) {
+      var filled = Math.round((into / 1000) * 14);
+      var html = '';
+      for (var i = 0; i < 14; i++) { html += '<i class="' + (i < filled ? 'is-on' : '') + '"></i>'; }
+      dots.innerHTML = html;
+    }
   }
 
   function onBuyClick(card, btn) {
+    if (busy) { return; }
+    if (!signedIn) { toast(t('toast.login')); return; }
     var id = card.id;
     if (pendingBuy && pendingBuy.id === id) {
       clearTimeout(pendingBuy.timer);
       pendingBuy = null;
-      commitBuy(card);
+      commitBuy(card, btn);
       return;
     }
     if (pendingBuy) { clearTimeout(pendingBuy.timer); resetPending(); }
-    if (state.coins < card.price) { toast(t('toast.need')); return; }
+    if (!acct.loaded) { toast(t('toast.err')); return; }
+    if (balance() < card.price) { toast(t('toast.need')); return; }
 
     var label = btn.querySelector('span:not(.cs-ico)');
     if (label) { label.textContent = t('confirm'); }
@@ -360,16 +395,46 @@
     });
   }
 
-  function commitBuy(card) {
-    if (state.coins < card.price) { toast(t('toast.need')); resetPending(); return; }
-    var isNew = ownedCount(card.id) === 0;
-    state.coins -= card.price;
-    state.owned[card.id] = ownedCount(card.id) + 1;
-    if (isNew) { state.progressNow = Math.min(state.progressAll, state.progressNow + 1); }
-    save();
-    renderStats();
-    renderCards();
-    toast(t('toast.bought'));
+  /* the real purchase: charge the account, then put the card in the collection */
+  async function commitBuy(card, btn) {
+    if (busy) { return; }
+    if (!signedIn) { toast(t('toast.login')); return; }
+    if (balance() < card.price) { toast(t('toast.need')); resetPending(); return; }
+
+    busy = true;
+    if (btn) {
+      btn.disabled = true;
+      var label = btn.querySelector('span:not(.cs-ico)');
+      if (label) { label.textContent = t('confirm'); }
+    }
+    try {
+      var paid = await spendCoins(me, card.price);
+      if (!paid || !paid.ok) {
+        toast(paid && paid.reason === 'insufficient' ? t('toast.need') : t('toast.err'));
+        return;
+      }
+      /* the balance the server left behind, so the header is right even before
+         the listener fires */
+      acct.coins = Number(paid.balance);
+      renderWallet();
+      try {
+        var res = await runTransaction(ref(db, 'users_data/' + me + '/cards/' + card.id), function (cur) {
+          return (Number(cur) || 0) + 1;
+        });
+        acct.cards[card.id] = Number(res && res.snapshot && res.snapshot.val()) || (ownedCount(card.id) + 1);
+      } catch (e) {
+        toast(t('toast.grant'));
+        return;
+      }
+      renderCards();
+      toast(t('toast.bought'));
+    } catch (e) {
+      toast(t('toast.err'));
+    } finally {
+      busy = false;
+      resetPending();
+      $$('.cs-buy').forEach(function (b) { b.disabled = false; });
+    }
   }
 
   function toast(msg) {
@@ -394,16 +459,6 @@
     if (out) { out.textContent = pad(h) + ':' + pad(m) + ':' + pad(s); }
   }
 
-  /* ---------- xp dots ---------- */
-  function renderXp() {
-    var host = $('#xpDots');
-    if (!host) { return; }
-    var total = 14, done = Math.round(total * 0.96);
-    var html = '';
-    for (var i = 0; i < total; i++) { html += '<i class="' + (i < done ? 'is-on' : '') + '"></i>'; }
-    host.innerHTML = html;
-  }
-
   /* ---------- mobile drawer ---------- */
   function initDrawer() {
     var rail = $('#rail'), scrim = $('#scrim'), btn = $('#menuBtn');
@@ -418,15 +473,34 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setOpen(false); } });
   }
 
+  /* ---------- the account ---------- */
+  function listenAccount() {
+    if (!signedIn) { return; }
+    onValue(ref(db, 'users_data/' + me), function (snap) {
+      var u = snap.val() || {};
+      acct.coins = Number(u.coins) || 0;
+      acct.gems = u.gems == null ? 0 : Number(u.gems) || 0;
+      acct.xp = Number(u.xp) || 0;
+      acct.cards = u.cards || {};
+      acct.profilePic = (typeof u.profilePic === 'string' && /^https?:/.test(u.profilePic)) ? u.profilePic : '';
+      acct.loaded = true;
+      renderWallet();
+      renderProfile();
+      renderCards();
+    }, function () {
+      /* a read error is not a zero balance: keep the chips hidden and say so */
+      acct.loaded = false;
+      renderWallet();
+    });
+  }
+
   /* ---------- boot ---------- */
   function init() {
-    // URL params win, then storage; nothing else to do for theme before paint
     applyTheme(theme, !!readParam('theme'));
     applyLang(lang, !!readParam('lang'));
     applyTheme(theme, false);   // re-run so the toggle icon follows the language
 
-    renderXp();
-    renderStats();
+    renderWallet();
     renderPills();
     renderCards();
     tickCountdown();
@@ -452,6 +526,7 @@
     }
 
     initDrawer();
+    listenAccount();
 
     // let screenshots and tests know the page has settled: fonts + every image decoded
     function settle() { document.documentElement.setAttribute('data-ready', '1'); }
