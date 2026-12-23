@@ -346,7 +346,7 @@
         maxMainLimit: "وصلت للحد الأقصى (3 تصنيفات)",
         horror: "الرعب", action: "الأكشن", mystery: "الغموض", thriller: "التشويق", egyptian: "المصري",
         createClanTitle: "إنشاء فريق فرعي جديد", clanNamePh: "اسم الفريق...", createBtn: "إنشاء",
-        clansOf: "فرق تصنيف", noClans: "لا يوجد فرق فرعية هنا بعد. كن الأول!",
+        clansOf: "فرق تصنيف", allCategories: "الكل", noClans: "لا يوجد فرق فرعية هنا بعد. كن الأول!",
         members: "عضو", owner: "صاحب الفريق:", manage: "إدارة", joinClan: "انضمام", leaveClan: "مغادرة",
         maxClans: "وصلت للحد الأقصى (3 فرق فرعية)", pending: "قيد الانتظار",
         kick: "طلب طرد", invite: "دعوة", invitePh: "اسم اللاعب...",
@@ -367,7 +367,7 @@
         maxMainLimit: "Max limit reached (3 categories)",
         horror: "Horror", action: "Action", mystery: "Mystery", thriller: "Thriller", egyptian: "Egyptian",
         createClanTitle: "Create New Sub-Team", clanNamePh: "Team name...", createBtn: "Create",
-        clansOf: "Sub-teams of", noClans: "No sub-teams here yet. Be the first!",
+        clansOf: "Sub-teams of", allCategories: "All", noClans: "No sub-teams here yet. Be the first!",
         members: "Members", owner: "Owner:", manage: "Manage", joinClan: "Join", leaveClan: "Leave",
         maxClans: "Max limit reached (3 sub-teams)", pending: "Pending",
         kick: "Request Kick", invite: "Invite", invitePh: "Username...",
@@ -410,14 +410,7 @@
           if (document.getElementById('subtitle')) document.getElementById('subtitle').innerText = t.subtitle;
           if (document.getElementById('langBtn')) document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
 
-          if (currentCategory) {
-              const catData = mainCategories.find(c => c.id === currentCategory);
-              if (catData) {
-                  const catName = currentLang === 'ar' ? catData.nameAr : catData.nameEn;
-                  const titleEl = document.getElementById('currentClanTitle');
-                  if (titleEl) titleEl.querySelector('span').innerText = t.clansOf + ' ' + catName;
-              }
-          }
+          if (currentCategory) setClansTitle(currentCategory);
           renderMainTeams();
       } catch (e) {
           console.error("Error in applyLanguage:", e);
@@ -496,7 +489,7 @@
          so a team they created was in the database and nowhere on the page. */
       if (!currentCategory && myMainTeams.length && !autoOpenedCategory) {
           const own = mainCategories.find(c => c.id === myMainTeams[0]);
-          if (own) { autoOpenedCategory = true; openClans(own.id, own.name); }
+          if (own) { autoOpenedCategory = true; openClans(own.id); }
       }
       if (currentCategory) renderClans(currentCategory);
   });
@@ -529,7 +522,7 @@
 
               const div = document.createElement('div');
               div.className = `main-team-card ${cat.class} ${isJoined ? 'active-team' : ''}`;
-              div.onclick = () => openClans(cat.id, catName);
+              div.onclick = () => openClans(cat.id);
               div.innerHTML = `
                   <div class="main-team-icon"><svg class="pt-ico" aria-hidden="true"><use href="#${cat.icon}"/></svg></div>
                   <div class="main-team-name">${catName}</div>
@@ -569,11 +562,30 @@
       } catch (e) { showToast(e.message, true); }
   };
 
+  /* mainCategories carries nameAr/nameEn only, so a caller that handed over cat.name
+     printed the literal word undefined in the section title. Resolve the label from the
+     category id, and fall back to "الكل" instead of ever rendering an empty value. */
+  function categoryLabel(catId, fallback) {
+      const cat = mainCategories.find(c => c.id === catId);
+      const t = translations[currentLang] || translations['ar'];
+      if (cat) return currentLang === 'ar' ? cat.nameAr : cat.nameEn;
+      return fallback || t.allCategories;
+  }
+
+  function setClansTitle(catId, fallback) {
+      const titleEl = document.getElementById('currentClanTitle');
+      if (!titleEl) return;
+      const span = titleEl.querySelector('span');
+      if (!span) return;
+      const t = translations[currentLang] || translations['ar'];
+      span.innerText = t.clansOf + ' ' + categoryLabel(catId, fallback);
+  }
+
   window.openClans = function(catId, catName) {
       currentCategory = catId;
       const section = document.getElementById('clansSection');
       section.classList.add('active');
-      document.getElementById('currentClanTitle').querySelector('span').innerText = translations[currentLang].clansOf + ' ' + catName;
+      setClansTitle(catId, catName);
 
       document.getElementById('createClanBox').style.display = myMainTeams.length > 0 ? 'flex' : 'none';
       document.getElementById('createClanPrivacy').style.display = myMainTeams.length > 0 ? 'flex' : 'none';
