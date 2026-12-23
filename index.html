@@ -211,6 +211,7 @@
      otherwise keep an empty card on screen */
   .menu-player-card[hidden], .menu-player-card [hidden] { display: none !important; }
   .settings-stats[hidden] { display: none !important; }
+  .pt-rail-top[hidden], .pt-rail-xp[hidden] { display: none !important; }
   .settings-profile-box {
     display: flex; align-items: center; gap: 14px;
     background: rgba(255, 255, 255, 0.04); padding: 14px;
@@ -559,19 +560,19 @@
   <!-- Right-hand profile rail + live chat, as in the lobby reference. -->
   <aside class="pt-home-side" aria-label="لوحة اللاعب والدردشة">
     <div class="pt-rail">
-      <div class="pt-rail-top">
+      <div class="pt-rail-top" id="railTop" hidden>
         <div class="pt-rail-avatar">
           <img class="pt-rail-ring" src="assets/ui/level-ring-gold.png" alt="">
           <span class="pt-rail-face" id="railFace">?</span>
         </div>
         <div class="pt-rail-id">
-          <b id="railName" data-ar="لاعب بلوت تويست" data-en="Plot Twist Player">لاعب بلوت تويست</b>
-          <span class="pt-rail-lvl"><span data-ar="المستوى" data-en="Level">المستوى</span> <b id="railLevel">1</b></span>
+          <b id="railName"></b>
+          <span class="pt-rail-lvl"><span data-ar="المستوى" data-en="Level">المستوى</span> <b id="railLevel"></b></span>
         </div>
-        <a class="pt-rail-coin" href="shop.html" aria-label="الكوينز"><img src="assets/ui/coin-gold.png" alt=""><b id="railCoins">0</b></a>
+        <a class="pt-rail-coin" href="shop.html" aria-label="الكوينز"><img src="assets/ui/coin-gold.png" alt=""><b id="railCoins"></b></a>
       </div>
-      <div class="pt-rail-xp">
-        <div class="pt-rail-xp-head"><span data-ar="نقاط الخبرة" data-en="XP">نقاط الخبرة</span><b id="railXpText" dir="ltr">0</b></div>
+      <div class="pt-rail-xp" id="railXp" hidden>
+        <div class="pt-rail-xp-head"><span data-ar="نقاط الخبرة" data-en="XP">نقاط الخبرة</span><b id="railXpText" dir="ltr"></b></div>
         <div class="pt-track"><div class="pt-fill" id="railXpFill" style="width:0%"></div></div>
         <ul class="pt-dots" id="railDots" aria-hidden="true"><li class="pt-dot is-now">1</li><li class="pt-dot">2</li><li class="pt-dot">3</li><li class="pt-dot">4</li><li class="pt-dot">5</li></ul>
       </div>
@@ -1497,6 +1498,14 @@
     if (xf && rf && xf.style.width) rf.style.width = xf.style.width;
     var face = document.getElementById('railFace');
     if (face && rn) { var ch = (rn.textContent || '?').trim().charAt(0).toUpperCase(); if (ch) face.textContent = ch; }
+    /* the rail carries the same account as the menu card, so it appears only once that
+       card holds a real name and a real balance - never a placeholder and never a zero */
+    var top = document.getElementById('railTop'), xpBox = document.getElementById('railXp');
+    var menuCard = document.getElementById('menuPlayerCard');
+    var accountKnown = !!(menuCard && !menuCard.hidden);
+    var ready = !!(accountKnown && rn && rn.textContent.trim() && c && c.textContent.trim());
+    if (top) top.hidden = !ready;
+    if (xpBox) xpBox.hidden = !ready;
     var dots = document.querySelectorAll('#railDots .pt-dot');
     if (dots.length && rl) {
       var n = parseInt(rl.textContent, 10) || 1, step = n % 5;
