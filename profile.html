@@ -147,7 +147,9 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName, rankOf, rankFrameSrc } from "./assets/ui/pt-profile.js";
 import { rankFrameSVG, rankFrameHTML } from "./assets/ui/pt-rank-frame.js";
+import "./assets/ui/pt-founder.js"; // إطار اللاعبين الأوائل
 import { planFriendAction, resolveFriendAction } from "./assets/ui/users-directory.friend.js";
+import "./assets/ui/pt-notify-core.js";
 /* the catalogue is optional: if it is missing the page still paints the profile */
 let ACH = [];
 try { ACH = (await import('./assets/ui/pt-achievements-data.js')).ACH || []; } catch (e) { ACH = []; }
@@ -231,14 +233,30 @@ function render() {
 
   const ava = u.profilePic && /^(https?:|assets\/)/.test(String(u.profilePic)) ? u.profilePic : 'assets/ui/pt-avatar-default.png';
   $('avatarBox').innerHTML = '<img src="' + esc(ava) + '" alt="">';
+
+  /* the founder ring sits outside the rank band on the same avatar, and the
+     chip names it where there is room for words */
+  const wrap = document.querySelector('.pt-ava-wrap');
+  if (wrap && window.PTFounder) window.PTFounder.attach(wrap, target);
   $('topAva').src = ava;
   $('lvlChip').textContent = L.level;
 
   const chips = [];
+  if (window.PTFounder && window.PTFounder.is(target)) chips.push(window.PTFounder.tagHTML(PT.lang));
   chips.push('<span class="pt-chip-tag pt-chip-tag--gold">' + esc(rankTitle(L.level, PT.lang)) + '</span>');
   if (u.currentTitle) chips.push('<span class="pt-chip-tag pt-chip-tag--violet">' + esc(titleName(u.currentTitle, PT.lang)) + '</span>');
   if (u.persona) chips.push('<span class="pt-chip-tag">' + esc(u.persona) + '</span>');
   $('chipRow').innerHTML = chips.join('');
+
+  /* the founder list may land after this first paint: the chip joins then */
+  if (window.PTFounder) {
+    window.PTFounder.ready().then(function () {
+      if (!window.PTFounder.is(target)) return;
+      var row = $('chipRow');
+      if (!row || row.querySelector('.ptf-tag')) return;
+      row.insertAdjacentHTML('afterbegin', window.PTFounder.tagHTML(PT.lang));
+    });
+  }
 
   $('xpText').textContent = L.isMax
     ? ('MAX · ' + fmt(L.xp) + ' XP')
@@ -289,12 +307,13 @@ function render() {
           ? '<img class="pt-mini-pic" src="' + esc(pic) + '" alt="" loading="lazy" onerror="var b=this.parentNode;b.textContent=b.getAttribute(\'data-ini\')||\'?\';">'
           : ini;
         const role = (S.roles || {})[n];
-        return '<a class="pt-row pt-row--link" href="profile.html?user=' + encodeURIComponent(n) + '"><span class="pt-ava-mini" data-ini="' + ini + '" title="' + esc(PT.t('rank_' + rankOf(role))) + '">' +
+        return '<a class="pt-row pt-row--link" href="profile.html?user=' + encodeURIComponent(n) + '"><span class="pt-ava-mini" data-ini="' + ini + '" data-ptf-name="' + esc(n) + '" title="' + esc(PT.t('rank_' + rankOf(role))) + '">' +
           rankFrameHTML(role, { lang: PT.lang, title: false }) + face + '</span>' +
           '<div class="pt-row-main"><b>' + esc(n) + '</b><small>' + esc(PT.t('player')) + '</small></div>' +
           '<span class="pt-chev" aria-hidden="true"></span></a>';
       }).join('')
     : '<div class="pt-empty"><span>' + PT.t('no_friends') + '</span></div>';
+  if (window.PTFounder) window.PTFounder.decorate($('friendRows'));
 
   renderBoxButton();
   renderViewerChrome();
@@ -317,6 +336,11 @@ function renderViewerChrome() {
     action.onclick = null;
     return;
   }
+  function notifyTarget(kind, title, body, link) {
+    if (!window.PTNotify || !target) return;
+    window.PTNotify.send({ to: target, kind: kind, title: title, body: body || '', actor: me, link: link || '' }).catch(() => { });
+  }
+
   /* someone else's profile: the only write this page offers is the friend request,
      and it goes through the same planner the players directory uses */
   const state = { me, them: target, friend: S.friend, pendingIn: S.pendingIn, pendingOut: S.pendingOut };
@@ -343,7 +367,8 @@ function renderViewerChrome() {
       await update(ref(db), updates);
       if (now.kind === 'accept' || now.kind === 'auto-accept') {
         S.friend = true; S.pendingIn = false; S.pendingOut = false;
-      } else { S.pendingOut = true; }
+        notifyTarget('friend_accept', me + ' قبل طلب الصداقة', 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(me));
+      } else { S.pendingOut = true; notifyTarget('friend_request', me + ' بعتلك طلب صداقة', 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html'); }
       renderViewerChrome();
     } catch (e) {
       action.textContent = PT.lang === 'en' ? 'Try again' : 'حاول تاني';
