@@ -101,8 +101,11 @@
     document.body.appendChild(box);
   }
 
-  /* 5. the pulse counter: one bump per page per session */
+  /* 5. the pulse counter: one bump per page per session.
+     Guests are not counted: a visitor with no session writes nothing at all,
+     so a guest page view never reaches the database. */
   function bumpPulse() {
+    if (!me) return;
     try {
       var key = 'ptPulse:' + location.pathname;
       if (sessionStorage.getItem(key)) return;
