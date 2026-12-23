@@ -3,22 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <script src="assets/ui/pt-mode.js"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>الشات الجماعي - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <meta name="theme-color" content="#0B0D14">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plot Twist">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#0B0D14">
-<meta name="msapplication-tap-highlight" content="no">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <script>try{var L=localStorage.getItem('lang')==='en'?'en':'ar';document.documentElement.lang=L;document.documentElement.dir=L==='en'?'ltr':'rtl';}catch(e){}</script>
 <link rel="stylesheet" href="subpages.css?v=3">
+<style>
+  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .i { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
 <link rel="stylesheet" href="pwa-native.css">
 <link rel="stylesheet" href="features/wa-chat.css">
 <style>
@@ -161,16 +158,300 @@
   html[dir="rtl"] [data-act="back"]::before { transform: scaleX(-1); }
   .wa-send-btn::before { width: 18px; height: 18px; }
 </style>
-</head>
-<body>
-<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol></svg>
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/community.css">
+<style>
+  .cm-chat-main--live { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .cm-wa-mount { flex: 1 1 auto; min-height: 0; display: flex; }
+  .cm-wa-mount .wa-app {
+    position: static !important; inset: auto !important;
+    width: 100% !important; height: 100% !important; max-width: none !important;
+    border-radius: 0 !important; box-shadow: none !important; border: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+  .cm-wa-mount .wa-rail, .cm-wa-mount .wa-list { display: none !important; }
+  .cm-wa-mount .wa-chat { display: flex !important; flex-direction: column; min-width: 0; height: 100% !important; min-height: 0; }
+  /* the chat page is a fixed-height app: the window fills the viewport and the thread scrolls inside it */
+  body.cm-page-chat { overflow: hidden; }
+  body.cm-page-chat .cm-app { height: 100dvh; min-height: 0; display: flex; }
+  body.cm-page-chat .cm-window { width: 100%; height: 100%; display: flex; flex-direction: column; }
+  body.cm-page-chat .cm-body--chat { flex: 1 1 auto; min-height: 0; }
+  body.cm-page-chat .cm-chat-main { min-height: 0; }
+  body.cm-page-chat .cm-chat-rail, body.cm-page-chat .cm-chat-side { min-height: 0; overflow-y: auto; }
+  /* the injected card must not stretch the pane: cap it and let the column stay fluid */
+  .cm-wa-mount .wa-chat, .cm-wa-mount .wa-messages { min-width: 0 !important; max-width: 100% !important; overflow-x: hidden; }
+  .cm-wa-mount .wa-messages { align-items: stretch !important; padding-inline: 14px !important; padding-block: 12px !important; }
+  /* wa-chat's messages area is flex:1 with the default min-height:auto, so it grows to its content
+     height and spills under the composer; and its padding sits outside its width. Both make the
+     thread overflow the pane instead of scrolling inside it. */
+  .cm-wa-mount .wa-chat { overflow: hidden !important; }
+  .cm-wa-mount .wa-messages {
+    flex: 1 1 0 !important; min-height: 0 !important;
+    overflow-y: auto !important; overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .cm-wa-mount .wa-messages > * { box-sizing: border-box; max-width: 100%; }
+  .cm-wa-mount .wa-msg-row { width: 100% !important; }
+  /* bubble sizing: wa-chat's overflow-wrap:anywhere collapses the bubble's intrinsic width to one
+     word, so the bubble shrink-wraps to ~60px. break-word wraps the same but keeps the max-content
+     size, so the bubble grows to its longest line and only wraps at the cap. */
+  .cm-wa-mount .wa-msg {
+    overflow-wrap: break-word !important; word-break: normal !important;
+    max-width: min(72%, 520px) !important; width: auto !important; min-width: 0 !important;
+  }
+  .cm-wa-mount .wa-msg-body { overflow-wrap: break-word !important; word-break: normal !important; }
+  /* sender, body and time stack in normal flow: no float, no negative pull onto the name */
+  .cm-wa-mount .wa-msg-meta {
+    float: none !important; position: static !important;
+    display: block !important; text-align: end;
+    margin: 4px 0 0 !important; width: auto !important; max-width: 100% !important;
+    padding-inline: 2px; padding-inline-end: 12px !important; /* clear of the bubble tail */
+  }
+  .cm-wa-mount .wa-msg-sender { margin-bottom: 3px; }
+  /* light theme: the gold sender name and the muted time both fail on a white bubble */
+  [data-theme="light"] .cm-wa-mount .wa-msg-sender,
+  body.light-mode .cm-wa-mount .wa-msg-sender { color: #7A5200 !important; }
+  [data-theme="light"] .cm-wa-mount .wa-msg-meta,
+  body.light-mode .cm-wa-mount .wa-msg-meta { color: rgba(17, 27, 33, 0.62) !important; }
+  [data-theme="light"] .cm-wa-mount .wa-msg,
+  body.light-mode .cm-wa-mount .wa-msg {
+    background: #FFFFFF !important;
+    border: 1px solid #E3DBF7;
+    box-shadow: 0 1px 2px rgba(60, 40, 120, 0.07) !important;
+  }
+  /* the thread keeps the site's light surface instead of WhatsApp's cream */
+  [data-theme="light"] .cm-wa-mount .wa-messages,
+  body.light-mode .cm-wa-mount .wa-messages { background-color: #F5F3FF !important; }
+  /* the reference card spans the thread, so it takes the full content width of its own flow slot */
+  .cm-chal--in-thread { width: 100% !important; max-width: 100% !important; min-width: 0 !important; align-self: stretch !important; box-sizing: border-box; flex: 0 0 auto; }
+  .cm-chal--in-thread .cm-chal-opts { min-width: 0; }
+  .cm-chal--in-thread .cm-chal-opt { min-width: 0; white-space: normal; }
+  .cm-wa-mount .wa-chat-empty { margin-top: 0 !important; }
+  .cm-wa-mount .wa-messages { justify-content: flex-start; }
+  .cm-wa-mount .wa-chal-wrap { padding: 6px 4px 10px; }
+  .cm-mobile-tabs { display: none; }
+  .cm-chal--in-thread { margin: 4px 0 2px; }
+  /* mobile collapses the options behind this toggle so the thread is not a wall of card */
+  .cm-chal-toggle {
+    display: none; align-items: center; gap: 7px; margin: 2px 0 8px; padding: 6px 12px;
+    border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 900;
+    border: 1px solid rgba(212,175,55,.55); background: rgba(212,175,55,.14); color: inherit;
+  }
+  .cm-chal-toggle::after {
+    content: ''; width: 0; height: 0; border-inline: 4px solid transparent;
+    border-top: 5px solid currentColor; transition: transform .2s;
+  }
+  .cm-chal--in-thread:not(.is-collapsed) .cm-chal-toggle::after { transform: rotate(180deg); }
+  @media (max-width: 900px) {
+    .cm-chal-toggle { display: inline-flex; }
+    .cm-chal--in-thread.is-collapsed .cm-chal-opts { display: none !important; }
+    .cm-chal--in-thread.is-collapsed .cm-chal-go { margin-top: 2px; }
+    /* pwa-manager's online pill is fixed over the composer, which at this width lands on the card's
+       main button; the script below re-homes it into the thread's top edge on mobile only */
+    .cm-wa-mount .wa-messages #pwa-online-indicator {
+      position: absolute !important; top: 6px !important; bottom: auto !important;
+      left: 50% !important; transform: translateX(-50%) !important; z-index: 6 !important;
+      font-size: 11.5px !important; padding: 5px 12px !important;
+    }
+    .cm-mobile-tabs {
+      display: flex; flex: 0 0 auto; gap: 6px; padding: 8px 10px 8px; overflow-x: auto;
+      border-bottom: 1px solid var(--pt-line);
+    }
+    .cm-mtab {
+      flex: 0 0 auto; padding: 7px 12px; border-radius: 10px; cursor: pointer;
+      border: 1px solid var(--pt-line); background: rgba(255,255,255,.04); color: var(--pt-muted);
+      font-family: inherit; font-size: 11.5px; font-weight: 900;
+    }
+    .cm-mtab.is-on { background: linear-gradient(135deg, rgba(124,58,237,.9), rgba(91,33,182,.9)); border-color: rgba(168,85,247,.6); color: #fff; }
+    body.cm-page-chat .cm-chat-toolbar { display: none !important; }
+    body.cm-page-chat .cm-chat-filters { display: none !important; }
+    .cm-body--chat { grid-template-columns: minmax(0, 1fr); }
+    .cm-wa-mount .wa-app { grid-template-columns: minmax(0, 1fr) !important; }
+    .cm-wa-mount .wa-chat {
+      position: static !important; inset: auto !important; z-index: auto !important;
+      height: 100% !important; min-height: 0 !important;
+    }
+    .cm-wa-mount .wa-msg { max-width: 86% !important; }
+    .cm-wa-mount .wa-messages { padding-inline: 10px !important; }
+    .cm-chat-rail, .cm-chat-side { display: none; }
+    .cm-body--chat[data-pane="friends"] .cm-chat-rail { display: flex; }
+    .cm-body--chat[data-pane="friends"] .cm-chat-main { display: none; }
+    .cm-body--chat[data-pane="channels"] .cm-chat-side { display: flex; }
+    .cm-body--chat[data-pane="channels"] .cm-chat-main { display: none; }
+    .cm-body--chat[data-pane="dms"] .cm-chat-side { display: flex; }
+    .cm-body--chat[data-pane="dms"] .cm-chat-main { display: none; }
+  }
+  [data-theme="light"] .cm-mtab { background: #F6F2FF; border-color: #E2D7F8; color: #5B21B6; }
+  [data-theme="light"] .cm-mtab.is-on { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  .cm-chat-toolbar { display: flex; align-items: center; gap: 6px; padding: 10px 12px 0; flex-wrap: wrap; }
+  .cm-tab {
+    display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--pt-line); background: rgba(255,255,255,.04); color: var(--pt-muted);
+    font-family: inherit; font-size: 11.5px; font-weight: 900;
+  }
+  .cm-tab svg { width: 13px; height: 13px; }
+  .cm-tab.is-on { background: linear-gradient(135deg, rgba(124,58,237,.9), rgba(91,33,182,.9)); border-color: rgba(168,85,247,.6); color: #fff; }
+  .cm-tab--new { margin-inline-start: auto; background: rgba(245,181,49,.14); border-color: rgba(245,181,49,.45); color: #FFD98A; }
+  .cm-chat-filters { display: flex; gap: 6px; padding: 8px 12px 10px; flex-wrap: wrap; }
+  .cm-filter {
+    padding: 5px 10px; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 10.5px; font-weight: 800;
+    border: 1px solid var(--pt-line); background: transparent; color: var(--pt-muted);
+  }
+  .cm-filter.is-on { border-color: rgba(168,85,247,.55); background: rgba(124,58,237,.18); color: var(--pt-ink); }
+  [data-theme="light"] .cm-tab { background: #F6F2FF; border-color: #E2D7F8; color: #5B21B6; }
+  [data-theme="light"] .cm-tab.is-on { background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
+  [data-theme="light"] .cm-tab--new { background: #FFF4DC; border-color: #F6E0AE; color: #8A5B00; }
+  [data-theme="light"] .cm-filter { border-color: #E2D7F8; color: #6B6486; }
+  [data-theme="light"] .cm-filter.is-on { background: #F1E9FF; color: #5B21B6; }
 
-<div class="pt-topbar chat-bar">
-  <a class="pt-back" href="index.html"><svg class="i" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg><span>رجوع للرئيسية</span></a>
-  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
-  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
+  .cm-wa-mount { flex: 1 1 auto; min-height: 0; display: flex; }
+  .cm-wa-mount .wa-app {
+    position: static !important; inset: auto !important;
+    width: 100% !important; height: 100% !important; max-width: none !important;
+    border-radius: 0 !important; box-shadow: none !important; border: 0 !important;
+  }
+</style>
+</head>
+<body class="pt-section-page cm-page-chat">
+<svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="pt-ico-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="pt-ico-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="pt-ico-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="pt-ico-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></symbol>
+  <symbol id="pt-ico-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="pt-ico-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="pt-ico-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+  <symbol id="pt-ico-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="pt-ico-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="pt-ico-volume" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/></symbol>
+  <symbol id="pt-ico-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+</svg>
+
+<div class="pt-surface cm-app">
+  <div class="cm-window">
+    <header class="cm-bar" id="cmBar"></header>
+
+      <div class="cm-mobile-tabs">
+          <button class="cm-mtab is-on" type="button" data-pane="thread"><span data-ar="المحادثة" data-en="Chat">المحادثة</span></button>
+          <button class="cm-mtab" type="button" data-pane="friends"><span data-ar="الأصدقاء" data-en="Friends">الأصدقاء</span></button>
+          <button class="cm-mtab" type="button" data-pane="channels"><span data-ar="القنوات" data-en="Channels">القنوات</span></button>
+          <button class="cm-mtab" type="button" data-pane="dms"><span data-ar="الرسايل" data-en="DMs">الرسايل</span></button>
+      </div>
+    <div class="cm-body cm-body--chat">
+
+      <!-- ══ left: online friends + social cards ══ -->
+      <aside class="cm-rail cm-rail--left cm-chat-rail">
+        <div class="cm-rail-head">
+          <div class="cm-rail-title"><b data-ar="الأصدقاء المتصلون · (14)" data-en="Online friends · (14)">الأصدقاء المتصلون · (14)</b></div>
+          <button class="cm-rail-add" type="button" title="إضافة صديق">+</button>
+        </div>
+        <div class="cm-online" id="cmOnline">
+          <a class="cm-person" href="users.html"><span class="cm-person-av"><b>P</b><span class="cm-dot is-on"></span></span><span class="cm-person-txt"><b data-ar="player" data-en="player">player</b><small data-ar="لاعب · آخر ظهور" data-en="Player · last seen">لاعب · آخر ظهور</small></span></a>
+          <a class="cm-person" href="users.html"><span class="cm-person-av"><b>P</b><span class="cm-dot is-on"></span></span><span class="cm-person-txt"><b data-ar="player" data-en="player">player</b><small data-ar="لاعب · الآن" data-en="Player · now">لاعب · الآن</small></span></a>
+          <a class="cm-person" href="users.html"><span class="cm-person-av"><b>P</b><span class="cm-dot is-on"></span></span><span class="cm-person-txt"><b data-ar="player" data-en="player">player</b><small data-ar="لاعب · الآن" data-en="Player · now">لاعب · الآن</small></span></a>
+          <a class="cm-person" href="users.html"><span class="cm-person-av"><b>P</b><span class="cm-dot is-on"></span></span><span class="cm-person-txt"><b data-ar="player" data-en="player">player</b><small data-ar="لاعب · آخر ظهور" data-en="Player · last seen">لاعب · آخر ظهور</small></span></a>
+          <a class="cm-person" href="users.html"><span class="cm-person-av"><b>P</b><span class="cm-dot is-on"></span></span><span class="cm-person-txt"><b data-ar="player" data-en="player">player</b><small data-ar="لاعب · الآن" data-en="Player · now">لاعب · الآن</small></span></a>
+        </div>
+
+        <div class="cm-rail-title" style="margin-top:4px"><b data-ar="مجتمعات خارجية" data-en="Social communities">مجتمعات خارجية</b></div>
+
+        <div class="cm-soc cm-soc--wa">
+          <div class="cm-soc-top">
+            <span class="cm-soc-ico"><svg class="i" aria-hidden="true"><use href="#pt-ico-users"></use></svg></span>
+            <div>
+              <b data-ar="قروب واتساب الرسمي" data-en="Official WhatsApp group">قروب واتساب الرسمي</b>
+              <small data-ar="انضم لقروب الأفلام الكلاسيكية" data-en="Join the classic movies group">انضم لقروب الأفلام الكلاسيكية</small>
+            </div>
+          </div>
+          <a class="cm-btn" href="https://chat.whatsapp.com/" target="_blank" rel="noopener"><span data-ar="انضم للقروب" data-en="Join the group">انضم للقروب</span></a>
+        </div>
+
+        <div class="cm-soc cm-soc--tg">
+          <div class="cm-soc-top">
+            <span class="cm-soc-ico"><svg class="i" aria-hidden="true"><use href="#pt-ico-send"></use></svg></span>
+            <div>
+              <b data-ar="قناة تيليجرام للجوائز" data-en="Telegram prizes channel">قناة تيليجرام للجوائز</b>
+              <small data-ar="احصل على آخر المقتنيات أول بأول" data-en="Get the newest collectibles first">احصل على آخر المقتنيات أول بأول</small>
+            </div>
+          </div>
+          <a class="cm-btn" href="https://t.me/" target="_blank" rel="noopener"><span data-ar="اشترك الآن" data-en="Subscribe">اشترك الآن</span></a>
+        </div>
+
+        <div class="cm-soc cm-soc--ref">
+          <div class="cm-soc-top">
+            <span class="cm-soc-ico"><svg class="i" aria-hidden="true"><use href="#pt-ico-gift"></use></svg></span>
+            <div>
+              <b data-ar="ادعُ صديقاً واربح 200 عملة ذهبية" data-en="Invite a friend, earn 200 gold coins">ادعُ صديقاً واربح 200 عملة ذهبية</b>
+              <small data-ar="كل صديق ينضم بحسابك = 200 كوينز" data-en="Every friend who joins with your code = 200 coins">كل صديق ينضم بحسابك = 200 كوينز</small>
+            </div>
+          </div>
+          <a class="cm-btn" href="profile.html"><span data-ar="انسخ كود الدعوة" data-en="Copy invite code">انسخ كود الدعوة</span></a>
+        </div>
+      </aside>
+
+      <!-- ══ centre: the real thread, driven by features/wa-chat.js ══ -->
+      <main class="cm-chat-main cm-chat-main--live">
+        <div class="cm-chat-toolbar">
+          <button class="cm-tab is-on" type="button" data-proxy-rail="chats"><span data-ar="المحادثات" data-en="Chats">المحادثات</span></button>
+          <button class="cm-tab" type="button" data-proxy-rail="calls"><span data-ar="المكالمات" data-en="Calls">المكالمات</span></button>
+          <button class="cm-tab" type="button" data-proxy-rail="status"><span data-ar="الحالة" data-en="Status">الحالة</span></button>
+          <button class="cm-tab" type="button" data-proxy-rail="groups"><span data-ar="الجروبات" data-en="Groups">الجروبات</span></button>
+          <button class="cm-tab cm-tab--new" type="button" data-proxy-new="1"><svg class="i" aria-hidden="true"><use href="#pt-ico-plus"></use></svg><span data-ar="محادثة جديدة" data-en="New chat">محادثة جديدة</span></button>
+        </div>
+        <div class="cm-chat-filters">
+          <button class="cm-filter" type="button" data-proxy-filter="unread"><span data-ar="غير مقروءة" data-en="Unread">غير مقروءة</span></button>
+          <button class="cm-filter" type="button" data-proxy-filter="fav"><span data-ar="المفضلة" data-en="Favourites">المفضلة</span></button>
+          <button class="cm-filter" type="button" data-proxy-filter="archived"><span data-ar="مرشحة" data-en="Archived">مرشحة</span></button>
+        </div>
+        <div class="cm-wa-mount" id="cmWaMount"></div>
+      </main>
+
+      <!-- ══ right: channels, DMs, voice room ══ -->
+      <aside class="cm-rail cm-rail--right cm-chat-side">
+        <div class="cm-rail-title"><b data-ar="القنوات والغرف" data-en="Channels">القنوات والغرف</b></div>
+        <a class="cm-chan is-on" href="chat.html"><span class="hash">#</span><span class="cm-chan-name" data-ar="النقاش العام" data-en="General talk">النقاش العام</span><span class="cm-count cm-count--live">1,240</span></a>
+        <a class="cm-chan" href="chat.html"><span class="hash">#</span><span class="cm-chan-name" data-ar="نظريات الأفلام والسينما" data-en="Movie theories">نظريات الأفلام والسينما</span><span class="cm-count">6</span></a>
+        <a class="cm-chan" href="chat.html"><span class="hash">#</span><span class="cm-chan-name" data-ar="تبادل البطاقات والمقتنيات" data-en="Card trading">تبادل البطاقات والمقتنيات</span><span class="cm-count">13</span></a>
+        <a class="cm-chan" href="chat.html"><span class="hash">#</span><span class="cm-chan-name" data-ar="تحديات اليوم المباشرة" data-en="Today's live challenges">تحديات اليوم المباشرة</span><span class="cm-count cm-count--live" data-ar="مباشر" data-en="LIVE">مباشر</span></a>
+        <a class="cm-chan" href="chat.html"><span class="hash">#</span><span class="cm-chan-name" data-ar="أخبار ومسابقات" data-en="News &amp; contests">أخبار ومسابقات</span></a>
+
+        <div class="cm-rail-title" style="margin-top:6px"><b data-ar="الرسائل المباشرة" data-en="Direct messages">الرسائل المباشرة</b></div>
+        <a class="cm-dm" href="messages.html"><span class="cm-person-av" style="background:linear-gradient(135deg,#F472B6,#9D174D)"><b>أ</b><span class="cm-dot is-on"></span></span><span class="cm-dm-txt"><b>أحمد نور</b><small data-ar="لسه بيقولك حاجة" data-en="Says something">لسه بيقولك حاجة</small></span><span class="cm-unread">1</span></a>
+        <a class="cm-dm" href="messages.html"><span class="cm-person-av"><b>P</b><span class="cm-dot is-on"></span></span><span class="cm-dm-txt"><b>ياسمين فؤاد</b><small data-ar="بعتتلك كويز" data-en="Sent you a quiz">بعتتلك كويز</small></span><span class="cm-unread">2</span></a>
+        <a class="cm-dm" href="messages.html"><span class="cm-person-av" style="background:linear-gradient(135deg,#FBBF24,#B45309)"><b>ط</b><span class="cm-dot is-on"></span></span><span class="cm-dm-txt"><b>طارق</b><small data-ar="سؤال في البطاقات" data-en="A card question">سؤال في البطاقات</small></span></a>
+        <a class="cm-dm" href="messages.html"><span class="cm-person-av" style="background:linear-gradient(135deg,#60A5FA,#1D4ED8)"><b>ل</b><span class="cm-dot is-on"></span></span><span class="cm-dm-txt"><b>ليلى نور</b><small data-ar="شكراً على الهدية" data-en="Thanks for the gift">شكراً على الهدية</small></span><span class="cm-unread">1</span></a>
+
+        <div class="cm-voice">
+          <span class="cm-soc-ico" style="background:rgba(34,197,94,.22);color:#86EFAC"><svg class="i" aria-hidden="true"><use href="#pt-ico-volume"></use></svg></span>
+          <div style="flex:1 1 auto;min-width:0">
+            <b data-ar="متصل بالصوت · غرفة السينما" data-en="In voice · Cinema room">متصل بالصوت · غرفة السينما</b>
+            <small data-ar="غرفة السينما الرئيسي" data-en="Main cinema room">غرفة السينما الرئيسي</small>
+          </div>
+          <button class="cm-ico-btn" type="button" title="مايك"><svg class="i" aria-hidden="true"><use href="#pt-ico-mic"></use></svg></button>
+        </div>
+      </aside>
+
+    </div>
+  </div>
 </div>
 
+<script>
+  // mount the live chat inside the centre column instead of at the end of <body>
+  (function () {
+    var origAppend = document.body.appendChild.bind(document.body);
+    document.body.appendChild = function (node) {
+      if (node && node.classList && node.classList.contains('wa-app')) {
+        var mount = document.getElementById('cmWaMount');
+        if (mount) { mount.appendChild(node); return node; }
+      }
+      return origAppend(node);
+    };
+  })();
+</script>
+<script src="assets/ui/community-shell.js"></script>
 <script>
   window.WA_CONFIG = { preopen: 'global' };
   window.toggleLanguage = function () {
@@ -203,6 +484,151 @@
       if (pill) pill.title = n.toLocaleString('en-US') + ' coins';
     });
   }
+</script>
+<script>
+  // visible controls proxy to wa-chat's own rail tabs and list filters, so no behaviour is duplicated
+  (function () {
+    function fire(sel) { var el = document.querySelector(sel); if (el) el.click(); }
+    document.querySelectorAll('[data-proxy-rail]').forEach(function (b) {
+      b.onclick = function () {
+        document.querySelectorAll('[data-proxy-rail]').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+        fire('.wa-rail-btn[data-rail="' + b.dataset.proxyRail + '"]');
+      };
+    });
+    document.querySelectorAll('[data-proxy-filter]').forEach(function (b) {
+      b.onclick = function () {
+        document.querySelectorAll('[data-proxy-filter]').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+        fire('.wa-filter[data-filter="' + b.dataset.proxyFilter + '"]');
+      };
+    });
+    var nb = document.querySelector('[data-proxy-new]');
+    if (nb) nb.onclick = function () { fire('.wa-rail-btn[data-wa-menu="new"]'); };
+  })();
+</script>
+<script>
+  // the reference puts a mini-quiz challenge inside the thread; inject it as a real item
+  (function () {
+    var box = null;
+    function card() {
+      var d = document.createElement('div');
+      d.setAttribute('data-cm-chal', '1');
+      d.className = 'cm-chal cm-chal--in-thread';
+      d.innerHTML =
+        '<span class="cm-chal-tag"><span data-ar="تحدي كويز مدمج" data-en="EMBEDDED MINI-QUIZ">تحدي كويز مدمج</span></span>' +
+        '<h4 data-ar="تحدي سريع في المذاعة: فيلم Inception" data-en="Quick challenge: Inception">تحدي سريع في المذاعة: فيلم Inception</h4>' +
+        '<p data-ar="في فيلم Inception، ما هو الشيء الذي يثبت لك أن Cobb في الحقيقة؟" data-en="In Inception, what is the item that tells Cobb he is awake?">في فيلم Inception، ما هو الشيء الذي يثبت لك أن Cobb في الحقيقة؟</p>' +
+        '<button class="cm-chal-toggle" type="button" aria-expanded="false"><span data-ar="اعرض الاختيارات" data-en="Show options">اعرض الاختيارات</span></button>' +
+        '<div class="cm-chal-opts">' +
+          '<button class="cm-chal-opt" type="button" data-ar="1 - الدبل (Top)" data-en="1 - The spinning top">1 - الدبل (Top)</button>' +
+          '<button class="cm-chal-opt" type="button" data-ar="2 - خاتم الزواج" data-en="2 - Wedding ring">2 - خاتم الزواج</button>' +
+          '<button class="cm-chal-opt" type="button" data-ar="3 - قطعة شطرنج" data-en="3 - Chess piece">3 - قطعة شطرنج</button>' +
+          '<button class="cm-chal-opt" type="button" data-ar="4 - ساعة يد" data-en="4 - Wristwatch">4 - ساعة يد</button>' +
+        '</div>' +
+        '<button class="cm-chal-go" type="button"><span data-ar="أجب الآن واربح" data-en="Answer now and win">أجب الآن واربح</span> <img src="assets/ui/coin-gold.png" alt=""> 50</button>' +
+        '<div class="cm-chal-meta" data-ar="شارك 342 لاعباً · متبقي 02:45" data-en="342 players joined · 02:45 left">شارك 342 لاعباً · متبقي 02:45</div>';
+      d.addEventListener('click', function (e) {
+        var b = e.target.closest('.cm-chal-opt');
+        if (!b) return;
+        d.querySelectorAll('.cm-chal-opt').forEach(function (x) { x.classList.remove('is-pick'); });
+        b.classList.add('is-pick');
+      });
+      var tg = d.querySelector('.cm-chal-toggle');
+      tg.addEventListener('click', function () {
+        var closed = d.classList.toggle('is-collapsed');
+        tg.setAttribute('aria-expanded', closed ? 'false' : 'true');
+      });
+      // collapsed by default on phones, always open on desktop
+      if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) d.classList.add('is-collapsed');
+      return d;
+    }
+    function ensure() {
+      if (box.querySelector('[data-cm-chal]')) return;
+      var first = box.querySelector('.wa-msg-row');
+      if (!first) return; // empty room keeps its empty state
+      // the card owns a real slot at the head of the thread, so it pushes the messages down
+      var sep = box.querySelector('.wa-date-sep');
+      var anchor = (sep && sep.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) ? sep : first;
+      box.insertBefore(card(), anchor);
+      if (window.cmApplyDataLang) window.cmApplyDataLang();
+    }
+    // wa-chat.js is a module, so its DOM lands after this script: wait for the pane
+    (function boot() {
+      box = document.getElementById('waMessages');
+      if (!box) return setTimeout(boot, 250);
+      new MutationObserver(ensure).observe(box, { childList: true });
+      setTimeout(ensure, 800);
+      setTimeout(ensure, 2500);
+    })();
+  })();
+
+  // pwa-manager pins its online pill to the bottom of the viewport, which on a phone lands on the
+  // card's main button; on mobile it lives at the top of the thread instead. Desktop is untouched.
+  (function () {
+    var mq = window.matchMedia('(max-width: 900px)');
+    function place() {
+      var ind = document.getElementById('pwa-online-indicator');
+      var box = document.querySelector('.cm-wa-mount .wa-messages');
+      if (!ind || !box) return;
+      var want = mq.matches ? box : document.body;
+      if (ind.parentNode !== want) want.appendChild(ind);
+    }
+    place();
+    new MutationObserver(place).observe(document.body, { childList: true });
+    if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place);
+    [600, 1500, 3000, 6000].forEach(function (t) { setTimeout(place, t); });
+  })();
+
+  // mobile pane switching: the rails stay mounted, the tabs choose which one is on screen
+  (function () {
+    var body = document.querySelector('.cm-body--chat');
+    if (!body) return;
+    document.querySelectorAll('.cm-mtab').forEach(function (b) {
+      b.onclick = function () {
+        document.querySelectorAll('.cm-mtab').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+        body.setAttribute('data-pane', b.dataset.pane);
+      };
+    });
+  })();
+</script>
+<script src="pwa-manager.js" defer></script>
+<script>
+  // visible controls proxy to wa-chat's own rail tabs and list filters, so no behaviour is duplicated
+  (function () {
+    function fire(sel) { var el = document.querySelector(sel); if (el) el.click(); }
+    document.querySelectorAll('[data-proxy-rail]').forEach(function (b) {
+      b.onclick = function () {
+        document.querySelectorAll('[data-proxy-rail]').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+        fire('.wa-rail-btn[data-rail="' + b.dataset.proxyRail + '"]');
+      };
+    });
+    document.querySelectorAll('[data-proxy-filter]').forEach(function (b) {
+      b.onclick = function () {
+        document.querySelectorAll('[data-proxy-filter]').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+        fire('.wa-filter[data-filter="' + b.dataset.proxyFilter + '"]');
+      };
+    });
+    var nb = document.querySelector('[data-proxy-new]');
+    if (nb) nb.onclick = function () { fire('.wa-rail-btn[data-wa-menu="new"]'); };
+  })();
+</script>
+
+  // mobile pane switching: the rails stay mounted, the tabs choose which one is on screen
+  (function () {
+    var body = document.querySelector('.cm-body--chat');
+    if (!body) return;
+    document.querySelectorAll('.cm-mtab').forEach(function (b) {
+      b.onclick = function () {
+        document.querySelectorAll('.cm-mtab').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+        body.setAttribute('data-pane', b.dataset.pane);
+      };
+    });
+  })();
 </script>
 <script src="pwa-manager.js" defer></script>
 </body>
