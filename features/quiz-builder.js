@@ -111,8 +111,22 @@ export function validateQuiz(data, strict = true, lang = 'ar') {
 }
 
 /* ─── Admin Check ─── */
+/* Owner and Admin ranks can edit any quiz. The rank is read once at import;
+   the callers below are user actions, so the read has landed by then. */
+var ADMIN_RANK = false;
+function rankHas(value, name) {
+  const target = String(name || '').toLowerCase();
+  if (window.NFRoles) return window.NFRoles.has(value, name);
+  return String(value || '').split(',').some(function (r) { return r.trim().toLowerCase() === target; });
+}
+if (currentUser) {
+  get(ref(db, 'roles/users/' + currentUser)).then(function (snap) {
+    const v = snap.exists() ? snap.val() : '';
+    ADMIN_RANK = rankHas(v, 'owner') || rankHas(v, 'admin');
+  }).catch(function () {});
+}
 function isAdminUser() {
-  return currentUser.toLowerCase() === 'ahmed';
+  return ADMIN_RANK;
 }
 
 /* ─── CRUD ─── */
