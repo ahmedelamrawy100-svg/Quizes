@@ -86,6 +86,8 @@ const DICT = {
     inv_title: 'المخزون', inv_sub: 'كل اللي اشتريته وكسبته، مقسّم بنوعه وندرته.',
     inv_empty: 'مفيش حاجة هنا لسه. اشتري من المتجر أو افتح صندوق.',
     inv_owned: 'العدد', rarity_common: 'عادي', rarity_rare: 'نادر', rarity_epic: 'ملحمي', rarity_legendary: 'أسطوري',
+    rarity_mythic: 'خرافي', rarity_exotic: 'إكسوتيك', rarity_immortal: 'خالد', rarity_divine: 'إلهي',
+    rarity_secret: 'سري', rarity_godly: 'جودلي', rarity_transcendent: 'ترانسندنت',
     inv_total: 'إجمالي العناصر', player: 'لاعب', tab_items: 'المساعدات', tab_themes: 'الثيمات', tab_cards: 'البطاقات',
     err: 'حصل خطأ، حاول تاني.', loading: 'جاري التحميل…'
   },
@@ -129,6 +131,8 @@ const DICT = {
     inv_title: 'Inventory', inv_sub: 'Everything you bought and won, grouped by type and rarity.',
     inv_empty: 'Nothing here yet. Buy from the shop or open a box.',
     inv_owned: 'Owned', rarity_common: 'Common', rarity_rare: 'Rare', rarity_epic: 'Epic', rarity_legendary: 'Legendary',
+    rarity_mythic: 'Mythic', rarity_exotic: 'Exotic', rarity_immortal: 'Immortal', rarity_divine: 'Divine',
+    rarity_secret: 'Secret', rarity_godly: 'Godly', rarity_transcendent: 'Transcendent',
     inv_total: 'Total items', player: 'Player', tab_items: 'Assists', tab_themes: 'Themes', tab_cards: 'Cards',
     err: 'Something went wrong, try again.', loading: 'Loading…'
   }
