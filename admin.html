@@ -1100,12 +1100,20 @@
   }
   window.renderPlayers = renderPlayers;
 
+  /* every moderation action also writes the player's own notification record
+     (assets/ui/pt-notify-core.js, loaded by notifications.js on this page) */
+  function notifyPlayer(user, kind, title, body, link) {
+    if (!window.PTNotify || !user) return;
+    window.PTNotify.send({ to: user, kind: kind, title: title, body: body || '', actor: currentUser, link: link || '' }).catch(() => {});
+  }
+
   /* Player moderation actions */
   window.sendDM = async (user) => {
     const text = prompt(`رسالة إلى ${user}:`);
     if (!text) return;
     await push(ref(db, 'messages/' + user), { from: 'Admin', text, time: Date.now() });
     await logAction('send_message', user, text.substring(0, 40));
+    notifyPlayer(user, 'staff_message', 'رسالة من الإدارة', 'من ' + currentUser, 'inbox.html');
     window.toast('تم الإرسال');
   };
 
@@ -1115,13 +1123,12 @@
         await remove(ref(db, 'verified_users/' + user));
         await remove(ref(db, 'users_data/' + user + '/verified'));
         await logAction('unverify', user);
+        notifyPlayer(user, 'staff_unverify', 'اتلغى توثيق حسابك', 'الإدارة شالت التوثيق · من ' + currentUser, 'profile.html');
         window.toast('تم إلغاء التوثيق');
       } else {
         await set(ref(db, 'verified_users/' + user), { by: currentUser, time: Date.now() });
         await set(ref(db, 'users_data/' + user + '/verified'), 1);
-        if (window.triggerNotification) {
-    window.triggerNotification(user, " تم توثيق حسابك", "مبروك! لقد قامت الإدارة بتوثيق حسابك.", "success");
-}
+        notifyPlayer(user, 'staff_verify', 'اتوثّق حسابك', 'مبروك — الإدارة وثّقت حسابك · من ' + currentUser, 'profile.html');
         await logAction('verify', user);
         window.toast('تم التوثيق ');
       }
@@ -1134,6 +1141,7 @@
     if (!reason) return;
     await set(ref(db, 'warnings/' + user), { text: reason, by: currentUser, time: Date.now() });
     await logAction('warn', user, reason);
+    notifyPlayer(user, 'staff_warn', 'تحذير من الإدارة', 'من ' + currentUser, 'profile.html');
     window.toast('تم التحذير');
     renderPlayers();
   };
@@ -1142,6 +1150,7 @@
     if (!confirm(`إلغاء تحذير ${user}؟`)) return;
     await remove(ref(db, 'warnings/' + user));
     await logAction('clear_warn', user);
+    notifyPlayer(user, 'staff_unwarn', 'اتمسح التحذير اللي عليك', 'من ' + currentUser, 'profile.html');
     window.toast('تم الإلغاء');
     renderPlayers();
   };
@@ -1151,6 +1160,7 @@
     if (reason === null) return;
     await set(ref(db, 'banned_users/' + user), { reason, by: currentUser, time: Date.now() });
     await logAction('ban', user, reason);
+    notifyPlayer(user, 'staff_ban', 'اتحظرت من الموقع', 'من ' + currentUser, 'banned.html');
     window.toast('تم الحظر');
     renderPlayers();
   };
@@ -1159,6 +1169,7 @@
     if (!confirm(`رفع الحظر عن ${user}؟`)) return;
     await remove(ref(db, 'banned_users/' + user));
     await logAction('unban', user);
+    notifyPlayer(user, 'staff_unban', 'اتفك الحظر عنك', 'من ' + currentUser, 'index.html');
     window.toast('تم رفع الحظر');
     renderPlayers();
   };
@@ -1167,6 +1178,7 @@
     if (!confirm(`طرد ${user} من الموقع؟`)) return;
     await set(ref(db, 'kick_signals/' + user), true);
     await logAction('kick', user);
+    notifyPlayer(user, 'staff_kick', 'اتطردت من الموقع', 'من ' + currentUser, 'index.html');
     window.toast('تم إرسال إشارة الطرد');
   };
 
