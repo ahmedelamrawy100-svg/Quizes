@@ -64,8 +64,12 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum } from "./assets/ui/pt-profile.js";
-let THEMES = [];
-try { THEMES = (await import('./assets/ui/pt-themes-data.js')).THEMES || []; } catch (e) { THEMES = []; }
+/* theme catalogue: general + seasonal + retired, so an owned row always
+   resolves to a real name and art. A failed import leaves the catalogue empty
+   but never wipes the grid - items, cards and counts still render. */
+let CAT = null;
+try { CAT = await import('./assets/ui/pt-themes-data.js'); } catch (e) { CAT = null; }
+const themeOf = (id) => (CAT && CAT.themeById ? CAT.themeById(id) : null);
 import { CARDS } from "./features/cards-data.js";
 
 const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
@@ -96,19 +100,19 @@ const ITEM_ART = id => /^box_|bundle|kit|pack/.test(id) ? 'assets/ui/trophy-gold
 const S = { user: {}, kind: 'all', loaded: false };
 
 function rarityOf(kind, id) {
-  if (kind === 'theme') { const t = THEMES.find(x => x.id === id); return t ? t.rarity : 'common'; }
+  if (kind === 'theme') { const t = themeOf(id); return t ? t.rarity : 'common'; }
   if (kind === 'card') { const c = CARDS.find(x => x.id === id); return c ? c.rarity : 'common'; }
   return 'common';
 }
 function nameOf(kind, id) {
   const en = PT.lang === 'en';
-  if (kind === 'theme') { const t = THEMES.find(x => x.id === id); return t ? (en ? t.en : t.ar) : id; }
+  if (kind === 'theme') { const t = themeOf(id); return t ? (en ? t.en : t.ar) : id; }
   if (kind === 'card') { const c = CARDS.find(x => x.id === id); return c ? (en ? c.name_en : c.name_ar) : id; }
   const it = ITEMS[id];
   return it ? (en ? it[1] : it[0]) : id.replace(/_/g, ' ');
 }
 function artOf(kind, id) {
-  if (kind === 'theme') { const t = THEMES.find(x => x.id === id); return t && t.bg ? t.bg : 'assets/ui/bg-neon.jpg'; }
+  if (kind === 'theme') { const t = themeOf(id); return t && t.bg ? t.bg : 'assets/ui/bg-neon.jpg'; }
   if (kind === 'card') { const c = CARDS.find(x => x.id === id); return c && c.image ? c.image : 'assets/ui/crest-03.jpg'; }
   return ITEM_ART(id);
 }
