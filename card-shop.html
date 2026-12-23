@@ -14,7 +14,14 @@
 (function () {
   try {
     var p = new URLSearchParams(location.search);
-    var t = p.get('theme') || localStorage.getItem('pt-theme') || 'dark';
+    /* one theme key for the whole site ('theme'); a choice saved under the old
+       'pt-theme'/'pt_theme'/'sp-theme' is carried over, never dropped */
+    var t = p.get('theme') || (function () {
+      var keys = ['theme', 'pt-theme', 'pt_theme', 'sp-theme'], v = null;
+      for (var i = 0; i < keys.length && !v; i++) { v = localStorage.getItem(keys[i]); }
+      if (v && !localStorage.getItem('theme')) { localStorage.setItem('theme', v); }
+      return v;
+    })() || 'dark';
     var l = p.get('lang') || localStorage.getItem('lang') || 'ar';
     var h = document.documentElement;
     h.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
@@ -103,6 +110,7 @@
         <span class="cs-ico cs-ico--chev" aria-hidden="true"></span>
       </button>
     </div>
+    <p class="cs-searchnote" id="searchNote" role="status" hidden></p>
 
     <div class="cs-gridwrap">
       <div class="cs-grid" id="grid"></div>
@@ -147,46 +155,6 @@
 
 <div class="cs-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/card-shop/card-shop.js"></script>
-<script type="module">
-/* Wallet and profile come from the signed-in account. Until users_data answers,
-   the currency chips and the profile block stay hidden instead of showing a number. */
-import { db, ref, get } from './firebase-shared.js';
-const cu = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-const nf = n => (Number(n) || 0).toLocaleString('en-US');
-
-if (cu && cu !== 'زائر' && cu !== 'unknown') {
-  get(ref(db, 'users_data/' + cu)).then(snap => {
-    const u = snap.val();
-    if (!u) return;
-    const xp = Number(u.xp) || 0;
-    const level = Math.floor(xp / 1000) + 1;
-    const into = xp % 1000;
-    const coinsEl = document.querySelector('[data-bal="coins"]');
-    const gemsEl = document.querySelector('[data-bal="gems"]');
-    if (coinsEl) coinsEl.textContent = nf(u.coins);
-    if (gemsEl) gemsEl.textContent = nf(u.gems);
-    const chips = document.getElementById('curChips');
-    if (chips) chips.style.display = '';
-    const nameEl = document.getElementById('profName');
-    const lvlEl = document.getElementById('profLevel');
-    const lvlTxt = document.getElementById('profLevelTxt');
-    const xpEl = document.getElementById('profXp');
-    const ava = document.getElementById('profAva');
-    if (nameEl) nameEl.textContent = cu;
-    if (lvlEl) lvlEl.textContent = level;
-    if (lvlTxt) lvlTxt.textContent = 'LEVEL ' + level;
-    if (xpEl) xpEl.innerHTML = nf(into) + ' / 1,000 XP <i>(' + Math.round(into / 10) + '%)</i>';
-    if (ava && u.profilePic) ava.src = u.profilePic;
-    const dots = document.getElementById('xpDots');
-    if (dots) {
-      const filled = Math.round((into / 1000) * 14);
-      let html = '';
-      for (let i = 0; i < 14; i++) html += '<i class="' + (i < filled ? 'is-on' : '') + '"></i>';
-      dots.innerHTML = html;
-    }
-  }).catch(() => {});
-}
-</script>
+<script type="module" src="assets/card-shop/card-shop.js"></script>
 </body>
 </html>
