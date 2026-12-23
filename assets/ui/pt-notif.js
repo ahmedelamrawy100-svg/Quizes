@@ -286,6 +286,89 @@
     return null;
   }
 
+  function parseColor(value) {
+    var match = String(value || '').match(/rgba?\(([^)]+)\)/i);
+    if (!match) { return null; }
+    var parts = match[1].split(/[,\s/]+/).filter(Boolean).map(parseFloat);
+    if (parts.length < 3 || parts.slice(0, 3).some(function (v) { return !isFinite(v); })) { return null; }
+    if (parts[0] <= 100 && parts[1] <= 100 && parts[2] <= 100 &&
+        (parts[0] > 1 || parts[1] > 1 || parts[2] > 1) && String(match[1]).indexOf('%') >= 0) {
+      parts[0] *= 2.55; parts[1] *= 2.55; parts[2] *= 2.55;
+    }
+    var alpha = parts.length > 3 ? parts[3] : 1;
+    if (alpha > 1) { alpha /= 100; }
+    return [parts[0], parts[1], parts[2], Math.max(0, Math.min(1, alpha))];
+  }
+
+  function paintOver(top, bottom) {
+    var a = top[3];
+    return [top[0] * a + bottom[0] * (1 - a), top[1] * a + bottom[1] * (1 - a), top[2] * a + bottom[2] * (1 - a)];
+  }
+
+  function effectiveBackground(el) {
+    var layers = [];
+    for (var node = el; node && node.nodeType === 1; node = node.parentElement) {
+      var color = parseColor(getComputedStyle(node).backgroundColor);
+      if (color && color[3] > 0) { layers.push(color); }
+      if (node === document.documentElement) { break; }
+    }
+    var background = [255, 255, 255];
+    for (var i = layers.length - 1; i >= 0; i--) { background = paintOver(layers[i], background); }
+    return background;
+  }
+
+  function relativeLuminance(color) {
+    function linear(c) {
+      c /= 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * linear(color[0]) + 0.7152 * linear(color[1]) + 0.0722 * linear(color[2]);
+  }
+
+  function contrastRatio(a, b) {
+    var la = relativeLuminance(a), lb = relativeLuminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  /* Inherit the host's foreground by default. Correct only this bell when the
+     host's own foreground/background pair is too low contrast. */
+  function ensureBellContrast(button, host) {
+    if (!button || !host) { return null; }
+    if (!button.__ptnbColorCaptured) {
+      button.__ptnbOriginalColor = button.style.color || '';
+      button.__ptnbColorCaptured = true;
+    } else if (button.__ptnbContrastAdjusted) {
+      button.style.color = button.__ptnbOriginalColor;
+      button.__ptnbContrastAdjusted = false;
+    }
+    var background = effectiveBackground(host);
+    var foreground = parseColor(getComputedStyle(button).color);
+    if (!foreground) { return null; }
+    var ratio = contrastRatio(foreground, background);
+    if (ratio < 2) {
+      var light = [242, 243, 248], dark = [27, 23, 48];
+      var useLight = contrastRatio(light, background) >= contrastRatio(dark, background);
+      button.style.color = useLight ? '#f2f3f8' : '#1b1730';
+      button.__ptnbContrastAdjusted = true;
+      foreground = parseColor(getComputedStyle(button).color);
+      ratio = contrastRatio(foreground, background);
+    }
+    return { ratio: ratio, background: background, foreground: foreground };
+  }
+
+  var bellContrastObserver = null;
+  function watchBellContrast(found) {
+    if (!window.MutationObserver || bellContrastObserver || !found) { return; }
+    bellContrastObserver = new MutationObserver(function () {
+      var current = headerOf();
+      if (!current) { return; }
+      bells.forEach(function (button) { ensureBellContrast(button, current.host || current.header); });
+    });
+    [document.documentElement, document.body, found.header, found.host].forEach(function (node) {
+      if (node) { bellContrastObserver.observe(node, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] }); }
+    });
+  }
+
   function place() {
     var found = headerOf();
     if (!found) { return; }
@@ -298,13 +381,16 @@
       host.querySelector('button[aria-label="Notifications"]');
     if (existing) {
       wire(existing, false);
+      ensureBellContrast(existing, host);
     } else if (!host.querySelector('.ptnb-btn')) {
       var navStyle = found.header.classList.contains('pt-nav');
       var btn = document.createElement(navStyle ? 'a' : 'button');
       btn.className = 'ptnb-btn' + (navStyle ? ' ptnb-btn--nav' : '');
       wire(btn, true, navStyle);
       host.appendChild(btn);
+      ensureBellContrast(btn, host);
     }
+    watchBellContrast(found);
   }
 
   function relabel() {
