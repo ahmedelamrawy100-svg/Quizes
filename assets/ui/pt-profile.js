@@ -12,6 +12,28 @@ export function levelInfo(xpRaw) {
   return { xp, level, xpInLevel, pct };
 }
 
+/* ---------- rank frames ---------- */
+/* The code has no single precedence table, so this is what the code itself says:
+   Owner is the only rank granted implicitly and let through every gate (admin.html:787,
+   manager.html:391, quizzes.html:305 all read `isOwner || ...`); teams.html:308 lists the
+   rest as Owner, Admin, Partner, Manager, Tester, Builder, and the admin panel's own role
+   list (admin.html:1148) agrees on Partner > Manager > Tester > Builder, disagreeing only
+   on Admin. Admin sits second here because roles/admins is the only grant node besides the
+   owner that opens a whole panel, and owner-core.js:301 lists Admins first.
+   A user can hold several ranks (role-multi.js), so the highest one wins. */
+export const RANK_ORDER = ['owner', 'admin', 'partner', 'manager', 'tester', 'builder'];
+
+export function rankOf(roleValue) {
+  const list = Array.isArray(roleValue) ? roleValue : String(roleValue == null ? '' : roleValue).split(',');
+  const keys = list.map(r => String(r || '').trim().toLowerCase()).filter(Boolean);
+  for (const k of RANK_ORDER) if (keys.indexOf(k) >= 0) return k;
+  return 'player';
+}
+
+export function rankFrameSrc(roleValue) {
+  return 'assets/ui/frames/rank-' + rankOf(roleValue) + '.svg';
+}
+
 export const fmt = n => Number(n || 0).toLocaleString('en-US');
 
 export function shortNum(n) {
@@ -32,6 +54,7 @@ const DICT = {
     theme_to_light: 'الوضع النهاري', theme_to_dark: 'الوضع الليلي', lang_btn: 'EN',
     profile_title: 'الملف الشخصي', profile_sub: 'مستواك، أوسمتك، أصحابك، وأرشيفك في مكان واحد.',
     edit_profile: 'تعديل الملف الشخصي', share_profile: 'مشاركة الملف', verified_tip: 'حساب موثّق',
+    rank_owner: 'الأونر', rank_admin: 'أدمن', rank_partner: 'شريك', rank_manager: 'مدير', rank_tester: 'تستر', rank_builder: 'بيلدر', rank_player: 'لاعب عادي',
     copy_link: 'نسخ رابط الملف', share_on: 'شارك على',
     level: 'المستوى', xp: 'XP', coins: 'كوينز', points: 'نقطة',
     xp_next: 'التقدم للمستوى التالي', xp_left: 'باقي {n} XP للمستوى {l}',
@@ -74,6 +97,7 @@ const DICT = {
     theme_to_light: 'Light mode', theme_to_dark: 'Dark mode', lang_btn: 'ع',
     profile_title: 'Profile', profile_sub: 'Your level, badges, friends and history in one place.',
     edit_profile: 'Edit profile', share_profile: 'Share profile', verified_tip: 'Verified Account',
+    rank_owner: 'Owner', rank_admin: 'Admin', rank_partner: 'Partner', rank_manager: 'Manager', rank_tester: 'Tester', rank_builder: 'Builder', rank_player: 'Player',
     copy_link: 'Copy profile link', share_on: 'Share on',
     level: 'Level', xp: 'XP', coins: 'Coins', points: 'Points',
     xp_next: 'Progress to next level', xp_left: '{n} XP to level {l}',
