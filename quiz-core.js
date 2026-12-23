@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getDatabase, ref, set, onValue, update, get, remove, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { getDatabase, ref, set, onValue, update, get, remove, push, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 // استدعاء الزعيم العالمي
 import { sendDamageToBoss } from './world_boss.js';
 import './quiz-cinematic.js';
@@ -1724,7 +1724,20 @@ window.initQuiz = function(config) {
                 const { persona, personaDesc } = getPlayerPersona(score, currentQuestions.length, avgTime);
                 
                 let xpGain = score;
-                let coinGain = 5;
+
+                // ── reward tiers ────────────────────────────────────────────────
+                // Absolute correct-answer counts, set by Ahmed (not percentages):
+                //   10+ correct → 1 gem + 20 coins | 5–9 → 5 coins | under 5 → 1 coin
+                // Gems are a premium currency: they are never multiplied by the
+                // seasonal multiplier or the double-coins boost.
+                const REWARD_TIERS = [
+                    { min: 10, coins: 20, gems: 1 },
+                    { min: 5,  coins: 5,  gems: 0 },
+                    { min: 0,  coins: 1,  gems: 0 }
+                ];
+                const rewardTier = REWARD_TIERS.find(t => score >= t.min) || REWARD_TIERS[REWARD_TIERS.length - 1];
+                let coinGain = rewardTier.coins;
+                const gemGain = rewardTier.gems;
                 let lbScore = score;
 
                 let seasonalMultiplier = 1;
@@ -1800,6 +1813,7 @@ window.initQuiz = function(config) {
                     link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5L11.8 7"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0L6 13a3.5 3.5 0 0 0 5 5l1.2-1.2"/></svg>',
                     replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4h4"/></svg>',
                     trophySmall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M12 13v4"/><path d="M9.5 21h5"/></svg>',
+                    gem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9Z"/><path d="M3 9h18"/><path d="M12 3 8.5 9 12 21l3.5-12Z"/></svg>',
                     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 10v9h12v-9"/></svg>',
                     userPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="8" r="3.5"/><path d="M3.5 20c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M18 8v6"/><path d="M15 11h6"/></svg>'
                 };
@@ -1830,6 +1844,7 @@ window.initQuiz = function(config) {
 
                     <div class="ptv-rewards">
                         <div class="ptv-chip">${IC.coin}<b>+${coinGain}</b><small>${V('عملة', 'coins')}</small></div>
+                        ${gemGain > 0 ? `<div class="ptv-chip">${IC.gem}<b>+${gemGain}</b><small>${V('جوهرة', 'gem')}</small></div>` : ''}
                         ${lbScore > 0 ? `<div class="ptv-chip">${IC.trophySmall}<b>+${lbScore}</b><small>${V('نقاط الصدارة', 'leaderboard')}</small></div>` : ''}
                     </div>
 
@@ -1909,6 +1924,11 @@ window.initQuiz = function(config) {
                     window.get(window.ref(window.db, 'users_data/' + currentUser + '/coins')).then(coinSnap => {
                         let currentCoins = coinSnap.exists() ? coinSnap.val() : 0; window.set(window.ref(window.db, 'users_data/' + currentUser + '/coins'), currentCoins + coinGain);
                     });
+
+                    if (gemGain > 0) {
+                        runTransaction(window.ref(window.db, 'users_data/' + currentUser + '/gems'), (cur) => (Number(cur) || 0) + gemGain)
+                            .catch(e => console.warn('gem award failed', e));
+                    }
 
                     window.push(window.ref(window.db, 'activity_feed'), { user: currentUser, action: "أنهى", detail: "كويز " + (quizKey.toUpperCase()) + " بنتيجة " + score, time: Date.now() });
 
