@@ -43,7 +43,8 @@ const ITEMS = [
   { id:'double_xp', kind:'boost', cat:'boosts', price:200, art:'a-xp', ar:'مضاعف XP', en:'Double XP', arD:'يضاعف نقاط الخبرة.', enD:'Doubles your XP.' },
   { id:'double_coins', kind:'boost', cat:'boosts', price:200, art:'a-coinbag', ar:'مضاعف كوينز', en:'Double Coins', arD:'يضاعف الكوينز.', enD:'Doubles your coins.' },
   { id:'double_lb', kind:'boost', cat:'boosts', price:250, art:'a-trophy', ar:'مضاعف ليدربورد', en:'Double Leaderboard', arD:'يضاعف نقاط المتصدرين.', enD:'Doubles leaderboard points.' },
-  { id:'starter_bundle', kind:'bundle', cat:'bundles', price:150, art:'a-starter', ar:'حزمة المبتدئين', en:'Starter Bundle', arD:'50/50 + تجميد + تلميح.', enD:'50/50 + Freeze + Hint.' },
+  /* the one entry priced in gems: a beginner offer, and it carries 500 coins */
+  { id:'starter_bundle', kind:'bundle', cat:'bundles', price:10, cur:'gems', grant:{ coins:500 }, art:'a-starter', ar:'حزمة المبتدئين', en:'Starter Bundle', arD:'500 كوين + 50/50 + تجميد + تلميح.', enD:'500 coins + 50/50 + Freeze + Hint.' },
   { id:'survival_kit', kind:'bundle', cat:'bundles', price:450, art:'a-kit', ar:'حقيبة النجاة', en:'Survival Kit', arD:'درع + 50/50 + فرصة تانية.', enD:'Shield + 50/50 + Second Chance.' },
   { id:'speed_demon', kind:'bundle', cat:'bundles', price:160, art:'a-speed', ar:'شيطان السرعة', en:'Speed Demon', arD:'إضافة 30 ثانية + إيقاف.', enD:'+30 seconds + Stop.' },
   { id:'ultimate_pack', kind:'bundle', cat:'bundles', price:500, art:'a-ultimate', ar:'الحزمة المطلقة', en:'Ultimate Pack', arD:'مضاعف XP + كوينز + درع.', enD:'Double XP + Coins + Shield.' }
@@ -72,13 +73,14 @@ const T = {
   ar: {
     guest:'زائر', signIn:'سجّل دخولك', level:'المستوى', all:'الكل',
     loginFirst:'سجّل دخولك الأول عشان تشتري.', notEnough:'كوينزك مش كفاية للشراء ده.',
+    gemsNotEnough:'جواهرك مش كفاية للشراء ده.',
     bought:'تم الشراء', boughtMany:'تم شراء السلة كلها', err:'حصل خطأ، جرّب تاني.',
-    owned:'عندك', ownedOne:'مُقتنى', buy:'شراء', buyAgain:'شراء المزيد', addCart:'أضف للسلة',
+    owned:'عندك', ownedOne:'مُقتني', buy:'شراء', buyAgain:'شراء المزيد', addCart:'أضف للسلة',
     inCart:'في السلة', emptyCart:'السلة فاضية. اضغط + على أي حاجة عشان تضيفها.',
     emptyNotifs:'مفيش إشعارات جديدة.', remove:'إزالة', checkout:'إتمام الشراء',
     catAssist:'وسيلة مساعدة', catBox:'صندوق غامض', catBoost:'مضاعف', catBundle:'حزمة',
     rLegendary:'إطار أسطوري', rEpic:'إطار ملحمي', rRare:'إطار نادر',
-    coin:'عملة', free:'مجانًا', heroKicker:'حزمة الأسبوع', heroIncludes:'تتضمن:', endsIn:'ينتهي العرض خلال:',
+    coin:'عملة', gem:'جوهرة', free:'مجانًا', heroKicker:'حزمة الأسبوع', heroIncludes:'تتضمن:', endsIn:'ينتهي العرض خلال:',
     buyBundle:'شراء الحزمة الآن', sortDefault:'الافتراضي', sortAsc:'الأقل سعراً', sortDesc:'الأكثر سعراً', sortName:'الاسم',
     price:'السعر', balance:'رصيدك', after:'بعد الشراء', cancel:'إلغاء', confirm:'تأكيد الشراء', notNow:'مش دلوقتي',
     ok:'تمام', inCartAlready:'الحاجة دي في السلة بالفعل.', cartFull:'السلة وصلت الحد الأقصى.',
@@ -91,13 +93,14 @@ const T = {
   en: {
     guest:'Guest', signIn:'Sign in', level:'Level', all:'All',
     loginFirst:'Sign in first to buy anything.', notEnough:'You do not have enough coins for this.',
+    gemsNotEnough:'You do not have enough gems for this.',
     bought:'Purchased', boughtMany:'Cart purchased', err:'Something went wrong, try again.',
     owned:'Owned', ownedOne:'Owned', buy:'Buy', buyAgain:'Buy again', addCart:'Add to cart',
     inCart:'In cart', emptyCart:'Your cart is empty. Tap + on any item to add it.',
     emptyNotifs:'No new notifications.', remove:'Remove', checkout:'Checkout',
     catAssist:'Power-up', catBox:'Mystery box', catBoost:'Multiplier', catBundle:'Bundle',
     rLegendary:'Legendary frame', rEpic:'Epic frame', rRare:'Rare frame',
-    coin:'coins', free:'Free', heroKicker:'Bundle of the week', heroIncludes:'Includes:', endsIn:'Ends in:',
+    coin:'coins', gem:'gems', free:'Free', heroKicker:'Bundle of the week', heroIncludes:'Includes:', endsIn:'Ends in:',
     buyBundle:'Buy bundle now', sortDefault:'Default', sortAsc:'Lowest price', sortDesc:'Highest price', sortName:'Name',
     price:'Price', balance:'Your balance', after:'After purchase', cancel:'Cancel', confirm:'Confirm purchase', notNow:'Not now',
     ok:'OK', inCartAlready:'That item is already in your cart.', cartFull:'Your cart is full.',
@@ -116,7 +119,7 @@ const ds = (o) => (lang === 'en' ? o.enD : o.arD);
 
 /* ---------- state ---------- */
 const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-let coins = 0, xp = 0, inventory = {}, ownedThemes = {}, userName = '', userPic = '';
+let coins = 0, gems = 0, xp = 0, inventory = {}, ownedThemes = {}, userName = '', userPic = '';
 /* themes claimed under the old purchased_themes path, shown as owned here too.
    lastUser keeps the newest account snapshot so the two reads can land in any
    order and still merge into one ownership map. */
@@ -249,7 +252,7 @@ function cardHTML(it) {
       '<p class="shop-card-desc">' + desc + '</p>' +
       '<div class="shop-card-meta">' +
         '<span class="shop-chip ' + chip.cls + '">' + chip.text + '</span>' +
-        priceMarkup(priceOf(it)) +
+        priceMarkup(it) +
       '</div>' +
       '<button type="button" class="shop-buy' + (it.kind === 'frame' && owned ? ' shop-buy--owned' : '') + '"' +
         ' data-buy="' + it.id + '"' + (it.kind === 'frame' && owned ? ' disabled' : '') + '>' +
@@ -312,7 +315,23 @@ function loadCart() {
 }
 function saveCart() { try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch (e) {} }
 function cartCount() { return cart.reduce((n, r) => n + r.qty, 0); }
-function cartTotal() { return cart.reduce((n, r) => n + priceOf(BY_ID[r.id]) * r.qty, 0); }
+function cartTotals() {
+  const tot = { coins: 0, gems: 0 };
+  cart.forEach((r) => {
+    const it = BY_ID[r.id];
+    tot[curOf(it)] += priceOf(it) * r.qty;
+  });
+  return tot;
+}
+/* a cart can hold a coin entry and a gem entry at once, so its total is one sum
+   per currency rather than a single number */
+function cartTotalText() {
+  const tot = cartTotals();
+  const parts = [];
+  if (tot.coins > 0) parts.push(amountText(tot.coins, 'coins'));
+  if (tot.gems > 0) parts.push(amountText(tot.gems, 'gems'));
+  return parts.length ? parts.join(' + ') : amountText(0, 'coins');
+}
 function addToCart(id) {
   const row = cart.find((r) => r.id === id);
   if (row) { if (row.qty >= 99) return toast(t('cartFull'), 'err'); row.qty += 1; }
@@ -324,7 +343,7 @@ function renderCart() {
   const dot = $('cartDot');
   const n = cartCount();
   dot.hidden = n === 0; dot.textContent = n;
-  $('cartTotal').textContent = cart.length ? priceText(cartTotal()) : fmt(0) + ' ' + t('coin');
+  $('cartTotal').textContent = cart.length ? (rankFree() ? t('free') : cartTotalText()) : fmt(0) + ' ' + t('coin');
   $('cartCheckout').disabled = cart.length === 0;
   $('cartCheckout').textContent = t('checkout');
   if (!cart.length) {
@@ -336,7 +355,7 @@ function renderCart() {
     return '<div class="cart-row" data-row="' + it.id + '">' +
       '<img src="' + srcOf(it) + '" alt="" loading="lazy">' +
       '<div class="info"><span class="name">' + nm(it) + '</span>' +
-      '<span class="unit">' + priceText(priceOf(it)) + '</span></div>' +
+      '<span class="unit">' + priceText(it) + '</span></div>' +
       '<div class="qty"><button type="button" data-step="-1" aria-label="-" ><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-minus"/></svg></button>' +
       '<span>' + r.qty + '</span>' +
       '<button type="button" data-step="1" aria-label="+"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-plus"/></svg></button></div>' +
@@ -388,7 +407,8 @@ function renderNotifs() {
 /* ---------- rank-aware price ----------
    Owner pays nothing; Admin, Manager, Partner, Builder and Tester pay half.
    pricing.js applies the multiplier to the base price, so an item already on
-   discount is halved again. Coins only, and no price ever goes up. */
+   discount is halved again. The rank discounts the price in whichever currency
+   the item is priced in, and no price ever goes up. */
 function priceOf(it) {
   const base = Number(it && it.price) || 0;
   return window.PTPricing ? window.PTPricing.price(base, window.PTPricing.cached().value) : base;
@@ -403,18 +423,53 @@ function rankFree() {
   return !!(window.PTPricing && typeof window.PTPricing.isFree === 'function' &&
     window.PTPricing.isFree(window.PTPricing.cached().value));
 }
-function priceMarkup(n) {
-  if (rankFree()) return '<span class="shop-price">' + t('free') + '</span>';
-  return '<span class="shop-price"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"/></svg>' +
-    fmt(n) + '<span class="cur">' + t('coin') + '</span></span>';
+
+/* a price of zero is free to the buyer whatever made it zero: an owner rank,
+   or a catalogue entry priced at 0 in its own currency. The label has to say
+   مجانًا, never "0 عملة" or "0 جوهرة". */
+function isFreePrice(it) { return rankFree() || priceOf(it) === 0; }
+
+/* ---------- which currency an entry is priced in ----------
+   An entry is priced in coins unless it names cur:'gems'. Gems are the premium
+   currency (users_data/<user>/gems), so a gem item is charged, shown and
+   balanced in gems - on the card, in the buy dialog and in the cart - and no
+   coin price of it is ever painted. Every other entry stays coins. */
+const curOf = (it) => (it && it.cur === 'gems' ? 'gems' : 'coins');
+const unitOf = (it) => t(curOf(it) === 'gems' ? 'gem' : 'coin');
+const icoOf = (it) => (curOf(it) === 'gems' ? 'gem' : 'coin');
+const balanceOf = (it) => (curOf(it) === 'gems' ? gems : coins);
+const amountText = (n, cur) => fmt(n) + ' ' + t(cur === 'gems' ? 'gem' : 'coin');
+/* the coin rows print the compact label the header uses (50T); the gems row
+   keeps its own plain number, so the two currencies get two treatments */
+const coinAmountText = (n) => (typeof window.ptCompactNumber === 'function' ? window.ptCompactNumber(n) : fmt(n)) + ' ' + t('coin');
+
+function priceMarkup(it) {
+  if (isFreePrice(it)) return '<span class="shop-price">' + t('free') + '</span>';
+  const gem = curOf(it) === 'gems';
+  return '<span class="shop-price' + (gem ? ' shop-price--gem' : '') + '">' +
+    '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-' + icoOf(it) + '"/></svg>' +
+    fmt(priceOf(it)) + '<span class="cur">' + unitOf(it) + '</span></span>';
 }
-function priceText(n) { return rankFree() ? t('free') : fmt(n) + ' ' + t('coin'); }
+function priceText(it) { return isFreePrice(it) ? t('free') : amountText(priceOf(it), curOf(it)); }
+/* the dialog's price row: the gem entry carries its currency icon in front of
+   the price, and every other entry keeps the plain text row it has always had */
+function priceIconHTML(it) {
+  if (isFreePrice(it)) return t('free');
+  if (curOf(it) !== 'gems') return amountText(priceOf(it), 'coins');
+  return '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-gem"/></svg>' +
+    amountText(priceOf(it), 'gems');
+}
 function paintHeroPrice() {
   if (!featured) return;
-  const free = rankFree();
-  $('heroPrice').textContent = free ? t('free') : fmt(priceOf(featured));
+  const free = isFreePrice(featured);
+  const gem = curOf(featured) === 'gems';
+  $('heroPrice').innerHTML = (!free && gem ? '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-gem"/></svg>' : '') +
+    (free ? t('free') : fmt(priceOf(featured)));
   const cur = $('heroPrice').parentElement.querySelector('.cur');
-  if (cur) cur.style.display = free ? 'none' : '';
+  if (cur) {
+    cur.textContent = gem ? t('gem') : t('coin');
+    cur.style.display = free ? 'none' : '';
+  }
 }
 /* repaint every price on the page in place, once the rank is known */
 function paintPrices() {
@@ -423,36 +478,76 @@ function paintPrices() {
     const el = card.querySelector('.shop-price');
     if (!it || !el) return;
     const box = document.createElement('span');
-    box.innerHTML = priceMarkup(priceOf(it));
+    box.innerHTML = priceMarkup(it);
     if (box.firstElementChild) el.replaceWith(box.firstElementChild);
   });
   paintHeroPrice();
   document.querySelectorAll('#cartBody .cart-row').forEach((row) => {
     const it = BY_ID[row.getAttribute('data-row')];
     const unit = row.querySelector('.unit');
-    if (it && unit) unit.textContent = priceText(priceOf(it));
+    if (it && unit) unit.textContent = priceText(it);
   });
-  $('cartTotal').textContent = cart.length ? priceText(cartTotal()) : fmt(0) + ' ' + t('coin');
+  $('cartTotal').textContent = cart.length ? (rankFree() ? t('free') : cartTotalText()) : fmt(0) + ' ' + t('coin');
   if (pending) fillModal(pending);
   paintWallet();
 }
 window.addEventListener('pt:rankready', paintPrices);
 
 /* ---------- buying ---------- */
+/* Gems are the premium currency, so they get their own spender. Same shape as
+   features/coin-spend.js - answer the SDK's cold first call, then let the
+   server value be the real guard - but against users_data/<user>/gems, and it
+   reads and writes gems only: a gem purchase never touches the coin balance. */
+async function spendGems(user, amount) {
+  const who = String(user || '').trim().toLowerCase();
+  const cost = Math.floor(Number(amount));
+  if (!who || !(cost > 0)) return { ok: false, reason: 'bad-amount', balance: 0 };
+
+  const path = 'users_data/' + who + '/gems';
+
+  const warm = await get(ref(db, path)).catch(() => null);
+  const balance = Number(warm && warm.val()) || 0;
+  if (balance < cost) return { ok: false, reason: 'insufficient', balance };
+
+  let calls = 0;
+  let res;
+  try {
+    res = await runTransaction(ref(db, path), (cur) => {
+      if (cur === null) {
+        return calls++ === 0 ? balance - cost : undefined;
+      }
+      const now = Number(cur) || 0;
+      if (now < cost) { return; }        // the server says no: abort for real
+      return now - cost;
+    });
+  } catch (e) {
+    return { ok: false, reason: 'race', balance };
+  }
+
+  if (!res || !res.committed) { return { ok: false, reason: 'race', balance }; }
+  return { ok: true, balance: Number(res.snapshot && res.snapshot.val()) || 0 };
+}
+
 async function purchase(it) {
   if (!me) throw new Error('login');
-  /* one shared spend: it answers the SDK's cold first call, so a purchase on a
-     page that is not listening to the balance still goes through */
+  /* one shared spend per currency: it answers the SDK's cold first call, so a
+     purchase on a page that is not listening to the balance still goes through */
   const price = priceOf(it);
+  const gem = curOf(it) === 'gems';
   if (price > 0) {
-    const paid = await spendCoins(me, price);
-    if (!paid.ok) throw new Error('insufficient');
+    const paid = gem ? await spendGems(me, price) : await spendCoins(me, price);
+    if (!paid.ok) throw new Error(gem ? 'insufficient-gems' : 'insufficient');
   }
   /* price 0 is a rank that pays nothing - nothing to charge, so nothing to spend */
   if (it.kind === 'frame') {
     await update(ref(db, 'users_data/' + me + '/ownedThemes'), { [it.id]: true });
   } else {
     await runTransaction(ref(db, 'users_data/' + me + '/inventory/' + it.id), (c) => Number(c || 0) + 1);
+  }
+  /* what the item itself carries, credited only after it has been paid for and
+     granted - the same inventory entry as before, plus its coins */
+  if (it.grant && Number(it.grant.coins) > 0) {
+    await runTransaction(ref(db, 'users_data/' + me + '/coins'), (c) => Number(c || 0) + Number(it.grant.coins));
   }
 }
 
@@ -482,11 +577,13 @@ function fillModal(it) {
   $('buyName').textContent = nm(it);
   $('buyDesc').textContent = it.cat === 'frames' ? (t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) + (it.seasonal ? ' · ' + ds(it) : '')) : ds(it);
   const price = priceOf(it);
-  $('buyPrice').textContent = priceText(price);
-  $('buyBalance').textContent = fmt(coins) + ' ' + t('coin');
-  const after = coins - price;
+  const bal = balanceOf(it);
+  $('buyPrice').innerHTML = priceIconHTML(it);
+  $('buyPrice').className = curOf(it) === 'gems' ? 'gold is-gem' : 'gold';
+  $('buyBalance').textContent = curOf(it) === 'gems' ? amountText(bal, 'gems') : coinAmountText(bal);
+  const after = bal - price;
   const afterEl = $('buyAfter');
-  afterEl.textContent = after >= 0 ? fmt(after) + ' ' + t('coin') : t('notEnough');
+  afterEl.textContent = after >= 0 ? (curOf(it) === 'gems' ? amountText(after, 'gems') : coinAmountText(after)) : t(curOf(it) === 'gems' ? 'gemsNotEnough' : 'notEnough');
   afterEl.className = after >= 0 ? '' : 'warn';
   $('buyOk').disabled = after < 0;
   $('buyOk').textContent = t('confirm');
@@ -526,13 +623,16 @@ async function confirmBuy() {
     closeModal();
   } catch (e) {
     ok.disabled = false;
-    toast(e && e.message === 'insufficient' ? t('notEnough') : t('err'), 'err');
+    toast(e && e.message === 'insufficient-gems' ? t('gemsNotEnough')
+      : e && e.message === 'insufficient' ? t('notEnough') : t('err'), 'err');
   }
 }
 async function checkoutCart() {
   if (!me) return toast(t('loginFirst'), 'err');
   if (!cart.length) return;
-  if (coins < cartTotal()) return toast(t('notEnough'), 'err');
+  const tot = cartTotals();
+  if (coins < tot.coins) return toast(t('notEnough'), 'err');
+  if (gems < tot.gems) return toast(t('gemsNotEnough'), 'err');
   const btn = $('cartCheckout');
   btn.disabled = true;
   let done = 0;
@@ -547,7 +647,8 @@ async function checkoutCart() {
     toast(t('boughtMany') + ' · ' + done);
     closeDrawers();
   } catch (e) {
-    toast(e && e.message === 'insufficient' ? t('notEnough') : t('err'), 'err');
+    toast(e && e.message === 'insufficient-gems' ? t('gemsNotEnough')
+      : e && e.message === 'insufficient' ? t('notEnough') : t('err'), 'err');
     btn.disabled = false;
   }
 }
@@ -649,6 +750,7 @@ if (me) {
   onValue(ref(db, 'users_data/' + me), (snap) => {
     const d = snap.val() || {};
     coins = Number(d.coins || 0);
+    gems = Number(d.gems || 0);
     xp = Number(d.xp || 0);
     inventory = d.inventory || {};
     lastUser = d;
@@ -656,6 +758,8 @@ if (me) {
     userName = d.displayName || d.username || d.name || '';
     userPic = (typeof d.profilePic === 'string' && /^https?:/.test(d.profilePic)) ? d.profilePic : '';
     paintWallet(); paintUser(); renderGrid(); renderCart();
+    /* a live balance change repaints the open dialog's after-line too */
+    if (pending) fillModal(pending);
   }, (err) => console.error('[shop] users_data', err));
 
   onValue(ref(db, 'user_notifications/' + me), (snap) => {
