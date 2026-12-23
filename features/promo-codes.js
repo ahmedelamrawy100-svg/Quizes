@@ -14,7 +14,8 @@ const L = (ar, en) => SITE_LANG() === 'en' ? en : ar;
 
 export async function redeemCode(code) {
   if (!CU) return { error: L('سجل دخول الأول', 'Log in first') };
-  code = code.trim().toUpperCase();
+  // الكود بيتكتب بإيد اللاعب، وأي نقطة أو قوس في المسار Firebase بيرفضه — ننضفه قبل ما نستخدمه كمفتاح
+  code = String(code || '').trim().toUpperCase().replace(/[.#$\[\]\/]/g, '');
   if (!code) return { error: L('اكتب الكود', 'Enter a code') };
 
   const codeSnap = await get(ref(db, `promo_codes/${code}`));
