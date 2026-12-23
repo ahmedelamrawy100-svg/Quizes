@@ -22,6 +22,7 @@
 import { db, ref, onValue } from '../../firebase-shared.js';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
 import { spendCoins } from '../../features/coin-spend.js';
+import { levelInfo } from '../ui/pt-level.mjs';
 import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
 
 (function () {
@@ -345,15 +346,16 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
     var ava = $('#profAva');
     var dots = $('#xpDots');
     var xp = Number(acct.xp) || 0;
-    var level = Math.floor(xp / 1000) + 1;
-    var into = xp % 1000;
+    var lv = levelInfo(xp);
+    var level = lv.level;
+    var into = lv.xpInLevel;
     if (nameEl) { nameEl.textContent = me || ''; }
     if (lvlEl) { lvlEl.textContent = String(level); }
     if (lvlTxt) { lvlTxt.textContent = 'LEVEL ' + level; }
-    if (xpEl) { xpEl.innerHTML = nf(into) + ' / 1,000 XP <i>(' + Math.round(into / 10) + '%)</i>'; }
+    if (xpEl) { xpEl.innerHTML = lv.isMax ? ('MAX · ' + nf(xp) + ' XP') : (nf(into) + ' / ' + nf(lv.xpForNext) + ' XP <i>(' + Math.round(lv.pct) + '%)</i>'); }
     if (ava && acct.profilePic) { ava.src = acct.profilePic; }
     if (dots) {
-      var filled = Math.round((into / 1000) * 14);
+      var filled = lv.isMax ? 14 : Math.round((lv.pct / 100) * 14);
       var html = '';
       for (var i = 0; i < 14; i++) { html += '<i class="' + (i < filled ? 'is-on' : '') + '"></i>'; }
       dots.innerHTML = html;
