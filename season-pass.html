@@ -275,6 +275,8 @@
   }
   [data-theme="light"] .sp-banner { background: linear-gradient(180deg, #FFF6DC, #FFEEC2); color: #7A4E02; }
   .sp-banner button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; }
+  .sp-end-note { margin: 9px 2px 0; font: 800 10.5px/1.5 var(--pt-font-head); color: var(--pt-muted); }
+  [data-ended="1"] .sp-node[data-state="now"] .sp-dot { transform: none; box-shadow: 0 0 0 1px rgba(245, 181, 49, 0.5); }
   .sp-banner.sp-ended {
     border-color: rgba(255, 90, 110, 0.55);
     background: linear-gradient(180deg, #2A0C12, #14080B);
@@ -627,6 +629,9 @@ const T = {
     balance: 'رصيدك', seasonPoints: 'نقاط الموسم', nextRefresh: 'تحديث المتجر القادم خلال',
     passSub: 'SEASON PASS', passTitle: 'تذكرة الموسم', trackNow: 'المسار الحالي',
     endLive: 'بينتهي', endPast: 'انتهى في', endNote: 'الموسم ده انتهى. جوائزك اللي استلمتها محفوظة في حسابك، والموسم الجاي في الطريق.', endChip: 'منتهي',
+    endProgress: 'وصلت لـ', endTopTier: 'أعلى مستوى', claimEnded: 'استلم',
+    endClaimable: 'لسه فيه جوايز وصلت لها ومستنية الاستلام: {n} — تقدر تستلمها من هنا.',
+    endAllClaimed: 'استلمت كل الجوايز اللي وصلت لها في الموسم ده.',
     tier: 'المستوى', claimNow: 'اسحب الآن!', claimed: 'تم الاستلام', vipTier: 'VIP tier',
     locked: 'مقفول', bannerVip: 'VIP PREMIUM PASS ACTIVE · المسار المميز',
     bannerFree: 'المسار المجاني شغال · ترقية الـ VIP بتفتح جوائز زيادة', upgrade: 'ترقية لـ VIP',
@@ -660,7 +665,9 @@ const T = {
     noLogin: 'سجل دخولك الأول عشان تشتري.', noSeason: 'مفيش موسم شغال، بس المتجر شغال عادي.',
     noCoins: 'عملاتك مش كفاية للشراء ده.', bought: 'تم الشراء، العنصر بقى في مخزونك.',
     claimedOk: 'تم استلام الجائزة.', err: 'حصلت مشكلة، جرب تاني.',
-    levelWord: 'مستوى', demoTag: 'معاينة', close: 'إغلاق', seasonEnds: 'بينتهي'
+    levelWord: 'مستوى', close: 'إغلاق', seasonEnds: 'بينتهي',
+    errTitle: 'مقدرناش نحمّل الموسم دلوقتي',
+    errText: 'الصفحة دي بتقرأ الموسم من قاعدة البيانات على طول، ومحصلش رد. جرّب تحديث الصفحة بعد شوية.',
   },
   en: {
     brandSub: 'Season pass & item shop',
@@ -672,6 +679,9 @@ const T = {
     balance: 'Your balance', seasonPoints: 'Season points', nextRefresh: 'Shop refresh in',
     passSub: 'SEASON PASS', passTitle: 'Season pass', trackNow: 'current track',
     endLive: 'Ends', endPast: 'Ended on', endNote: 'This season has ended. Rewards you claimed stay in your account, and the next season is on the way.', endChip: 'Ended',
+    endProgress: 'You reached', endTopTier: 'top tier', claimEnded: 'Claim',
+    endClaimable: 'Rewards you reached and never claimed: {n} — collect them here.',
+    endAllClaimed: 'You collected every reward you reached this season.',
     tier: 'Tier', claimNow: 'Claim now!', claimed: 'Claimed', vipTier: 'VIP tier',
     locked: 'Locked', bannerVip: 'VIP PREMIUM PASS ACTIVE · premium track',
     bannerFree: 'Free track is live · VIP unlocks extra rewards', upgrade: 'Upgrade to VIP',
@@ -705,7 +715,9 @@ const T = {
     noLogin: 'Log in first to buy.', noSeason: 'No season running, the shop still works.',
     noCoins: 'Not enough coins for this one.', bought: 'Bought — the item is in your inventory.',
     claimedOk: 'Reward claimed.', err: 'Something went wrong, try again.',
-    levelWord: 'Level', demoTag: 'Preview', close: 'Close', seasonEnds: 'Ends'
+    levelWord: 'Level', close: 'Close', seasonEnds: 'Ends',
+    errTitle: 'We could not load the season',
+    errText: 'This page reads the season straight from the database and got no answer. Try refreshing in a moment.',
   }
 };
 
@@ -724,8 +736,7 @@ const state = {
   pass: 'loading',           // loading | login | empty | ready
   season: null,
   prog: { xp: 0, isVip: false, claimedFree: {}, claimedPremium: {} },
-  wallet: { coins: 0, level: 0, name: '', xp: 0, inventory: {}, ownedThemes: {} },
-  demo: /(?:\?|&)demo=1/.test(location.search)
+  wallet: { coins: 0, level: 0, name: '', xp: 0, inventory: {}, ownedThemes: {} }
 };
 const t = (k) => (T[state.lang] || T.ar)[k] || (T.ar[k] || k);
 const $ = (id) => document.getElementById(id);
@@ -786,37 +797,9 @@ function passTitleLine(s) {
   return 'SEASON PASS: CHAPTER ' + ch + ' • ' + arPart;
 }
 
-/* ---------------- demo data (only with ?demo=1) ---------------- */
-function demoData() {
-  const plan = [
-    { coins: 100 }, { item: 'skip' }, { xp: 200 }, { item: 'freeze10' }, { item: 'hint_half' },
-    { coins: 400 }, { item: 'box_bronze' }, { item: 'ghost_mode' }, { item: 'shield' }, { item: 'skip' },
-    { coins: 500 }, { item: 'ghost_mode' }, { item: 'skip' }, { theme: 'cyber_neon' }, { item: 'ultimate_pack', vip: 1 },
-    { coins: 2500, vip: 1 }, { item: 'box_silver' }, { item: 'shield', vip: 1 }, { item: 'second_chance' }, { item: 'reveal' }
-  ];
-  const tiers = {};
-  plan.forEach((p, i) => {
-    const n = i + 1;
-    const mk = (o) => {
-      if (o.coins) return { type: 'coins', amount: o.coins };
-      if (o.xp) return { type: 'xp', amount: o.xp };
-      if (o.theme) return { type: 'theme', themeId: o.theme };
-      return { type: 'item', itemId: o.item, qty: 1 };
-    };
-    const tier = { xpNeeded: n * 5000, free: mk(p) };
-    if (p.vip) tier.premium = { type: 'coins', amount: 1000 };
-    if ([15, 16, 18].indexOf(n) >= 0) tier.premium = { type: 'item', itemId: 'ultimate_pack', qty: 1 };
-    tiers[n] = tier;
-  });
-  return {
-    season: {
-      id: 'demo-season', name: state.lang === 'en' ? 'Secrets of the Garden' : 'أسرار الحديقة',
-      chapter: 2, endTime: Date.now() + 18 * 864e5, vipPrice: 5000, tiers: tiers
-    },
-    prog: { xp: 74820, isVip: true, claimedFree: { 11: true, 12: true, 13: true }, claimedPremium: { 11: true, 12: true, 13: true } },
-    wallet: { coins: 14520, level: 48, name: state.lang === 'en' ? 'Karim' : 'كريم', xp: 74820, inventory: { freeze10: 2 }, ownedThemes: {} }
-  };
-}
+/* Every number on this page comes from the database. There is deliberately no
+   local sample season, balance or player: if the data cannot be read the page
+   says so instead of rendering invented values. */
 
 /* ---------------- progress maths ---------------- */
 function maxTier(tiers) {
@@ -854,7 +837,7 @@ function renderTop() {
   });
 }
 
-function nodeHtml(i, tier, xp, prog) {
+function nodeHtml(i, tier, xp, prog, ended) {
   const reached = xp >= Number(tier.xpNeeded || 0);
   const freeClaimed = !!((prog.claimedFree || {})[i]);
   const premClaimed = !!((prog.claimedPremium || {})[i]);
@@ -864,7 +847,7 @@ function nodeHtml(i, tier, xp, prog) {
   const reward = tier.free || tier.premium;
   let flag = '<span></span>';
   if (st === 'done') flag = '<span class="f-done">' + t('claimed') + '<img src="assets/ui/sp-ic-check.png" alt=""></span>';
-  else if (st === 'now') flag = '<span class="f-now">' + t('claimNow') + '</span>';
+  else if (st === 'now') flag = '<span class="f-now">' + (ended ? t('claimEnded') : t('claimNow')) + '</span>';
   else if (hasPrem) flag = '<span class="f-vip">' + t('vipTier') + '</span>';
   return '<div class="sp-node" data-state="' + st + '">' +
     '<span class="sp-dot">' + i + '</span>' +
@@ -882,6 +865,11 @@ function emptyBlock(kind) {
     return '<div class="sp-pass-head"><div class="sp-pass-id"><img src="assets/ui/sp-ic-ticket.png" alt="">' +
       '<div><h1 class="sp-pass-name">' + t('passTitle') + '</h1><p class="sp-pass-sub">' + t('passSub') + '</p></div></div></div>' +
       '<div class="sp-skel-row">' + new Array(8).join('<div class="sp-skel"></div>') + '</div>';
+  }
+  if (kind === 'error') {
+    return '<div class="sp-empty"><img class="sp-empty-art" src="assets/ui/sp-empty.png" alt="" width="405" height="373" loading="lazy">' +
+      '<h2>' + t('errTitle') + '</h2><p>' + t('errText') + '</p>' +
+      '<button class="sp-cta" type="button" id="retryBtn">' + t('retry') + '</button></div>';
   }
   if (kind === 'login') {
     return '<div class="sp-empty"><img class="sp-empty-art" src="assets/ui/sp-empty.png" alt="" width="405" height="373" loading="lazy">' +
@@ -901,7 +889,9 @@ function renderPass() {
   if (state.pass !== 'ready') { box.innerHTML = emptyBlock(state.pass); return; }
   const s = state.season, prog = state.prog, tiers = s.tiers || {};
   const endTs = Number(s.endTime || 0);
-  const ended = endTs > 0 && Date.now() > endTs;
+  /* a season is over when its end time passed OR when the owner closed it,
+     so an archived season can never present itself as running */
+  const ended = s.active === false || (endTs > 0 && Date.now() > endTs);
   const endLbl = endTs
     ? new Date(endTs).toLocaleDateString(state.lang === 'en' ? 'en-US' : 'ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
@@ -917,7 +907,18 @@ function renderPass() {
   const start = Math.max(1, Math.min(cur - 3, Math.max(1, m - 9)));
   const end = Math.min(m, start + 9);
   let nodes = '';
-  for (let i = start; i <= end; i++) if (tiers[i]) nodes += nodeHtml(i, tiers[i], xp, prog);
+  for (let i = start; i <= end; i++) if (tiers[i]) nodes += nodeHtml(i, tiers[i], xp, prog, ended);
+
+  /* how many rewards the player reached but never took, so an ended season
+     tells them what is still collectable instead of just freezing */
+  let claimable = 0;
+  for (let i = 1; i <= m; i++) {
+    const tier = tiers[i];
+    if (!tier || xp < Number(tier.xpNeeded || 0)) continue;
+    if (!(prog.claimedFree || {})[i]) claimable++;
+    if (tier.premium && prog.isVip && !(prog.claimedPremium || {})[i]) claimable++;
+  }
+  box.setAttribute('data-ended', ended ? '1' : '0');
 
   const banner = ended
     ? '<div class="sp-banner sp-ended"><span>' + t('endNote') + '</span></div>'
@@ -937,13 +938,16 @@ function renderPass() {
         '</div>' +
       '</div>' +
       '<span class="sp-prog-line">' +
-        '<span class="sp-xp">' + fmt(inTier) + ' / ' + fmt(nextXP ? span : inTier) + ' XP</span>' +
+        (ended
+          ? '<span class="sp-xp">' + t('endProgress') + ' ' + fmt(xp) + ' XP</span>'
+          : '<span class="sp-xp">' + fmt(inTier) + ' / ' + fmt(nextXP ? span : inTier) + ' XP</span>') +
         '<span class="sp-sep">•</span>' +
-        '<span class="sp-lvl">' + t('levelWord') + ' <b>' + cur + '</b></span>' +
+        '<span class="sp-lvl">' + t(ended ? 'endTopTier' : 'levelWord') + ' <b>' + cur + '</b></span>' +
         '<span class="sp-sep">•</span>' +
       '</span>' +
     '</div>' +
     '<div class="sp-bar sp-bar-wide"><i style="width:' + pct + '%"></i></div>' +
+    (ended ? '<p class="sp-end-note">' + (claimable ? t('endClaimable').replace('{n}', String(claimable)) : t('endAllClaimed')) + '</p>' : '') +
     '<div class="sp-track-wrap"><div class="sp-rail">' + nodes + '</div></div>' +
     banner;
 
@@ -1054,11 +1058,6 @@ function openTier(tierId) {
 }
 
 async function claim(tierId, isVipRow) {
-  if (state.demo) {
-    const key = isVipRow ? 'claimedPremium' : 'claimedFree';
-    state.prog[key] = Object.assign({}, state.prog[key], { [tierId]: true });
-    toast(t('claimedOk'), 'ok'); closeSheet(); renderPass(); return;
-  }
   const res = await claimSeasonReward(String(tierId), !!isVipRow);
   if (res && res.error) { toast(res.error, 'bad'); return; }
   toast(t('claimedOk'), 'ok');
@@ -1085,13 +1084,6 @@ function openBuy(id) {
 
 async function doBuy(it) {
   const cost = rankPrice(it.price);
-  if (state.demo) {
-    if (state.wallet.coins < cost) { toast(t('noCoins'), 'bad'); return; }
-    state.wallet.coins -= cost;
-    if (it.cat === 'frames') state.wallet.ownedThemes[it.id] = true;
-    else state.wallet.inventory[it.id] = Number(state.wallet.inventory[it.id] || 0) + 1;
-    toast(t('bought'), 'ok'); closeSheet(); renderTop(); renderShop(); return;
-  }
   if (!isLoggedIn()) { toast(t('noLogin'), 'bad'); return; }
   try {
     const res = await runTransaction(ref(db, 'users_data/' + currentUser + '/coins'), (c) => {
@@ -1179,7 +1171,6 @@ function openVip() {
 }
 
 async function doBuyVip() {
-  if (state.demo) { state.prog.isVip = true; toast(t('vipAlready'), 'ok'); closeSheet(); renderTop(); renderPass(); return; }
   const res = await buyVipPass();
   if (res && res.error) { toast(res.error, 'bad'); return; }
   toast(t('vipAlready'), 'ok');
@@ -1281,20 +1272,6 @@ function setWallet(d) {
 }
 
 function initData() {
-  if (/(?:\?|&)empty=1/.test(location.search)) {
-    state.pass = 'empty';
-    renderPass();
-    return;
-  }
-  if (state.demo) {
-    const d = demoData();
-    state.season = d.season;
-    state.prog = d.prog;
-    state.wallet = d.wallet;
-    state.pass = 'ready';
-    renderAll();
-    return;
-  }
   if (!isLoggedIn()) {
     state.pass = 'login';
     renderPass();
@@ -1305,7 +1282,8 @@ function initData() {
 
   let answered = false;
   const watchdog = setTimeout(() => {
-    if (!answered) { state.pass = 'empty'; renderPass(); }
+    /* no answer from the database is a failure, not an empty season */
+    if (!answered) { state.pass = 'error'; renderPass(); }
   }, 8000);
 
   listenCurrentSeason((season) => {
@@ -1337,13 +1315,6 @@ applyTheme();
 applyLang();
 renderTop();
 renderShop();
-if (state.demo) {
-  const tag = document.createElement('span');
-  tag.className = 'sp-tier-chip';
-  tag.textContent = t('demoTag');
-  tag.style.marginInlineStart = '6px';
-  document.querySelector('.sp-tools').prepend(tag);
-}
 initData();
 startClock();
 </script>
