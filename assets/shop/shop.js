@@ -15,7 +15,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
 /* ---------- catalog (prices unchanged from the live shop) ---------- */
 const ART = (n) => 'assets/shop/' + n + '.png';
-const srcOf = (it) => (it.cat === 'frames' ? 'assets/shop/frames/' + it.id + '.jpg' : ART(it.art));
+const srcOf = (it) => (it.cat === 'frames' ? it.art : ART(it.art));
 const artClass = (it) => (it.cat === 'frames' ? ' class="is-frame"' : '');
 
 const ITEMS = [
@@ -47,23 +47,20 @@ const ITEMS = [
   { id:'ultimate_pack', kind:'bundle', cat:'bundles', price:500, art:'a-ultimate', ar:'الحزمة المطلقة', en:'Ultimate Pack', arD:'مضاعف XP + كوينز + درع.', enD:'Double XP + Coins + Shield.' }
 ];
 
-const FRAMES = [
-  { id:'vibrant_synth', ar:'موجة اصطناعية', en:'Synthwave', rarity:'legendary', price:15000 },
-  { id:'vibrant_aurora', ar:'شفق قطبي', en:'Aurora', rarity:'legendary', price:15000 },
-  { id:'vibrant_cosmic', ar:'ألوان كونية', en:'Cosmic Paint', rarity:'epic', price:7500 },
-  { id:'space_nebula', ar:'سديم أزرق', en:'Blue Nebula', rarity:'legendary', price:15000 },
-  { id:'nature_sunset', ar:'غروب دافئ', en:'Warm Sunset', rarity:'epic', price:7500 },
-  { id:'nature_forest', ar:'غابة خضراء', en:'Green Forest', rarity:'rare', price:2500 },
-  { id:'cyber_neon', ar:'مدينة النيون', en:'Neon City', rarity:'legendary', price:15000 },
-  { id:'cyber_tokyo', ar:'شوارع طوكيو', en:'Tokyo Streets', rarity:'epic', price:7500 },
-  { id:'tech_neon', ar:'إضاءة نيون', en:'Neon Lights', rarity:'epic', price:7500 },
-  { id:'fan_magic', ar:'غابة سحرية', en:'Magic Forest', rarity:'epic', price:7500 },
-  { id:'abs_liquid', ar:'ألوان سائلة', en:'Liquid Colors', rarity:'epic', price:7500 },
-  { id:'vibrant_retro', ar:'ريترو 80s', en:'Retro 80s', rarity:'rare', price:2500 },
-  { id:'pastel_dream', ar:'حلم مبهج', en:'Pastel Dream', rarity:'rare', price:2500 },
-  { id:'golden_hour', ar:'الساعة الذهبية', en:'Golden Hour', rarity:'epic', price:7500 },
-  { id:'ocean_blue', ar:'أعماق زرقاء', en:'Deep Blue', rarity:'rare', price:2500 }
-].map(f => ({ ...f, kind:'frame', cat:'frames', art:'frames/' + f.id, arD:'', enD:'' }));
+/* ---------- themes (assets/ui/pt-themes-data.js is the only catalogue) ----------
+   Art is an inline SVG data URI per theme, so the shop downloads no thumbnails.
+   Seasonal themes are listed only while their window is open; off season they
+   are simply not offered here and nobody's owned copy is touched. */
+let CAT = null;
+try { CAT = await import('../ui/pt-themes-data.js'); } catch (e) { CAT = null; }
+const THEMES_ON_SALE = CAT ? CAT.themesOnSale(new Date()) : [];
+const FRAMES = THEMES_ON_SALE.map((th) => ({
+  id: th.id, ar: th.ar, en: th.en, rarity: th.rarity, price: th.price,
+  kind: 'frame', cat: 'frames', art: th.bg,
+  seasonal: !!th.season,
+  arD: th.season ? 'موسمي · متاح لحد ' + CAT.seasonEndsLabel(th) : '',
+  enD: th.season ? 'Seasonal · until ' + CAT.seasonEndsLabel(th) : ''
+}));
 
 const ALL = ITEMS.concat(FRAMES);
 const BY_ID = Object.fromEntries(ALL.map(i => [i.id, i]));
@@ -218,7 +215,7 @@ function cardHTML(it) {
   const qty = Number(inventory[it.id] || 0);
   const buyLabel = it.kind === 'frame' && owned ? t('ownedOne') : (it.kind !== 'frame' && owned ? t('buyAgain') : t('buy'));
   const buyIcon = it.kind === 'frame' && owned ? 'check' : 'shopping-cart';
-  const desc = it.cat === 'frames' ? t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) : ds(it);
+  const desc = it.cat === 'frames' ? (t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) + (it.seasonal ? ' · ' + ds(it) : '')) : ds(it);
   return '' +
     '<article class="shop-card" data-id="' + it.id + '">' +
       '<div class="shop-card-art">' +
@@ -399,7 +396,7 @@ function openModal(it) {
   pending = it;
   $('buyArt').src = srcOf(it);
   $('buyName').textContent = nm(it);
-  $('buyDesc').textContent = it.cat === 'frames' ? t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) : ds(it);
+  $('buyDesc').textContent = it.cat === 'frames' ? (t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) + (it.seasonal ? ' · ' + ds(it) : '')) : ds(it);
   $('buyPrice').textContent = fmt(priceOf(it)) + ' ' + t('coin');
   $('buyBalance').textContent = fmt(coins) + ' ' + t('coin');
   const after = coins - priceOf(it);
