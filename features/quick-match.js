@@ -242,7 +242,10 @@ async function sendQuickMatch(opt) {
             window.triggerNotification(profileUser,
                 'تحدي Quick Match!',
                 `${me} تحداك في «${opt.name}» — اقبل لو تقدر!`,
-                'warning');
+                'warning',
+                /* التحدي بيقبل من تاب التحديات في صندوق الرسائل، فالإشعار لازم
+                   يفتح هناك — من غير اللينك ده الصف كان بيبان زرار ومش بيعمل حاجة */
+                { kind: 'challenge', link: 'messages.html?tab=system' });
         } catch (e) { /* تجاهل */ }
 
         // 4) استنى قبوله — أول ما الغرفة تبقى playing روح للكويز

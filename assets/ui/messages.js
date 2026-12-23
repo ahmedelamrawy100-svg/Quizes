@@ -1189,6 +1189,8 @@ async function boot() {
   const qp = new URLSearchParams(location.search);
   if (qp.get('theme') === 'light' || qp.get('theme') === 'dark') saveTheme(qp.get('theme'));
   if (qp.get('lang') === 'en' || qp.get('lang') === 'ar') { LANG = qp.get('lang'); localStorage.setItem('lang', LANG); }
+  /* ?tab=system — إشعار التحدي بيفتح على تاب التحديات على طول */
+  if (qp.get('tab') === 'system') state.tab = 'system';
   applyTheme();
   applyLang();
 
@@ -1211,6 +1213,8 @@ async function boot() {
       renderList();
     };
   });
+  /* اللينك ممكن يفتح على تاب مش الأول، فالتحديد بيتبع state.tab */
+  $$('.inbox-tab').forEach((x) => x.classList.toggle('is-active', x.dataset.tab === state.tab));
 
   // بحث
   const s = $('#searchInput');
