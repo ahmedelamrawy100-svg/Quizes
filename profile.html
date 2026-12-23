@@ -54,7 +54,7 @@
           <div class="pt-hero-info">
             <div class="pt-hero-name">
               <h1 id="userName">…</h1>
-              <span class="pt-verified" id="verifiedBadge" hidden>✓</span>
+              <span class="pt-verified" id="verifiedBadge" hidden title="حساب موثّق" data-i18n-title="verified_tip">✓</span>
             </div>
             <div class="pt-chips" id="chipRow"></div>
             <div class="pt-xp">
@@ -129,6 +129,7 @@
 
     </div>
   </div>
+  <div class="pt-toast" id="boxToast" role="status" aria-live="polite"></div>
 </div>
 
 <script type="module">
@@ -244,7 +245,11 @@ function render() {
   $('friendRows').innerHTML = fr.length
     ? fr.slice(0, 8).map(n => {
         const ini = esc(String(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?');
-        return '<div class="pt-row"><span class="pt-ava-mini">' + ini + '</span>' +
+        const pic = (S.pics || {})[n];
+        const face = pic
+          ? '<img src="' + esc(pic) + '" alt="" loading="lazy" onerror="var b=this.parentNode;b.textContent=b.getAttribute(\'data-ini\')||\'?\';">'
+          : ini;
+        return '<div class="pt-row"><span class="pt-ava-mini" data-ini="' + ini + '">' + face + '</span>' +
           '<div class="pt-row-main"><b>' + esc(n) + '</b><small>' + esc(PT.t('player')) + '</small></div>' +
           '<span class="pt-chev" aria-hidden="true"></span></div>';
       }).join('')
@@ -254,6 +259,28 @@ function render() {
 }
 
 /* ---------- daily box ---------- */
+/* the box result, shown in the page's own language and dismissed on its own */
+function showReward(pick) {
+  const el = $('boxToast');
+  if (!el) return;
+  if (!pick) {
+    el.className = 'pt-toast is-bad is-on';
+    el.innerHTML = '<b>' + PT.t('box_err') + '</b>';
+  } else {
+    const art = pick.type === 'coins' ? 'assets/ui/coin-gold.png'
+      : pick.type === 'xp' ? 'assets/ui/pt-stat-xp.png'
+      : 'assets/ui/pt-frame-legendary.png';
+    const value = pick.type === 'coins' ? '+' + fmt(pick.amount) + ' ' + PT.t('coins')
+      : pick.type === 'xp' ? '+' + fmt(pick.amount) + ' XP'
+      : PT.t('frame_won');
+    el.className = 'pt-toast is-on';
+    el.innerHTML = '<img src="' + art + '" alt="">' +
+      '<div><b>' + PT.t('box_won') + '</b><small dir="ltr">' + value + '</small></div>';
+  }
+  clearTimeout(showReward._t);
+  showReward._t = setTimeout(() => { el.classList.remove('is-on'); }, 4200);
+}
+
 const BOX_WAIT = 24 * 3600 * 1000;
 function renderBoxButton() {
   const btn = $('boxBtn');
@@ -279,14 +306,31 @@ $('boxBtn').addEventListener('click', async () => {
   ];
   let pick = rewards[Math.floor(Math.random() * 4)];
   if (Math.random() > 0.7) pick = rewards[4];
+  /* a box never takes a frame away: if he already has one set, a frame win is not offered */
+  if (pick.type === 'frame' && String(S.user.profileFrame || '').trim()) pick = rewards[Math.floor(Math.random() * 4)];
   const updates = {};
   updates['users_data/' + me + '/lastLootBox'] = Date.now();
   updates['mystery_boxes/' + me + '/totalOpened'] = (Number(S.boxes) || 0) + 1;
   if (pick.type === 'coins') updates['users_data/' + me + '/coins'] = (Number(S.user.coins) || 0) + pick.amount;
   if (pick.type === 'xp') updates['users_data/' + me + '/xp'] = (Number(S.user.xp) || 0) + pick.amount;
   if (pick.type === 'frame') updates['users_data/' + me + '/profileFrame'] = 'gold';
-  try { await update(ref(db), updates); S.boxes = (Number(S.boxes) || 0) + 1; }
-  catch (e) { btn.disabled = false; btn.textContent = PT.t('box_err'); }
+  try {
+    await update(ref(db), updates);
+    S.boxes = (Number(S.boxes) || 0) + 1;
+    /* reflect the reward on the page straight away, without waiting for the listener */
+    /* absolute values, never a local += : the realtime listener may land before this line
+       and would otherwise be counted twice, showing more than the database took */
+    if (pick.type === 'coins') S.user.coins = updates['users_data/' + me + '/coins'];
+    if (pick.type === 'xp') S.user.xp = updates['users_data/' + me + '/xp'];
+    if (pick.type === 'frame') S.user.profileFrame = 'gold';
+    S.user.lastLootBox = updates['users_data/' + me + '/lastLootBox'];
+    render();
+    showReward(pick);
+    renderBoxButton();
+  } catch (e) {
+    renderBoxButton();
+    showReward(null);
+  }
 });
 
 function shareTarget() {
@@ -330,9 +374,20 @@ const safe = p => p.catch(() => null);
     safe(get(ref(db, 'verified_users/' + me))),
     safe(get(ref(db, 'mystery_boxes/' + me + '/totalOpened')))
   ]);
-  S.friends = fr ? (fr.val() || {}) : {};
+  if (fr) S.friends = fr.val() || {};   /* a failed read keeps the previous list, it never wipes it */
   S.verified = !!(vf && vf.exists());
   S.boxes = bx ? (Number(bx.val()) || 0) : 0;
+  /* avatars for the friends rows - one read per friend, failures ignored one by one */
+  const names = Object.keys(S.friends || {}).slice(0, 8);
+  const pics = {};
+  const picSnaps = await Promise.all(names.map(n => safe(get(ref(db, 'users_data/' + n + '/profilePic')))));
+  names.forEach((n, i) => {
+    const snap = picSnaps[i];
+    const url = snap && snap.exists() ? String(snap.val() || '') : '';
+    if (/^https?:/i.test(url)) pics[n] = url;
+  });
+  S.pics = pics;
+
   const sc = await safe(get(ref(db, 'scores/' + me)));
   S.scores = sc ? (sc.val() || {}) : {};
   onValue(ref(db, 'users_data/' + me), snap => {
