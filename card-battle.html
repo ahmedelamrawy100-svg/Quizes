@@ -26,6 +26,7 @@
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="stylesheet" href="subpages.css?v=3">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/pt-rank-frame.css">
 <link rel="stylesheet" href="assets/ui/pt-battles.css">
 <link rel="stylesheet" href="features/new-features.css">
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -698,12 +699,14 @@
      nothing is copied here. If the helper is not deployed yet the page just shows no
      frame instead of failing, and a bot or an unknown name never gets one. */
   (async () => {
-    let H = null, FB = null;
+    let H = null, FB = null, RF = null;
     try { H = await import('./assets/ui/pt-profile.js'); } catch (e) { H = null; }
-    if (!H || typeof H.rankFrameSrc !== 'function' || typeof H.rankOf !== 'function') return;
+    if (!H || typeof H.rankOf !== 'function') return;
+    try { RF = await import('./assets/ui/pt-rank-frame.js'); } catch (e) { RF = null; }
+    if (!RF) return;
     try { FB = await import('./firebase-shared.js'); } catch (e) { FB = null; }
     if (!FB) return;
-    const { rankOf, rankFrameSrc, PT } = H;
+    const { rankOf, PT } = H;
     const { db, ref, get, currentUser } = FB;
     const me = String(currentUser || '').trim().toLowerCase();
     const BOTS = ['بوت الساحة الخارق', 'Arena Master Bot'];
@@ -732,7 +735,7 @@
       if (role === null) return;                               /* not a real account: no frame */
       const pic = await read('users_data/' + name + '/profilePic');
       const url = /^https?:/i.test(String(pic || '')) ? String(pic) : '';
-      el.innerHTML = '<img class="cb-ava-frame" src="' + rankFrameSrc(role) + '" alt="">';
+      el.innerHTML = RF.rankFrameHTML(role, { lang: PT.lang });
       const iniHTML = () => '<span class="cb-ava-ini">' + initials(name) + '</span>';
       if (url) {
         const img = document.createElement('img');
