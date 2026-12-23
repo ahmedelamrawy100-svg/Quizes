@@ -23,6 +23,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/pt-rank-frame.css">
 <style>
 /* ---------- page shell (leaderboard) : tokens + components come from pt-theme.css ---------- */
 *,*::before,*::after{box-sizing:border-box}
@@ -675,16 +676,16 @@ function titleOf(u){var k=u&&u.currentTitle;if(!k)return '';return (TITLES[lang]
 function faceHTML(u,name,cls,frame,frameTitle){
   var pic=u&&u.profilePic;
   var h='<span class="'+cls+'">'+(pic?'<img src="'+esc(pic)+'" alt="" loading="lazy">':initials(name));
-  if(frame)h+='<img class="lb-pava-frame" src="'+esc(frame)+'" alt="" title="'+esc(frameTitle||'')+'" onerror="this.remove()">';
+  if(frame)h+=frame;
   return h+'</span>';
 }
-/* the rank frame comes from the same helper the profile and the arena use */
+/* the rank frame comes from the one shared component the profile and the arena use */
 function frameOf(name){
-  if(!H||!S.roles)return null;
+  if(!RF||!S.roles)return null;
   var role=S.roles[String(name||'').toLowerCase()];
   if(role==null)return null;
-  var k=H.rankOf(role),label=H.PT.t('rank_'+k);
-  return {src:H.rankFrameSrc(role),title:label.indexOf('rank_')===0?'':label};
+  var k=RF.rankOf(role),label=H?H.PT.t('rank_'+k):k;
+  return {html:RF.rankFrameHTML(role,{lang:(H&&H.PT.lang)||'ar',title:false}),title:label.indexOf('rank_')===0?'':label};
 }
 function ranked(){
   var u=S.users||{},out=[];
@@ -749,7 +750,7 @@ function podHTML(p,rank){
 function rowHTML(p,rank,isMe){
   return '<div class="lb-row'+(isMe?' is-me':'')+'" data-name="'+esc(p.name.toLowerCase())+'">'+
     '<span class="lb-rank">'+rank+'</span>'+
-    '<span class="lb-player">'+faceHTML({profilePic:p.pic},p.name,'lb-pava',(frameOf(p.name)||{}).src,(frameOf(p.name)||{}).title)+
+    '<span class="lb-player">'+faceHTML({profilePic:p.pic},p.name,'lb-pava',(frameOf(p.name)||{}).html,(frameOf(p.name)||{}).title)+
       '<span class="lb-pmeta"><span class="lb-pname">'+esc(p.name)+
         (isMe?'<i class="lb-you">'+esc(t('you'))+'</i>':'')+'</span></span></span>'+
     '<span class="lb-tags">'+(p.title?'<span class="lb-tag-chip">'+esc(p.title)+'</span>':'')+'</span>'+
@@ -1010,7 +1011,9 @@ function fail(){
 }
 
 var H=null;
+var RF=null;
 import('./assets/ui/pt-profile.js').then(function(m){H=m;if(S.loaded)renderPlayers();}).catch(function(){});
+import('./assets/ui/pt-rank-frame.js').then(function(m){RF=m;if(S.loaded)renderPlayers();}).catch(function(){});
 
 function boot(){
   import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js').then(function(A){
