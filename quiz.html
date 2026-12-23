@@ -145,13 +145,47 @@
   const urlParams = new URLSearchParams(window.location.search);
   const quizType = urlParams.get('type'); 
   
-  if (!quizType || !allQuizzesData[quizType]) {
+  /* A quiz the builder published lives at user_quizzes/<key>. It is played
+     through this same renderer: its questions already use the field names this
+     page reads (q_ar, q_en, options_ar, options_en, answer), so the adapter is
+     the mapping below and nothing else changes for the 31 built-in quizzes. */
+  function loadUserQuiz(key) {
+      try {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com/user_quizzes/' + encodeURIComponent(key) + '.json', false);
+          xhr.send(null);
+          if (xhr.status !== 200) return null;
+          const u = JSON.parse(xhr.responseText);
+          if (!u || !Array.isArray(u.questions) || !u.questions.length) return null;
+          const me = String(localStorage.getItem('loggedInUser') || '').toLowerCase();
+          const creator = String(u.creator || '').toLowerCase();
+          if (u.status !== 'published' && creator !== me) return null;
+          const questions = u.questions.map(function (q) {
+              const optsAr = (q.options_ar && q.options_ar.length) ? q.options_ar : (q.options_en || []);
+              const optsEn = (q.options_en && q.options_en.length) ? q.options_en : optsAr;
+              return {
+                  q_ar: q.q_ar || q.q_en || '',
+                  q_en: q.q_en || q.q_ar || '',
+                  options_ar: optsAr,
+                  options_en: optsEn,
+                  answer: Number(q.answer) || 0
+              };
+          }).filter(function (q) { return q.q_ar && q.options_ar.length; });
+          if (!questions.length) return null;
+          return { title: u.title || key, titleEn: u.titleEn || '', cover: u.coverImage || null, comprehensive: questions };
+      } catch (e) { return null; }
+  }
+
+  const userQuiz = (quizType && !allQuizzesData[quizType]) ? loadUserQuiz(quizType) : null;
+  const quizFound = !!(quizType && (allQuizzesData[quizType] || userQuiz));
+
+  if (!quizFound) {
       alert("كويز غير موجود!");
       window.location.href = 'index.html';
   }
 
   // 2. إعدادات الكويز
-  const quizData = allQuizzesData[quizType];
+  const quizData = quizFound ? (allQuizzesData[quizType] || userQuiz) : { comprehensive: [] };
   let currentSaveKey = quizType; 
   
   // تغيير شكل الكارت
@@ -166,10 +200,23 @@
   document.getElementById('soloCard').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${QUIZ_POSTERS[quizType] || 'pic/Logo.png'}')`;
   document.getElementById('challengeCard').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${QUIZ_POSTERS[quizType] || 'pic/Logo.png'}')`;
 
+  /* a published user quiz shows its own title and cover */
+  if (userQuiz) {
+      document.getElementById('main-title').innerText = userQuiz.title;
+      document.getElementById('quiz-title').innerText = userQuiz.title;
+      if (userQuiz.cover) {
+          const cover = `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${userQuiz.cover}')`;
+          document.getElementById('soloCard').style.backgroundImage = cover;
+          document.getElementById('challengeCard').style.backgroundImage = cover;
+      }
+  }
+
   const currentUser = localStorage.getItem('loggedInUser') || 'Unknown';
-  const sndCorrect = new Audio('sounds/click.wav');
-  const sndWrong = new Audio('sounds/scare.wav');
-  const sndTick = new Audio('sounds/click.wav');
+  const sndCorrect = new Audio('sounds/click.mp3');
+  const sndWrong = new Audio('sounds/scare.mp3');
+  const sndTick = new Audio('sounds/click.mp3');
+  /* fetch them up front instead of on the first click */
+  [sndCorrect, sndWrong, sndTick].forEach(a => { a.preload = 'auto'; a.load(); });
 
   let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
   let isChallengeMode = false; let isSpeedrun = false;
