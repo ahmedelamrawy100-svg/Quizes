@@ -388,6 +388,9 @@
   var POLL_MS = 400, POLL_MAX = 12000;
 
   function ready() {
+    /* a guest gets no tour: every step it points at (rooms, season pass, shop, the
+       account card) is account-only, so it would walk them into the sign-in card */
+    if (window.PTGuest && window.PTGuest.isGuest()) { return; }
     ensureStyle();
     addReplay();
     var force = /[?&]tour=1\b/.test(location.search);
