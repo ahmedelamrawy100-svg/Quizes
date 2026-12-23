@@ -223,6 +223,11 @@
     display: flex; justify-content: center; align-items: center;
     font-size: 22px; font-weight: bold; background-size: cover; background-position: center;
   }
+  #menuPlayerAvatar, #railFace, #settingsAvatar { overflow: hidden; }
+  #menuPlayerAvatar > img, #railFace > img, #settingsAvatar > img {
+    display: block; width: 100%; height: 100%; min-width: 0; min-height: 0;
+    object-fit: cover; object-position: center; border-radius: 50%;
+  }
   .settings-info { flex: 1; min-width: 0; }
   .settings-username { font-size: 17px; font-weight: 900; color: var(--pt-text, #F6F7FB); }
   .settings-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12.5px; color: var(--pt-muted, #A6ACBA); }
@@ -884,6 +889,18 @@
       if (playerName) playerName.textContent = username;
       if (card) card.hidden = false;
 
+      const menuAvatar = document.getElementById('menuPlayerAvatar');
+      const railFace = document.getElementById('railFace');
+      window.ptRenderProfileAvatar(menuAvatar, '', username);
+      window.ptRenderProfileAvatar(railFace, '', username);
+      if (window.onValue && window.ref && window.db) {
+          window.onValue(window.ref(window.db, `users_data/${username}/profilePic`), snap => {
+              const profilePic = snap.val();
+              window.ptRenderProfileAvatar(menuAvatar, profilePic, username);
+              window.ptRenderProfileAvatar(railFace, profilePic, username);
+          });
+      }
+
       const xpValue = document.getElementById('menuPlayerXp');
       const levelValue = document.getElementById('menuPlayerLevel');
       const xpFill = document.getElementById('menuPlayerXpFill');
@@ -1140,6 +1157,24 @@
       window.scrollTo(0, y);
   };
 
+  window.ptRenderProfileAvatar = function(element, profilePic, username) {
+      if (!element) return;
+      const initial = String(username || '?').trim().charAt(0).toUpperCase() || '?';
+      const imageUrl = typeof profilePic === 'string' ? profilePic.trim() : '';
+      if (!/^https?:\/\//i.test(imageUrl)) {
+          element.textContent = initial;
+          return;
+      }
+      const image = document.createElement('img');
+      image.alt = '';
+      image.decoding = 'async';
+      image.onerror = function() {
+          if (image.parentNode === element) element.textContent = initial;
+      };
+      image.src = imageUrl;
+      element.replaceChildren(image);
+  };
+
   // --- كود نافذة الإعدادات ---
   window.openSettingsModal = async function() {
       const modal = document.getElementById('settingsModal');
@@ -1181,11 +1216,7 @@
       }
 
       const avatar = document.getElementById('settingsAvatar');
-      if (data.profilePic && data.profilePic.startsWith('http')) {
-          avatar.innerHTML = `<img src="${data.profilePic}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
-      } else {
-          avatar.innerText = user.charAt(0).toUpperCase();
-      }
+      window.ptRenderProfileAvatar(avatar, data.profilePic, user);
 
       // 2. تحميل قسم الـ Promo Code
       const promoContainer = document.getElementById('settingsPromoContainer');
@@ -1497,7 +1528,10 @@
     var xf = document.getElementById('menuPlayerXpFill'), rf = document.getElementById('railXpFill');
     if (xf && rf && xf.style.width) rf.style.width = xf.style.width;
     var face = document.getElementById('railFace');
-    if (face && rn) { var ch = (rn.textContent || '?').trim().charAt(0).toUpperCase(); if (ch) face.textContent = ch; }
+    if (face && rn && !face.querySelector('img')) {
+      var ch = (rn.textContent || '?').trim().charAt(0).toUpperCase();
+      if (ch && face.textContent !== ch) face.textContent = ch;
+    }
     /* the rail carries the same account as the menu card, so it appears only once that
        card holds a real name and a real balance - never a placeholder and never a zero */
     var top = document.getElementById('railTop'), xpBox = document.getElementById('railXp');
