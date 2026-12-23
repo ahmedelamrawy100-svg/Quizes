@@ -159,6 +159,14 @@
         <p>ينشئ موسم Season Pass جديد بـ 30 مستوى ويستبدل الموسم الحالي بالكامل.</p>
       </div>
 
+      <div class="feature-card form-box" id="currentSeasonBox" style="margin-bottom:14px">
+        <div class="form-title">
+          <svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-ticket"></use></svg>
+          الموسم الحالي
+        </div>
+        <div id="currentSeason" style="display:grid;gap:6px;font-size:12.5px;color:var(--pt-muted);line-height:1.7">جاري القراءة…</div>
+      </div>
+
       <div class="feature-card form-box">
         <div class="form-title">
           <svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-crown"></use></svg>
@@ -212,13 +220,36 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   
   const currentUser = localStorage.getItem('loggedInUser') || '';
+
+  // readout of season_pass/current, so this box and the season pass page always
+  // show the same season name, end date and live/ended status
+  (function showCurrentSeason() {
+    const box = document.getElementById('currentSeason');
+    if (!box) return;
+    const fmtDate = (ts) => new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+    onValue(ref(db, 'season_pass/current'), (snap) => {
+      const s = snap.val();
+      if (!s) { box.innerHTML = '<span>مفيش موسم في season_pass/current دلوقتي. أي حد يفتح صفحة التذكرة هيشوف حالة "مفيش موسم شغال".</span>'; return; }
+      const endTs = Number(s.endTime || 0);
+      const ended = endTs > 0 && Date.now() > endTs;
+      const stateTxt = ended ? 'منتهي' : 'شغال';
+      const stateColor = ended ? '#FFB3C0' : '#6EE7B7';
+      box.innerHTML =
+        '<span>الاسم: <b style="color:#fff">' + (s.name || '—') + '</b></span>' +
+        '<span>الحالة: <b style="color:' + stateColor + '">' + stateTxt + '</b>' +
+          (s.active === false ? ' (active = false)' : '') + '</span>' +
+        '<span>البداية: <b style="color:#fff">' + (s.startTime ? fmtDate(Number(s.startTime)) : '—') + '</b></span>' +
+        '<span>' + (ended ? 'انتهى في' : 'بينتهي') + ': <b style="color:#fff">' + (endTs ? fmtDate(endTs) : '—') + '</b></span>' +
+        '<span style="font-size:11.5px">نفس الاسم والتاريخ اللي بيظهروا في هيدر صفحة تذكرة الموسم.</span>';
+    });
+  })();
 
   if (currentUser.toLowerCase() !== 'ahmed') {
       document.getElementById('accessDenied').style.display = 'flex';
