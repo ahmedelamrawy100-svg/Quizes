@@ -28,14 +28,10 @@
     return v.toLocaleString('en-US');
   }
 
-  /* the same formula the profile, achievements and inventory use (pt-profile.js levelInfo):
-     level = floor(xp / 1000) + 1. The old square-root version printed a different level
-     from the one on the player's own profile - 17 here against 14 there for the same xp. */
+  /* the site's one curve (assets/ui/pt-level.js); this file keeps no formula of its own */
   function levelOf(u) {
     if (!u) return 1;
-    var xp = Number(u.xp || 0);
-    if (!isFinite(xp) || xp < 0) return 1;
-    return Math.floor(xp / 1000) + 1;
+    return window.PTLevel ? window.PTLevel.levelInfo(u.xp).level : 1;
   }
 
   function avOf(u) {

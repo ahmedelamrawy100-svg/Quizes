@@ -8,6 +8,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, onValue, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { planFriendAction, resolveFriendAction, friendButtonState } from './users-directory.friend.js';
+import { levelInfo } from './pt-level.mjs';
 
 const FB = {
   apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -261,7 +262,7 @@ function buildPlayers() {
     const u = (dataKey && S.data[dataKey]) || {};
     const xp = num(u.xp != null ? u.xp : u.totalXP);
     const coins = num(u.coins);
-    const level = num(u.level) || Math.max(1, Math.floor(xp / 1000) + 1);
+    const level = levelInfo(xp).level;   /* the site's curve, never a stored or local level */
 
     let got = 0, tot = 0, matches = 0;
     if (u.history && typeof u.history === 'object') {
@@ -544,7 +545,7 @@ function paintTopbar(players) {
   const u = (dataKey && S.data[dataKey]) || {};
   const xp = num(u.xp != null ? u.xp : u.totalXP);
   const coins = num(u.coins);
-  const level = num(u.level) || Math.max(1, Math.floor(xp / 1000) + 1);
+  const level = levelInfo(xp).level;   /* the site's curve, never a stored or local level */
   setTxt('udMeLvl', `${t('level')} ${level}`);
   const meNameEl = document.getElementById('udMeName');
   if (meNameEl) {

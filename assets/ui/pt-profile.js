@@ -1,7 +1,9 @@
 /* Plot Twist — shared helpers for the profile group (profile, achievements, account, inventory).
    One language switch, one theme switch, one level formula. No SVG, no emoji. */
 
-export const XP_PER_LEVEL = 1000;
+/* The level model lives in assets/ui/pt-level.js and nowhere else; the
+   re-export at the bottom of this file is only a shortcut for the profile
+   group. XP_PER_LEVEL is gone with the flat 1000-per-level curve. */
 
 /* One theme key for the whole site: 'theme'. Pages used to save their own
    ('pt-theme' in the card shop and the quiz builder, 'pt_theme' here,
@@ -26,14 +28,8 @@ export function writeTheme(theme) {
   return v;
 }
 
-/* canonical level model: level = floor(xp/1000)+1 */
-export function levelInfo(xpRaw) {
-  const xp = Math.max(0, Math.floor(Number(xpRaw) || 0));
-  const level = Math.floor(xp / XP_PER_LEVEL) + 1;
-  const xpInLevel = xp - (level - 1) * XP_PER_LEVEL;
-  const pct = Math.max(0, Math.min(100, (xpInLevel / XP_PER_LEVEL) * 100));
-  return { xp, level, xpInLevel, pct };
-}
+/* canonical level model: the site's one curve (assets/ui/pt-level.js) */
+export { levelInfo, LEVEL_CAP, levelFor, xpForLevel, xpForNextLevel, maxXp } from './pt-level.mjs';
 
 /* ---------- rank frames ---------- */
 /* The code has no single precedence table, so this is what the code itself says:
