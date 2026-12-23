@@ -9,6 +9,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getDatabase, ref, onValue, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { planFriendAction, resolveFriendAction, friendButtonState } from './users-directory.friend.js';
 import { levelInfo } from './pt-level.mjs';
+import './pt-notify-core.js';
 
 const FB = {
   apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -620,6 +621,12 @@ function toast(title, sub, type) {
   setTimeout(() => box.remove(), 3200);
 }
 
+/* the other player hears about a request and about its answer */
+function notifyPlayer(to, kind, title, body, link) {
+  if (!window.PTNotify || !to) return;
+  window.PTNotify.send({ to: to, kind: kind, title: title, body: body || '', actor: rawMe, link: link || '' }).catch(() => { });
+}
+
 async function addFriend(name, btn) {
   const p = playerIndex.get(name.toLowerCase());
   if (!p || busy.has(p.lower)) return;
@@ -652,9 +659,11 @@ async function addFriend(name, btn) {
       p.friend = true; p.pendingIn = false; p.pendingOut = false;
       S.friends[p.lower] = true; delete S.reqIn[p.lower]; delete S.reqOut[p.lower];
       toast(t('reqAccepted'), '@' + p.name, 'success');
+      notifyPlayer(p.name, 'friend_accept', rawMe + ' قبل طلب الصداقة', 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(rawMe));
     } else {
       p.pendingOut = true; S.reqOut[p.lower] = true;
       toast(t('reqSent'), t('reqSentSub'), 'success');
+      notifyPlayer(p.name, 'friend_request', rawMe + ' بعتلك طلب صداقة', 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html');
     }
     render(); paintBadges();
   } catch (e) {
