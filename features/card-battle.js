@@ -410,6 +410,8 @@ function showForfeit() {
 async function endBotMatch() {
     const won = playerScore > botScore;
     showResultScreen(won, false);
+    // ماتش البوت: مفيش أي رهان على البطاقات — مفيش بطاقة بتتخصم ومفيش بطاقة بتتكسب.
+    // الرهان (سرقة بطاقات الخصم) موجود في finishPvp بس، وللبشر ضد البشر.
     if (won) {
         await runTransaction(ref(db, `users_data/${currentUser}/coins`), (c) => (Number(c) || 0) + WIN_COINS);
         await runTransaction(ref(db, `users_data/${currentUser}/xp`), (x) => (Number(x) || 0) + WIN_XP);
@@ -757,6 +759,18 @@ window._pvpPick = (cardId) => {
 // ═══════════════════════════════════════════════════════════════════
 // 13. حسم المعركة الأونلاين: مكافآت + سرقة بطاقات الخصم
 // ═══════════════════════════════════════════════════════════════════
+// ═══ حراسة الرهانات: ماتش البوت مالوش أي رهان على البطاقات ═══
+// البوت مش لاعب حقيقي ومالوش مجموعة بطاقات في users_data،
+// فأي معركة طرفها بوت ممنوع تنقل بطاقة في أي اتجاه (لا كسب ولا خسارة).
+const isBotSide = (uid) => String(uid || '').startsWith('bot_');
+function hasCardStakes(b) {
+    if (!b) return false;
+    if (b.mode === 'bot' || b.vsBot === true || b.isBot === true) return false;
+    if (!b.p1 || !b.p2) return false;
+    if (isBotSide(b.p1) || isBotSide(b.p2)) return false;
+    return true;
+}
+
 async function finishPvp(b) {
     hideForfeit();
     const iWon = b.winner === myRole;
@@ -782,20 +796,27 @@ async function finishPvp(b) {
     await runTransaction(ref(db, `users_data/${loserUser}/xp`), (x) => (Number(x) || 0) + LOSE_XP);
 
     // 2. سرقة البطاقات: بطاقات الخسران الـ 3 تروح للفائز
-    const loserTeam = (loserRole === 'p1' ? b.team1 : b.team2) || [];
-    for (const { id } of loserTeam) {
-        const dec = await runTransaction(ref(db, `users_data/${loserUser}/cards/${id}`), (curr) => {
-            const owned = Number(curr) || 0;
-            if (owned <= 0) return; // مش مملوكه (مثلاً اتباع في المزاد) — نتجاهله
-            return owned - 1;
-        });
-        if (dec.committed) {
-            await runTransaction(ref(db, `users_data/${winnerUser}/cards/${id}`), (curr) => (Number(curr) || 0) + 1);
+    //    — بس لو المعركة بين لاعبين حقيقيين. أي معركة طرفها بوت مالهاش رهان بطاقات خالص.
+    const stakes = hasCardStakes(b);
+    if (stakes) {
+        const loserTeam = (loserRole === 'p1' ? b.team1 : b.team2) || [];
+        for (const { id } of loserTeam) {
+            const dec = await runTransaction(ref(db, `users_data/${loserUser}/cards/${id}`), (curr) => {
+                const owned = Number(curr) || 0;
+                if (owned <= 0) return; // مش مملوكه (مثلاً اتباع في المزاد) — نتجاهله
+                return owned - 1;
+            });
+            if (dec.committed) {
+                await runTransaction(ref(db, `users_data/${winnerUser}/cards/${id}`), (curr) => (Number(curr) || 0) + 1);
+            }
         }
+    } else {
+        // ماتش بوت: البطاقات زي ما هي — لا خصم ولا إضافة
+        console.info('[card-battle] no card stakes: opponent is a bot');
     }
 
     // 3. تنبيهات
-    if (winnerUser === currentUser) showToast(`+${WIN_COINS} | +${WIN_XP} XP | بطاقات الخصم!`, 'success');
+    if (winnerUser === currentUser) showToast(stakes ? `+${WIN_COINS} | +${WIN_XP} XP | بطاقات الخصم!` : `+${WIN_COINS} | +${WIN_XP} XP`, 'success');
 
     // 4. مسح غرفة المعركة بعد شوية
     setTimeout(() => remove(ref(db, `battles/${myBattleId}`)).catch(() => {}), 5000);
