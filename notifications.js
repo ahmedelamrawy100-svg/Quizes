@@ -100,7 +100,7 @@ export async function requestPushPermission() {
   const permission = await Notification.requestPermission();
   if (permission === 'granted') {
     if ('serviceWorker' in navigator) {
-      try { await navigator.serviceWorker.register('/service-worker.js'); } catch(e) {}
+      try { await navigator.serviceWorker.register('./service-worker.js'); } catch(e) {}
     }
     localStorage.setItem('push_permission', 'granted');
     return { granted: true };
@@ -165,7 +165,7 @@ function listenUserNotifications() {
         showToast(n.title || '', n.message || '', n.type || 'info');
         if (Notification.permission === 'granted') {
           try {
-            new Notification(n.title || 'Plot Twist', { body: n.message || '', icon: '/pic/Logo.png', badge: '/pic/Logo.png', tag: id });
+            new Notification(n.title || 'Plot Twist', { body: n.message || '', icon: 'pic/Logo.png', badge: 'pic/Logo.png', tag: id });
           } catch(e) {}
         }
       });
