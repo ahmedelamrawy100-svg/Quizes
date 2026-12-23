@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Plot Twist — شاشة الكويز (معاينة)</title>
+<link rel="stylesheet" href="../assets/ui/pt-theme.css">
+<style>
+  .pv-body {
+    margin: 0;
+    background: #0B0B11;
+    color: #E9E9F2;
+    font-family: 'Cairo', 'Readex Pro', system-ui, sans-serif;
+    padding: 22px 16px 44px;
+  }
+  .pv-head { max-width: 1160px; margin: 0 auto 18px; }
+  .pv-head h1 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+  .pv-head p { margin: 0; font-size: 13px; line-height: 1.7; color: #9A9AAE; }
+  .pv-gallery {
+    max-width: 1160px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  @media (min-width: 1080px) { .pv-gallery { grid-template-columns: 1fr 1fr; } }
+  .pv-cap {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #C9C9DC;
+  }
+  .pv-cap span { width: 8px; height: 8px; border-radius: 50%; background: #A855F7; }
+  .pv-col[data-theme="light"] .pv-cap span { background: #6D28D9; }
+  .pt-surface { border-radius: 20px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+  .pv-col[data-theme="light"] .pt-surface { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); }
+</style>
+</head>
+<body class="pv-body">
+
+<header class="pv-head">
+  <h1>شاشة الكويز — الوضع الليلي والوضع النهاري</h1>
+  <p>نفس النظام، نفس الصور، نفس المكوّنات. الصور كلها ملفات png/jpg في assets/ui، ومفيش أيقونات SVG ولا إيموجي.</p>
+</header>
+
+<main class="pv-gallery">
+  <section class="pv-col" data-theme="dark">
+    <p class="pv-cap"><span></span>الوضع الليلي</p>
+    <div class="pt-surface" data-theme="dark" id="pane-dark"></div>
+  </section>
+  <section class="pv-col" data-theme="light">
+    <p class="pv-cap"><span></span>الوضع النهاري</p>
+    <div class="pt-surface" data-theme="light" id="pane-light"></div>
+  </section>
+</main>
+
+<template id="tpl-quiz">
+  <div class="pt-stage">
+    <section class="pt-progress" aria-label="تقدم الأسئلة">
+      <div class="pt-track"><div class="pt-fill" data-r="fill"></div></div>
+      <ol class="pt-dots" data-r="dots"></ol>
+    </section>
+
+    <section class="pt-hud">
+      <div class="pt-ctrls">
+        <button class="pt-btn-round" type="button" aria-label="خروج"><img src="../assets/ui/btn-exit.png" alt="خروج"></button>
+        <button class="pt-btn-round" type="button" aria-label="إيقاف مؤقت"><img src="../assets/ui/btn-pause.png" alt="إيقاف مؤقت"></button>
+        <button class="pt-btn-round" type="button" aria-label="كتم الصوت"><img src="../assets/ui/btn-mute.png" alt="كتم الصوت"></button>
+      </div>
+      <div class="pt-timer" data-r="timer">
+        <img src="../assets/ui/timer-ring.png" alt="">
+        <b data-r="seconds">20</b>
+      </div>
+      <div class="pt-stats">
+        <div class="pt-lives" data-r="lives" aria-label="القلوب">
+          <img class="pt-art" src="../assets/ui/heart.png" alt="قلب">
+          <img class="pt-art" src="../assets/ui/heart.png" alt="قلب">
+          <img class="pt-art" src="../assets/ui/heart.png" alt="قلب">
+        </div>
+        <span class="pt-pill pt-pill--gold"><img class="pt-art" src="../assets/ui/coin.png" alt="كوينز"><span data-r="coins">2,450</span></span>
+        <span class="pt-pill pt-pill--violet">المستوى 7</span>
+      </div>
+    </section>
+
+    <section class="pt-qcard" aria-label="السؤال">
+      <div class="pt-qbody">
+        <div class="pt-qmeta">
+          <span data-r="qindex">سؤال 3 من 10</span>
+          <span class="pt-sep">·</span>
+          <span data-r="qcat">أفلام أجنبية</span>
+        </div>
+        <h1 class="pt-question" data-r="question">مين الممثل اللي لعب دور الجوكر في فيلم The Dark Knight؟</h1>
+      </div>
+      <img class="pt-art pt-boss" src="../assets/ui/dragon.png" alt="الزعيم">
+    </section>
+
+    <section class="pt-hints" aria-label="المساعدات">
+      <button class="pt-hint" type="button"><img class="pt-art" src="../assets/ui/hint-badge.png" alt="">حذف إجابتين</button>
+      <button class="pt-hint" type="button"><img class="pt-art" src="../assets/ui/hint-badge.png" alt="">تلميح</button>
+    </section>
+
+    <section class="pt-options" data-r="options" aria-label="الاختيارات"></section>
+  </div>
+</template>
+
+<script>
+(function () {
+  'use strict';
+
+  var QUESTIONS = [
+    { cat: 'أفلام أجنبية', q: 'مين الممثل اللي لعب دور الجوكر في فيلم The Dark Knight؟',
+      a: ['هيث ليدجر', 'خواكين فينيكس', 'جاريد ليتو', 'جاك نيكلسون'], correct: 0 },
+    { cat: 'رعب', q: 'فيلم The Conjuring بيحكي عن عيلة بتنتقل لبيت فيه إيه؟',
+      a: ['كنز مدفون', 'أرواح شريرة', 'وحوش فضائية', 'جيران غريبة'], correct: 1 },
+    { cat: 'FNAF', q: 'الحارس في فيلم Five Nights at Freddy\'s بيشتغل في مكان إيه؟',
+      a: ['مغسلة', 'مكتبة', 'مطعم بيتزا', 'مستشفى'], correct: 2 },
+    { cat: 'أفلام أجنبية', q: 'مين بطل سلسلة Maze Runner؟',
+      a: ['توماس', 'كاتنيس', 'بيرسي', 'آرتي'], correct: 0 },
+    { cat: 'رعب', q: 'فيلم Annabelle بيتكلم عن إيه؟',
+      a: ['كلب', 'عربية', 'مرايا', 'دمية'], correct: 3 },
+    { cat: 'مارفل', q: 'الممثل اللي لعب دور Iron Man اسمه إيه؟',
+      a: ['كريس إيفانز', 'روبرت داوني جونيور', 'مارك رافالو', 'كريس هيمسوورث'], correct: 1 },
+    { cat: 'أفلام أجنبية', q: 'فيلم Titanic غرق سنة كام؟',
+      a: ['1905', '1912', '1920', '1931'], correct: 1 },
+    { cat: 'أفلام أجنبية', q: 'مين مخرج فيلم Inception؟',
+      a: ['ستيفن سبيلبرج', 'جيمس كاميرون', 'كريستوفر نولان', 'ديفيد فينشر'], correct: 2 },
+    { cat: 'أفلام أجنبية', q: 'في فيلم Knives Out، مين المحقق اللي بيحل القضية؟',
+      a: ['شرلوك هولمز', 'بينوا بلان', 'هركيول بوارو', 'كولومبو'], correct: 1 },
+    { cat: 'FNAF', q: 'إيه اسم الدبدوب الرئيسي في Five Nights at Freddy\'s؟',
+      a: ['فريدي', 'بوني', 'تشيكا', 'فوكسي'], correct: 0 }
+  ];
+
+  var LETTERS = ['أ', 'ب', 'ج', 'د'];
+  var ROUND_SECONDS = 20;
+
+  function isolateLatin(text) {
+    return text.replace(/[A-Za-z][A-Za-z0-9'\-:.]*(?:\s+[A-Za-z][A-Za-z0-9'\-:.]*)*/g, function (run) {
+      return '<bdi>' + run + '</bdi>';
+    });
+  }
+
+  function mount(host, startAt) {
+    var tpl = document.getElementById('tpl-quiz');
+    host.appendChild(tpl.content.cloneNode(true));
+    var r = {};
+    host.querySelectorAll('[data-r]').forEach(function (n) { r[n.getAttribute('data-r')] = n; });
+
+    var state = { i: startAt, lives: 3, coins: 2450, left: ROUND_SECONDS, locked: false, tick: null };
+
+    QUESTIONS.forEach(function (_, n) {
+      var li = document.createElement('li');
+      li.className = 'pt-dot';
+      li.textContent = n + 1;
+      r.dots.appendChild(li);
+    });
+
+    function paintHud() {
+      var dots = r.dots.children;
+      for (var n = 0; n < dots.length; n++) {
+        dots[n].className = 'pt-dot' + (n < state.i ? ' is-done' : (n === state.i ? ' is-now' : ''));
+      }
+      r.fill.style.width = (((state.i + 1) / QUESTIONS.length) * 100) + '%';
+      r.coins.textContent = state.coins.toLocaleString('en-US');
+      var hearts = r.lives.children;
+      for (var h = 0; h < hearts.length; h++) {
+        hearts[h].className = 'pt-art' + (h < state.lives ? '' : ' is-spent');
+      }
+    }
+
+    function paintQuestion() {
+      var q = QUESTIONS[state.i];
+      r.qindex.textContent = 'سؤال ' + (state.i + 1) + ' من ' + QUESTIONS.length;
+      r.qcat.textContent = q.cat;
+      r.question.innerHTML = isolateLatin(q.q);
+      r.options.innerHTML = '';
+      q.a.forEach(function (text, n) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pt-option';
+        var chip = document.createElement('span');
+        chip.className = 'pt-chip';
+        chip.textContent = LETTERS[n];
+        var t = document.createElement('span');
+        t.className = 'pt-opt-text';
+        t.textContent = text;
+        b.appendChild(chip);
+        b.appendChild(t);
+        b.addEventListener('click', function () { answer(n); });
+        r.options.appendChild(b);
+      });
+    }
+
+    function paintClock() {
+      r.seconds.textContent = state.left;
+      r.timer.className = 'pt-timer' + (state.left <= 5 ? ' is-low' : '');
+    }
+
+    function stopClock() { if (state.tick) { clearInterval(state.tick); state.tick = null; } }
+
+    function startClock() {
+      stopClock();
+      state.left = ROUND_SECONDS;
+      paintClock();
+      state.tick = setInterval(function () {
+        state.left--;
+        paintClock();
+        if (state.left <= 0) { stopClock(); answer(-1); }
+      }, 1000);
+    }
+
+    function answer(pick) {
+      if (state.locked) { return; }
+      state.locked = true;
+      stopClock();
+      var q = QUESTIONS[state.i];
+      var buttons = r.options.children;
+      for (var n = 0; n < buttons.length; n++) {
+        buttons[n].disabled = true;
+        if (n === q.correct) { buttons[n].classList.add('is-correct'); }
+        else if (n === pick) { buttons[n].classList.add('is-wrong'); }
+      }
+      if (pick === q.correct) { state.coins += 25; }
+      else { state.lives = Math.max(0, state.lives - 1); }
+      paintHud();
+      setTimeout(function () {
+        state.i = (state.i + 1) % QUESTIONS.length;
+        state.locked = false;
+        paintQuestion();
+        paintHud();
+        startClock();
+      }, 1100);
+    }
+
+    paintQuestion();
+    paintHud();
+    startClock();
+  }
+
+  mount(document.getElementById('pane-dark'), 2);
+  mount(document.getElementById('pane-light'), 2);
+})();
+</script>
+</body>
+</html>
