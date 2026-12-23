@@ -2,9 +2,9 @@
    QUIZ HUB — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v4.4.0'; // image weight pass: bump drops the old cache-first IMAGE_CACHE
-                                  // so the re-encoded covers and logo actually reach devices that
-                                  // already installed the app (images are served cache-first).
+const CACHE_VERSION = 'v4.4.1'; // update-bar fix: a new SW drops the old shell caches so every
+                                  // device picks up the reworked version check (pwa-manager.js)
+                                  // on its next load instead of running yesterday's copy.
 const STATIC_CACHE = `quizhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `quizhub-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `quizhub-images-${CACHE_VERSION}`;
