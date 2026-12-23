@@ -1,6 +1,6 @@
 const CACHE_NAME = 'quizhub-v3';
 const ASSETS = [
-  '/index.html', '/style.css', '/quiz-style.css', '/pic/Logo.png',
+  '/index.html', '/style.css', '/quiz-style.css', '../pic/Logo.png',
   '/notifications.js', '/theme-engine.js', '/firebase-shared.js',
   '/new-features.css'
 ];
