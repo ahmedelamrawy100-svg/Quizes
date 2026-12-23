@@ -1,408 +1,216 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دليل اللاعبين — Plot Twist</title>
 <script>
-  // direction follows the site language instead of being fixed
+  /* language + theme before first paint, so the page never flashes the wrong direction */
   (function () {
     try {
       var l = localStorage.getItem('lang');
-      if (l === 'ar' || l === 'en') {
-        document.documentElement.lang = l;
-        document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
-      }
+      if (l === 'ar' || l === 'en') { document.documentElement.lang = l; document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr'; }
+      if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch (e) {}
   })();
 </script>
-<title>المستخدمين - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<!-- PWA Meta Tags -->
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B0D14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plot Twist">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Plot Twist">
-<meta name="msapplication-TileColor" content="#0B0D14">
-<meta name="msapplication-tap-highlight" content="no">
-<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="192x192" href="pic/Logo.png">
-<link rel="apple-touch-icon" sizes="512x512" href="pic/Logo.png">
-<link rel="stylesheet" href="subpages.css?v=3">
-<link rel="stylesheet" href="pwa-native.css">
-<style>
-  /* keep the shell top bar on one line even with a long coin count */
-  .pt-topbar { flex-wrap: nowrap; gap: 8px; }
-  .pt-brand { white-space: nowrap; flex: 0 0 auto; }
-  .pt-back { white-space: nowrap; }
-  .pt-coin { flex: 0 1 auto; min-width: 0; }
-  .pt-coin b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .pt-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-  .back-arrow::before { content: "\2192"; }
-  [dir="ltr"] .back-arrow::before { content: "\2190"; }
-  .pt-ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-
-  /* light theme keeps working (theme-engine / stored preference) */
-  body.pt-section-page.light-mode {
-    color-scheme: light;
-    --pt-night: #F4F1FB;
-    --pt-surface: #FFFFFF;
-    --pt-surface-2: #ECE7F7;
-    --pt-line: rgba(20, 12, 40, 0.10);
-    --pt-line-strong: rgba(20, 12, 40, 0.18);
-    --pt-text: #17102B;
-    --pt-muted: #5E5675;
-    background:
-      radial-gradient(900px 480px at 78% -10%, rgba(124, 58, 237, 0.12), transparent 62%),
-      var(--pt-night);
-  }
-  body.pt-section-page.light-mode .pt-topbar { background: rgba(255, 255, 255, 0.9); }
-
-  /* --- head row ------------------------------------------------------- */
-  .us-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .us-lang {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    padding: 9px 14px;
-    border: 1px solid var(--pt-line-strong);
-    border-radius: 11px;
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--pt-text);
-    font-family: inherit; font-size: 12px; font-weight: 900;
-    cursor: pointer;
-  }
-  .us-lang:hover { border-color: rgba(167, 139, 250, 0.6); }
-
-  /* --- search --------------------------------------------------------- */
-  .search-box { position: relative; margin: 14px 0; }
-  .search-box input {
-    width: 100%;
-    padding: 12px 40px 12px 14px;
-    border: 1px solid var(--pt-line-strong);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--pt-text);
-    font-family: inherit; font-size: 13px;
-    outline: none;
-  }
-  .search-box input:focus { border-color: rgba(167, 139, 250, 0.65); }
-  .search-box input::placeholder { color: var(--pt-muted); }
-  .search-box .s-ico { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-end: 14px; color: var(--pt-muted); pointer-events: none; }
-  [dir="ltr"] .search-box input { padding: 12px 14px 12px 40px; }
-
-  /* --- user cards ----------------------------------------------------- */
-  .users-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
-
-  .user-card {
-    display: flex; align-items: center; gap: 11px;
-    padding: 12px;
-    border: 1px solid var(--pt-line);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.03);
-  }
-  .user-card:hover { border-color: rgba(167, 139, 250, 0.45); }
-  .user-card.owner-card { border-color: rgba(255, 209, 102, 0.45); background: rgba(255, 209, 102, 0.06); }
-
-  .user-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-  .user-avatar {
-    display: grid; place-items: center;
-    width: 42px; height: 42px; flex: 0 0 auto;
-    border: 1px solid var(--pt-line-strong);
-    border-radius: 50%;
-    background: linear-gradient(135deg, #7C3AED, #4C1D95);
-    color: #fff; font-size: 16px; font-weight: 900;
-    overflow: hidden;
-  }
-  .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
-  .owner-card .user-avatar { background: linear-gradient(135deg, #FFD166, #C08A1E); color: #241B08; }
-
-  .user-name {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    min-width: 0;
-    font-size: 13px; font-weight: 900;
-    word-break: break-all;
-  }
-  .verified-badge {
-    display: inline-grid; place-items: center;
-    width: 14px; height: 14px;
-    border-radius: 50%;
-    background: #1D9BF0;
-    color: #fff; font-size: 9px; font-weight: 900;
-    line-height: 1;
-  }
-  .owner-badge {
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: rgba(255, 209, 102, 0.18);
-    color: var(--pt-gold);
-    font-size: 9.5px; font-weight: 900;
-  }
-
-  .action-buttons { display: flex; gap: 5px; flex: 0 0 auto; }
-  .action-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 7px 10px;
-    border: 1px solid var(--pt-line-strong);
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--pt-text);
-    font-family: inherit; font-size: 10.5px; font-weight: 900;
-    text-decoration: none; cursor: pointer;
-    white-space: nowrap;
-  }
-  .action-btn:hover { border-color: rgba(167, 139, 250, 0.6); }
-  .btn-visit { color: var(--pt-muted); }
-  .btn-msg { border-color: rgba(52, 211, 153, 0.4); color: var(--pt-green); }
-  .btn-add { border-color: transparent; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
-  .btn-pending { color: var(--pt-muted); opacity: 0.75; cursor: not-allowed; }
-
-  .no-data {
-    grid-column: 1 / -1;
-    padding: 26px 16px;
-    border: 1px dashed var(--pt-line-strong);
-    border-radius: 14px;
-    color: var(--pt-muted);
-    font-size: 12.5px; font-weight: 700;
-    text-align: center;
-  }
-
-  @media (max-width: 460px) {
-    .user-card { flex-wrap: wrap; }
-    .action-buttons { width: 100%; }
-    .action-btn { flex: 1; }
-  }
-</style>
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/users-directory.css?v=1">
 </head>
-<body class="pt-section-page">
+<body class="ud-page">
 
-<svg class="pt-sprite" aria-hidden="true" focusable="false">
-  <symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></symbol>
-  <symbol id="pt-ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></symbol>
-  <symbol id="pt-ico-languages" viewBox="0 0 24 24"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></symbol>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="ud-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="ud-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="ud-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 5H5v2a3 3 0 0 0 3 3"/><path d="M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 12v4"/><path d="M9 20h6"/><path d="M10 20v-2h4v2"/></symbol>
+  <symbol id="ud-swords" viewBox="0 0 24 24"><path d="M14.5 3H21v6.5"/><path d="M21 3 11 13l-2-2z"/><path d="M3 21l4-4"/><path d="M9.5 21H3v-6.5"/><path d="M3 21 13 11l2 2z"/><path d="M7 15l2 2"/><path d="M15 9l2 2"/></symbol>
+  <symbol id="ud-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="M9 11.5l2 2 4-4"/></symbol>
+  <symbol id="ud-medal" viewBox="0 0 24 24"><circle cx="12" cy="15" r="6"/><path d="M12 12.5l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L9 14.8l2-.3z"/><path d="M8 3h8l-2 5h-4z"/></symbol>
+  <symbol id="ud-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol>
+  <symbol id="ud-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 6-3 7-3 7h18s-3-1-3-7"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="ud-chat" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.8a2 2 0 0 0-1.4.6L3 22V5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="ud-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"/></symbol>
+  <symbol id="ud-exit" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="ud-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+  <symbol id="ud-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6L3.3 9.4l6-.9z"/></symbol>
+  <symbol id="ud-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="ud-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="ud-flame" viewBox="0 0 24 24"><path d="M12 2s5 5 5 9a5 5 0 0 1-10 0c0-1.6.7-3 1.6-4.2C9.9 8.4 12 9.5 12 9.5s1-3-0-7.5z"/></symbol>
+  <symbol id="ud-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+  <symbol id="ud-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+  <symbol id="ud-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="ud-caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 
-<div class="pt-topbar">
-  <a class="pt-back" href="index.html" id="backBtn"><span class="back-arrow" aria-hidden="true"></span>رجوع</a>
-  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><b id="navCoinValue">0</b></a>
-  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
+<div class="ud-app">
+
+  <!-- ============================ sidebar ============================ -->
+  <aside class="ud-side" id="udSide">
+    <div class="ud-brand">
+      <img class="ud-brand-art" src="pic/Logo.png" alt="Plot Twist">
+      <div class="ud-brand-txt">
+        <div class="ud-brand-name">Plot Twist</div>
+        <div class="ud-brand-sub" data-i18n="brandSub">دليل اللاعبين وأصدقائك الافتراضي</div>
+      </div>
+    </div>
+
+    <nav class="ud-nav">
+      <a class="ud-nav-item is-active" href="users.html" aria-current="page">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-grid"/></svg>
+        <span data-i18n="navPlayers">دليل اللاعبين</span>
+      </a>
+      <a class="ud-nav-item" href="users.html?tab=friends">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-users"/></svg>
+        <span data-i18n="navFriends">الأصدقاء والمجموعات</span>
+        <i class="ud-nav-dot" id="udFriendsBadge">0</i>
+      </a>
+      <a class="ud-nav-item" href="leaderboard.html">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-trophy"/></svg>
+        <span data-i18n="navTop">المتصدرون</span>
+      </a>
+      <a class="ud-nav-item" href="turn-battle.html">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-swords"/></svg>
+        <span data-i18n="navDuel">تحديات 1 ضد 1</span>
+      </a>
+      <a class="ud-nav-item" href="teams.html">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-shield"/></svg>
+        <span data-i18n="navClans">التحالفات والخلافات</span>
+      </a>
+      <a class="ud-nav-item" href="badges.html">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-medal"/></svg>
+        <span data-i18n="navBadges">متجر الشارات</span>
+      </a>
+    </nav>
+
+    <div class="ud-side-foot">
+      <a class="ud-nav-item" href="profile.html">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-gear"/></svg>
+        <span data-i18n="navSettings">الإعدادات</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="ud-scrim" id="udScrim"></div>
+
+  <!-- ============================= main ============================= -->
+  <div class="ud-main">
+
+    <header class="ud-top">
+      <button class="ud-icon-btn ud-burger" id="udBurger" type="button" title="القائمة" aria-label="القائمة">
+        <svg fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-menu"/></svg>
+      </button>
+
+      <div class="ud-top-start">
+        <div class="ud-me">
+          <div class="ud-me-txt">
+            <span class="ud-me-lvl" id="udMeLvl">مستوى 1</span>
+            <span class="ud-me-name" id="udMeName">@</span>
+          </div>
+          <span class="ud-me-ava"><img id="udMeAva" src="assets/ui/pt-avatar-default.png" alt=""></span>
+        </div>
+
+        <span class="ud-stat" id="udCoinPill" title="الكوينز">
+          <img src="assets/ui/coin-gold.png" alt=""><b id="udCoins">0</b>
+        </span>
+
+        <span class="ud-stat ud-stat--rating" id="udRatingPill" title="نقطة تصنيف">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-trophy"/></svg>
+          <b id="udRating">0</b>
+        </span>
+
+        <span class="ud-stat ud-stat--count">
+          <i class="ud-live-dot"></i><span data-i18n="playersCount">دليل اللاعبين:</span><b id="udOnlineCount">0</b>
+          <span data-i18n="onlineNow">لاعب متصل الآن</span>
+        </span>
+      </div>
+
+      <div class="ud-top-end">
+        <button class="ud-icon-btn ud-lang" id="udLangBtn" type="button" data-i18n-title="lang" title="تغيير اللغة">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-globe"/></svg>
+          <b id="udLangLabel">EN</b>
+        </button>
+        <button class="ud-icon-btn" id="udThemeBtn" type="button" data-i18n-title="theme" title="الوضع الفاتح/الغامق" aria-pressed="false">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use id="udThemeIcon" href="#ud-sun"/></svg>
+        </button>
+        <a class="ud-icon-btn ud-hide-sm" href="profile.html" data-i18n-title="navSettings" title="الإعدادات">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-gear"/></svg>
+        </a>
+        <a class="ud-icon-btn" href="notifications.html" data-i18n-title="notif" title="الإشعارات">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-bell"/></svg>
+          <i class="ud-bell-dot" id="udBellDot"></i>
+        </a>
+        <a class="ud-icon-btn ud-hide-sm" href="chat.html" title="الشات">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-chat"/></svg>
+        </a>
+        <a class="ud-icon-btn ud-hide-sm" href="index.html" title="الرئيسية">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-exit"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="ud-body">
+      <div class="ud-search">
+        <input id="udSearch" type="text" data-i18n-ph="search" placeholder="ابحث عن لاعب باسم مستخدم، أو تحدّاه..." autocomplete="off" spellcheck="false">
+        <svg fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-search"/></svg>
+      </div>
+
+      <div class="ud-filters">
+        <div class="ud-tabs" role="tablist">
+          <button class="ud-tab is-active" type="button" data-tab="all" role="tab"><span data-i18n="tabAll">جميع اللاعبين</span></button>
+          <button class="ud-tab" type="button" data-tab="online" role="tab"><i class="ud-tab-dot"></i><span data-i18n="tabOnline">متصلون الآن</span></button>
+          <button class="ud-tab" type="button" data-tab="top" role="tab">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-trophy"/></svg>
+            <span data-i18n="tabTop">أقوى المتحدين</span>
+          </button>
+          <button class="ud-tab" type="button" data-tab="clans" role="tab">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-shield"/></svg>
+            <span data-i18n="tabClans">قادة التحالفات</span>
+          </button>
+          <button class="ud-tab" type="button" data-tab="friends" role="tab"><span data-i18n="tabFriends">الأصدقاء</span></button>
+        </div>
+
+        <div class="ud-selects">
+          <label class="ud-select">
+            <i class="ud-live-dot"></i>
+            <span class="ud-select-label" data-i18n="country">البلد:</span>
+            <span class="ud-select-value" id="udCountryValue">كل البلاد</span>
+            <select id="udCountry" aria-label="البلد"></select>
+            <svg class="ud-caret" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-caret"/></svg>
+          </label>
+          <label class="ud-select">
+            <span class="ud-select-label" data-i18n="sort">التصنيف:</span>
+            <span class="ud-select-value" id="udSortValue">الأعلى نقاطاً</span>
+            <select id="udSort" aria-label="التصنيف">
+              <option value="xp" data-i18n="sortXp">الأعلى نقاطاً</option>
+              <option value="acc" data-i18n="sortAcc">الأعلى دقة</option>
+              <option value="matches" data-i18n="sortMatches">الأكثر لعباً</option>
+              <option value="recent" data-i18n="sortRecent">الأحدث انضماماً</option>
+              <option value="name" data-i18n="sortName">أبجدي</option>
+            </select>
+            <svg class="ud-caret" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ud-caret"/></svg>
+          </label>
+        </div>
+      </div>
+
+      <section class="ud-grid" id="udGrid" aria-live="polite">
+        <div class="ud-skel"></div><div class="ud-skel"></div><div class="ud-skel"></div>
+        <div class="ud-skel"></div><div class="ud-skel"></div><div class="ud-skel"></div>
+      </section>
+    </main>
+  </div>
 </div>
 
-<main class="pt-wrap">
-  <div class="pt-page-head us-head">
-    <div>
-      <h1 id="pageTitle">كل اللاعبين</h1>
-      <p id="pageSub">ابحث، زور البروفايل، ابعت رسالة، أو ضيف صديق.</p>
-    </div>
-    <button class="us-lang" onclick="toggleLanguage()" id="langBtn" type="button">
-      <svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-languages"></use></svg>
-      <span id="langBtnLabel">EN</span>
-    </button>
-  </div>
-
-  <div class="search-box">
-    <input type="text" id="searchInput" placeholder="ابحث عن لاعب بالاسم..." onkeyup="window.filterUsers()" autocomplete="off">
-    <svg class="pt-ico s-ico" aria-hidden="true"><use href="#pt-ico-search"></use></svg>
-  </div>
-
-  <div class="users-list" id="usersList">
-    <div class="no-data" id="loadingMsg">جاري تحميل اللاعبين...</div>
-  </div>
-</main>
-
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-
-  const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  const app = initializeApp(firebaseConfig); const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.onValue = onValue; window.get = get; window.set = set;
-
-  const currentUser = localStorage.getItem('loggedInUser');
-  if (!currentUser) { window.location.href = 'index.html'; }
-
-  let currentLang = localStorage.getItem('lang') || 'ar';
-  const translations = {
-    ar: { back: "رجوع", title: "كل اللاعبين", sub: "ابحث، زور البروفايل، ابعت رسالة، أو ضيف صديق.", placeholder: "ابحث عن لاعب بالاسم...", noUsers: "مفيش مستخدمين تانيين متاحين حالياً.", noResults: "مفيش لاعبين بالاسم ده.", add: "إضافة صديق", msg: "رسالة", visit: "زيارة", pending: "في الانتظار", owner: "الأونر" },
-    en: { back: "Back", title: "All Players", sub: "Search, open a profile, send a message, or add a friend.", placeholder: "Search by username...", noUsers: "No other players available.", noResults: "No players with this name.", add: "Add Friend", msg: "Message", visit: "Visit", pending: "Pending", owner: "Owner" }
-  };
-
-  function applyLanguage() {
-    const t = translations[currentLang];
-    document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-    document.documentElement.lang = currentLang;
-    document.getElementById('backBtn').innerHTML = '<span class="back-arrow" aria-hidden="true"></span>' + t.back;
-    document.getElementById('pageTitle').innerText = t.title;
-    document.getElementById('pageSub').innerText = t.sub;
-    document.getElementById('searchInput').placeholder = t.placeholder;
-    document.getElementById('langBtnLabel').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-    window.renderUsers();
-  }
-
-  window.toggleLanguage = function() {
-    currentLang = currentLang === 'ar' ? 'en' : 'ar';
-    localStorage.setItem('lang', currentLang);
-    applyLanguage();
-  }
-
-  let allUsers = [], myFriends = {}, sentRequests = {}, allUsersData = {}, verifiedUsers = {};
-
-  window.onValue(window.ref(window.db, 'verified_users'), (snapshot) => {
-    verifiedUsers = snapshot.val() || {};
-    window.renderUsers();
-  });
-
-  window.onValue(window.ref(window.db, 'friends'), (snapshot) => {
-    const allFriends = snapshot.val();
-    myFriends = {};
-    if (allFriends) {
-        for (let key in allFriends) {
-            if (key.toLowerCase() === currentUser.toLowerCase()) {
-                myFriends = allFriends[key];
-                break;
-            }
-        }
-    }
-    window.renderUsers();
-  });
-
-  window.onValue(window.ref(window.db, 'friend_requests'), (snapshot) => {
-    const data = snapshot.val();
-    sentRequests = {};
-    if (data) {
-      for (let targetUser in data) {
-        for (let sender in data[targetUser]) {
-            if (sender.toLowerCase() === currentUser.toLowerCase()) {
-                sentRequests[targetUser] = true;
-            }
-        }
-      }
-    }
-    window.renderUsers();
-  });
-
-  window.onValue(window.ref(window.db, 'usernames'), (snapshot) => {
-    const data = snapshot.val();
-    allUsers = [];
-    if (data) {
-      for (let username in data) allUsers.push(username);
-    }
-    window.renderUsers();
-  });
-
-  window.onValue(window.ref(window.db, 'users_data'), (snapshot) => {
-    allUsersData = snapshot.val() || {};
-    window.renderUsers();
-  });
-
-  window.renderUsers = function() {
-    const list = document.getElementById('usersList');
-    list.innerHTML = '';
-    const t = translations[currentLang];
-    const searchTerm = (document.getElementById('searchInput').value || '').toLowerCase().trim();
-    
-    const hiddenAdminNames = ['owner', 'admin', 'banned']; 
-    const uniqueUsersMap = new Map();
-    
-    allUsers.forEach(u => {
-        const lower = u.toLowerCase();
-        if (hiddenAdminNames.includes(lower)) return;
-        if (lower === currentUser.toLowerCase()) return;
-        if (!uniqueUsersMap.has(lower)) uniqueUsersMap.set(lower, u);
-    });
-
-    let displayUsers = Array.from(uniqueUsersMap.values());
-    
-    if (searchTerm) displayUsers = displayUsers.filter(u => u.toLowerCase().includes(searchTerm));
-
-    if (displayUsers.length === 0) {
-      if (searchTerm) list.innerHTML = `<div class="no-data">${t.noResults}</div>`;
-      else list.innerHTML = `<div class="no-data">${t.noUsers}</div>`;
-      return;
-    }
-
-    displayUsers.forEach(user => {
-      let isFriend = false;
-      for(let f in myFriends) { if(f.toLowerCase() === user.toLowerCase()) { isFriend = true; break; } }
-      
-      let isPending = false;
-      for(let p in sentRequests) { if(p.toLowerCase() === user.toLowerCase()) { isPending = true; break; } }
-
-      const isOwner = (user.toLowerCase() === 'ahmed'); 
-      
-      let isVerified = false;
-      for(let v in verifiedUsers) {
-          if(v.toLowerCase() === user.toLowerCase()) { isVerified = true; break; }
-      }
-      const badge = isVerified ? '<span class="verified-badge" title="verified">&#10003;</span>' : '';
-
-      const div = document.createElement('div');
-      div.className = `user-card ${isOwner ? 'owner-card' : ''}`; 
-      div.setAttribute('data-username', user.toLowerCase());
-
-      let avatarContent = user.charAt(0).toUpperCase();
-      
-      for(let key in allUsersData) {
-          if(key.toLowerCase() === user.toLowerCase() && allUsersData[key].profilePic) {
-              avatarContent = `<img src="${allUsersData[key].profilePic}" alt="${user}">`;
-              break;
-          }
-      }
-
-      let actionButtons = `<a href="profile.html?user=${user}" class="action-btn btn-visit" title="${t.visit}">${t.visit}</a>`;
-      
-      if (isOwner) {
-          actionButtons += `<a href="messages.html?to=${user}" class="action-btn btn-msg">${t.msg}</a>`;
-      } else if (isFriend) {
-        actionButtons += `<a href="messages.html?to=${user}" class="action-btn btn-msg">${t.msg}</a>`;
-      } else if (isPending) {
-        actionButtons += `<button class="action-btn btn-pending" disabled>${t.pending}</button>`;
-      } else {
-        actionButtons += `<button class="action-btn btn-add" onclick="window.addFriend('${user}', this)">${t.add}</button>`;
-      }
-
-      div.innerHTML = `
-        <div class="user-info">
-          <div class="user-avatar">${avatarContent}</div>
-          <div class="user-name">${user} ${badge} ${isOwner ? `<span class="owner-badge">${t.owner}</span>` : ''}</div>
-        </div>
-        <div class="action-buttons">${actionButtons}</div>
-      `;
-      list.appendChild(div);
-    });
-  };
-
-  window.addFriend = async function(targetUser, btnElement) {
-    if (targetUser.toLowerCase() === currentUser.toLowerCase()) return;
-    btnElement.innerText = '...'; btnElement.disabled = true;
-
-    try {
-        if (currentUser.toLowerCase() === 'ahmed') {
-            await window.set(window.ref(window.db, 'friends/' + currentUser + '/' + targetUser), true);
-            await window.set(window.ref(window.db, 'friends/' + targetUser + '/' + currentUser), true);
-            alert(currentLang === 'en' ? `Added ${targetUser} as friend!` : `تمت إضافة ${targetUser} كصديق فوراً!`);
-        } else {
-            await window.set(window.ref(window.db, 'friend_requests/' + targetUser + '/' + currentUser), "pending");
-            alert(currentLang === 'en' ? `Friend request sent to ${targetUser}.` : `تم إرسال طلب صداقة لـ ${targetUser}.`);
-        }
-    } catch (e) {
-        alert("Error: " + e.message);
-        btnElement.innerText = translations[currentLang].add;
-        btnElement.disabled = false;
-    }
-  };
-
-  window.filterUsers = function() { window.renderUsers(); };
-
-  window.onload = () => {
-    if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
-    applyLanguage();
-  };
-</script>
+<script type="module" src="assets/ui/users-directory.js?v=1"></script>
 <script type="module" src="notifications.js"></script>
-<script type="module" src="theme-engine.js"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>
