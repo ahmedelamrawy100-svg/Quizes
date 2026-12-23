@@ -40,7 +40,7 @@ const T = {
         goBuy: "روح اشتري بطاقات من المزاد",
         botTaunt: ["فريقك ضعيف يا بطل...", "أنا اتحسنت.. وريني شطارتك!", "هيجي دمك قريب!", "بطاقاتي جاهزة للقتل!"],
         // التطوير
-        upBtn: "تطوير", upCostSuffix: "", maxLv: "MAX", lvPrefix: "Lv.",
+        upBtn: "تطوير", upCostSuffix: "", freePrice: "مجاناً", maxLv: "MAX", lvPrefix: "Lv.",
         upgraded: "مبروك! البطاقة بقت Lv.", upFailed: "مشكلة في التطوير",
         // الأونلاين
         openChallenges: "تحديات مفتوحة دلوقتي", joinBtn: "انضم", createCh: "اعمل تحدٍ جديد",
@@ -69,7 +69,7 @@ const T = {
         needCards: "You need at least 3 cards to battle!", emptyInv: "Your inventory is empty!",
         goBuy: "Go buy cards from the Auction",
         botTaunt: ["Weak team, hero...", "I got smarter.. show me!", "Your defeat is near!", "My cards are ready to kill!"],
-        upBtn: "Upgrade", upCostSuffix: "", maxLv: "MAX", lvPrefix: "Lv.",
+        upBtn: "Upgrade", upCostSuffix: "", freePrice: "Free", maxLv: "MAX", lvPrefix: "Lv.",
         upgraded: "Congrats! Card is now Lv.", upFailed: "Upgrade failed",
         openChallenges: "Open Challenges", joinBtn: "Join", createCh: "Create New Challenge",
         noChal: "No open challenges right now. Create one and wait for a player to join!",
@@ -153,6 +153,7 @@ function renderSelect() {
         const selected = teamIds.includes(cardId);
         const baseCost = upCost(card, lvl);
         const cost = window.PTPricing ? window.PTPricing.price(baseCost, window.PTPricing.cached().value) : baseCost;
+        const upgradePriceLabel = cost === 0 ? t().freePrice : `(${cost} ${t().upCostSuffix})`;
         return `
         <div class="battle-card ${selected ? 'selected' : ''}" onclick="window._toggleTeamSelect('${cardId}')">
             <div class="poster-wrap">
@@ -165,7 +166,7 @@ function renderSelect() {
                 <div class="bc-name">${escapeHtml(cardName(card))}</div>
                 <div class="bc-power"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></svg> ${t().power}: <b style="color:${r.color}">${pw}</b> <span class="lv-tag">${t().lvPrefix}${lvl}</span></div>
                 ${lvl < MAX_LV
-                    ? `<button class="up-btn" onclick="event.stopPropagation(); window._upgradeCard('${cardId}')">${t().upBtn} (${cost} ${t().upCostSuffix})</button>`
+                    ? `<button class="up-btn" onclick="event.stopPropagation(); window._upgradeCard('${cardId}')">${t().upBtn} ${upgradePriceLabel}</button>`
                     : `<div class="lv-max"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg> ${t().maxLv}</div>`}
                 <div class="check-mark">${selected ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg>' : ''}</div>
             </div>
@@ -879,6 +880,11 @@ document.addEventListener('pt-lang-change', (event) => {
     document.documentElement.lang = lang;
     /* re-render even when the language did not change: the switch also fires on boot,
        which is what draws the inventory once the page has its saved language */
+    if (typeof renderSelect === 'function') renderSelect();
+});
+
+/* repaint after the signed-in rank loads so a free-owner label cannot stay a paid price */
+window.addEventListener('pt:rankready', () => {
     if (typeof renderSelect === 'function') renderSelect();
 });
 
