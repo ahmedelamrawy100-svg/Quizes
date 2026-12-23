@@ -46,7 +46,7 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
       'coin': 'عملة', 'coins': 'عملة',
       'bundle.title': 'عرض الحزمة الأسطورية اليومية', 'bundle.disc': 'خصم 25%',
       'prog.label': 'البطاقات المكتملة:',
-      'online': 'متصل', 'empty': 'مفيش بطاقة بالاسم ده',
+      'online': 'متصل', 'empty': 'مفيش بطاقة بالاسم ده', 'level': 'المستوى',
       'toast.bought': 'تم شراء البطاقة، بقت في مجموعتك',
       'toast.need': 'مش معاك عملات كفاية للبطاقة دي',
       'toast.login': 'سجّل دخولك الأول عشان تشتري',
@@ -75,7 +75,7 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
       'coin': 'coins', 'coins': 'coins',
       'bundle.title': 'Daily legendary bundle', 'bundle.disc': '25% off',
       'prog.label': 'Cards completed:',
-      'online': 'Online', 'empty': 'No card with that name',
+      'online': 'Online', 'empty': 'No card with that name', 'level': 'Level',
       'toast.bought': 'Card bought, it is in your collection now',
       'toast.need': 'Not enough coins for this card',
       'toast.login': 'Sign in first to buy a card',
@@ -350,7 +350,7 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
     var into = lv.xpInLevel;
     if (nameEl) { nameEl.textContent = me || ''; }
     if (lvlEl) { lvlEl.textContent = String(level); }
-    if (lvlTxt) { lvlTxt.textContent = 'LEVEL ' + level; }
+    if (lvlTxt) { lvlTxt.textContent = t('level') + ' ' + level; }
     if (xpEl) { xpEl.innerHTML = lv.isMax ? ('MAX · ' + nf(xp) + ' XP') : (nf(into) + ' / ' + nf(lv.xpForNext) + ' XP <i>(' + Math.round(lv.pct) + '%)</i>'); }
     if (ava && acct.profilePic) { ava.src = acct.profilePic; }
     if (dots) {
