@@ -112,6 +112,15 @@ export async function buyListing(listingId) {
       qty: qty, price: price, commission: price - sellerEarn, time: Date.now()
     });
   } catch (e) {
+    /* the buyer paid but the seller credit or the item hand-over failed: give the
+       coins back and put the listing back on sale rather than leaving it paid for
+       and undelivered */
+    try {
+      await runTransaction(ref(db, `users_data/${currentUser}/coins`), (c) => (Number(c) || 0) + price);
+      await runTransaction(listingRef, (l) => (l && l.status === 'sold' && l.buyer === currentUser)
+        ? Object.assign({}, l, { status: 'active', buyer: null, soldAt: null })
+        : l);
+    } catch (e2) {}
     return { error: m().failed };
   }
 
@@ -119,15 +128,24 @@ export async function buyListing(listingId) {
 }
 
 export async function cancelListing(listingId) {
-  const snap = await get(ref(db, `market/listings/${listingId}`));
+  const listingRef = ref(db, `market/listings/${listingId}`);
+  const snap = await get(listingRef);
   if (!snap.exists()) return { error: m().notFound };
   const l = snap.val();
   if (l.seller !== currentUser) return { error: m().notYours };
   if (l.status !== 'active') return { error: m().closed };
-  
-  const invSnap = await get(ref(db, `users_data/${currentUser}/inventory/${l.itemId}`));
-  await set(ref(db, `users_data/${currentUser}/inventory/${l.itemId}`), (invSnap.val() || 0) + l.qty);
-  await update(ref(db, `market/listings/${listingId}`), { status: 'cancelled' });
+
+  const qty = Math.max(1, Math.floor(Number(l.qty)) || 1);
+  /* close the listing first, in one transaction: two fast taps on Cancel used to
+     both read status 'active' and both hand the items back, duplicating stock */
+  const claim = await runTransaction(listingRef, (cur) => {
+    const c = cur || l;
+    if (!c || c.status !== 'active' || c.seller !== currentUser) return; // abort
+    return Object.assign({}, c, { status: 'cancelled', cancelledAt: Date.now() });
+  });
+  if (!claim.committed) return { error: m().closed };
+
+  await runTransaction(ref(db, `users_data/${currentUser}/inventory/${l.itemId}`), (c) => (Number(c) || 0) + qty);
   return { success: true };
 }
 
