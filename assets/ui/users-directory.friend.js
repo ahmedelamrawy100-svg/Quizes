@@ -29,11 +29,43 @@ export function planFriendAction(state) {
     };
   }
 
-  /* I asked first: nothing to write */
+  /* Ahmed's account is auto-accepted in either direction, regardless of rank. */
+  const involvesAhmed = me.toLowerCase() === 'ahmed' || them.toLowerCase() === 'ahmed';
+
+  /* Owners auto-accept their outgoing request unless the recipient is also an Owner. */
+  if (involvesAhmed || (hasOwnerRole(state.senderRoles) && !hasOwnerRole(state.recipientRoles))) {
+    return {
+      kind: 'auto-accept',
+      ops: [
+        { path: `friends/${them}/${me}`, value: true },
+        { path: `friends/${me}/${them}`, value: true },
+        { path: `friend_requests/${me}/${them}`, remove: true },
+        { path: `friend_requests/${them}/${me}`, remove: true }
+      ]
+    };
+  }
+
+  /* I asked first: nothing to write unless an auto-accept rule above applies. */
   if (state.pendingOut) return { kind: 'pending', ops: [] };
 
   /* fresh: exactly one pending request. No friendship until they accept it. */
   return { kind: 'request', ops: [{ path: `friend_requests/${them}/${me}`, value: 'pending' }] };
+}
+
+function hasOwnerRole(value) {
+  const roles = Array.isArray(value) ? value : String(value == null ? '' : value).split(',');
+  return roles.some(role => String(role || '').trim().toLowerCase() === 'owner');
+}
+
+/* Resolve live roles only for a fresh request, keeping every send surface on the same rule. */
+export async function resolveFriendAction(state, readRole) {
+  const current = planFriendAction(state);
+  if (current.kind !== 'request' || typeof readRole !== 'function') return current;
+  const [senderRoles, recipientRoles] = await Promise.all([
+    readRole(state.me),
+    readRole(state.them)
+  ]);
+  return planFriendAction({ ...state, senderRoles, recipientRoles });
 }
 
 /* button state for a card: add | accept | pending | message | friend */

@@ -6,8 +6,8 @@
    ========================================================================== */
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-import { planFriendAction, friendButtonState } from './users-directory.friend.js';
+import { getDatabase, ref, onValue, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { planFriendAction, resolveFriendAction, friendButtonState } from './users-directory.friend.js';
 
 const FB = {
   apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -622,22 +622,34 @@ function toast(title, sub, type) {
 async function addFriend(name, btn) {
   const p = playerIndex.get(name.toLowerCase());
   if (!p || busy.has(p.lower)) return;
-  const plan = planFriendAction({
+  const state = {
     me: rawMe, them: p.name, friend: p.friend, pendingIn: p.pendingIn, pendingOut: p.pendingOut
-  });
-  if (plan.kind === 'already') { window.location.href = 'messages.html?to=' + encodeURIComponent(p.name); return; }
-  if (plan.kind === 'pending') { toast(t('reqExists'), '@' + p.name, 'info'); return; }
-  if (!plan.ops.length) return;
+  };
+  const current = planFriendAction(state);
+  if (current.kind === 'already') { window.location.href = 'messages.html?to=' + encodeURIComponent(p.name); return; }
+  if (current.kind === 'pending') { toast(t('reqExists'), '@' + p.name, 'info'); return; }
+  if (!current.ops.length) return;
 
   busy.add(p.lower);
   if (btn) btn.disabled = true;
   try {
-    for (const op of plan.ops) {
-      if (op.remove) await remove(ref(db, op.path));
-      else await set(ref(db, op.path), op.value);
+    const plan = await resolveFriendAction(state, async user => {
+      const snap = await get(ref(db, 'roles/users/' + user));
+      return snap.exists() ? snap.val() : '';
+    });
+    if (plan.kind === 'auto-accept') {
+      const updates = {};
+      plan.ops.forEach(op => { updates[op.path] = op.remove ? null : op.value; });
+      await update(ref(db), updates);
+    } else {
+      for (const op of plan.ops) {
+        if (op.remove) await remove(ref(db, op.path));
+        else await set(ref(db, op.path), op.value);
+      }
     }
-    if (plan.kind === 'accept') {
-      p.friend = true; p.pendingIn = false; S.friends[p.lower] = true; delete S.reqIn[p.lower];
+    if (plan.kind === 'accept' || plan.kind === 'auto-accept') {
+      p.friend = true; p.pendingIn = false; p.pendingOut = false;
+      S.friends[p.lower] = true; delete S.reqIn[p.lower]; delete S.reqOut[p.lower];
       toast(t('reqAccepted'), '@' + p.name, 'success');
     } else {
       p.pendingOut = true; S.reqOut[p.lower] = true;
