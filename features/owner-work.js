@@ -501,7 +501,7 @@ function updateNavBadges() {
     if (wb) { wb.style.display = w > 0 ? 'inline-block' : 'none'; wb.textContent = w; }
     // عداد في عنوان التاب
     const total = c + w;
-    document.title = (total > 0 ? `(${total}) ` : '') + ' لوحة الأونر - Plot Twist';
+    document.title = (total > 0 ? `(${total}) ` : '') + ' لوحة الأونر - Boss Rush';
 }
 function updateInboxBadge() { updateNavBadges(); }
 

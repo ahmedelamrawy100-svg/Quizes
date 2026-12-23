@@ -1,4 +1,4 @@
-# assets/ui — Plot Twist raster UI assets
+# assets/ui — Boss Rush raster UI assets
 
 Generated art for the homepage + lobby group (index.html, rooms.html, library.html).
 All raster (PNG/JPG), no SVG, no emoji. Palette matches the reference: night #0B0D14,

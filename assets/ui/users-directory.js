@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — players / friends directory (users.html)
+   Boss Rush — players / friends directory (users.html)
    Page-local logic. Reads usernames / users_data / presence / friends /
    friend_requests / verified_users / teams + clans, and writes exactly one
    thing: a single friend request (or the accept of one that came in).

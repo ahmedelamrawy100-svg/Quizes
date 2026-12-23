@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — control deck (admin + owner)
+   Boss Rush — control deck (admin + owner)
    Renders the reference dashboard blocks the site was missing: server strip,
    four KPI cards, the user-management table (notifications + CSV + paging),
    server interventions (event switch, poll injector, promo dispatcher) and the

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the first-run guided tour (pt-tour.js)
+   Boss Rush — the first-run guided tour (pt-tour.js)
    One shared script. Include it with a single line on any page that carries
    the main navigation:
        <script src="pt-tour.js" defer></script>

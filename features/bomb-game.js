@@ -79,7 +79,7 @@ const t = () => T[lang] || T.ar;
 /* تطبيق الترجمة على العناصر الثابتة */
 function applyBombLang() {
     document.body.dir = lang === 'en' ? 'ltr' : 'rtl';
-    document.title = lang === 'en' ? 'Pass the Bomb - Plot Twist' : 'القنبلة الموقوتة - Plot Twist';
+    document.title = lang === 'en' ? 'Pass the Bomb - Boss Rush' : 'القنبلة الموقوتة - Boss Rush';
     document.querySelectorAll('[data-ar]').forEach(el => {
         const v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = v; else el.innerText = v;

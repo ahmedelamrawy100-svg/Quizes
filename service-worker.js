@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   QUIZ HUB — SERVICE WORKER (PWA)
+   BOSS RUSH — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
 const CACHE_VERSION = 'v4.4.2'; // update-bar fix: a new SW drops the old shell caches so every
@@ -256,7 +256,7 @@ self.addEventListener('message', event => {
 // ═══════════════════════════════════════════════════════════════════
 self.addEventListener('push', event => {
   let data = {
-    title: 'Plot Twist', body: 'عندك إشعار جديد!', icon: './pic/Logo.png',
+    title: 'Boss Rush', body: 'عندك إشعار جديد!', icon: './pic/Logo.png',
     badge: './pic/Logo.png', url: './index.html', tag: 'quizhub-general'
   };
   

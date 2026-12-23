@@ -1,4 +1,4 @@
-/* Plot Twist — shared EN/AR switch.
+/* Boss Rush — shared EN/AR switch.
    Marks up static copy with data-ar / data-en (+ data-ar-ph / data-en-ph for
    placeholders, data-html when the value is markup). Sets lang + dir, keeps the
    choice in localStorage.lang (same key index.html uses), and dispatches

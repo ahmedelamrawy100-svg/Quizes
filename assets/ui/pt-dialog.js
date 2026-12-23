@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the site's own dialog (assets/ui/pt-dialog.js)
+   Boss Rush — the site's own dialog (assets/ui/pt-dialog.js)
    Replaces the browser's alert / confirm / prompt with a card drawn in the
    site's language (assets/ui/pt-dialog.css, tokens from assets/ui/pt-theme.css).
 

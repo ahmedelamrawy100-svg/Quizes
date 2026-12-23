@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   PLOT TWIST — QUIZ BUILDER v2.2 (Bilingual + Portrait + Admin)
+   BOSS RUSH — QUIZ BUILDER v2.2 (Bilingual + Portrait + Admin)
    ═══════════════════════════════════════════════════════════════════ */
 
 import { db, ref, get, set, update, remove, push, onValue, currentUser, isLoggedIn } from '../firebase-shared.js';

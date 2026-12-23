@@ -1138,7 +1138,7 @@ function applyTheme() {
 }
 function applyLang() {
   document.documentElement.lang = LANG;
-  document.title = LANG === 'ar' ? 'الرسائل الخاصة — Plot Twist' : 'Private messages — Plot Twist';
+  document.title = LANG === 'ar' ? 'الرسائل الخاصة — Boss Rush' : 'Private messages — Boss Rush';
   document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl';
   $$('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
   $$('[data-i18n-ph]').forEach((el) => { el.placeholder = T(el.dataset.i18nPh); });

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — shop.html behaviour
+   Boss Rush — shop.html behaviour
    Catalog, prices and Firebase paths mirror the live page exactly
    (users_data/<user>/coins | inventory | ownedThemes | xp).
    ========================================================================== */

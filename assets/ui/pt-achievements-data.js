@@ -1,4 +1,4 @@
-/* Plot Twist — achievement catalogue shared by profile.html and achievements.html */
+/* Boss Rush — achievement catalogue shared by profile.html and achievements.html */
 export const ACH = [
   { id: "first_quiz", ar: "أول خطوة", en: "First Step", stat: "quizzes_played", target: 1 },
   { id: "quiz_10", ar: "10 كويزات", en: "10 Quizzes", stat: "quizzes_played", target: 10 },

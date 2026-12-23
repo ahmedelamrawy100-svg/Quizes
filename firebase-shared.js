@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   QUIZ HUB — SHARED FIREBASE INITIALIZER
+   BOSS RUSH — SHARED FIREBASE INITIALIZER
    ═══════════════════════════════════════════════════════════════════ */
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";

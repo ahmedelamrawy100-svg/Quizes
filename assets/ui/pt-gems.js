@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the live gems balance beside the coins balance
+   Boss Rush — the live gems balance beside the coins balance
    Gems are the premium currency: users_data/<user>/gems. A 10/10 round pays
    them and the VIP track is bought with them, but until now the only place a
    player could read their balance was one small line inside season-pass.html.

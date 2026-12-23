@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — where a visitor came from.
+   Boss Rush — where a visitor came from.
 
    A campaign link carries ?from=tt (or dc, gr, …). This file remembers that
    token for the visitor and nothing else: it is written onto the account once,

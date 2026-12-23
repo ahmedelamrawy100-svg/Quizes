@@ -1,4 +1,4 @@
-/* Plot Twist — real cache reset.
+/* Boss Rush — real cache reset.
    Deletes Cache Storage entries, unregisters service workers, optionally wipes
    local data, then reloads with a cache-busting query. */
 (function () {

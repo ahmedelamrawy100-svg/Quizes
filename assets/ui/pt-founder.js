@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — "اللاعبين الأوائل" (the first players).
+   Boss Rush — "اللاعبين الأوائل" (the first players).
 
    The first fifty accounts that opened the site after the launch reward
    shipped own one cosmetic mark: a gold ring around their avatar, carrying one

@@ -1,4 +1,4 @@
-/* Plot Twist — rank frames, one component for every avatar on the site.
+/* Boss Rush — rank frames, one component for every avatar on the site.
 
    The ranks and their precedence are the site's own: RANK_ORDER below is the
    same ladder pt-profile.js resolves (Owner > Admin > Partner > Manager >

@@ -1,4 +1,4 @@
-/* Plot Twist — guest mode (a visitor with no session).
+/* Boss Rush — guest mode (a visitor with no session).
 
    The site is playable without an account: the homepage, the library and every
    quiz. What a guest may not do is touch a player's own record. This file is the

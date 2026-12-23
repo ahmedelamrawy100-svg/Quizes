@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — متجر البطاقات / Card shop
+   Boss Rush — متجر البطاقات / Card shop
    Reference: reference/card-collection.jpg
    No build step, no dependencies beyond the site's own Firebase modules.
 

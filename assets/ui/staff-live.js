@@ -1,4 +1,4 @@
-/* Plot Twist — the owner's live switches, on the player side.
+/* Boss Rush — the owner's live switches, on the player side.
    One file, one read, one effect. Every block below looks at a single node
    under staff_live/ and does nothing at all when that node is missing, so a
    normal game is untouched. Loaded by index.html and quiz.html.

@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   Plot Twist — staff access gate
+   Boss Rush — staff access gate
    ──────────────────────────────────────────────────────────────────────
    Every staff page used to decide "is this the owner / admin / tester?"
    from localStorage.getItem('loggedInUser') plus a public read of

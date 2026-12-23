@@ -2276,13 +2276,13 @@ window.initQuiz = function(config) {
         window.shareResult = function(platform) { 
             const activeLang = localStorage.getItem('lang') || 'ar';
             const quizName = currentSaveKey.split('_')[0].toUpperCase(); 
-            const text = activeLang === 'en' ? `I scored ${score}/${currentQuestions.length} on the ${quizName} quiz on Plot Twist. Can you beat my score?` : `حصلت على ${score}/${currentQuestions.length} في كويز ${quizName} على Plot Twist. تقدر تكسر رقمي؟`; 
+            const text = activeLang === 'en' ? `I scored ${score}/${currentQuestions.length} on the ${quizName} quiz on Boss Rush. Can you beat my score?` : `حصلت على ${score}/${currentQuestions.length} في كويز ${quizName} على Boss Rush. تقدر تكسر رقمي؟`; 
             const url = window.location.href; const encodedText = encodeURIComponent(text); const encodedUrl = encodeURIComponent(url); 
             if (platform === 'whatsapp') window.open(`https://api.whatsapp.com/send?text=${encodedText}%20${encodedUrl}`, '_blank'); 
             else if (platform === 'telegram') window.open(`https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`, '_blank'); 
             else if (platform === 'facebook') window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`, '_blank'); 
             else if (platform === 'twitter') window.open(`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`, '_blank'); 
-            else if (platform === 'native' && navigator.share) navigator.share({ title: 'Plot Twist', text: text, url: url }).catch(console.error); 
+            else if (platform === 'native' && navigator.share) navigator.share({ title: 'Boss Rush', text: text, url: url }).catch(console.error); 
             else dlg.alert(activeLang === 'en' ? "Sharing is not supported." : "المشاركة غير مدعومة."); 
         };
 

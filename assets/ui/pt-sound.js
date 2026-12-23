@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — quiz sound switch (assets/ui/pt-sound.js)
+   Boss Rush — quiz sound switch (assets/ui/pt-sound.js)
    The one place the quiz asks "is sound on?", so the mute button on the play
    screen silences everything the quiz plays: the Audio objects quiz.html and
    quiz-core.js build (click / scare / tick), any audio element added later, and

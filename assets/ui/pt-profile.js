@@ -1,4 +1,4 @@
-/* Plot Twist — shared helpers for the profile group (profile, achievements, account, inventory).
+/* Boss Rush — shared helpers for the profile group (profile, achievements, account, inventory).
    One language switch, one theme switch, one level formula. No SVG, no emoji. */
 
 /* The level model lives in assets/ui/pt-level.js and nowhere else; the
@@ -66,7 +66,7 @@ export function shortNum(n) {
 
 const DICT = {
   ar: {
-    brand: 'بلوت تويست', brand_sub: 'PLOT TWIST',
+    brand: 'بوس راش', brand_sub: 'BOSS RUSH',
     nav_profile: 'الملف الشخصي', nav_home: 'الرئيسية', nav_shop: 'المتجر', nav_ach: 'الإنجازات',
     nav_inv: 'المخزون', nav_account: 'الإعدادات', nav_logout: 'تسجيل الخروج',
     search_ph: 'ابحث عن أصدقائك، إنجازاتك، أو الكويزات…',
@@ -111,7 +111,7 @@ const DICT = {
     err: 'حصل خطأ، حاول تاني.', loading: 'جاري التحميل…'
   },
   en: {
-    brand: 'Plot Twist', brand_sub: 'PLOT TWIST',
+    brand: 'Boss Rush', brand_sub: 'BOSS RUSH',
     nav_profile: 'Profile', nav_home: 'Home', nav_shop: 'Shop', nav_ach: 'Achievements',
     nav_inv: 'Inventory', nav_account: 'Settings', nav_logout: 'Log out',
     search_ph: 'Search friends, achievements or quizzes…',

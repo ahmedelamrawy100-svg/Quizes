@@ -50,7 +50,7 @@ const fingerprint = () => {
   ctx.fillStyle = '#f60';
   ctx.fillRect(125, 1, 62, 20);
   ctx.fillStyle = '#069';
-  ctx.fillText('QuizHub', 2, 15);
+  ctx.fillText('BossRush', 2, 15);
   const hash = canvas.toDataURL().slice(-50);
   const ua = navigator.userAgent;
   const screen = `${screen.width}x${screen.height}x${screen.colorDepth}`;

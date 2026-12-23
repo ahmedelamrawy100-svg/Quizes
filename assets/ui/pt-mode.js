@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the one place the saved light/dark choice is read.
+   Boss Rush — the one place the saved light/dark choice is read.
    Every page takes the mode from here: localStorage 'theme' ('light' | 'dark'),
    the key index.html's switch already writes.
 

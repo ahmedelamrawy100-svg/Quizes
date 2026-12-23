@@ -1,4 +1,4 @@
-/* Plot Twist — multi-role support: a user can hold up to 10 ranks at once.
+/* Boss Rush — multi-role support: a user can hold up to 10 ranks at once.
    Stored in the same node as before (roles/users/<name>) as a comma-separated
    string, so single-role values like "Admin" keep working unchanged. */
 (function () {

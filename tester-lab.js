@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PLOT TWIST — Tester Lab (tester.html only)
+   BOSS RUSH — Tester Lab (tester.html only)
    The Mad Scientist Lab on top of the tester dashboard:
      1. chaos simulator   10 bots hammering the database at once
      2. UI x-ray          boxes, collisions, off-screen elements, FPS

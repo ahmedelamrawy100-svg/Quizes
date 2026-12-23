@@ -121,7 +121,7 @@ export function initPushListener() {
       if (!n || n.read) return;
       if (seen.has(id)) return;
       seen.add(id);
-      const title = n.title || 'Plot Twist';
+      const title = n.title || 'Boss Rush';
       const body = n.body || n.message || '';
       if (Notification.permission === 'granted') {
         try { new Notification(title, { body, icon: 'pic/Logo.png', badge: 'pic/Logo.png', tag: id }); }

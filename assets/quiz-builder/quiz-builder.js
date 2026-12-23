@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — quiz builder (quiz-builder.html)
+   Boss Rush — quiz builder (quiz-builder.html)
    Page-scoped module. Writes the same nodes and field names the live site
    already uses: user_quizzes (features/quiz-builder.js) and users_data/<me>.
    ========================================================================== */

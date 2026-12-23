@@ -10,7 +10,7 @@ const unsubscribers = {};
 // الترجمات الخاصة بالتقييمات
 const T = {
   ar: {
-    titleWebsite: 'إيه رأيك في Plot Twist ككل؟',
+    titleWebsite: 'إيه رأيك في Boss Rush ككل؟',
     subtitleWebsite: 'رأيك بيهمنا جداً عشان نطور الموقع!',
     titleQuiz: 'قيّم الكويز ده',
     subtitleQuiz: 'شاركنا رأيك في الكويز',
@@ -26,7 +26,7 @@ const T = {
     errGeneral: 'حدث خطأ، حاول تاني'
   },
   en: {
-    titleWebsite: 'How do you like Plot Twist overall?',
+    titleWebsite: 'How do you like Boss Rush overall?',
     subtitleWebsite: 'Your feedback is very important to us!',
     titleQuiz: 'Rate this quiz',
     subtitleQuiz: 'Share your opinion about the quiz',

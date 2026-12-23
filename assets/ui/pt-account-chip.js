@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the account avatar in the battle header.
+   Boss Rush — the account avatar in the battle header.
 
    The battle header (.ptb-bar) is the same markup on the five arena pages:
    rooms, turn-battle, card-battle, imposter, bomb. Its account pill carries the

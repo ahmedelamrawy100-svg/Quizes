@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   QUIZ HUB — SHARED FIREBASE INITIALIZER
+   BOSS RUSH — SHARED FIREBASE INITIALIZER
    يمنع تكرار initialization ويعطي مرجع واحد للـ db
    ═══════════════════════════════════════════════════════════════════ */
 

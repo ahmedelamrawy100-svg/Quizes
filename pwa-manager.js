@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   QUIZ HUB — PWA MANAGER
+   BOSS RUSH — PWA MANAGER
    - SW Registration
    - Install Prompt
    - Online/Offline Detection
@@ -754,9 +754,9 @@
       };
       if (navigator.serviceWorker && navigator.serviceWorker.ready) {
         const reg = await navigator.serviceWorker.ready;
-        if (reg && reg.showNotification) { await reg.showNotification('فيه تحديث جديد على Plot Twist', opts); return; }
+        if (reg && reg.showNotification) { await reg.showNotification('فيه تحديث جديد على Boss Rush', opts); return; }
       }
-      new Notification('فيه تحديث جديد على Plot Twist', opts);
+      new Notification('فيه تحديث جديد على Boss Rush', opts);
     } catch (e) {}
   }
 

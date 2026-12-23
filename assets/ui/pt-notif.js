@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — one notification bell + side drawer for every page with a
+   Boss Rush — one notification bell + side drawer for every page with a
    site header.
 
    Load it once per page, next to the stylesheet:

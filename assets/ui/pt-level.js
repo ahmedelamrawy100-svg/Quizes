@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the site's level curve. This file is the only place a level is
+   Boss Rush — the site's level curve. This file is the only place a level is
    worked out from XP.
 
    Level 1 starts at 0 XP. Every level costs a little more than the one before

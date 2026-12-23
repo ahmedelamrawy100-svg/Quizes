@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — quiz play screen extras (page-only)
+   Boss Rush — quiz play screen extras (page-only)
    quiz.html loads this. It ADDS the parts of Ahmed's reference that were
    missing and wires each one to whatever the quiz already has. Nothing quiz.html
    itself draws is removed, moved away or replaced.

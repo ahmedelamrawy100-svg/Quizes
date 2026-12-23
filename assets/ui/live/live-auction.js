@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — live auction screen logic (live-auction.html)
+   Boss Rush — live auction screen logic (live-auction.html)
    Vanilla JS, no libraries. Data is local: this is the live-round UI,
    wired to work end to end on its own until the backend lands.
    ========================================================================== */
@@ -9,7 +9,7 @@
   /* ------------------------------------------------------------- strings -- */
   var I18N = {
     ar: {
-      brandSub: 'بلوت تويست · المزاد المباشر للبطاقات النادرة',
+      brandSub: 'بوس راش · المزاد المباشر للبطاقات النادرة',
       userLine: 'مستوى 48 · كريم',
       userSub: 'لاعب أسطوري',
       coinsUnit: 'عملة ذهبية',
@@ -102,7 +102,7 @@
       tChatEmpty: 'اكتب حاجة الأول'
     },
     en: {
-      brandSub: 'Plot Twist · the live rare-card auction',
+      brandSub: 'Boss Rush · the live rare-card auction',
       userLine: 'Level 48 · Karim',
       userSub: 'Legendary player',
       coinsUnit: 'gold coins',

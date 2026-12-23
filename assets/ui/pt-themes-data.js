@@ -1,4 +1,4 @@
-/* Plot Twist — theme catalogue (assets/ui/pt-themes-data.js)
+/* Boss Rush — theme catalogue (assets/ui/pt-themes-data.js)
    Single source of truth for the shop (assets/shop/shop.js) and the inventory
    (inventory.html). Each entry:
      id      stable key, also the Firebase key under users_data/<user>/ownedThemes

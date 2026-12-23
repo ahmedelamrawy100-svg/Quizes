@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   QUIZ HUB — UNIFIED NOTIFICATIONS ENGINE (v3)
+   BOSS RUSH — UNIFIED NOTIFICATIONS ENGINE (v3)
    The ONLY file responsible for all notifications site-wide.
    ═══════════════════════════════════════════════════════════════════ */
 
@@ -171,7 +171,7 @@ function listenUserNotifications() {
         showToast(n.title || '', n.body || n.message || '', n.type || 'info');
         if (Notification.permission === 'granted') {
           try {
-            new Notification(n.title || 'Plot Twist', { body: n.body || n.message || '', icon: 'pic/Logo.png', badge: 'pic/Logo.png', tag: id });
+            new Notification(n.title || 'Boss Rush', { body: n.body || n.message || '', icon: 'pic/Logo.png', badge: 'pic/Logo.png', tag: id });
           } catch(e) {}
         }
       });

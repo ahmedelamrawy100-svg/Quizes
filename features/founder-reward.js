@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the launch reward for the first fifty accounts.
+   Boss Rush — the launch reward for the first fifty accounts.
 
    The rule, as Ahmed asked for it (Telegram 235015142, then 235039290 on the
    same night): the first fifty accounts that open the site get 500 gems and 1000

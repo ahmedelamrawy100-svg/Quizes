@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — the site's player avatars.
+   Boss Rush — the site's player avatars.
 
    One place that turns a player name into an avatar: the player's own picture
    from users_data/<name>/profilePic when there is one and the browser can load

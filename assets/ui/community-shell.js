@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — community shell (top bar + player stats)
+   Boss Rush — community shell (top bar + player stats)
    Shared by inbox.html, teams.html, comments.html, community-quizzes.html.
    Reads the player's own record over the Firebase REST API (one small GET),
    so the pages do not each open their own Firebase app just for the header.
@@ -57,7 +57,7 @@
     bar.innerHTML =
       '<a class="cm-brand" href="index.html" title="' + t('home') + '">' +
         '<img src="pic/Logo.png" alt="">' +
-        '<span><b>Plot Twist</b><small>Community &amp; Inbox</small></span>' +
+        '<span><b>Boss Rush</b><small>Community &amp; Inbox</small></span>' +
       '</a>' +
       /* a guest has no level, coins or friends: the stat row would be three zeros
          standing in for a record that does not exist, so it is not drawn at all */

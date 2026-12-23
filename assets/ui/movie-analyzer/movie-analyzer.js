@@ -135,8 +135,8 @@
     var meta = $('#metaTheme');
     if (meta) meta.setAttribute('content', state.theme === 'light' ? '#F3F1FD' : '#0B0D14');
     document.title = state.lang === 'en'
-      ? 'AI Movie Analyzer · Plot Twist'
-      : 'محلل الأفلام بالذكاء الاصطناعي · Plot Twist';
+      ? 'AI Movie Analyzer · Boss Rush'
+      : 'محلل الأفلام بالذكاء الاصطناعي · Boss Rush';
   }
 
   function setTheme(mode) {

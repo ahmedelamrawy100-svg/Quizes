@@ -1,4 +1,4 @@
-/* Plot Twist — rank-aware pricing.
+/* Boss Rush — rank-aware pricing.
    Owner pays nothing. Admin, Manager, Partner, Builder and Tester pay half.
    The multiplier is applied to the price the page already computed, so an item
    that is already discounted is halved again. Coins and gems only — nothing

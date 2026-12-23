@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — notification core: one record shape, one node, one writer.
+   Boss Rush — notification core: one record shape, one node, one writer.
 
    Every meaningful event on the site writes exactly one record here, into the
    recipient's own list:

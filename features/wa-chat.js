@@ -2133,7 +2133,7 @@ function showLoginNeeded() {
   document.body.insertAdjacentHTML('beforeend', `
     <div style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0b141a;color:#e9edef;font-family:Cairo">
       <div style="text-align:center"><div style="font-size:44px">${ICO('message-square')}</div><div style="margin-top:12px;font-size:17px;font-weight:900">${h(t('loggedIn'))}</div>
-      <a href="index.html" style="color:#25d366;display:inline-block;margin-top:14px">← Plot Twist</a></div>
+      <a href="index.html" style="color:#25d366;display:inline-block;margin-top:14px">← Boss Rush</a></div>
     </div>`);
 }
 
