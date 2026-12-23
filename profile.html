@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<script src="role-multi.js"></script>
+<script src="pricing.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الملف الشخصي — Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
@@ -66,13 +68,21 @@
         <div class="pt-hero-side">
           <div class="pt-hero-actions">
             <a class="pt-btn pt-btn--gold" href="account.html" data-i18n="edit_profile">تعديل الملف الشخصي</a>
-            <button class="pt-btn" type="button" id="shareBtn" data-i18n="share_profile">مشاركة الملف</button>
+            <button class="pt-btn pt-btn--violet" type="button" id="shareBtn" data-i18n="copy_link">نسخ رابط الملف</button>
           </div>
+
           <div class="pt-hero-meta">
             <span><b id="mCoins">0</b><span data-i18n="coins">كوينز</span></span>
             <span><b id="mPoints">0</b><span data-i18n="points">نقطة</span></span>
             <span><b id="mLevel">1</b><span data-i18n="level">المستوى</span></span>
           </div>
+        </div>
+        <div class="pt-share">
+          <span class="pt-share-label" data-i18n="share_on">شارك على</span>
+          <a class="pt-share-btn" style="--brand:#25D366" href="#" data-share="wa">WhatsApp</a>
+          <a class="pt-share-btn" style="--brand:#229ED9" href="#" data-share="tg">Telegram</a>
+          <a class="pt-share-btn" style="--brand:#1877F2" href="#" data-share="fb">Facebook</a>
+          <a class="pt-share-btn" style="--brand:#000000" href="#" data-share="x">X</a>
         </div>
       </section>
 
@@ -125,7 +135,9 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName } from "./assets/ui/pt-profile.js";
-import { ACH } from "./assets/ui/pt-achievements-data.js";
+/* the catalogue is optional: if it is missing the page still paints the profile */
+let ACH = [];
+try { ACH = (await import('./assets/ui/pt-achievements-data.js')).ACH || []; } catch (e) { ACH = []; }
 
 const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(cfg);
@@ -275,6 +287,25 @@ $('boxBtn').addEventListener('click', async () => {
   if (pick.type === 'frame') updates['users_data/' + me + '/profileFrame'] = 'gold';
   try { await update(ref(db), updates); S.boxes = (Number(S.boxes) || 0) + 1; }
   catch (e) { btn.disabled = false; btn.textContent = PT.t('box_err'); }
+});
+
+function shareTarget() {
+  return location.origin + location.pathname + '?user=' + encodeURIComponent(me);
+}
+document.querySelectorAll('[data-share]').forEach(a => {
+  a.addEventListener('click', ev => {
+    ev.preventDefault();
+    const url = shareTarget();
+    const txt = (PT.lang === 'en' ? 'My Plot Twist profile' : 'ملفي على بلوت تويست');
+    const kind = a.getAttribute('data-share');
+    const map = {
+      wa: 'https://wa.me/?text=' + encodeURIComponent(txt + ' ' + url),
+      tg: 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(txt),
+      fb: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url),
+      x: 'https://twitter.com/intent/tweet?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(txt)
+    };
+    window.open(map[kind], '_blank', 'noopener');
+  });
 });
 
 $('shareBtn').addEventListener('click', async () => {
