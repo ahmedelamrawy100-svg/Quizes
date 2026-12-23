@@ -127,11 +127,11 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getDatabase, ref, get, set, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = initializeApp(firebaseConfig); const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.get = get; window.set = set; window.update = update;
+  window.db = db; window.ref = ref; window.get = get; window.set = set; window.update = update; window.runTransaction = runTransaction;
 </script>
 
 <script>
@@ -249,8 +249,15 @@
       if (window.db && currentUser) {
         const updates = {};
         updates['users_data/' + currentUser + '/lastSpin'] = Date.now();
-        if (prize.xp > 0) updates['users_data/' + currentUser + '/xp'] = userXP + prize.xp;
         if (prize.item) updates['users_data/' + currentUser + '/inventory/' + prize.item] = true;
+
+        /* add the prize to whatever the balance is at that moment. userXP is the value
+           read when the page opened, so writing userXP + prize.xp threw away any XP
+           earned in the meantime (another tab, a quest, a quiz in a second window). */
+        if (prize.xp > 0) {
+          await window.runTransaction(window.ref(window.db, 'users_data/' + currentUser + '/xp'),
+            (current) => (Number(current) || 0) + prize.xp);
+        }
 
         await window.update(window.ref(window.db), updates);
         if (window.PTNotify) {
