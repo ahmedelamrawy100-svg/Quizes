@@ -55,18 +55,29 @@
     var options = document.getElementById('options');
     var timer = document.getElementById('timer');
 
-    /* ---- 1. ten-dot progress, driven by the real #progress width ---- */
+    /* ---- 1. one dot per question, driven by the real #progress width ----
+       the count comes from the page (window.ptQuestionTotal, set by
+       quiz.html's loadQuestion) so a 16-question quiz shows 16 steps, not a
+       fixed ten */
     var dots = el('ol', 'pt-play-dots');
     dots.setAttribute('aria-hidden', 'true');
-    var DOT_COUNT = 10;
-    for (var i = 0; i < DOT_COUNT; i++) { dots.appendChild(el('li')); }
+    var dotTotal = -1;
+    var buildDots = function (total) {
+      dots.innerHTML = '';
+      for (var i = 0; i < total; i++) { dots.appendChild(el('li')); }
+      dotTotal = total;
+    };
+    buildDots(0);
 
     var track = (progress && progress.closest('.progress')) || (progress && progress.parentElement);
     if (track && track.parentElement) {
       track.parentElement.insertBefore(dots, track.nextSibling);
       var syncDots = function () {
+        var total = parseInt(window.ptQuestionTotal, 10) || 0;
+        if (total !== dotTotal) { buildDots(total); }
+        if (!dotTotal) { return; }
         var pct = parseFloat(progress.style.width) || 0;
-        var now = Math.max(0, Math.min(DOT_COUNT - 1, Math.round((pct / 100) * DOT_COUNT) - 1));
+        var now = Math.max(0, Math.min(dotTotal - 1, Math.round((pct / 100) * dotTotal)));
         var kids = dots.children;
         for (var k = 0; k < kids.length; k++) {
           kids[k].className = k < now ? 'is-done' : (k === now ? 'is-now' : '');
@@ -74,6 +85,9 @@
       };
       syncDots();
       new MutationObserver(syncDots).observe(progress, { attributes: true, attributeFilter: ['style'] });
+      /* the question count can arrive after the strip is mounted, and the first
+         question's width may never change from 0%: keep the two in step */
+      setInterval(syncDots, 800);
     }
 
     /* ---- 2. the left control cluster next to the timer ---- */
