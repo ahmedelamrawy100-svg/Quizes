@@ -725,21 +725,20 @@
       <div class="ch-head">
         <h3 data-i18n="ch.listTitle">قائمة الحلقات والمهام · الفصل الأول</h3>
         <div class="ch-head-meta">
-          <span><span data-i18n="ch.progress">تقدم الفصل</span>: <b id="chProgress">3/6</b></span>
-          <span><img src="assets/ui/detective/i-star.png" alt=""><b id="chStars">9/18</b></span>
-          <span id="chDone" data-i18n="ch.done">3 مهام مكتملة</span>
+          <span><span data-i18n="ch.progress">تقدم الفصل</span>: <b id="chProgress">0/4</b></span>
+          <span id="chDone">0 مهام مكتملة</span>
         </div>
       </div>
 
       <div class="ch-row" id="chRow">
         <div class="ch-panel" id="chPanel">
-          <h4 data-i18n="ch.panel">مقتنيات الفصل</h4>
-          <div class="ch-row2"><span data-i18n="ch.found">مكتشف</span><b id="chFound">2/4</b></div>
+          <h4 data-i18n="ch.panel">ملخص الفصل</h4>
+          <div class="ch-row2"><span data-i18n="ch.doneStages">المراحل المكتملة</span><b id="chDonePanel">0/4</b></div>
           <div class="ch-line"></div>
-          <div class="ch-row2"><span data-i18n="ch.points">النقاط المحققة</span><b id="chPoints">1,450</b></div>
+          <div class="ch-row2"><span data-i18n="ch.currentStage">المرحلة الحالية</span><b id="chCurrentStage">—</b></div>
           <div class="ch-line"></div>
-          <div class="ch-row2"><span data-i18n="ch.reward">المكافأة النهائية</span></div>
-          <div class="ch-gift"><img src="assets/ui/detective/i-gift.png" alt=""><span data-i18n="ch.rewardName">حزمة المحقق الأسطورية</span></div>
+          <div class="ch-row2"><span data-i18n="ch.reward">مكافأة الفصل</span></div>
+          <div class="ch-gift"><img src="assets/ui/detective/i-gift.png" alt=""><span id="chReward">—</span></div>
         </div>
         <div id="chCards" style="display:contents"></div>
       </div>
@@ -858,7 +857,7 @@
     'ch.listTitle': ['قائمة الحلقات والمهام · الفصل الأول', 'Episodes and missions · chapter one'],
     'ch.progress': ['تقدم الفصل', 'Chapter progress'],
     'ch.done': ['{n} مهام مكتملة', '{n} missions done'],
-    'ch.panel': ['مقتنيات الفصل', 'Chapter artifacts'],
+    'ch.panel': ['ملخص الفصل', 'Chapter summary'],
     'ch.found': ['مكتشف', 'found'],
     'ch.points': ['النقاط المحققة', 'Points earned'],
     'ch.reward': ['المكافأة النهائية', 'Final reward'],
@@ -874,6 +873,14 @@
     'ch.mission': ['مهمة تحقق', 'Check mission'],
     'ch.start': ['ابدأ الحلقة', 'Start episode'],
     'ch.lockedNote': ['اقفل الحلقة اللي قبلها الأول', 'Finish the episode before it first'],
+    'ch.doneStages': ['المراحل المكتملة', 'Stages cleared'],
+    'ch.currentStage': ['المرحلة الحالية', 'Current stage'],
+    'ch.rewardVal': ['{c} عملة + {x} XP', '{c} coins + {x} XP'],
+    'ch.target': ['الهدف: {n} إجابات صحيحة', 'Target: {n} correct answers'],
+    'ch.targetLbl': ['الهدف', 'Target'],
+    'ch.allDone': ['خلصت الفصل', 'Chapter cleared'],
+    'ch.status': ['الحالة', 'Status'],
+    'ch.storyHint': ['المراحل دي هي مراحل طور القصة. تقدمك فيها محفوظ في حسابك.', 'These are the Story Mode stages. Your progress is saved on your account.'],
     'nav.home': ['الرئيسية', 'Home'],
     'nav.story': ['طور القصة', 'Story mode'],
     'nav.rooms': ['غرف اللعب', 'Game rooms'],
@@ -1252,17 +1259,22 @@
     }
   ];
 
-  /* ---------------- the chapter ---------------- */
-  var EPISODES = [
-    { n: 1, t: ['الحلقة 1: أول صندوق مشبوه', 'Episode 1: the first suspicious box'], state: 'done', stars: 3, pct: 100, coins: 300, note: ['تم العثور على سجل الشراء', 'Purchase log recovered'], ico: 'i-report.png' },
-    { n: 2, t: ['الحلقة 2: سجل الرتب', 'Episode 2: the rank log'], state: 'done', stars: 3, pct: 100, coins: 300, note: ['تم العثور على قائمة الترقيات', 'Promotion list recovered'], ico: 'i-lens.png' },
-    { n: 3, t: ['الحلقة 3: كلام في الشات', 'Episode 3: words in the chat'], state: 'done', stars: 3, pct: 100, coins: 300, note: ['تم العثور على محفوظات الشات', 'Chat records recovered'], ico: 'i-star.png' },
-    { n: 4, t: ['الحلقة 4: الحساب المتقفل', 'Episode 4: the closed account'], state: 'current', stars: 0, pct: 0, coins: 150, note: ['دوّر في سجل الحسابات المقفولة وطابق النشاط', 'Search the closed account log and match the activity'], ico: 'i-bolt.png' },
-    { n: 5, t: ['الحلقة 5: مواجهة الأدمن المخفي', 'Episode 5: facing the hidden admin'], state: 'locked', need: 4, ico: 'i-lock.png' },
-    { n: 6, t: ['الحلقة 6: الحقيقة الأخيرة', 'Episode 6: the last truth'], state: 'locked', end: true, ico: 'i-lock.png' }
+  /* ---------------- the chapter ----------------
+     The chapter list is Story Mode chapter one, the same one story.html renders: its stages and
+     its reward are mirrored from STORY_CHAPTERS[0] in features/story-mode.js (ch1_horror).
+     The player's real position comes from story_progress/<user>/ch1_horror, the only per-stage
+     record the site writes (features/story-mode.js completeStage). A visitor with no record sees
+     an empty chapter: no stages done, no points, no missions. Keep the four stage titles, targets
+     and the reward in sync with features/story-mode.js if that chapter changes. */
+  var CHAPTER_ID = 'ch1_horror';
+  var CHAPTER_STAGES = [
+    { t: ['Annabelle (2014)', 'Annabelle (2014)'], target: 5 },
+    { t: ['The Conjuring (2013)', 'The Conjuring (2013)'], target: 5 },
+    { t: ['The Nun (2018)', 'The Nun (2018)'], target: 5 },
+    { t: ['FNAF (2023)', 'FNAF (2023)'], target: 6 }
   ];
-
-  var CHAPTER = { points: 1450, found: 2, total: 4 };
+  var CHAPTER_REWARD = { coins: 2000, xp: 500 };
+  var CHAPTER = { done: 0, total: CHAPTER_STAGES.length };
 
   /* ---------------- state ---------------- */
   var lang = 'ar', sound = true;
@@ -1698,53 +1710,49 @@
   }
 
   /* ---------------- chapter view ---------------- */
+  function stageState(i) {
+    if (i < CHAPTER.done) return 'done';
+    return i === CHAPTER.done ? 'current' : 'locked';
+  }
+
   function renderChapter() {
-    var done = EPISODES.filter(function (e) { return e.state === 'done'; });
-    var stars = done.reduce(function (s, e) { return s + e.stars; }, 0);
-    $('chProgress').textContent = done.length + '/' + EPISODES.length;
-    $('chStars').textContent = stars + '/' + (EPISODES.length * 3);
-    $('chDone').textContent = t('ch.done', { n: done.length });
-    $('chFound').textContent = CHAPTER.found + '/' + CHAPTER.total;
-    $('chPoints').textContent = num(CHAPTER.points);
+    var done = Math.min(CHAPTER.done, CHAPTER.total);
+    $('chProgress').textContent = done + '/' + CHAPTER.total;
+    $('chDone').textContent = t('ch.done', { n: done });
+    $('chDonePanel').textContent = done + '/' + CHAPTER.total;
+    $('chCurrentStage').textContent = done < CHAPTER.total ? L(CHAPTER_STAGES[done].t) : t('ch.allDone');
+    $('chReward').textContent = t('ch.rewardVal', { c: num(CHAPTER_REWARD.coins), x: num(CHAPTER_REWARD.xp) });
 
     var box = $('chCards');
     box.innerHTML = '';
-    EPISODES.forEach(function (ep) {
-      var card = el('button', 'ch-card is-' + ep.state);
+    CHAPTER_STAGES.forEach(function (stage, i) {
+      var st = stageState(i);
+      var card = el('button', 'ch-card is-' + st);
       card.type = 'button';
       var top = el('div', 'ch-top');
-      var ico = el('img', 'ch-ico'); ico.src = A + ep.ico; ico.alt = '';
+      var ico = el('img', 'ch-ico');
+      ico.src = A + (st === 'done' ? 'i-check.png' : st === 'current' ? 'i-play.png' : 'i-lock.png');
+      ico.alt = '';
       top.appendChild(ico);
-      top.appendChild(el('span', 'ch-num', t('ev.label') === 'Clue' ? 'EP ' + ep.n : 'حلقة ' + ep.n));
+      top.appendChild(el('span', 'ch-num', t('ev.label') === 'Clue' ? 'EP ' + (i + 1) : 'حلقة ' + (i + 1)));
       card.appendChild(top);
 
-      var title = L(ep.t).replace(/^(الحلقة|Episode)\s*\d+[:：]\s*/, '');
-      card.appendChild(el('div', 'ch-t', title));
+      card.appendChild(el('div', 'ch-t', L(stage.t)));
 
-      if (ep.state === 'done') {
-        var st = el('span', 'ch-state is-done');
+      if (st === 'done') {
+        var chip = el('span', 'ch-state is-done');
         var ck = el('img'); ck.src = A + 'i-check.png'; ck.alt = '';
-        st.appendChild(ck);
-        st.appendChild(el('span', null, t('ch.doneState')));
-        card.appendChild(st);
-        var starsRow = el('div', 'ch-stars');
-        for (var s = 0; s < 3; s++) {
-          var si = el('img'); si.src = A + (s < ep.stars ? 'i-star.png' : 'i-star-off.png'); si.alt = '';
-          starsRow.appendChild(si);
-        }
-        card.appendChild(starsRow);
-        card.appendChild(el('div', 'ch-meta', t('ch.pct', { n: ep.pct, c: num(ep.coins) })));
-        card.appendChild(el('div', 'ch-note', L(ep.note)));
-      } else if (ep.state === 'current') {
-        card.appendChild(el('span', 'ch-state', t('ch.mission')));
-        card.appendChild(el('div', 'ch-meta', t('ch.rewardLine', { n: ep.coins })));
-        card.appendChild(el('div', 'ch-note', L(ep.note)));
+        chip.appendChild(ck);
+        chip.appendChild(el('span', null, t('ch.doneState')));
+        card.appendChild(chip);
+      } else if (st === 'current') {
+        card.appendChild(el('span', 'ch-state', t('ch.current')));
         var go = el('button', 'ch-go');
         go.type = 'button';
         var pi = el('img'); pi.src = A + 'i-play.png'; pi.alt = '';
         go.appendChild(pi);
         go.appendChild(el('span', null, t('ch.go')));
-        go.addEventListener('click', function (ev) { ev.stopPropagation(); startFromChapter(); });
+        go.addEventListener('click', function (ev) { ev.stopPropagation(); location.href = 'story.html'; });
         card.appendChild(go);
       } else {
         var lk = el('span', 'ch-state');
@@ -1752,37 +1760,45 @@
         lk.appendChild(li);
         lk.appendChild(el('span', null, t('ch.locked')));
         card.appendChild(lk);
-        card.appendChild(el('div', 'ch-note', ep.end ? t('ch.end') : t('ch.need', { n: ep.need })));
       }
 
-      card.addEventListener('click', function () { episodeModal(ep); });
+      card.appendChild(el('div', 'ch-note', t('ch.target', { n: stage.target })));
+      card.addEventListener('click', function () { stageModal(i); });
       box.appendChild(card);
     });
   }
 
-  function episodeModal(ep) {
+  function stageModal(i) {
+    var stage = CHAPTER_STAGES[i];
+    var st = stageState(i);
     var nodes = [];
-    nodes.push(mrow(t('ch.listTitle'), L(ep.t)));
-    if (ep.state === 'done') {
-      nodes.push(mrow(t('ch.doneState'), ep.stars + '/3'));
-      nodes.push(mrow(t('ch.pct', { n: ep.pct, c: num(ep.coins) }).split('·')[0], t('ch.points')));
-      nodes.push(mrow(t('ch.note') || '', L(ep.note)));
-      nodes.push(el('p', null, L(ep.note)));
-    } else if (ep.state === 'current') {
-      nodes.push(mrow(t('ch.mission'), t('ch.rewardLine', { n: ep.coins })));
-      nodes.push(mrow(t('ch.panel'), t('ch.found') + ' ' + CHAPTER.found + '/' + CHAPTER.total));
-      nodes.push(mbutton(t('ch.start'), 'db-cta', function () { closeModal(); startFromChapter(); }));
-    } else {
-      nodes.push(mrow(t('ch.locked'), ep.end ? t('ch.end') : t('ch.need', { n: ep.need })));
+    nodes.push(mrow(t('ch.listTitle'), L(stage.t)));
+    nodes.push(mrow(t('ch.status'), st === 'done' ? t('ch.doneState') : st === 'current' ? t('ch.current') : t('ch.locked')));
+    nodes.push(mrow(t('ch.targetLbl'), String(stage.target)));
+    if (st === 'current') {
+      nodes.push(el('p', null, t('ch.storyHint')));
+      nodes.push(mbutton(t('ch.go'), 'db-cta', function () { location.href = 'story.html'; }));
+    } else if (st === 'locked') {
       nodes.push(el('p', null, t('ch.lockedNote')));
     }
-    openModal(L(ep.t), nodes);
+    openModal(L(stage.t), nodes);
   }
 
-  function startFromChapter() {
-    state.ci = 0;
-    resetCase();
-    setView('board');
+  /* the player's real position in the chapter, read from the record Story Mode writes.
+     Nothing signed in, no record, or a failed read all leave the chapter empty. */
+  function loadChapterProgress() {
+    var me = '';
+    try { me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase(); } catch (e) {}
+    if (!me || me === 'زائر' || me === 'guest' || me === 'unknown') return;
+    fetch('https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com/story_progress/' + encodeURIComponent(me) + '/' + CHAPTER_ID + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (p) {
+        var n = p ? Number(p.completedStages) : 0;
+        if (!isFinite(n) || n <= 0) return;
+        CHAPTER.done = Math.max(0, Math.min(CHAPTER.total, Math.floor(n)));
+        renderChapter();
+      })
+      .catch(function () {});
   }
 
   /* ---------------- view switching ---------------- */
@@ -1878,6 +1894,7 @@
   applyLang(lang);
   if (qs.get('view') === 'chapter') setView('chapter'); else startTimer();
   setTimeout(drawStrings, 200);
+  loadChapterProgress();
 })();
 
 </script>
