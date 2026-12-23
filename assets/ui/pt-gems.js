@@ -9,12 +9,11 @@
    and so it keeps that page's own coins-chip styling). This file only does
    two things:
 
-     1. fills every [data-gem-bal] slot from users_data/<user>/gems, live, so
-        the number changes without a reload — 0 for a signed-out visitor, the
-        same way the coins chip already shows 0;
-     2. keeps the chip's label (title + aria-label, and the visible
-        [data-gem-lbl] where the page's coins chip has a word next to it) in
-        step with the page's Arabic/English switch.
+     1. reads every [data-gem-bal] from the live users_data/<user>/gems node;
+        signed-in chips show a short loading mark until Firebase returns, while
+        signed-out visitors keep the site's normal 0 balance;
+     2. rebinds when the local sign-in changes so a later login cannot leave
+        the chip stuck at its signed-out value.
 
    Page switches all set <html lang>, so watching that attribute is enough to
    cover every page's own switch without hooking each one.
@@ -51,8 +50,9 @@
   }
 
   function paintValue(n) {
+    var text = typeof n === 'string' ? n : fmt(n);
     var i, els = document.querySelectorAll('[data-gem-bal]');
-    for (i = 0; i < els.length; i++) { els[i].textContent = fmt(n); }
+    for (i = 0; i < els.length; i++) { els[i].textContent = text; }
   }
 
   function paintLabels() {
@@ -82,10 +82,62 @@
     sync();
   }
 
+  var activeUser = null;
+  var dbModule = null;
+  var unsubscribe = null;
+  var importPromise = null;
+  var shared;
+  try {
+    shared = SELF && SELF.src ? new URL('../../firebase-shared.js', SELF.src).href : './firebase-shared.js';
+  } catch (e) {
+    shared = './firebase-shared.js';
+  }
+
+  function storedUser() {
+    var user = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+    return !user || user === 'زائر' || user === 'unknown' ? '' : user;
+  }
+
+  function listenTo(user) {
+    if (!user || user !== activeUser || !dbModule) return;
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    paintValue('…');
+    unsubscribe = dbModule.onValue(
+      dbModule.ref(dbModule.db, 'users_data/' + user + '/gems'),
+      function (snap) {
+        if (user === activeUser) paintValue(snap && typeof snap.val === 'function' ? snap.val() : 0);
+      },
+      function () {
+        if (user === activeUser) paintValue('—');
+      }
+    );
+  }
+
+  function loadDatabase() {
+    if (dbModule) { listenTo(activeUser); return; }
+    if (importPromise) return;
+    importPromise = import(shared).then(function (m) {
+      dbModule = m;
+      importPromise = null;
+      if (activeUser) listenTo(activeUser);
+    }).catch(function () {
+      importPromise = null;
+      paintValue('—');
+    });
+  }
+
+  function syncUser(force) {
+    var user = storedUser();
+    if (user === activeUser && !force) return;
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    activeUser = user;
+    if (!user) { paintValue(0); return; }
+    paintValue('…');
+    loadDatabase();
+  }
+
   function start() {
     paintLabels();
-    paintValue(0);
-
     var list = chips(), i;
     for (i = 0; i < list.length; i++) { mirror(list[i]); }
 
@@ -96,22 +148,19 @@
       });
     }
     document.addEventListener('pt:lang', paintLabels);
-
-    var user = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-    if (!user || user === 'زائر' || user === 'unknown') { return; }
-
-    var shared;
-    try {
-      shared = SELF && SELF.src ? new URL('../../firebase-shared.js', SELF.src).href : './firebase-shared.js';
-    } catch (e) {
-      shared = './firebase-shared.js';
-    }
-
-    import(shared).then(function (m) {
-      m.onValue(m.ref(m.db, 'users_data/' + user + '/gems'), function (snap) {
-        paintValue(snap && typeof snap.val === 'function' ? snap.val() : 0);
-      });
-    }).catch(function () { /* no database on this page: the chip keeps its 0 */ });
+    window.addEventListener('pt:auth-changed', function () { syncUser(true); });
+    window.addEventListener('storage', function (event) {
+      if (!event.key || event.key === 'loggedInUser') syncUser(true);
+    });
+    window.addEventListener('focus', function () { syncUser(true); });
+    window.addEventListener('online', function () { syncUser(true); });
+    window.setInterval(function () { syncUser(false); }, 1000);
+    window.addEventListener('pt:gems-balance', function (event) {
+      var detail = event.detail || {};
+      if (detail.user && String(detail.user).trim().toLowerCase() !== activeUser) return;
+      if (detail.gems != null) paintValue(detail.gems);
+    });
+    syncUser(true);
   }
 
   if (document.readyState === 'loading') {
