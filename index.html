@@ -22,7 +22,10 @@
   <meta name="description" content="Movie, series and general-knowledge quizzes. Play solo, beat your friends in live 1v1 duels, or join a room.">
 
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<!-- Cairo is self-hosted in pwa-native.css (assets/ui/fonts/*.woff2, byte-identical to the
+     Google files this page used to fetch). Dropping the fonts.googleapis.com stylesheet
+     removes one render-blocking third-party request and two extra origins on every load. -->
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <!-- PWA Meta Tags -->
 <meta name="theme-color" content="#0B0D14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -362,7 +365,7 @@
   }
 </style>
 </head>
-<body>
+<body class="is-guest">
 <!-- First paint: the homepage shows a skeleton until the auth check resolves. -->
 <div id="ptBoot" aria-hidden="true">
   <div class="pt-boot-nav"></div>
@@ -425,7 +428,6 @@
   <details class="menu-group">
     <summary class="menu-group-head" data-icon="puzzle"><span class="menu-label" data-ar="الكويزات والأدوات" data-en="Quizzes & Tools">الكويزات والأدوات</span><span class="chev"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-chevron-down"/></svg></span></summary>
     <div class="menu-group-body">
-      <a href="community-quizzes.html" class="menu-item" data-icon="globe"><span class="menu-label" data-ar="كويزات المجتمع" data-en="Community Quizzes">كويزات المجتمع</span></a>
       <a href="quiz-builder.html" class="menu-item" data-icon="hammer"><span class="menu-label" data-ar="اعمل كويزك" data-en="Create Quiz">اعمل كويزك</span></a>
       <a href="movie-genie.html" class="menu-item" data-icon="sparkles"><span class="menu-label" data-ar="قارئ الأفلام" data-en="Movie Genie">قارئ الأفلام</span></a>
       <a href="assistant.html" class="menu-item" data-icon="bot"><span class="menu-label" data-ar="المساعد" data-en="Assistant">المساعد</span></a>
@@ -448,7 +450,6 @@
     <div class="menu-group-body">
       <a href="profile.html" class="menu-item" data-icon="user"><span class="menu-label" data-ar="بروفايلي" data-en="Profile">بروفايلي</span></a>
       <a href="comments.html" class="menu-item" data-icon="messages-square"><span class="menu-label" data-ar="المجتمع" data-en="Community">المجتمع</span></a>
-      <a href="chat.html" class="menu-item" id="chatMenuBtn"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-message"/></svg> <span data-ar="الشات الجماعي" data-en="Global Chat">الشات الجماعي</span></a>
       <a href="inbox.html" class="menu-item" data-icon="inbox"><span class="menu-label" data-ar="صندوق الرسائل" data-en="Inbox">صندوق الرسائل</span></a>
       <a href="notifications.html" class="menu-item" data-icon="bell"><span class="menu-label" data-ar="الإشعارات" data-en="Notifications">الإشعارات</span></a>
       <div class="menu-social">
@@ -565,25 +566,13 @@
       </div>
     </div>
 
-    <section class="pt-chat" aria-label="الدردشة المباشرة">
-      <header class="pt-chat-head">
-        <span class="pt-live"><img src="assets/ui/badge-live.png" alt=""><b>LIVE</b></span>
-        <h2 data-ar="الدردشة المباشرة" data-en="Live chat">الدردشة المباشرة</h2>
-        <span class="pt-chat-viewers"><b id="chatViewers">0</b> <span data-ar="مشاهدين" data-en="viewers">مشاهدين</span></span>
-      </header>
-      <ul class="pt-chat-list" id="ptChatList" aria-live="polite"></ul>
-      <form class="pt-chat-form" id="ptChatForm">
-        <input id="ptChatInput" type="text" maxlength="300" autocomplete="off" placeholder="اكتب رسالة هنا..." data-ph-ar="اكتب رسالة هنا..." data-ph-en="Type a message here...">
-        <button class="pt-chat-send" type="submit" data-ar="إرسال" data-en="Send">إرسال</button>
-      </form>
-    </section>
   </aside>
 
   <!-- Existing live event cards arranged as a responsive homepage carousel. -->
 
   <section class="home-hero-carousel" aria-label="Homepage highlights">
   <div id="worldBossWidget" class="boss-card">
-      <div class="boss-art" aria-hidden="true"><img class="boss-dragon" src="assets/ui/dragon-mascot.png" alt="" width="612" height="620" decoding="async" fetchpriority="high"></div>
+      <div class="boss-art" aria-hidden="true"><img class="boss-dragon" src="assets/ui/dragon-mascot.png" alt="" width="612" height="620" loading="lazy" decoding="async"></div>
       <div class="boss-body">
           <div class="boss-top">
               <h2 class="boss-title"><span class="boss-title-text"><span data-ar="تحدي الزعيم العالمي:" data-en="World Boss Challenge:">تحدي الزعيم العالمي:</span> <span id="bossName" data-ar="جاري التحميل..." data-en="Loading...">جاري التحميل...</span></span></h2>
@@ -693,10 +682,10 @@
   </div>
 
   <div class="grid-container" id="cards-container">
-    <a href="Conjuring Quiz.html" class="quiz-card" data-quiz-key="conjuring" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/The Conjuring.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">The Conjuring</h2><span class="quiz-card-meta" data-ar="20 سؤال • 3 أجزاء" data-en="20 questions · 3 parts">20 سؤال • 3 أجزاء</span></a>
-    <a href="FNAF Quiz.html" class="quiz-card" data-quiz-key="fnaf" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/FNAF.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">FNAF</h2><span class="quiz-card-meta" data-ar="20 سؤال • 2 أجزاء" data-en="20 questions · 2 parts">20 سؤال • 2 أجزاء</span></a>
-    <a href="The Nun Quiz.html" class="quiz-card" data-quiz-key="thenun" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/The Nun.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">The Nun</h2><span class="quiz-card-meta" data-ar="20 سؤال • 2 أجزاء" data-en="20 questions · 2 parts">20 سؤال • 2 أجزاء</span></a>
-    <a href="Annabelle Quiz.html" class="quiz-card" data-quiz-key="annabelle" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Annabelle.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">Annabelle</h2><span class="quiz-card-meta" data-ar="20 سؤال • 3 أجزاء" data-en="20 questions · 3 parts">20 سؤال • 3 أجزاء</span></a>
+    <a href="Conjuring Quiz.html" class="quiz-card" data-quiz-key="conjuring" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/The Conjuring.jpg" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></span><h2 class="card-title">The Conjuring</h2><span class="quiz-card-meta" data-ar="20 سؤال • 3 أجزاء" data-en="20 questions · 3 parts">20 سؤال • 3 أجزاء</span></a>
+    <a href="FNAF Quiz.html" class="quiz-card" data-quiz-key="fnaf" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/FNAF.jpg" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></span><h2 class="card-title">FNAF</h2><span class="quiz-card-meta" data-ar="20 سؤال • 2 أجزاء" data-en="20 questions · 2 parts">20 سؤال • 2 أجزاء</span></a>
+    <a href="The Nun Quiz.html" class="quiz-card" data-quiz-key="thenun" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/The Nun.jpg" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></span><h2 class="card-title">The Nun</h2><span class="quiz-card-meta" data-ar="20 سؤال • 2 أجزاء" data-en="20 questions · 2 parts">20 سؤال • 2 أجزاء</span></a>
+    <a href="Annabelle Quiz.html" class="quiz-card" data-quiz-key="annabelle" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Annabelle.jpg" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.remove()"></span><h2 class="card-title">Annabelle</h2><span class="quiz-card-meta" data-ar="20 سؤال • 3 أجزاء" data-en="20 questions · 3 parts">20 سؤال • 3 أجزاء</span></a>
     <a href="Train to Busan Quiz.html" class="quiz-card" data-quiz-key="traintobusan" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/busan.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">Train to Busan</h2><span class="quiz-card-meta" data-ar="20 سؤال • 2 أجزاء" data-en="20 questions · 2 parts">20 سؤال • 2 أجزاء</span></a>
     <a href="Scream Quiz.html" class="quiz-card" data-quiz-key="scream" data-category="horror"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Scream.jpeg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">Scream</h2><span class="quiz-card-meta" data-ar="20 سؤال • 3 أجزاء" data-en="20 questions · 3 parts">20 سؤال • 3 أجزاء</span></a>
 
@@ -836,9 +825,14 @@
   };
 
   onAuthStateChanged(auth, async (user) => {
+      /* Auth has resolved, so the first-paint skeleton has done its job. It used to stay on
+         the page for 9s when nobody was signed in, which left an empty placeholder grid
+         under the login card and a page that scrolled to 1676px. */
+      const bootEl = document.getElementById('ptBoot'); if (bootEl) bootEl.remove();
       const restrictedArea = document.getElementById('restrictedArea');
       if (restrictedArea) restrictedArea.style.display = 'none';
       if (user) {
+          document.body.classList.remove('is-guest');
           const username = user.email.split('@')[0].toLowerCase();
           localStorage.setItem('loggedInUser', username);
           document.getElementById('authScreen').style.display = 'none';
@@ -855,6 +849,7 @@
           }
           if(!settingsLoaded) { loadUserSettings(username); settingsLoaded = true; }
       } else {
+          document.body.classList.add('is-guest');
           localStorage.removeItem('loggedInUser');
           document.getElementById('authScreen').style.display = 'flex';
           document.getElementById('mainContent').style.display = 'none';
@@ -1291,6 +1286,10 @@
       else el.innerText = currentLang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
     });
     document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+    /* the short phone placeholder is rebuilt by the homepage IIFE on resize */
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
     const langBtn = document.getElementById('langBtn');
     const authLangBtn = document.getElementById('authLangBtn');
     const textBtn = currentLang === 'ar' ? 'EN' : 'AR';
@@ -1446,74 +1445,10 @@
     listenToWorldBoss();
 </script>
 <script>
-/* Homepage live chat + profile rail. Reads the same Firebase node as chat.html
-   (global_chat) so the panel carries real messages, and mirrors the coin/level/XP
-   values the page already loads into the rail. */
+/* Homepage profile rail. Mirrors the coin/level/XP values the page already loads
+   into the rail. (The live-chat strip that used to sit under it was removed with
+   the global chat page it mirrored - it read the same global_chat node.) */
 (function () {
-  var LIST = document.getElementById('ptChatList');
-  if (!LIST) return;
-  var FORM = document.getElementById('ptChatForm');
-  var INPUT = document.getElementById('ptChatInput');
-  var VIEWERS = document.getElementById('chatViewers');
-  var me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase() || 'guest';
-  var isEn = function () { return localStorage.getItem('lang') === 'en'; };
-  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function hhmm(ts) { try { return new Date(ts || Date.now()).toLocaleTimeString(isEn() ? 'en-US' : 'ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
-  function initial(n) { return String(n || '?').trim().charAt(0).toUpperCase(); }
-  function render(rows) {
-    var items = rows.slice(-14);
-    if (!items.length) {
-      LIST.innerHTML = '<li class="pt-chat-empty">' + (isEn() ? 'No messages yet - start talking' : 'لسه مفيش رسائل - ابدأ الكلام') + '</li>';
-      return;
-    }
-    LIST.innerHTML = items.map(function (m) {
-      var name = m.sender || '?';
-      var mine = String(name).toLowerCase() === me;
-      return '<li class="pt-chat-msg' + (mine ? ' is-me' : '') + '">'
-        + '<span class="pt-chat-ava">' + esc(initial(name)) + '</span>'
-        + '<div class="pt-chat-bubble"><div class="pt-chat-meta"><b>' + esc(name) + '</b><time>' + hhmm(m.time) + '</time></div>'
-        + '<p>' + esc(m.text || '') + '</p></div></li>';
-    }).join('');
-    LIST.scrollTop = LIST.scrollHeight;
-  }
-  var tries = 0;
-  var boot = setInterval(function () {
-    tries++;
-    if (window.db && window.ref && window.onValue) {
-      clearInterval(boot);
-      try {
-        window.onValue(window.ref(window.db, 'global_chat'), function (snap) {
-          var v = snap.val() || {}, rows = [];
-          Object.keys(v).forEach(function (k) {
-            var m = v[k];
-            if (m && typeof m === 'object' && !m.deleted && (m.text || '').trim()) rows.push(m);
-          });
-          rows.sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
-          render(rows);
-          if (VIEWERS) { var s = {}; rows.slice(-40).forEach(function (m) { s[m.sender] = 1; }); VIEWERS.textContent = Object.keys(s).length; }
-        }, function () {});
-      } catch (e) {}
-    } else if (tries > 60) { clearInterval(boot); }
-  }, 250);
-
-  if (FORM) {
-    FORM.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var text = (INPUT.value || '').trim();
-      if (!text) return;
-      if (!(window.db && window.ref && window.set)) {
-        if (window.showToast) window.showToast(isEn() ? 'Chat is not available right now' : 'الشات مش متاح دلوقتي', 'error');
-        return;
-      }
-      INPUT.value = '';
-      var key = 'm' + Date.now() + Math.random().toString(36).slice(2, 7);
-      window.set(window.ref(window.db, 'global_chat/' + key), { sender: me, text: text.slice(0, 300), time: Date.now(), type: 'text' })
-        .catch(function () { if (window.showToast) window.showToast(isEn() ? 'Could not send that' : 'مش عارف أبعت الرسالة', 'error'); });
-    });
-  }
-  function ph() { if (!INPUT) return; INPUT.placeholder = (isEn() ? INPUT.getAttribute('data-ph-en') : INPUT.getAttribute('data-ph-ar')) || ''; }
-  ph(); setInterval(ph, 1500);
-
   function syncRail() {
     var coin = document.getElementById('navCoinValue'), c = document.getElementById('railCoins');
     if (coin && c && coin.textContent !== c.textContent) c.textContent = coin.textContent;
