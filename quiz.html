@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="assets/ui/pt-mode.js"></script>
+<link rel="stylesheet" href="assets/ui/pt-dialog.css">
+<script src="assets/ui/pt-dialog.js"></script>
+<script src="assets/ui/pt-sound.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>كويز - Plot Twist</title>
@@ -89,7 +92,7 @@
 </div>
 
 <div id="playScreen" class="play-screen">
-  <h1 id="quiz-title" style="font-size: 30px; margin-bottom: 20px; color:#ff0066;"></h1>
+  <h1 id="quiz-title" style="color:#ff0066;"></h1>
   <div class="progress"><div class="progress-bar" id="progress"></div></div>
   <div class="timer" id="timer">20</div>
   <div id="question" class="question"></div>
@@ -180,8 +183,7 @@
   const quizFound = !!(quizType && (allQuizzesData[quizType] || userQuiz));
 
   if (!quizFound) {
-      alert("كويز غير موجود!");
-      window.location.href = 'index.html';
+      ptAlert("كويز غير موجود!").then(function () { window.location.href = 'index.html'; });
   }
 
   // 2. إعدادات الكويز
@@ -191,11 +193,14 @@
   // تغيير شكل الكارت
   // pic/<key>.jpg does not exist for most keys (files are mixed case), so map
   // each quiz key to the poster file that is actually on disk.
+  const QUIZ_TITLES = {'ahmedwaahmed': 'Ahmed Wa Ahmed', 'akhyfok': 'Akhy Fok El Shagara', 'annabelle': 'Annabelle', 'avatar': 'Avatar', 'avengers': 'Avengers', 'bahebak': 'Bahebak', 'barshama': 'Barshama', 'beitelruby': 'Beit El Ruby', 'birdsofprey': 'Birds of Prey', 'conjuring': 'The Conjuring', 'elaref': 'El Aref', 'eleskandarany': 'El Eskandarany', 'elharifa': 'El Harifa', 'elmamar': 'El Mamar', 'elmashroax': 'El Mashroa X', 'elserb': 'El Serb', 'elshater': 'El Shater', 'FNAF': 'FNAF', 'fall': 'Fall', 'fasel': 'Fasel', 'foolelseen': 'Fol El Seen', 'knivesout': 'Knives Out', 'mazerunner': 'Maze Runner', 'meratywzegty': 'Meraty W Zegty', 'meratyx': 'Meraty X', 'misterx': 'Mister X', 'nadielregal': 'Nadi El Regal', 'rambo': 'Rambo', 'restart': 'Restart', 'rockyelghalaba': 'Rocky El Ghalaba', 'scream': 'Scream', 'shako': 'Shako', 'shalaby': 'Shalaby', 'sikosiko': 'Siko Siko', 'spiderman': 'Spider-Man', 'SquidGame': 'Squid Game', 'tag': 'Tag', 'blueelephant': 'Blue Elephant', 'TheNun': 'The Nun', 'TrainToBusan': 'Train to Busan', 'venom': 'Venom', 'Wednesday': 'Wednesday', 'weshxwesh': 'Wesh X Wesh'};
   const QUIZ_POSTERS = {'ahmedwaahmed': 'pic/Ahmed Wa Ahmed.jpeg', 'akhyfok': 'pic/Akhy Fok El Shagara.jpeg', 'annabelle': 'pic/Annabelle.jpg', 'avatar': 'pic/Avatar.jpeg', 'avengers': 'pic/Avengers.jpeg', 'bahebak': 'pic/Bahebak.jpg', 'barshama': 'pic/Barshama.jpeg', 'beitelruby': 'pic/Beit El Ruby.jpeg', 'birdsofprey': 'pic/Birds of Prey.jpeg', 'conjuring': 'pic/The Conjuring.jpg', 'elaref': 'pic/El Aref.jpeg', 'eleskandarany': 'pic/El Eskandarany.jpeg', 'elharifa': 'pic/Harifa.jpeg', 'elmamar': 'pic/El Mamar.jpeg', 'elmashroax': 'pic/El Mashroa X.jpg', 'elserb': 'pic/El Serb.jpeg', 'elshater': 'pic/El Shater.jpeg', 'FNAF': 'pic/FNAF.jpg', 'fall': 'pic/Fall.jpeg', 'fasel': 'pic/Fasel.jpg', 'foolelseen': 'pic/Fol El Seen.jpg', 'knivesout': 'pic/Knives Out.jpeg', 'mazerunner': 'pic/Maze Runner.jpeg', 'meratywzegty': 'pic/Meraty W Zegty.jpeg', 'meratyx': 'pic/Meraty X.jpg', 'misterx': 'pic/Mister X.jpeg', 'nadielregal': 'pic/Nadi El Regal.jpg', 'rambo': 'pic/Rambo.jpg', 'restart': 'pic/Restart.jpg', 'rockyelghalaba': 'pic/Rocky El Ghalaba.jpg', 'scream': 'pic/Scream.jpeg', 'shako': 'pic/Shako.jpeg', 'shalaby': 'pic/Shalaby.jpeg', 'sikosiko': 'pic/Siko Siko.jpeg', 'spiderman': 'pic/Spider-Man.jpeg', 'SquidGame': 'pic/Squid Game.jpg', 'tag': 'pic/Tag.jpg', 'blueelephant': 'pic/Blue Elephant.jpg', 'TheNun': 'pic/The Nun.jpg', 'TrainToBusan': 'pic/busan.jpg', 'venom': 'pic/Venom.jpeg', 'Wednesday': 'pic/Wednesday.jpg', 'weshxwesh': 'pic/Wesh X Wesh.jpeg'};
   const themeColor = quizType === 'FNAF' ? '#ff0000' : (quizType === 'Wednesday' ? '#b17edb' : '#ff0066');
-  document.getElementById('main-title').innerText = quizType;
+  /* the heading is the quiz's name, never its internal key ('venom', 'conjuring') */
+  var quizDisplayTitle = (userQuiz && userQuiz.title) || QUIZ_TITLES[quizType] || quizType;
+  document.getElementById('main-title').innerText = quizDisplayTitle;
   document.getElementById('main-title').style.color = themeColor;
-  document.getElementById('quiz-title').innerText = quizType;
+  document.getElementById('quiz-title').innerText = quizDisplayTitle;
   document.getElementById('quiz-title').style.color = themeColor;
   document.getElementById('soloCard').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${QUIZ_POSTERS[quizType] || 'pic/Logo.png'}')`;
   document.getElementById('challengeCard').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${QUIZ_POSTERS[quizType] || 'pic/Logo.png'}')`;
@@ -219,6 +224,7 @@
   [sndCorrect, sndWrong, sndTick].forEach(a => { a.preload = 'auto'; a.load(); });
 
   let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
+  let isPaused = false;
   let isChallengeMode = false; let isSpeedrun = false;
   let myRoomCode = null; let myRole = null;
 
@@ -256,7 +262,15 @@
     });
   }
 
-  function sendChallenge(friendName) { closeChallengeModal(); alert(currentLang === 'en' ? `Challenge sent to ${friendName}!` : `تم إرسال الدعوة لـ ${friendName}!`); startGame('challenge'); }
+  /* A friend pick used to claim the invite was sent (nothing was) and then bounce
+     the player to index.html three seconds after the last question. Nothing is
+     sent, so nothing is claimed: the quiz starts, and the result screen offers to
+     send the score to the friend the player picked. */
+  function sendChallenge(friendName) {
+    closeChallengeModal();
+    window.ptChallengeFriend = friendName || '';
+    startGame('solo');
+  }
 
   function createRoom() {
     const code = Math.random().toString(36).substring(2, 8).toUpperCase(); myRoomCode = code; myRole = 'player1'; isChallengeMode = true;
@@ -271,20 +285,20 @@
 
   function joinRoom() {
     const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
-    if (!code) { alert(currentLang === 'en' ? "Enter room code first!" : "اكتب كود الغرفة الأول!"); return; }
+    if (!code) { ptAlert(currentLang === 'en' ? "Enter room code first!" : "اكتب كود الغرفة الأول!"); return; }
     myRole = 'player2'; myRoomCode = code; isChallengeMode = true;
     window.get(window.ref(window.db, 'rooms/' + code)).then((snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.val();
         if (data.status === 'waiting') {
           window.update(window.ref(window.db, 'rooms/' + code), { status: 'playing' }).then(() => { document.getElementById('challengeModal').style.display = 'none'; startGame('challenge'); });
-        } else { alert(currentLang === 'en' ? "Room is full or game started." : "هذه الغرفة ممتلئة أو اللعبة بدأت بالفعل."); }
-      } else { alert(currentLang === 'en' ? "Invalid room code." : "كود الغرفة غير صحيح."); }
+        } else { ptAlert(currentLang === 'en' ? "Room is full or game started." : "هذه الغرفة ممتلئة أو اللعبة بدأت بالفعل."); }
+      } else { ptAlert(currentLang === 'en' ? "Invalid room code." : "كود الغرفة غير صحيح."); }
     });
   }
 
-  function startGame(mode) {
-    isSpeedrun = false;
+  function startGame(mode, speedrun) {
+    isSpeedrun = !!speedrun;
     isChallengeMode = (mode === 'challenge');
     currentQuestions = [...quizData.comprehensive]; 
     currentQuestions.sort(() => Math.random() - 0.5); 
@@ -295,7 +309,7 @@
     current = 0; score = 0; loadQuestion();
   }
 
-  function startSpeedrun() { startGame('solo'); isSpeedrun = true; }
+  function startSpeedrun() { startGame('solo', true); }
 
   function loadQuestion() {
     answered = false; timeLeft = isSpeedrun ? 5 : 20; 
@@ -318,10 +332,27 @@
     document.getElementById('score').innerText = currentLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
     document.getElementById('next').style.display = 'none';
     document.getElementById('progress').style.width = ((current) / currentQuestions.length * 100) + '%';
-    clearInterval(timerInterval); timerInterval = setInterval(updateTimer, 1000); updateTimer();
+    clearInterval(timerInterval); if (isPaused) return; timerInterval = setInterval(updateTimer, 1000); updateTimer();
   }
 
+  /* the pause button on the play screen (quiz-play.js) stops the clock here, so
+     the seconds a player spends paused are never counted against them */
+  window.ptQuizPause = {
+    set: function (on) {
+      on = !!on;
+      if (isPaused === on) return isPaused;
+      isPaused = on;
+      if (on) { clearInterval(timerInterval); timerInterval = null; }
+      else if (!answered && timeLeft > 0) { clearInterval(timerInterval); timerInterval = setInterval(updateTimer, 1000); }
+      try { document.dispatchEvent(new CustomEvent('pt-quiz-pause', { detail: { paused: isPaused } })); } catch (e) {}
+      return isPaused;
+    },
+    toggle: function () { return window.ptQuizPause.set(!isPaused); },
+    isPaused: function () { return isPaused; }
+  };
+
   function updateTimer() {
+    if (isPaused) return;
     const timerEl = document.getElementById('timer'); timerEl.innerText = `${timeLeft}`;
     /* an assistant froze or stopped the clock: hold the same second, then resume */
     if (ptTimerStopped || ptFreezeTicks > 0) {
@@ -424,6 +455,7 @@
         <p style="color:var(--text-color); font-size:22px;">${currentLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${score} / ${currentQuestions.length}</p>
         <p style="color:#ffcc00; font-size:18px; margin-top:10px; font-weight:bold;">${currentLang === 'en' ? 'High Score' : 'أعلى نتيجة'}: ${realHighScore}</p>
         
+        ${window.ptChallengeFriend ? `<p style="color:#ffcc00; font-size:17px; margin:14px 0 0; font-weight:bold;">${currentLang === 'en' ? 'Now send it to ' + window.ptChallengeFriend + ':' : 'دلوقتي ابعتها لـ ' + window.ptChallengeFriend + ':'}</p>` : ''}
         <div class="share-container">
             <div class="share-title">${currentLang === 'en' ? 'Share your result with friends!' : 'شارك نتيجتك مع أصحابك!'}</div>
             <div class="share-buttons">
@@ -444,8 +476,8 @@
   }
 
   window.shareResult = function(platform) {
-    const quizName = currentSaveKey.toUpperCase();
-    const text = currentLang === 'en' ? `I scored ${score}/${currentQuestions.length} on the ${quizName} quiz on Quiz Hub! Can you beat my score? ` : `لقد حصلت على ${score}/${currentQuestions.length} في كويز ${quizName} على Quiz Hub! هل يمكنك التغلب علي؟ `;
+    const quizName = quizDisplayTitle;
+    const text = currentLang === 'en' ? `I scored ${score}/${currentQuestions.length} on the ${quizName} quiz on Plot Twist! Can you beat my score? ` : `حصلت على ${score}/${currentQuestions.length} في كويز ${quizName} على Plot Twist! تقدر تكسر رقمي؟ `;
     const url = window.location.href;
     const encodedText = encodeURIComponent(text);
     const encodedUrl = encodeURIComponent(url);
@@ -454,8 +486,8 @@
     else if (platform === 'telegram') window.open(`https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`, '_blank');
     else if (platform === 'facebook') window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`, '_blank');
     else if (platform === 'twitter') window.open(`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`, '_blank');
-    else if (platform === 'native' && navigator.share) navigator.share({ title: 'Quiz Hub', text: text, url: url }).catch(console.error);
-    else alert(currentLang === 'en' ? "Sharing is not supported on this browser." : "المشاركة غير مدعومة في هذا المتصفح.");
+    else if (platform === 'native' && navigator.share) navigator.share({ title: 'Plot Twist', text: text, url: url }).catch(console.error);
+    else ptAlert(currentLang === 'en' ? "Sharing is not supported on this browser." : "المشاركة غير مدعومة في هذا المتصفح.");
   }
 
   /* ==========================================================================
