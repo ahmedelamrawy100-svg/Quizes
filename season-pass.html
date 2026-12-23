@@ -1385,12 +1385,29 @@ function openVip() {
 }
 
 async function doBuyVip() {
-  const res = await buyVipPass();
+  let res;
+  try {
+    res = await buyVipPass();
+  } catch (e) {
+    toast(t('err'), 'bad');
+    return;
+  }
   if (res && res.error) {
     const msg = res.code === 'gems' ? t('vipNoGems') : res.error;
     toast(msg, 'bad');
     return;
   }
+  if (!res || !res.success) {
+    toast(t('err'), 'bad');
+    return;
+  }
+  state.wallet.gems = Number(res.gems) || 0;
+  if (state.walletRaw) state.walletRaw.gems = state.wallet.gems;
+  state.prog.isVip = true;
+  renderAll();
+  window.dispatchEvent(new CustomEvent('pt:gems-balance', {
+    detail: { user: currentUser, gems: state.wallet.gems }
+  }));
   toast(t('boughtVip'), 'ok');
   closeSheet();
 }
