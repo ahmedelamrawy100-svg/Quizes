@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <script src="assets/ui/pt-mode.js"></script>
+<script src="role-multi.js"></script>
+<script src="pricing.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>تذكرة الموسم - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
@@ -958,6 +960,12 @@ function ownedQty(it) {
   return Number((state.wallet.inventory || {})[it.id] || 0);
 }
 
+/* Owner pays nothing; Admin, Manager, Partner, Builder, Tester pay half (pricing.js) */
+function rankPrice(base) {
+  const n = Number(base) || 0;
+  return window.PTPricing ? window.PTPricing.price(n, window.PTPricing.cached().value) : n;
+}
+
 function itemHtml(it, wide) {
   const qty = ownedQty(it);
   const featured = it.id === 'box_legendary';
@@ -974,7 +982,7 @@ function itemHtml(it, wide) {
     '</div>' +
     '<img class="sp-item-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="58" height="58" loading="lazy">' +
     '<div class="sp-item-foot">' +
-      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(it.price) + '</b><span>' + t('coin') + '</span></span>' +
+      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(rankPrice(it.price)) + '</b><span>' + t('coin') + '</span></span>' +
       btn +
     '</div>' +
   '</article>';
@@ -1065,7 +1073,7 @@ function openBuy(id) {
   const body = '<div class="sp-row">' +
       '<img class="sp-row-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="44" height="44">' +
       '<div class="sp-row-txt"><b>' + esc(en ? it.en : it.ar) + '</b><span>' + esc(en ? it.de : it.da) + '</span></div>' +
-      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(it.price) + '</b></span>' +
+      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(rankPrice(it.price)) + '</b></span>' +
     '</div>' +
     '<p class="sp-sheet-note">' + t('confirmNote') + '</p>' +
     '<div style="display:flex;gap:8px;justify-content:flex-end">' +
@@ -1076,9 +1084,10 @@ function openBuy(id) {
 }
 
 async function doBuy(it) {
+  const cost = rankPrice(it.price);
   if (state.demo) {
-    if (state.wallet.coins < it.price) { toast(t('noCoins'), 'bad'); return; }
-    state.wallet.coins -= it.price;
+    if (state.wallet.coins < cost) { toast(t('noCoins'), 'bad'); return; }
+    state.wallet.coins -= cost;
     if (it.cat === 'frames') state.wallet.ownedThemes[it.id] = true;
     else state.wallet.inventory[it.id] = Number(state.wallet.inventory[it.id] || 0) + 1;
     toast(t('bought'), 'ok'); closeSheet(); renderTop(); renderShop(); return;
@@ -1087,8 +1096,8 @@ async function doBuy(it) {
   try {
     const res = await runTransaction(ref(db, 'users_data/' + currentUser + '/coins'), (c) => {
       const v = Number(c || 0);
-      if (v < it.price) return;
-      return v - it.price;
+      if (v < cost) return;
+      return v - cost;
     });
     if (!res || !res.committed) { toast(t('noCoins'), 'bad'); return; }
     if (it.cat === 'frames') {
@@ -1160,7 +1169,7 @@ function seasonIsOver() {
 function openVip() {
   if (seasonIsOver()) { toast(t('endNote'), 'bad'); return; }
   if (state.prog.isVip) { openSheet(t('vipTitle'), t('passSub'), '<p class="sp-sheet-note">' + t('vipActiveTxt') + '</p>'); return; }
-  const price = Number((state.season && state.season.vipPrice) || 0);
+  const price = rankPrice(Number((state.season && state.season.vipPrice) || 0));
   const body = '<p class="sp-sheet-note">' + t('vipBuyTxt') + '</p>' +
     '<div class="sp-row"><img class="sp-row-art" src="assets/ui/sp-ic-frame-gold.png" alt="" width="44" height="44">' +
       '<div class="sp-row-txt"><b>' + t('vipPrice') + '</b><span>' + t('confirmNote') + '</span></div>' +
