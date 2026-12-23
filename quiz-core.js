@@ -1173,8 +1173,7 @@ window.initQuiz = function(config) {
                 const hearts = document.createElement('span');
                 hearts.className = 'quiz-heart-icons';
                 hearts.setAttribute('aria-hidden', 'true');
-                hearts.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>' + '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>' + '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 20.4S3.6 15.1 3.6 9.8A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.4 2.5c0 5.3-8.4 10.6-8.4 10.6z"/></svg>';
-                lives.append(livesLabel, hearts);
+                hearts.innerHTML = '<img src="assets/ui/heart.png" alt=""><img src="assets/ui/heart.png" alt=""><img src="assets/ui/heart.png" alt="">';                lives.append(livesLabel, hearts);
                 strip.appendChild(lives);
                 strip.appendChild(createQuizInertChip('تعزيز', 'Booster', '', '2×', '2×', 'quiz-boost-preview'));
 
