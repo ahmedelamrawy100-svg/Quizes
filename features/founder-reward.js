@@ -21,12 +21,19 @@
       transaction on the player's own node, so a second tab, a refresh or a
       retry after a dropped connection cannot pay twice.
 
-   4. NO INVENTED NUMBERS. The banner reads launch/founders/count live and shows
-      what the database says. If it cannot be read, the banner shows no number
-      at all instead of a guess.
+   4. NO INVENTED NUMBERS. The banner reads launch/founders/ecount live and
+      shows what the database says. If it cannot be read, the banner shows no
+      number at all instead of a guess.
+
+   5. NEW PLAYERS ONLY. The reward is for the people who arrive now, not for the
+      accounts that were already playing. Every account that existed on
+      2026-12-23 is exempt for good: no card, no claim, no slot, no place in the
+      count. See EXEMPT_NAMES and CUTOFF_MS below.
 
    What it writes:
-     launch/founders               { cap, count, claims: { <user>: {slot, at} } }
+     launch/founders               { cap, ecount, claims: { <user>: {slot, at} } }
+                                   (`count` in the same node is the pre-cutoff
+                                   counter, kept as history and never read)
      users_data/<user>             coins +1000, gems +500 and a founder marker,
                                    all in one transaction on that player's own
                                    node, guarded by the marker so it happens once
@@ -62,6 +69,101 @@ export function claimPath(user) {
   return NODE + '/claims/' + user;
 }
 
+/* ---------- who the campaign is for ---------- */
+
+/* Ahmed, Telegram 23 Dec 2026 23:54: he opened his own site and the card told
+   him he had already taken the reward. The reward was for the players who
+   arrive with the launch, not for the accounts that were already there, so
+   every account that existed when this shipped is out for good.
+
+   Two signals, and either one is enough to keep an account out:
+
+   1. EXEMPT_NAMES — the accounts that existed on 2026-12-23, read that night
+      from the live database, from both places an account can appear:
+      `users_data` and `usernames`. A name cannot be backdated by a clock, so
+      this is the signal that actually holds: an existing account cannot claim
+      by lying about when it was made.
+
+   2. CUTOFF_MS — the account's own creation time, which Firebase Auth keeps and
+      the browser cannot set (auth.currentUser.metadata.creationTime). Anything
+      born before the end of 23 December, Egypt time, is out even if its name is
+      not in the list above.
+
+   An account whose creation time cannot be read is not given the reward: "we
+   could not tell" is answered with nothing at all, never with a yes. */
+
+/* 2026-12-24 00:00 Egypt (EET, +02:00): the first instant of the day after the
+   cutoff. An account born at or after this is eligible. */
+export const CUTOFF_MS = Date.UTC(2026, 11, 23, 22, 0, 0);
+
+/* ---------- ADD AN EXEMPT ACCOUNT HERE ----------
+   One name per line, exactly as the account signs in (capitals are fine, they
+   are lowercased below). Adding one line is the whole change: from the moment
+   this ships, that account never sees the card, never takes a slot, is never
+   counted in the fifty and is never paid - whether it was made before the
+   cutoff or after it. Nothing else has to be touched.
+
+   The twelve below are the accounts that existed on 2026-12-23, read that night
+   from the live database: users_data held heba, mahmoud, ahmed1, abdallah,
+   layoutcheck, omar, husky, ahmed, youssef, instinct, abdomany2012 and the
+   stray node `achievements`; usernames held the same list minus the last two. */
+export const EXEMPT_NAMES = [
+  'heba',
+  'mahmoud',
+  'ahmed1',
+  'abdallah',
+  'layoutcheck',
+  'omar',
+  'husky',
+  'ahmed',
+  'youssef',
+  'instinct',
+  'abdomany2012',
+  'achievements'
+];
+
+export const EXEMPT = Object.freeze(EXEMPT_NAMES.reduce(function (box, name) {
+  const key = normalizeUser(name);
+  if (key) box[key] = 1;
+  return box;
+}, {}));
+
+export function isExempt(user) {
+  const u = normalizeUser(user);
+  return !!(u && EXEMPT[u]);
+}
+
+/* 'guest'   — nobody signed in: the card is read-only, no claim
+   'exempt'  — an existing account: no card, no claim, no slot
+   'unknown' — no readable creation time: the same, because nothing is knowable
+   'new'     — born after the cutoff: the only account that may claim */
+export function eligibility(user, createdAt) {
+  const u = normalizeUser(user);
+  if (!u) return 'guest';
+  if (EXEMPT[u]) return 'exempt';
+  const born = Number(createdAt);
+  if (!isFinite(born) || born <= 0) return 'unknown';
+  return born >= CUTOFF_MS ? 'new' : 'exempt';
+}
+
+/* The account's creation time in milliseconds. The Auth record is the first
+   answer and the only one a player cannot write; the signup record this site
+   keeps (users_data/<user>/joinedAt, written from now on) is the fallback for a
+   browser that does not expose the Auth metadata. Neither is invented: when
+   both are missing the answer is null, and null is not eligible. */
+async function resolveBorn(fb, user, opts) {
+  const given = opts && opts.createdAt != null ? Number(opts.createdAt) : NaN;
+  if (isFinite(given) && given > 0) return given;
+  if (fb && typeof fb.get === 'function') {
+    try {
+      const snap = await fb.get(fb.ref(fb.db, 'users_data/' + user + '/joinedAt'));
+      const v = snap && typeof snap.val === 'function' ? Number(snap.val()) : NaN;
+      if (isFinite(v) && v > 0) return v;
+    } catch (e) { /* no fallback available */ }
+  }
+  return null;
+}
+
 export function countOf(node) {
   const raw = node && typeof node === 'object' ? node.count : node;
   const n = Number(raw);
@@ -69,8 +171,20 @@ export function countOf(node) {
   return Math.min(CAP, Math.floor(n));
 }
 
+/* The counter the campaign runs on: places taken by eligible players only.
+   `count` in the same node is what the campaign reached before the cutoff; every
+   claim in it belongs to an account that is exempt now, so it is kept as history
+   and never read again. Two players who claim at the same instant still cannot
+   both take the last place: both transactions run against the committed node. */
+export function eligCountOf(node) {
+  const raw = node && typeof node === 'object' ? node.ecount : node;
+  const n = Number(raw);
+  if (!isFinite(n) || n < 0) return 0;
+  return Math.min(CAP, Math.floor(n));
+}
+
 export function remainingOf(node) {
-  return CAP - countOf(node);
+  return CAP - eligCountOf(node);
 }
 
 /* ---------- paying ---------- */
@@ -114,21 +228,30 @@ async function takeSlot(fb, user) {
     const claims = box.claims && typeof box.claims === 'object' ? box.claims : {};
 
     if (claims[user]) return;                       // this account already has one
-    const count = countOf(box);
-    if (count >= CAP) return;                       // all twenty are gone
+    const count = eligCountOf(box);
+    if (count >= CAP) return;                       // all fifty are gone
 
     const next = Object.assign({}, claims);
     next[user] = { slot: count + 1, at: Date.now(), paid: false };
-    return { cap: CAP, count: count + 1, claims: next };
+    /* every other field of the node is carried through: `count` (the pre-cutoff
+       counter) and anything else already written there stay exactly as they are */
+    return Object.assign({}, box, { cap: CAP, ecount: count + 1, claims: next });
   });
 }
 
-export async function claimFirst20(fb, user) {
+export async function claimFirst20(fb, user, opts) {
   const u = normalizeUser(user);
   if (!u) return { status: 'guest', remaining: null };
   if (!fb || !fb.ref || !fb.runTransaction || !fb.update) {
     throw new Error('founder reward: a firebase handle {db, ref, runTransaction, update, get} is required');
   }
+
+  /* an existing account, or one whose age cannot be read, is answered here,
+     before the database is touched: it takes no slot, moves no counter, and is
+     never told it claimed something */
+  const born = await resolveBorn(fb, u, opts);
+  const verdict = eligibility(u, born);
+  if (verdict !== 'new') return { status: verdict, remaining: null };
 
   const res = await takeSlot(fb, u);
   const node = res && res.snapshot ? res.snapshot.val() : null;
@@ -245,6 +368,9 @@ function esc(s) {
    number from the database, or null when it could not be read — in which case no
    number is shown anywhere. */
 export function bannerHTML(state, count, lang) {
+  /* an exempt account, and an account whose age could not be read, get no card
+     at all: nothing to claim, and no sentence about having claimed */
+  if (state === 'exempt' || state === 'unknown') return '';
   const L = TEXT[langOf(lang)];
   const known = typeof count === 'number' && isFinite(count);
   const used = known ? Math.max(0, Math.min(CAP, count)) : null;
@@ -310,7 +436,12 @@ export function bannerHTML(state, count, lang) {
 }
 
 /* Paint the banner into `el`, claim once, then keep the number live. Returns the
-   claim result so the caller can react (the homepage adds the founder ring). */
+   claim result so the caller can react (the homepage adds the founder ring).
+
+   `opts.createdAt` is the account's own creation time in milliseconds, taken
+   from the Firebase Auth record by the caller. Without it the module falls back
+   to the signup record in the database, and without either the account is not
+   eligible - see resolveBorn. */
 export async function mountFirst20(opts) {
   const fb = opts && opts.fb;
   const el = opts && opts.el;
@@ -323,6 +454,16 @@ export async function mountFirst20(opts) {
   const onState = typeof opts.onState === 'function' ? opts.onState : null;
 
   function paint() {
+    /* nothing to draw and nothing to say for an exempt account, or one whose
+       age could not be read: the card stays out of the page */
+    if (state === 'exempt' || state === 'unknown') {
+      el.innerHTML = '';
+      el.hidden = true;
+      if (onState) {
+        try { onState(state, null); } catch (e) { /* a caller's error is not the banner's */ }
+      }
+      return;
+    }
     el.innerHTML = bannerHTML(state, count, lang);
     el.hidden = false;
     /* a founder's own card carries the ring the site will show them everywhere */
@@ -335,22 +476,34 @@ export async function mountFirst20(opts) {
     }
   }
 
+  /* who this is comes before anything is drawn: an exempt account, or one whose
+     creation time cannot be read, never sees the card, so it can never be told
+     it claimed something it never had, and its visit never moves the counter */
+  let born = null;
+  if (user) born = await resolveBorn(fb, user, opts);
+  const verdict = user ? eligibility(user, born) : 'guest';
+  if (verdict === 'exempt' || verdict === 'unknown') {
+    state = verdict;
+    paint();
+    return { status: verdict, remaining: null };
+  }
+
   paint();
 
   /* the live number: whatever the database holds, or nothing at all */
   if (typeof fb.onValue === 'function') {
     try {
-      fb.onValue(fb.ref(fb.db, NODE + '/count'), (snap) => {
+      fb.onValue(fb.ref(fb.db, NODE + '/ecount'), (snap) => {
         const raw = snap && typeof snap.val === 'function' ? snap.val() : null;
-        count = raw === null || raw === undefined ? 0 : countOf({ count: raw });
+        count = raw === null || raw === undefined ? 0 : eligCountOf({ ecount: raw });
         paint();
       }, () => { count = null; paint(); });
     } catch (e) { /* the banner simply keeps its text and shows no number */ }
   } else if (typeof fb.get === 'function') {
     try {
-      const snap = await fb.get(fb.ref(fb.db, NODE + '/count'));
+      const snap = await fb.get(fb.ref(fb.db, NODE + '/ecount'));
       const raw = snap && typeof snap.val === 'function' ? snap.val() : null;
-      count = raw === null || raw === undefined ? 0 : countOf({ count: raw });
+      count = raw === null || raw === undefined ? 0 : eligCountOf({ ecount: raw });
     } catch (e) { count = null; }
   }
 
@@ -358,7 +511,7 @@ export async function mountFirst20(opts) {
 
   let result;
   try {
-    result = await claimFirst20(fb, user);
+    result = await claimFirst20(fb, user, { createdAt: born });
   } catch (e) {
     state = 'wait';
     paint();
@@ -373,6 +526,8 @@ export async function mountFirst20(opts) {
     if (typeof result.remaining === 'number') count = CAP - result.remaining;
   } else if (result.status === 'guest') {
     state = 'guest';
+  } else if (result.status === 'exempt' || result.status === 'unknown') {
+    state = result.status;
   } else {
     state = 'wait';
   }
