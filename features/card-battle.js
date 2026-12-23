@@ -252,29 +252,24 @@ const BOT_CARD_NOISE = 0.04; // تشتيت بسيط على كل كارت لوح�
 const BOT_HARD_MIN = 0.92;   // أقصى انخفاض مسموح لكارت البوت عن كارت اللاعب اللي قصاده
 const BOT_HARD_MAX = 1.08;   // أقصى ارتفاع مسموح — ده اللي بيمنع كارت 2000 قدام لاعب ضعيف
 const BOT_SPREAD = 0.12;     // اتساع التوزيع حوالين الهدف: التيرات القريبة وزنها كبير
-const BOT_LV_SPREAD = 1;     // البوت ممكن يبعد مستوى واحد عن مستوى اللاعب — قريب منه وبيسمح بتنوع بسيط في التير
-
 function botTierPower(tier, lvl) {
     return RARITY[tier].power + ((Math.max(1, lvl) - 1) * POWER_PER_LV);
 }
 
-/* كل (تير + مستوى) قريب من مستوى اللاعب وقوته جوه حدود كارت اللاعب اللي قصاده.
-   المستوى بيقدر يبعد مستوى واحد، فالبوت ساعات بيجيب تير مختلف بنفس القوة — عشان الندرة
-   تتنوع شوية من غير ما القوة تخرج عن المقاس. */
+/* كل تير على مستوى اللاعب بالظبط وقوته جوه حدود كارت اللاعب اللي قصاده.
+   البوت على نفس مستوى اللاعب دايماً؛ الندرة هي اللي بتتنوع جوه حدود القوة. */
 function botCandidates(playerPower, targetPower, baseLvl) {
     const low = playerPower * BOT_HARD_MIN;
     const high = playerPower * BOT_HARD_MAX;
     const target = Math.max(1, targetPower);
+    const lvl = Math.min(MAX_LV, Math.max(1, baseLvl));
     const out = [];
-    for (let d = -BOT_LV_SPREAD; d <= BOT_LV_SPREAD; d++) {
-        const lvl = Math.min(MAX_LV, Math.max(1, baseLvl + d));
-        RARITY_ORDER.forEach(tier => {
-            const p = botTierPower(tier, lvl);
-            if (p < low || p > high) return;
-            const dist = Math.abs(Math.log(p / target));
-            out.push({ tier, lvl, w: Math.exp(-(dist * dist) / (2 * BOT_SPREAD * BOT_SPREAD)) });
-        });
-    }
+    RARITY_ORDER.forEach(tier => {
+        const p = botTierPower(tier, lvl);
+        if (p < low || p > high) return;
+        const dist = Math.abs(Math.log(p / target));
+        out.push({ tier, lvl, w: Math.exp(-(dist * dist) / (2 * BOT_SPREAD * BOT_SPREAD)) });
+    });
     return out;
 }
 
@@ -991,6 +986,6 @@ if (!isLoggedIn()) {
     });
     onValue(ref(db, `users_data/${currentUser}/coins`), (snap) => {
         const el = document.getElementById('myCoins');
-        if (el) el.textContent = (Number(snap.val()) || 0).toLocaleString('en-US');
+        if (el) el.textContent = window.ptCompactNumber(snap.val() || 0);
     });
 }

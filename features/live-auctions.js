@@ -121,7 +121,7 @@ function startListeners() {
 
     onValue(ref(db, `users_data/${currentUser}/coins`), (snap) => {
         const el = document.getElementById('myCoins');
-        if (el) el.textContent = (Number(snap.val()) || 0).toLocaleString('en-US');
+        if (el) el.textContent = window.ptCompactNumber(snap.val() || 0);
     });
 }
 
