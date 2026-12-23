@@ -189,6 +189,12 @@
   .btn-pvp { border: 1px solid rgba(255, 209, 102, 0.5); background: rgba(255, 209, 102, 0.14); color: var(--pt-gold); }
   .btn-start:hover:not(:disabled), .btn-pvp:hover:not(:disabled) { transform: translateY(-2px); }
   .btn-start:disabled, .btn-pvp:disabled { opacity: 0.42; cursor: not-allowed; }
+  /* light mode: 42% opacity turns the disabled buttons into a smudge, so they get
+     a plain grey "off" look instead of a faded coloured one */
+  [data-theme="light"] .btn-start:disabled, [data-theme="light"] .btn-pvp:disabled {
+    opacity: 1; color: #6B6685; background: #ECE8F8; border-color: rgba(27, 23, 48, 0.16);
+    box-shadow: none; transform: none;
+  }
   .hint { width: 100%; text-align: center; color: var(--pt-gold); font-size: 12px; font-weight: 800; }
 
   /* ── battle board ──────────────────────────────────────────────── */
@@ -450,6 +456,21 @@
   [data-theme="light"] .nf-toast.error { background: linear-gradient(150deg, #FFF1F2, #FFE4E6); color: #7F1D1D; }
   [data-theme="light"] .nf-toast.info { background: linear-gradient(150deg, #EFF6FF, #DBEAFE); color: #1E3A8A; }
 </style>
+<style>
+  /* the bot's avatar fills the same circle the player's frame sits in */
+  .cb-ava-bot { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; display: block; }
+</style>
+<style>
+  /* 390px: the top bar and its five nav links must wrap instead of pushing the
+     page 35px wider than the screen (that was a horizontal scroll on a phone) */
+  @media (max-width: 620px) {
+    .ptb-bar { flex-wrap: wrap; row-gap: 8px; padding-inline: 12px; }
+    .ptb-nav { order: 3; width: 100%; flex-wrap: wrap; gap: 6px; }
+    .ptb-bar-end { margin-inline-start: auto; }
+    .ptb-wrap, .pt-wrap { padding-inline: 12px; }
+    .ptb-live-banner { max-width: 100%; flex-wrap: wrap; }
+  }
+</style>
 </head>
 <body class="pt-section-page">
 <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
@@ -479,10 +500,10 @@
   </nav>
   <div class="ptb-bar-end">
     <a class="ptb-coins" href="shop.html" style="text-decoration:none"><img src="assets/ui/coin-gold.png" alt=""><b id="myCoins">0</b></a>
-    <a class="ptb-level" id="barLevel" href="profile.html" style="display:none">
-      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b id="barLevelNum"></b></span>
+    <a class="ptb-level" href="profile.html" id="barLevel" style="display:none">
+      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b id="barLevelNum">1</b></span>
       <span class="ptb-level-meta" style="width:auto">
-        <span id="barMeta" data-ar="" data-en=""></span>
+        <span id="barLevelMeta" data-ar="" data-en=""></span>
       </span>
     </a>
     <button class="ptb-lang" type="button" id="cbLangBtn" data-pt-lang-btn aria-label="Switch language">EN</button>
@@ -699,7 +720,14 @@
       el.innerHTML = '';
       el.classList.remove('cb-ava--ini');
       el.hidden = true;
-      if (!name || BOTS.indexOf(shown) >= 0) return;          /* a bot never gets a frame */
+      /* A bot never gets a rank frame, but it still gets a face: an empty circle
+         on one side of the arena and a framed one on the other looks broken. */
+      if (!name) return;
+      if (BOTS.indexOf(shown) >= 0) {
+        el.innerHTML = '<img class="cb-ava-bot" src="assets/ui/pt-av-android.jpg" alt="">';
+        el.hidden = false;
+        return;
+      }
       const role = await read('roles/users/' + name);
       if (role === null) return;                               /* not a real account: no frame */
       const pic = await read('users_data/' + name + '/profilePic');
@@ -744,29 +772,35 @@
   })();
 </script>
 <script type="module">
-/* Top-bar level chip: the signed-in account's real level, from users_data.
-   Hidden until the account answers, so the chip never shows an invented number. */
-import { db, ref, get } from './firebase-shared.js';
-const cu = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-const chip = document.getElementById('barLevel');
-if (chip && cu && cu !== 'زائر' && cu !== 'unknown') {
-  get(ref(db, 'users_data/' + cu)).then(snap => {
-    const u = snap.val();
-    if (!u) return;
-    const xp = Number(u.xp) || 0;
-    const level = Math.floor(xp / 1000) + 1;
-    const lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
-    const num = document.getElementById('barLevelNum');
-    const meta = document.getElementById('barMeta');
+/* The account pill shows the signed-in account's real level and name, read from
+   users_data. Until that read lands it stays hidden, so the page never shows a
+   name or a level that did not come from the database. */
+(function () {
+  var CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  if (!CU || CU === 'زائر' || CU === 'unknown') return;
+  var paint = function (level) {
+    var num = document.getElementById('barLevelNum');
+    var meta = document.getElementById('barLevelMeta');
+    var pill = document.getElementById('barLevel');
     if (num) num.textContent = level;
     if (meta) {
-      meta.dataset.ar = 'مستوى ' + level + ' · ' + cu;
-      meta.dataset.en = 'Level ' + level + ' · ' + cu;
-      meta.textContent = meta.dataset[lang];
+      meta.dataset.ar = 'مستوى ' + level + ' · ' + CU;
+      meta.dataset.en = 'Level ' + level + ' · ' + CU;
+      meta.textContent = meta.dataset[(window.PTLang && window.PTLang.current() === 'en') ? 'en' : 'ar'];
     }
-    chip.style.display = '';
-  }).catch(() => {});
-}
+    if (pill) pill.style.display = '';
+  };
+  import('./firebase-shared.js').then(function (FB) {
+    return FB.get(FB.ref(FB.db, 'users_data/' + CU));
+  }).then(function (snap) {
+    var u = snap && snap.val();
+    if (!u) return;
+    paint(Math.floor((Number(u.xp) || 0) / 1000) + 1);
+    document.addEventListener('pt-lang-change', function () {
+      paint(Math.floor((Number(u.xp) || 0) / 1000) + 1);
+    });
+  }).catch(function () {});
+})();
 </script>
 <script src="pwa-manager.js" defer></script>
 </body>
