@@ -90,7 +90,7 @@ const I18N = {
     stDeclined: 'Declined', stGone: 'Room closed',
     call: 'Voice call', video: 'Video call', info: 'Info', searchIn: 'Search in chat',
     attach: 'Attach', emoji: 'Emoji', mic: 'Voice note', send: 'Send', back: 'Back',
-    theme: 'Theme', lang: 'ع',
+    theme: 'Theme', lang: 'AR',
     level: 'Level', coins: 'Coins', xp: 'XP',
     block: 'Block', unblock: 'Unblock', delChat: 'Delete chat', close: 'Close',
     blockedNote: 'This player is blocked — unblock to continue',
@@ -162,6 +162,7 @@ function nameFor(u) {
   if (!k) return T('player');
   if (k === ME) return T('you');
   const d = state.users[k];
+  if (d && LANG === 'en' && d.displayNameEn) return d.displayNameEn;
   return (d && (d.displayName || d.name)) || u;
 }
 function isOnline(u) {
@@ -193,7 +194,10 @@ function dayLabel(ts) {
   return d.toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 function timeTxt(ts) {
-  return new Date(ts).toLocaleTimeString(LANG === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+  const d = new Date(ts);
+  if (LANG === 'ar') return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  // 12-hour clock, narrow no-break space so bidi never turns "4:33 PM" into "PM 4:33"
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '\u202F');
 }
 
 /* ---------- REST ---------- */
@@ -515,18 +519,18 @@ function renderThreadHead() {
     : on ? `<span class="thread-sub is-online">${esc(T('online'))}</span>`
       : `<span class="thread-sub">${esc(lastSeenTxt(other))}</span>`;
   head.innerHTML = `
-    <button class="icon-btn thread-back" id="btnBack" title="${esc(T('back'))}">${ICO('back')}</button>
+    <button class="icon-btn thread-back" id="btnBack" type="button" title="${esc(T('back'))}" aria-label="${esc(T('back'))}">${ICO('back')}</button>
     <div class="thread-av"><img src="${esc(avFor(other))}" alt=""><span class="dot${on ? ' on' : ''}"></span></div>
     <div class="thread-who">
       <div class="thread-name">${esc(nameFor(other))}</div>
       ${sub}
     </div>
     <div class="thread-actions">
-      <button class="icon-btn${state.find ? ' is-on' : ''}" id="btnFind" title="${esc(T('searchIn'))}">${ICO('search')}</button>
+      <button class="icon-btn" id="btnInfo" type="button" title="${esc(T('info'))}" aria-label="${esc(T('info'))}">${ICO('info')}</button>
+      <button class="icon-btn" id="btnVideo" type="button" title="${esc(T('video'))}" aria-label="${esc(T('video'))}">${ICO('video')}</button>
+      <button class="icon-btn" id="btnPhone2" type="button" title="${esc(T('call'))}" aria-label="${esc(T('call'))}">${ICO('phone')}</button>
       <span class="thread-sep"></span>
-      <button class="icon-btn" id="btnPhone2" title="${esc(T('call'))}">${ICO('phone')}</button>
-      <button class="icon-btn" id="btnVideo" title="${esc(T('video'))}">${ICO('video')}</button>
-      <button class="icon-btn" id="btnInfo" title="${esc(T('info'))}">${ICO('info')}</button>
+      <button class="icon-btn${state.find ? ' is-on' : ''}" id="btnFind" type="button" title="${esc(T('searchIn'))}" aria-label="${esc(T('searchIn'))}">${ICO('search')}</button>
     </div>`;
   $('#btnBack').onclick = () => { document.body.classList.remove('show-thread'); };
   $('#btnInfo').onclick = openInfoSheet;
@@ -620,7 +624,7 @@ function renderThread() {
     const mine = String(m.sender || '').toLowerCase() === ME || String(m.sender || '').toLowerCase() === 'me';
     const cls = (m.type === 'image' ? ' is-image' : m.type === 'voice' ? ' is-voice' : '');
     const who = mine ? meAvatar() : avFor(m.sender || other);
-    const stamp = `<span class="t">${esc(timeTxt(ts))}</span>`;
+    const stamp = `<span class="t" dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">${esc(timeTxt(ts))}</span>`;
     const inner = msgBody(m, other) + (m.type === 'image' || m.type === 'voice' ? '' : stamp);
     html += `<div class="row ${mine ? 'out' : 'in'}">
       <img class="mini-av" src="${esc(who)}" alt="">
@@ -931,15 +935,29 @@ function toast(msg) {
 }
 
 /* ---------- ثيم / لغة ---------- */
+/* جسر الثيم: بيقرا ويكتب نفس المفاتيح اللي باقي الصفحات بتستخدمها
+   ('theme' + 'pt-theme') عشان اختيار المستخدم يفضل معاه في كل صفحة. */
+function savedTheme() {
+  let v = null;
+  try { v = localStorage.getItem('pt-theme') || localStorage.getItem('theme'); } catch (e) { }
+  return v === 'light' ? 'light' : 'dark';
+}
+function saveTheme(th) {
+  try { localStorage.setItem('pt-theme', th); localStorage.setItem('theme', th); } catch (e) { }
+}
 function applyTheme() {
-  const th = localStorage.getItem('pt-theme') === 'light' ? 'light' : 'dark';
+  const th = savedTheme();
   document.documentElement.setAttribute('data-theme', th);
   document.body.setAttribute('data-theme', th);
   const b = $('#btnTheme');
-  if (b) b.innerHTML = th === 'light' ? ICO('moon') : ICO('sun');
+  if (b) {
+    b.innerHTML = th === 'light' ? ICO('moon') : ICO('sun');
+    b.setAttribute('aria-pressed', th === 'light' ? 'true' : 'false');
+  }
 }
 function applyLang() {
   document.documentElement.lang = LANG;
+  document.title = LANG === 'ar' ? 'الرسائل الخاصة — Plot Twist' : 'Private messages — Plot Twist';
   document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl';
   $$('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
   $$('[data-i18n-ph]').forEach((el) => { el.placeholder = T(el.dataset.i18nPh); });
@@ -979,14 +997,14 @@ function startPolling() {
 async function boot() {
   // ?theme=light / ?lang=en — لينكات مشاركة بتفتح بالشكل المطلوب
   const qp = new URLSearchParams(location.search);
-  if (qp.get('theme') === 'light' || qp.get('theme') === 'dark') localStorage.setItem('pt-theme', qp.get('theme'));
+  if (qp.get('theme') === 'light' || qp.get('theme') === 'dark') saveTheme(qp.get('theme'));
   if (qp.get('lang') === 'en' || qp.get('lang') === 'ar') { LANG = qp.get('lang'); localStorage.setItem('lang', LANG); }
   applyTheme();
   applyLang();
 
   // أدوات الشريط
   $('#btnTheme').onclick = () => {
-    localStorage.setItem('pt-theme', localStorage.getItem('pt-theme') === 'light' ? 'dark' : 'light');
+    saveTheme(savedTheme() === 'light' ? 'dark' : 'light');
     applyTheme();
   };
   $('#btnLang').onclick = () => {
