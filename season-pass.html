@@ -614,6 +614,7 @@
 
 <script type="module">
 import { db, ref, get, update, onValue, currentUser, isLoggedIn, escapeHtml } from './firebase-shared.js';
+import { spendCoins } from './features/coin-spend.js';
 import { listenCurrentSeason, listenUserProgress, claimSeasonReward, buyVipPass } from './features/season-pass.js';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
 
@@ -969,6 +970,18 @@ function rankPrice(base) {
   const n = Number(base) || 0;
   return window.PTPricing ? window.PTPricing.price(n, window.PTPricing.cached().value) : n;
 }
+/* a rank that pays nothing reads as free, never as a broken "0" */
+function rankFree() {
+  return !!(window.PTPricing && typeof window.PTPricing.isFree === 'function' &&
+    window.PTPricing.isFree(window.PTPricing.cached().value));
+}
+function priceLabel(n) { return rankFree() ? (state.lang === 'en' ? 'Free' : 'مجانًا') : fmt(n); }
+/* the coin unit is dropped when the price reads free - "مجانًا عملة" is not a price */
+function priceMarkup(n) {
+  const coin = '<img src="assets/ui/coin-gold.png" alt="" width="16" height="16">';
+  return '<span class="sp-price">' + coin + '<b>' + priceLabel(n) + '</b>' +
+    (rankFree() ? '' : '<span>' + t('coin') + '</span>') + '</span>';
+}
 
 function itemHtml(it, wide) {
   const qty = ownedQty(it);
@@ -986,7 +999,7 @@ function itemHtml(it, wide) {
     '</div>' +
     '<img class="sp-item-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="58" height="58" loading="lazy">' +
     '<div class="sp-item-foot">' +
-      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(rankPrice(it.price)) + '</b><span>' + t('coin') + '</span></span>' +
+      priceMarkup(rankPrice(it.price)) +
       btn +
     '</div>' +
   '</article>';
@@ -1072,7 +1085,7 @@ function openBuy(id) {
   const body = '<div class="sp-row">' +
       '<img class="sp-row-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="44" height="44">' +
       '<div class="sp-row-txt"><b>' + esc(en ? it.en : it.ar) + '</b><span>' + esc(en ? it.de : it.da) + '</span></div>' +
-      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(rankPrice(it.price)) + '</b></span>' +
+      priceMarkup(rankPrice(it.price)) +
     '</div>' +
     '<p class="sp-sheet-note">' + t('confirmNote') + '</p>' +
     '<div style="display:flex;gap:8px;justify-content:flex-end">' +
@@ -1086,12 +1099,12 @@ async function doBuy(it) {
   const cost = rankPrice(it.price);
   if (!isLoggedIn()) { toast(t('noLogin'), 'bad'); return; }
   try {
-    const res = await runTransaction(ref(db, 'users_data/' + currentUser + '/coins'), (c) => {
-      const v = Number(c || 0);
-      if (v < cost) return;
-      return v - cost;
-    });
-    if (!res || !res.committed) { toast(t('noCoins'), 'bad'); return; }
+    /* a rank that pays nothing has cost 0, and spendCoins refuses a zero amount -
+       nothing to charge means nothing to spend, so grant the item directly */
+    if (cost > 0) {
+      const paid = await spendCoins(currentUser, cost);
+      if (!paid.ok) { toast(t('noCoins'), 'bad'); return; }
+    }
     if (it.cat === 'frames') {
       await update(ref(db, 'users_data/' + currentUser + '/ownedThemes'), { [it.id]: true });
     } else {
@@ -1165,7 +1178,7 @@ function openVip() {
   const body = '<p class="sp-sheet-note">' + t('vipBuyTxt') + '</p>' +
     '<div class="sp-row"><img class="sp-row-art" src="assets/ui/sp-ic-frame-gold.png" alt="" width="44" height="44">' +
       '<div class="sp-row-txt"><b>' + t('vipPrice') + '</b><span>' + t('confirmNote') + '</span></div>' +
-      '<span class="sp-price"><img src="assets/ui/coin-gold.png" alt="" width="16" height="16"><b>' + fmt(price) + '</b></span></div>' +
+      priceMarkup(price) + '</div>' +
     '<button class="sp-buy" type="button" data-buy-vip style="align-self:flex-start">' + t('vipBuyBtn') + '</button>';
   openSheet(t('vipTitle'), t('passSub'), body);
 }
@@ -1189,6 +1202,14 @@ function applyLang() {
   try { localStorage.setItem('lang', state.lang); } catch (e) {}
 }
 function renderAll() { renderTop(); renderPass(); renderShop(); }
+
+/* pricing.js resolves the account's ranks with one async fetch and fires
+   'pt:rankready' when they land. The shop paints before that, so without this
+   the cards keep the un-ranked price while the buy sheet - opened later -
+   charges the ranked one. Repaint the price nodes once the rank is known. */
+window.addEventListener('pt:rankready', () => {
+  try { renderShop(); } catch (e) {}
+});
 
 $('themeBtn').addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
