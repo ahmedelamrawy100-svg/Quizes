@@ -302,22 +302,54 @@ async function loadProfile(u) {
   return state.users[k];
 }
 
+/* قراءة الأصدقاء: بترجع { ok, list }. ok=false يعني الرد فاضي أو الطلب فشل،
+   وساعتها منمسحش قائمة معروضة بالفعل عشان الشاشة متنقلبش فاضية في وش اليوزر. */
+async function readFriends() {
+  let raw = null;
+  try { raw = await getJSON('friends/' + ME); } catch (e) { raw = null; }
+  if (!raw || typeof raw !== 'object') return { ok: false, list: [] };
+  return { ok: true, list: Object.keys(raw).filter((u) => String(u).toLowerCase() !== ME) };
+}
+
 async function loadInboxFast() {
   if (GUEST) return;
-  const friends = (await getJSON('friends/' + ME)) || {};
-  const list = Object.keys(friends).filter((u) => String(u).toLowerCase() !== ME);
+  const f = await readFriends();
+  if (!f.ok && state.convos.length) { state.loaded = true; return; }
+  const list = f.list;
   const keep = {};
   state.convos.forEach((c) => { keep[String(c.other).toLowerCase()] = c; });
-  state.convos = list.map((u) => keep[String(u).toLowerCase()] || { other: u, unread: 0, last: null });
+  state.convos = list.map((u) => keep[String(u).toLowerCase()] || { other: u, room: roomOf(ME, u), unread: 0, last: null });
   state.loaded = true;
   state.loadFailed = false;
   renderList();
 }
 
+/* تحديث آخر رسالة/العدّاد للصفوف المعروضة من غير ما نعيد بناء القائمة */
+async function refreshLasts() {
+  await Promise.all(state.convos.map(async (c) => {
+    if (!c.room) c.room = roomOf(ME, c.other);
+    try {
+      const arr = await getJSON('chats/' + c.room + '?orderBy=%22%24key%22&limitToLast=1');
+      if (!arr) return;
+      const k = Object.keys(arr)[0];
+      if (c.last && c.last.id === k) return;
+      c.last = Object.assign({ id: k }, arr[k]);
+      if (String(c.last.sender || '').toLowerCase() !== ME && c.other !== state.active) c.unread = (c.unread || 0) + 1;
+    } catch (e) { }
+  }));
+  state.convos.sort((a, b) => ((b.last && b.last.time) || 0) - ((a.last && a.last.time) || 0));
+}
+
 async function loadInbox(light) {
   if (!light) {
-    const friends = (await getJSON('friends/' + ME)) || {};
-    const list = Object.keys(friends).filter((u) => String(u).toLowerCase() !== ME);
+    const f = await readFriends();
+    if (!f.ok && state.convos.length) {
+      // الرد فاضي أو فشل: نحدّث الرسائل الأخيرة للصفوف المعروضة بدل ما نمسحها
+      await refreshLasts();
+      state.loaded = true;
+      return;
+    }
+    const list = f.list;
     await Promise.all(list.map(loadProfile));
     state.convos = await Promise.all(list.map(async (u) => {
       const room = roomOf(ME, u);
@@ -331,16 +363,7 @@ async function loadInbox(light) {
       return { other: u, room, last, unread };
     }));
   } else {
-    await Promise.all(state.convos.map(async (c) => {
-      try {
-        const arr = await getJSON('chats/' + c.room + '?orderBy=%22%24key%22&limitToLast=1');
-        if (!arr) return;
-        const k = Object.keys(arr)[0];
-        if (c.last && c.last.id === k) return;
-        c.last = Object.assign({ id: k }, arr[k]);
-        if (String(c.last.sender || '').toLowerCase() !== ME && c.other !== state.active) c.unread = (c.unread || 0) + 1;
-      } catch (e) { }
-    }));
+    await refreshLasts();
   }
   state.loaded = true;
   state.convos.sort((a, b) => ((b.last && b.last.time) || 0) - ((a.last && a.last.time) || 0));
@@ -981,7 +1004,10 @@ function startPolling() {
   state.listTimer = setInterval(async () => {
     if (document.hidden) return;
     await loadPresence();
-    try { await loadInbox(state.convos.length > 0); } catch (e) { }
+    try {
+      if (state.convos.length) await loadInbox(true);
+      else { await loadInboxFast(); await loadInbox(); }  // قائمة فاضية: نحاول نبنيها تاني بدل ما تفضل فاضية
+    } catch (e) { }
     try { await loadChallenges(); } catch (e) { }
     renderList();
     if (state.active) { renderThreadHead(); }
