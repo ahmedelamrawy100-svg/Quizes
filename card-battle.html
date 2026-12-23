@@ -479,10 +479,10 @@
   </nav>
   <div class="ptb-bar-end">
     <a class="ptb-coins" href="shop.html" style="text-decoration:none"><img src="assets/ui/coin-gold.png" alt=""><b id="myCoins">0</b></a>
-    <a class="ptb-level" href="profile.html">
-      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b>48</b></span>
+    <a class="ptb-level" id="barLevel" href="profile.html" style="display:none">
+      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b id="barLevelNum"></b></span>
       <span class="ptb-level-meta" style="width:auto">
-        <span data-ar="مستوى 48 · كريم" data-en="Level 48 · Kareem">مستوى 48 · كريم</span>
+        <span id="barMeta" data-ar="" data-en=""></span>
       </span>
     </a>
     <button class="ptb-lang" type="button" id="cbLangBtn" data-pt-lang-btn aria-label="Switch language">EN</button>
@@ -742,6 +742,31 @@
       sync();
     }
   })();
+</script>
+<script type="module">
+/* Top-bar level chip: the signed-in account's real level, from users_data.
+   Hidden until the account answers, so the chip never shows an invented number. */
+import { db, ref, get } from './firebase-shared.js';
+const cu = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+const chip = document.getElementById('barLevel');
+if (chip && cu && cu !== 'زائر' && cu !== 'unknown') {
+  get(ref(db, 'users_data/' + cu)).then(snap => {
+    const u = snap.val();
+    if (!u) return;
+    const xp = Number(u.xp) || 0;
+    const level = Math.floor(xp / 1000) + 1;
+    const lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+    const num = document.getElementById('barLevelNum');
+    const meta = document.getElementById('barMeta');
+    if (num) num.textContent = level;
+    if (meta) {
+      meta.dataset.ar = 'مستوى ' + level + ' · ' + cu;
+      meta.dataset.en = 'Level ' + level + ' · ' + cu;
+      meta.textContent = meta.dataset[lang];
+    }
+    chip.style.display = '';
+  }).catch(() => {});
+}
 </script>
 <script src="pwa-manager.js" defer></script>
 </body>
