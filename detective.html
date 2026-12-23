@@ -17,6 +17,9 @@
      assets/ui/pt-theme.css; nothing shared is redefined here.
      ============================================================ */
 
+  /* tokens sit on :root as well as #app so the modal and toast, which live
+     outside #app, resolve the same theme variables */
+  :root,
   #app,
   #app[data-theme="dark"] {
     --db-card: #141827;
@@ -27,10 +30,8 @@
     --db-red: #FF2E54;
     --db-gold: #F5B531;
     --db-board-img: url('assets/ui/detective/board.jpg');
-    min-height: 100vh;
-    min-height: 100dvh;
-    overflow: visible;
   }
+  :root[data-theme="light"],
   #app[data-theme="light"] {
     --db-card: #FFFFFF;
     --db-card-2: #F7F4FF;
@@ -40,6 +41,11 @@
     --db-red: #D91E3E;
     --db-gold: #B07408;
     --db-board-img: url('assets/ui/detective/board-light.jpg');
+  }
+  #app {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
   }
 
   .db-stage {
@@ -605,7 +611,7 @@
           </a>
           <div class="db-player">
             <img class="db-ava" src="assets/ui/av-01.jpg" alt="">
-            <span class="db-player-txt"><b id="detName">المحقق: زائر</b><small>Animated &amp; pale &amp; gold</small></span>
+            <span class="db-player-txt"><b id="detName"></b><small id="detLevel"></small></span>
             <img class="db-crest" src="assets/ui/crest-01.jpg" alt="">
           </div>
         </div>
@@ -693,7 +699,7 @@
         </a>
         <div class="ch-who">
           <img src="assets/ui/av-01.jpg" alt="">
-          <span><b id="chWho">زائر</b><small data-i18n="ch.whoSub">المستوى 43 · فصل: المحقق</small></span>
+          <span><b id="chWho"></b><small id="chLevel"></small></span>
         </div>
       </header>
 
@@ -766,6 +772,7 @@
     'tab.chapter': ['الفصل الأول', 'Chapter one'],
     'brand.tag': ['بول تويست · مسرح الجريمة', 'Plot Twist · Crime theatre'],
     'hud.detectivePrefix': ['المحقق:', 'Detective:'],
+    'hud.level': ['المستوى {n}', 'Level {n}'],
     'hud.guest': ['زائر', 'Guest'],
     'hud.mult': ['مضاعف المحقق x3', 'Detective multiplier x3'],
     'hud.help': ['مساعدة', 'Help'],
@@ -838,7 +845,7 @@
     'time.title': ['الوقت خلص', 'Time is up'],
     'time.body': ['القضية {n} خلص وقتها قبل ما تأكد الاتهام.', 'Time ran out on case {n} before you accused.'],
     'ch.who': ['أحمد السيماني', 'Ahmed El-Semary'],
-    'ch.whoSub': ['المستوى 43 · فصل: المحقق', 'Level 43 · Chapter: detective'],
+    'ch.whoSub': ['المستوى {n} · فصل: المحقق', 'Level {n} · chapter: detective'],
     'ch.title': ['الفصل الأول: صندوق الأسرار', 'Chapter one: the box of secrets'],
     'ch.sub': ['قصة التحقيق الكبرى: مين بيلعب في أرقام الموقع؟', 'The big case: who is playing with the numbers on the site?'],
     'ch.badge': ['المحقق كمال', 'Detective Kamal'],
@@ -1348,16 +1355,24 @@
     setTimeout(drawStrings, 60);
   }
 
-  var DETECTIVE_NAME = '';
+  var DET_NAME = '', DET_LEVEL = 0, DET_GUEST = false;
   function renderDetName() {
-    var who = DETECTIVE_NAME || t('hud.guest');
+    var who = DET_GUEST ? t('hud.guest') : DET_NAME;
+    var lvl = DET_LEVEL > 0 ? t('hud.level', { n: DET_LEVEL }) : '';
     var b = $('detName');
-    if (b) b.textContent = t('hud.detectivePrefix') + ' ' + who;
+    if (b) b.textContent = who ? t('hud.detectivePrefix') + ' ' + who : '';
+    var lv = $('detLevel');
+    if (lv) lv.textContent = lvl;
     var c = $('chWho');
     if (c) c.textContent = who;
+    var cl = $('chLevel');
+    if (cl) cl.textContent = DET_LEVEL > 0 ? t('ch.whoSub', { n: DET_LEVEL }) : '';
   }
-  window.ptDetectiveName = function (name) {
-    DETECTIVE_NAME = String(name == null ? '' : name).trim();
+  /* name and level come from the signed-in account; nothing renders until they do */
+  window.ptDetective = function (name, level) {
+    DET_GUEST = !name;
+    DET_NAME = String(name == null ? '' : name).trim();
+    DET_LEVEL = Number(level) > 0 ? Math.floor(Number(level)) : 0;
     renderDetName();
   };
 
@@ -1511,7 +1526,7 @@
       nodes.push(mrow(t('win.bonus'), 'x' + state.mult));
     } else {
       var capNote = el('p', null, t('win.cap'));
-      capNote.style.cssText = 'margin:0 0 4px;font-size:12.5px;line-height:1.7;color:#E4B03A';
+      capNote.style.cssText = 'margin:0 0 4px;font-size:12.5px;line-height:1.7;color:var(--db-gold)';
       nodes.push(capNote);
       nodes.push(mrow(t('win.points'), '+0'));
     }
@@ -1859,14 +1874,23 @@
 
 </script>
 <script>
-  /* detective name: the signed-in account, the way profile.html reads it */
+  /* header identity: the signed-in account, the way profile.html reads it */
   (function () {
     var me = '';
     try { me = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {}
     var low = me.toLowerCase();
-    if (!me || me === 'زائر' || low === 'guest' || low === 'unknown') return;
+    if (!me || me === 'زائر' || low === 'guest' || low === 'unknown') {
+      if (window.ptDetective) window.ptDetective(null, 0);
+      return;
+    }
     var name = me.charAt(0).toUpperCase() + me.slice(1);
-    if (window.ptDetectiveName) window.ptDetectiveName(name);
+    fetch('https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com/users_data/' + encodeURIComponent(low) + '/xp.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (xp) {
+        var level = (xp == null) ? 0 : Math.floor(Math.max(0, Math.floor(Number(xp) || 0)) / 1000) + 1;
+        if (window.ptDetective) window.ptDetective(name, level);
+      })
+      .catch(function () { if (window.ptDetective) window.ptDetective(name, 0); });
   })();
 </script>
 </body>
