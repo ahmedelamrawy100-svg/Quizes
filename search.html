@@ -109,7 +109,7 @@
   <div class="pt-page-head pt-head-row">
     <div>
       <h1 id="pageTitle">البحث</h1>
-      <p id="pageSub">دوّر على لاعب، كويز رسمي، أو كويز من المجتمع. كله في مكان واحد.</p>
+      <p id="pageSub">دوّر على لاعب أو كويز رسمي. كله في مكان واحد.</p>
     </div>
     <div class="pt-head-actions">
       <button class="pt-tool" type="button" id="langBtn">EN</button>
@@ -126,14 +126,13 @@
     <button class="lib-chip active" type="button" data-tab="all" id="tabAll"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-layers"></use></svg><span class="lbl">الكل</span><b class="chip-count" id="count-all">0</b></button>
     <button class="lib-chip" type="button" data-tab="users" id="tabUsers"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-user"></use></svg><span class="lbl">لاعبين</span><b class="chip-count" id="count-users">0</b></button>
     <button class="lib-chip" type="button" data-tab="quizzes" id="tabQuizzes"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-clapperboard"></use></svg><span class="lbl">كويزات</span><b class="chip-count" id="count-quizzes">0</b></button>
-    <button class="lib-chip" type="button" data-tab="community" id="tabCommunity"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#pt-ico-globe"></use></svg><span class="lbl">المجتمع</span><b class="chip-count" id="count-community">0</b></button>
   </div>
 
   <div class="pt-list" id="results">
     <div class="pt-empty">
       <svg class="i" aria-hidden="true" style="width:28px;height:28px;opacity:.5;margin-bottom:8px"><use href="#pt-ico-search"></use></svg>
       <div id="startTitle">ابدأ الكتابة عشان تدوّر</div>
-      <div style="margin-top:4px;font-size:12px" id="startSub">لاعبين، كويزات، وكويزات المجتمع.</div>
+      <div style="margin-top:4px;font-size:12px" id="startSub">لاعبين وكويزات.</div>
     </div>
   </div>
 </main>
@@ -156,26 +155,25 @@
   var tab = 'all';
   var lastQuery = '';
   var allUsers = [];
-  var allCommunity = [];
   var ready = false;
 
   var T = {
     ar: {
       back: 'رجوع للرئيسية', title: 'البحث',
-      sub: 'دوّر على لاعب، كويز رسمي، أو كويز من المجتمع. كله في مكان واحد.',
-      ph: 'اكتب اسم لاعب أو كويز أو فيلم...',
-      tabAll: 'الكل', tabUsers: 'لاعبين', tabQuizzes: 'كويزات', tabCommunity: 'المجتمع',
-      startTitle: 'ابدأ الكتابة عشان تدوّر', startSub: 'لاعبين، كويزات، وكويزات المجتمع.',
+      sub: 'دوّر على لاعب أو كويز رسمي. كله في مكان واحد.',
+      ph: 'اكتب اسم لاعب أو كويز...',
+      tabAll: 'الكل', tabUsers: 'لاعبين', tabQuizzes: 'كويزات',
+      startTitle: 'ابدأ الكتابة عشان تدوّر', startSub: 'لاعبين وكويزات.',
       noResults: 'مفيش نتائج', noResultsSub: 'جرّب كلمة تانية أو اسم أقصر.',
       openProfile: 'افتح البروفايل', official: 'كويز رسمي', by: 'من', plays: 'لعبة', noRating: 'مفيش تقييم',
       badgePlayer: 'لاعب', badgeQuiz: 'كويز', badgeCommunity: 'مجتمع'
     },
     en: {
       back: 'Back to home', title: 'Search',
-      sub: 'Find a player, an official quiz, or a community quiz. All in one place.',
-      ph: 'Type a player, a quiz, or a film...',
-      tabAll: 'All', tabUsers: 'Players', tabQuizzes: 'Quizzes', tabCommunity: 'Community',
-      startTitle: 'Start typing to search', startSub: 'Players, quizzes, and community quizzes.',
+      sub: 'Find a player or an official quiz. All in one place.',
+      ph: 'Type a player or a quiz...',
+      tabAll: 'All', tabUsers: 'Players', tabQuizzes: 'Quizzes',
+      startTitle: 'Start typing to search', startSub: 'Players and quizzes.',
       noResults: 'No results', noResultsSub: 'Try another word or a shorter name.',
       openProfile: 'Open profile', official: 'Official quiz', by: 'by', plays: 'plays', noRating: 'No rating',
       badgePlayer: 'Player', badgeQuiz: 'Quiz', badgeCommunity: 'Community'
@@ -266,7 +264,6 @@
     $('tabAll').querySelector('.lbl').textContent = t().tabAll;
     $('tabUsers').querySelector('.lbl').textContent = t().tabUsers;
     $('tabQuizzes').querySelector('.lbl').textContent = t().tabQuizzes;
-    $('tabCommunity').querySelector('.lbl').textContent = t().tabCommunity;
     setTxt('startTitle', t().startTitle);
     setTxt('startSub', t().startSub);
     doSearch(lastQuery);
@@ -322,11 +319,7 @@
     var quizzes = CATALOG.filter(function (q) {
       return matches(lastQuery, q.ar) || matches(lastQuery, q.en) || matches(lastQuery, q.cat) || matches(lastQuery, q.file);
     });
-    var community = allCommunity.filter(function (q) {
-      return matches(lastQuery, q.title) || matches(lastQuery, q.titleEn) || matches(lastQuery, q.creator);
-    }).slice(0, 15);
-
-    setCounts(users.length, quizzes.length, community.length, users.length + quizzes.length + community.length);
+    setCounts(users.length, quizzes.length, 0, users.length + quizzes.length);
 
     var html = '';
 
@@ -352,16 +345,7 @@
       });
     }
 
-    if (tab === 'all' || tab === 'community') {
-      community.slice(0, tab === 'all' ? 5 : 15).forEach(function (q) {
-        html += '<a class="pt-result" href="play-community-quiz.html?id=' + encodeURIComponent(q.id) + '">' +
-          '<span class="pt-ico-tile community"><svg class="i" aria-hidden="true"><use href="#pt-ico-globe"></use></svg></span>' +
-          '<div class="pt-result-main"><div class="pt-result-title">' + highlight(q.title || '', lastQuery) + '</div>' +
-          '<div class="pt-result-sub">' + esc(t().by) + ' ' + esc(q.creator || '—') + ' · ' + (q.plays || 0) + ' ' + esc(t().plays) + ' · ' + (q.avgRating ? Number(q.avgRating).toFixed(1) : esc(t().noRating)) + '</div></div>' +
-          '<span class="pt-badge community">' + esc(t().badgeCommunity) + '</span>' +
-          '<svg class="i i-arrow" aria-hidden="true"><use href="#pt-ico-arrow-right"></use></svg></a>';
-      });
-    }
+    /* community quizzes are out of view: nothing is listed or linked here */
 
     $('results').innerHTML = html || emptyState(t().noResults, t().noResultsSub, 'pt-ico-search');
   }
@@ -369,15 +353,11 @@
   function loadData() {
     if (!window.db || !window.get) { setTimeout(loadData, 150); return; }
     Promise.all([
-      window.get(window.ref(window.db, 'users_data')),
-      window.get(window.ref(window.db, 'user_quizzes'))
+      window.get(window.ref(window.db, 'users_data'))
     ]).then(function (res) {
       allUsers = Object.keys((res[0] && res[0].val()) || {}).filter(function (u) {
         return ['owner', 'admin', 'banned'].indexOf(u.toLowerCase()) === -1;
       });
-      var qs = (res[1] && res[1].val()) || {};
-      allCommunity = Object.keys(qs).filter(function (id) { return qs[id] && qs[id].status === 'published'; })
-        .map(function (id) { var o = qs[id]; o.id = id; return o; });
       ready = true;
       var urlQ = new URLSearchParams(location.search).get('q');
       if (urlQ) { $('searchInput').value = urlQ; doSearch(urlQ); }
