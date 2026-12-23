@@ -178,12 +178,12 @@
     <a href="bomb.html" data-ar="القنبلة" data-en="Bomb">القنبلة</a>
   </nav>
   <div class="ptb-bar-end">
-    <span class="ptb-coins"><img src="assets/ui/coin-gold.png" alt="">14,520</span>
-    <a class="ptb-level" href="profile.html">
-      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b>48</b></span>
+    <span class="ptb-coins" id="barCoins" style="display:none"><img src="assets/ui/coin-gold.png" alt=""><b id="barCoinsValue"></b></span>
+    <a class="ptb-level" id="barLevel" href="profile.html" style="display:none">
+      <span class="ptb-level-ring"><img src="assets/ui/level-ring-gold.png" alt=""><b id="barLevelNum"></b></span>
       <span class="ptb-level-meta">
-        <span data-ar="مستوى 48 · كريم" data-en="Level 48 · Kareem">مستوى 48 · كريم</span>
-        <span class="ptb-xp"><i style="width:64%"></i></span>
+        <span id="barMeta" data-ar="" data-en=""></span>
+        <span class="ptb-xp"><i id="barXpFill" style="width:0%"></i></span>
       </span>
     </a>
     <button class="ptb-lang" type="button" data-pt-lang-btn aria-label="Switch language">EN</button>
@@ -192,10 +192,10 @@
 
 <main class="ptb-wrap">
 
-  <div class="ptb-live-banner">
+  <div class="ptb-live-banner" id="liveBanner" style="display:none">
     <img src="assets/ui/badge-live.png" alt="LIVE">
-    <b>18,420</b>
-    <span data-ar="لاعب أونلاين دلوقتي · 3 غرف مفتوحة" data-en="players online now · 3 rooms open">لاعب أونلاين دلوقتي · 3 غرف مفتوحة</span>
+    <b id="liveOnline"></b>
+    <span id="liveText" data-ar="" data-en=""></span>
   </div>
 
   <div class="ptb-head">
@@ -305,6 +305,83 @@
 </main>
 
 <script type="module" src="theme-engine.js"></script>
+<script type="module">
+/* Live numbers on this page come from Firebase and nowhere else.
+   Until the first real snapshot lands, the banner and the account pill stay hidden. */
+import { db, ref, get, onValue } from './firebase-shared.js';
+
+const ONLINE_WINDOW = 5 * 60 * 1000;
+const lang = () => (localStorage.getItem('lang') === 'en' ? 'en' : 'ar');
+
+const banner   = document.getElementById('liveBanner');
+const countEl  = document.getElementById('liveOnline');
+const labelEl  = document.getElementById('liveText');
+
+let online = null, roomsWaiting = null, turnWaiting = null;
+
+function playersText(n, l) {
+  if (l === 'en') return n === 1 ? 'player online now' : 'players online now';
+  return (n >= 2 && n <= 10) ? 'لاعبين أونلاين دلوقتي' : 'لاعب أونلاين دلوقتي';
+}
+function roomsText(n, l) {
+  if (l === 'en') return n === 1 ? '1 room open' : n + ' rooms open';
+  return n === 1 ? 'غرفة واحدة مفتوحة' : n + ' غرف مفتوحة';
+}
+function labelFor(l) {
+  const open = (roomsWaiting || 0) + (turnWaiting || 0);
+  return open > 0 ? playersText(online, l) + ' · ' + roomsText(open, l) : playersText(online, l);
+}
+
+function render() {
+  if (online === null || roomsWaiting === null || turnWaiting === null) return;
+  if (online <= 0) { banner.style.display = 'none'; return; }
+  countEl.textContent = online.toLocaleString('en-US');
+  labelEl.dataset.ar = labelFor('ar');
+  labelEl.dataset.en = labelFor('en');
+  labelEl.textContent = labelEl.dataset[lang()];
+  banner.style.display = 'inline-flex';
+}
+
+const countWaiting = snap => Object.values(snap.val() || {}).filter(r => r && r.status === 'waiting').length;
+
+onValue(ref(db, 'presence'), snap => {
+  const p = snap.val() || {};
+  const now = Date.now();
+  online = Object.values(p).filter(v => v && v.status === 'online' && now - (v.last_seen || v.lastSeen || 0) < ONLINE_WINDOW).length;
+  render();
+}, err => console.warn('[rooms] presence', err));
+
+onValue(ref(db, 'rooms'), snap => { roomsWaiting = countWaiting(snap); render(); }, err => console.warn('[rooms] rooms', err));
+onValue(ref(db, 'turn_rooms'), snap => { turnWaiting = countWaiting(snap); render(); }, err => console.warn('[rooms] turn_rooms', err));
+
+/* Top bar: the signed-in account's real coins, level and XP. Hidden when nobody is signed in. */
+const barCoins = document.getElementById('barCoins');
+const barCoinsValue = document.getElementById('barCoinsValue');
+const barLevel = document.getElementById('barLevel');
+const barLevelNum = document.getElementById('barLevelNum');
+const barMeta = document.getElementById('barMeta');
+const barXpFill = document.getElementById('barXpFill');
+const cu = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+
+if (cu && cu !== 'زائر' && cu !== 'unknown') {
+  get(ref(db, 'users_data/' + cu)).then(snap => {
+    const u = snap.val();
+    if (!u) return;
+    const xp = Number(u.xp) || 0;
+    const coins = Number(u.coins) || 0;
+    const level = Math.floor(xp / 1000) + 1;
+    barCoinsValue.textContent = coins.toLocaleString('en-US');
+    barLevelNum.textContent = level;
+    barMeta.dataset.ar = 'مستوى ' + level + ' · ' + cu;
+    barMeta.dataset.en = 'Level ' + level + ' · ' + cu;
+    barMeta.textContent = barMeta.dataset[lang()];
+    barXpFill.style.width = (((xp % 1000) / 1000) * 100).toFixed(1) + '%';
+    barCoins.style.display = '';
+    barLevel.style.display = '';
+  }).catch(err => console.warn('[rooms] account', err));
+}
+</script>
+<script src="notifications.js" type="module"></script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>
