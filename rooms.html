@@ -162,6 +162,26 @@
   /* light theme leftovers */
   [data-theme="light"] .ptb-duel-card img.ptb-duel-art { background: #F1EEFB; border-color: rgba(201, 138, 18, 0.35); }
 </style>
+<style>
+  /* Light mode must win over the saved custom page background: a dark photo under
+     the light theme leaves every heading dark-on-dark and unreadable. */
+  [data-theme="light"] body { background-color: #F3F1FD !important; background-image: none !important; }
+</style>
+<style>
+  /* 390px: the top bar and its five nav links must wrap instead of pushing the
+     page 35px wider than the screen (that was a horizontal scroll on a phone) */
+  @media (max-width: 620px) {
+    .ptb-bar { flex-wrap: wrap; row-gap: 8px; padding-inline: 12px; }
+    .ptb-nav { order: 3; width: 100%; flex-wrap: wrap; gap: 6px; }
+    .ptb-bar-end { margin-inline-start: auto; }
+    .ptb-wrap, .pt-wrap { padding-inline: 12px; box-sizing: border-box; max-width: 100%; }
+    .ptb-bar { box-sizing: border-box; max-width: 100%; }
+    .ptb-live-banner { max-width: 100%; flex-wrap: wrap; }
+    .ptb-live-banner { align-self: stretch; flex-wrap: wrap; justify-content: center; border-radius: 0 0 12px 12px; }
+    .ptb-rooms, .ptb-duel { grid-template-columns: minmax(0, 1fr); }
+    .ptb-room, .ptb-duel-card { min-width: 0; }
+  }
+</style>
 </head>
 <body class="ptb-page">
 
@@ -342,7 +362,14 @@ function render() {
   banner.style.display = 'inline-flex';
 }
 
-const countWaiting = snap => Object.values(snap.val() || {}).filter(r => r && r.status === 'waiting').length;
+/* Only rooms opened in the last half hour count as open. The database keeps every
+   room ever created, so counting all of them would advertise rooms nobody is in. */
+const ROOM_FRESH_MS = 30 * 60 * 1000;
+const countWaiting = snap => Object.values(snap.val() || {}).filter(r => {
+  if (!r || r.status !== 'waiting') return false;
+  const ts = Number(r.createdAt || r.created_at || 0);
+  return ts ? (Date.now() - ts) < ROOM_FRESH_MS : true;
+}).length;
 
 onValue(ref(db, 'presence'), snap => {
   const p = snap.val() || {};
