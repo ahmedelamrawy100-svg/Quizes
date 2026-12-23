@@ -8,6 +8,34 @@
 <meta name="theme-color" content="#080A12">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
 <link rel="stylesheet" href="assets/ui/live/live-auction.css">
+<style>
+  /* honest empty state — this page shows only auctions that really exist */
+  .la-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
+    padding: 34px 18px; text-align: center;
+    border: 1px dashed var(--pt-line); border-radius: 16px; background: var(--la-panel);
+  }
+  .la-empty b { font-family: var(--pt-font-head); font-size: 15px; color: var(--pt-ink); }
+  .la-empty span { max-width: 46ch; font-size: 12px; line-height: 1.7; color: var(--la-ink-dim); }
+  .la-empty .la-btn { margin-top: 6px; }
+  .la-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* author display rules beat the hidden attribute; this keeps [hidden] honest */
+  [hidden] { display: none !important; }
+  /* gold reads as ~2.8:1 on white; the light theme uses the darker gold pair */
+  html[data-theme="light"] { --pt-gold-2: #7A4E02; --pt-gold: #8A5A00; }
+</style>
+<script>
+  /* theme + direction before the first paint, from the site's own keys */
+  (function () {
+    try {
+      var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme');
+      document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+      var l = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+      document.documentElement.lang = l;
+      document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body class="pt-surface la-body">
 <div class="la-shell la">
@@ -23,15 +51,14 @@
         </span>
       </a>
       <div class="la-user">
-        <span class="la-user__ring"><img src="assets/ui/av-01.jpg" alt=""></span>
+        <span class="la-user__ring"><img id="userAva" src="assets/ui/pt-avatar-default.png" alt=""></span>
         <span class="la-user__meta">
-          <b data-i18n="userLine">مستوى 48 · كريم</b>
-          <small data-i18n="userSub">لاعب أسطوري</small>
+          <b id="userLine">—</b>
+          <small id="userSub">—</small>
         </span>
       </div>
       <div class="la-wallet">
-        <span class="la-wallet__pill"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><b data-r="wallet">14,520</b> <span data-i18n="coinsUnit">عملة ذهبية</span></span>
-        <small class="la-wallet__tag" data-i18n="walletTag">Mini now tokens</small>
+        <span class="la-wallet__pill"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><b id="wallet">—</b> <span data-i18n="coinsUnit">عملة ذهبية</span></span>
       </div>
     </div>
 
@@ -39,20 +66,15 @@
       <h1 data-i18n="title">المزاد المباشر: بطاقات أسطورية محدودة</h1>
       <div class="la-live">
         <span class="la-live__pill"><i></i><span data-i18n="live">مباشر</span></span>
-        <img class="ic ic-eye ic--16" src="assets/ui/live/ic-eye.png" alt="" aria-hidden="true">
-        <span data-r="viewers">1,240</span>
-        <span data-i18n="viewersLbl">مزايد مباشر</span>
+        <b id="activeCount">0</b>
+        <span data-i18n="activeLbl">مزاد نشط</span>
       </div>
     </div>
 
     <div class="la-hdr__end">
-      <button class="la-ico" type="button" data-act="bell" aria-label="الإشعارات" data-i18n-aria="ariaBell">
+      <a class="la-ico" href="notifications.html" aria-label="الإشعارات" data-i18n-aria="ariaBell">
         <img class="ic ic-bell ic--18" src="assets/ui/live/ic-bell.png" alt="" aria-hidden="true">
-        <span class="la-ico__dot" data-r="notifDot">3</span>
-      </button>
-      <button class="la-ico" type="button" data-act="sound" aria-pressed="false" aria-label="الصوت" data-i18n-aria="ariaSound">
-        <img class="ic ic-sound ic--18" src="assets/ui/live/ic-sound.png" alt="" aria-hidden="true" data-r="soundIc">
-      </button>
+      </a>
       <button class="la-ico" type="button" data-act="full" aria-label="ملء الشاشة" data-i18n-aria="ariaFull">
         <img class="ic ic-full ic--18" src="assets/ui/live/ic-full.png" alt="" aria-hidden="true">
       </button>
@@ -60,52 +82,33 @@
         <img class="ic ic-help ic--18" src="assets/ui/live/ic-help.png" alt="" aria-hidden="true">
       </button>
       <button class="la-ico la-ico--wide" type="button" data-act="theme" aria-label="تبديل الوضع" data-i18n-aria="ariaTheme">
-        <img class="ic ic-moon ic--16" src="assets/ui/live/ic-moon.png" alt="" aria-hidden="true" data-r="themeIc">
+        <img class="ic ic-moon ic--16" id="themeIc" src="assets/ui/live/ic-moon.png" alt="" aria-hidden="true">
         <b data-i18n="themeLbl">نهاري</b>
       </button>
       <button class="la-ico la-ico--wide" type="button" data-act="lang" aria-label="تغيير اللغة" data-i18n-aria="ariaLang">
         <img class="ic ic-globe ic--16" src="assets/ui/live/ic-globe.png" alt="" aria-hidden="true">
-        <b data-r="langLbl">EN</b>
+        <b id="langLbl">EN</b>
       </button>
       <a class="la-exit" href="auctions.html" data-act="exit">
         <img class="ic ic-exit ic--16" src="assets/ui/live/ic-exit.png" alt="" aria-hidden="true">
         <span data-i18n="exit">مغادرة المزاد</span>
       </a>
-      <div class="la-pop" id="notifPop" hidden>
-        <p class="la-pop__title"><span data-i18n="notifTitle">الإشعارات</span><span class="la-live__pill"><i></i><span data-i18n="live">مباشر</span></span></p>
-        <div class="la-pop__item"><img src="assets/ui/av-04.jpg" alt="">
-          <div><span data-i18n="notif1">تمت زيادة مزايدتك — العرض الحالي 8,750</span><small data-i18n="notif1t">منذ 12 ثانية</small></div></div>
-        <div class="la-pop__item"><img src="assets/ui/live/card-lord.jpg" alt="">
-          <div><span data-i18n="notif2">بطاقة جديدة في الطابور: وحش الغفلة</span><small data-i18n="notif2t">منذ دقيقة</small></div></div>
-        <div class="la-pop__item"><img src="assets/ui/coin-gold.png" alt="">
-          <div><span data-i18n="notif3">مكافأة حضور: +50 عملة أُضيفت لرصيدك</span><small data-i18n="notif3t">منذ 4 دقائق</small></div></div>
-      </div>
     </div>
   </header>
 
   <!-- ======================================================= main ======= -->
   <main class="la-main">
 
-    <!-- ------------------------------------------------- live bid log --- -->
+    <!-- ------------------------------------------------ active auctions --- -->
     <aside class="la-log la-panel" aria-labelledby="logTitle">
-      <h2 class="la-panel__head" id="logTitle"><span data-i18n="logTitle">سجل المزادات الحية</span><span class="la-live__pill"><span>LIVE</span><i></i></span></h2>
-      <ol class="la-log__list" data-r="log" aria-live="polite"></ol>
-      <div class="la-log__alert">
+      <h2 class="la-panel__head" id="logTitle"><span data-i18n="logTitle">المزادات النشطة دلوقتي</span><span class="la-live__pill"><span>LIVE</span><i></i></span></h2>
+      <ol class="la-log__list" id="auctionList" aria-live="polite"></ol>
+      <div class="la-log__alert" id="minAlert" hidden>
         <img src="assets/ui/live/ic-flame.png" alt="">
         <div>
-          <b data-i18n="alertT">اشتعل المزاد!</b>
-          <span><span data-i18n="alertB">المزايدة التالية:</span> <b data-r="need">8,850</b> <span data-i18n="coin">عملة</span></span>
+          <b data-i18n="alertT">أقل مزايدة مقبولة</b>
+          <span><b id="minNext">—</b> <span data-i18n="coin">عملة</span></span>
         </div>
-      </div>
-      <form class="la-chat" data-r="chatForm">
-        <input type="text" maxlength="90" data-r="chatInput" placeholder="أرسل تشجيع / تعليق..." data-i18n-ph="chatPh" aria-label="رسالة" data-i18n-aria="ariaChat">
-        <button class="la-chat__send" type="submit" aria-label="إرسال" data-i18n-aria="ariaSend"><img class="ic ic-send ic--18" src="assets/ui/live/ic-send.png" alt="" aria-hidden="true"></button>
-      </form>
-      <div class="la-reacts">
-        <button class="la-react" type="button" data-react="flame" aria-label="نار" data-i18n-aria="reactFlame"><img src="assets/ui/live/ic-flame.png" alt=""><b data-r="rFlame">128</b></button>
-        <button class="la-react" type="button" data-react="party" aria-label="احتفال" data-i18n-aria="reactParty"><img src="assets/ui/live/ic-party.png" alt=""><b data-r="rParty">64</b></button>
-        <button class="la-react" type="button" data-react="coin" aria-label="عملات" data-i18n-aria="reactCoin"><img src="assets/ui/coin.png" alt=""><b data-r="rCoin">212</b></button>
-        <button class="la-react" type="button" data-react="clap" aria-label="تصفيق" data-i18n-aria="reactClap"><img src="assets/ui/live/ic-clap.png" alt=""><b data-r="rClap">39</b></button>
       </div>
     </aside>
 
@@ -113,24 +116,22 @@
     <section class="la-stage-col" aria-labelledby="stageTitle">
       <h2 class="la-sr" id="stageTitle" hidden data-i18n="stageTitle">جولة المزاد</h2>
 
-      <div class="la-clock" data-r="clock">
+      <div class="la-clock" id="clockBox">
         <span class="la-clock__label" data-i18n="clockLbl">الوقت المتبقي للجولة</span>
-        <div class="la-clock__digits" data-r="clockDigits" role="timer" aria-live="off"></div>
+        <div class="la-clock__digits" id="clockDigits" role="timer" aria-live="off"></div>
       </div>
 
       <div class="la-showcase">
         <img class="la-podium" src="assets/ui/live/podium.png" alt="" aria-hidden="true">
         <div class="la-frame">
-        <div class="la-card" data-r="card">
-          <img class="la-card__art" data-r="cardArt" src="assets/ui/live/card-lord.jpg" alt="">
+        <div class="la-card">
+          <img class="la-card__art" id="stageArt" src="assets/ui/live/card-lord.jpg" alt="">
           <div class="la-card__plate">
-            <span class="la-card__name" data-i18n="cardTitle">العراب: سيد الظلال</span>
-            <span class="la-card__latin" data-i18n="cardLatin">THE GODFATHER</span>
-            <span class="la-card__meta" data-i18n="cardMeta">أسطورة سينمائية · قدرة (1/1)</span>
+            <span class="la-card__name" id="stageName">—</span>
+            <span class="la-card__latin" id="stageLatin"></span>
+            <span class="la-card__meta" id="stageMeta">—</span>
             <div class="la-card__stats">
-              <div class="la-stat"><span data-i18n="statPower">القدرة</span><b data-r="statPower">99</b></div>
-              <div class="la-stat"><span data-i18n="statAtk">الهجوم</span><b data-r="statAtk">99</b></div>
-              <div class="la-stat"><span data-i18n="statHp">الصحة</span><b data-r="statHp">98</b></div>
+              <div class="la-stat"><span data-i18n="statPower">القوة</span><b id="stagePower">—</b></div>
             </div>
           </div>
         </div>
@@ -139,13 +140,19 @@
         <span class="la-showcase__glow" aria-hidden="true"></span>
       </div>
 
-      <div class="la-topbid" data-r="topBidBox">
-        <span class="la-topbid__k" data-i18n="topBid">أعلى مزايدة حالية:</span>
-        <span class="la-topbid__v"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><b data-r="topBid">8,750</b></span>
-        <span class="la-topbid__who"><img class="ic ic-crown ic--16 ic-gold" src="assets/ui/live/ic-crown.png" alt="" aria-hidden="true"><span data-i18n="holder">صاحب العرض:</span><b data-r="topBidder">@أحمد نوار</b></span>
+      <div class="la-empty" id="emptyStage" hidden>
+        <b data-i18n="emptyTitle">مفيش مزاد شغال دلوقتي</b>
+        <span data-i18n="emptySub">اعرض بطاقة من مخزونك وابدأ مزاد، أو استنى أول مزاد.</span>
+        <a class="la-btn la-btn--primary" href="auctions.html" data-i18n="emptyBtn">روح للمزادات</a>
       </div>
 
-      <div class="la-bid">
+      <div class="la-topbid" id="topBidBox">
+        <span class="la-topbid__k" data-i18n="topBid">أعلى مزايدة حالية:</span>
+        <span class="la-topbid__v"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><b id="topBid">—</b></span>
+        <span class="la-topbid__who"><img class="ic ic-crown ic--16 ic-gold" src="assets/ui/live/ic-crown.png" alt="" aria-hidden="true"><span data-i18n="holder">صاحب العرض:</span><b id="topBidder">—</b></span>
+      </div>
+
+      <div class="la-bid" id="bidBox">
         <div class="la-bid__quick">
           <button class="la-qb" type="button" data-inc="100">+100 <img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"></button>
           <button class="la-qb la-qb--v" type="button" data-inc="500">+500 <img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"></button>
@@ -153,20 +160,20 @@
           <button class="la-qb la-qb--red" type="button" data-act="allin"><span data-i18n="allIn">مزايدة الكل · All-In</span> <img src="assets/ui/live/ic-flame.png" alt=""></button>
         </div>
         <div class="la-bid__custom">
-          <div class="la-amt" data-r="amtBox"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><input type="number" inputmode="numeric" min="0" step="50" value="8850" data-r="amount" aria-label="المبلغ" data-i18n-aria="ariaAmount"></div>
+          <div class="la-amt"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><input type="number" inputmode="numeric" min="0" step="50" value="0" id="amount" aria-label="المبلغ" data-i18n-aria="ariaAmount"></div>
           <div class="la-slider">
             <label for="bidRange" data-i18n="customBid">أدخل مزايدة مخصصة:</label>
-            <input type="range" id="bidRange" data-r="range" min="8850" max="14520" step="50" value="8850">
+            <input type="range" id="bidRange" min="0" max="0" step="50" value="0">
           </div>
-          <button class="la-confirm" type="button" data-act="confirm"><span data-i18n="confirmBid">تأكيد المزايدة</span><img class="ic ic-hammer" src="assets/ui/live/ic-hammer.png" alt="" aria-hidden="true"></button>
+          <button class="la-confirm" type="button" id="confirmBtn"><span data-i18n="confirmBid">تأكيد المزايدة</span><img class="ic ic-hammer" src="assets/ui/live/ic-hammer.png" alt="" aria-hidden="true"></button>
         </div>
       </div>
 
-      <div class="la-sold" data-r="sold" hidden>
+      <div class="la-sold" id="sold" hidden>
         <div class="la-sold__box">
           <img src="assets/ui/trophy-gold.jpg" alt="">
           <span class="la-sold__k" data-i18n="sold">بيعت!</span>
-          <span class="la-sold__w"><span data-i18n="soldTo">الفائز:</span> <b data-r="soldWho">@أحمد نوار</b> · <b data-r="soldFor">8,750</b></span>
+          <span class="la-sold__w"><span data-i18n="soldTo">الفائز:</span> <b id="soldWho">—</b> · <b id="soldFor">—</b></span>
         </div>
       </div>
     </section>
@@ -179,46 +186,43 @@
           <div class="la-specs__rows">
             <div class="la-spec">
               <span class="la-spec__k" data-i18n="kCard">البطاقة:</span>
-              <span class="la-spec__v" data-i18n="cardName">العراب (سيد الظلال)</span>
+              <span class="la-spec__v" id="specName">—</span>
             </div>
             <div class="la-spec">
               <span class="la-spec__k" data-i18n="kRarity">الندرة:</span>
-              <span class="la-spec__v" data-i18n="cardRarity">أسطوري فريد (1/1)</span>
+              <span class="la-spec__v" id="specRarity">—</span>
             </div>
           </div>
-          <div class="la-thumb"><img data-r="thumb" src="assets/ui/live/card-lord.jpg" alt=""></div>
+          <div class="la-thumb"><img id="specThumb" src="assets/ui/live/card-lord.jpg" alt=""></div>
         </div>
         <div class="la-spec">
-          <span class="la-spec__k" data-i18n="kAbility">قدرة خاصة:</span>
-          <span class="la-spec__v la-spec__v--sm" data-i18n="cardAbility">مضاعف مكافآت مسابقات الأفلام x3</span>
+          <span class="la-spec__k" data-i18n="kPower">قوة التير:</span>
+          <span class="la-spec__v" id="specPower">—</span>
         </div>
         <div class="la-spec">
-          <span class="la-spec__k" data-i18n="kSeason">تاريخ الإصدار:</span>
-          <span class="la-spec__v" data-i18n="cardSeason">موسم 2026</span>
+          <span class="la-spec__k" data-i18n="kSeller">البائع:</span>
+          <span class="la-spec__v" id="specSeller">—</span>
         </div>
         <div class="la-spec">
           <span class="la-spec__k" data-i18n="kMinInc">الحد الأدنى للزيادة:</span>
-          <span class="la-spec__v la-gold"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><b data-r="minInc">+100</b></span>
+          <span class="la-spec__v la-gold"><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"><b>+1</b></span>
         </div>
       </div>
       <div class="la-specs__foot">
         <img class="ic ic-calendar ic--16 ic-dim" src="assets/ui/live/ic-calendar.png" alt="" aria-hidden="true">
-        <span data-i18n="lastSale">آخر بيع مشابه:</span>
-        <b data-r="lastSale">7,400</b>
-        <span data-i18n="coin">عملة</span>
-        <img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true">
+        <span data-i18n="endsAt">بينتهي:</span>
+        <b id="specEnds">—</b>
       </div>
     </aside>
   </main>
 
   <!-- ====================================================== footer ====== -->
   <footer class="la-foot">
-    <span class="la-foot__bal"><span data-i18n="balance">رصيدك المتاح للمزايدة:</span><b data-r="wallet2">14,520</b><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"></span>
+    <span class="la-foot__bal"><span data-i18n="balance">رصيدك المتاح للمزايدة:</span><b id="footBalance">—</b><img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"></span>
     <span class="la-foot__q">
       <img class="ic ic-hourglass ic--16" src="assets/ui/live/ic-hourglass.png" alt="" aria-hidden="true">
-      <span data-i18n="queue">قائمة الانتظار</span> ·
-      <span data-i18n="nextCard">البطاقة التالية:</span>
-      <b data-r="nextCardName">وحش الغفلة</b>
+      <span data-i18n="queue">مزادات شغالة دلوقتي:</span>
+      <b id="footCount">0</b>
     </span>
   </footer>
 </div>
@@ -230,10 +234,10 @@
     <h3 id="helpTitle2" data-i18n="helpTitle">إزاي المزاد المباشر شغال؟</h3>
     <p data-i18n="helpIntro">جولة واحدة = بطاقة واحدة. الوقت بينتهي، واللي صاحب أعلى مزايدة وقتها بياخد البطاقة.</p>
     <ul>
-      <li><b data-i18n="help1k">الحد الأدنى للزيادة</b> — <span data-i18n="help1v">كل مزايدة لازم تزيد 100 عملة على الأقل عن العرض الحالي.</span></li>
-      <li><b data-i18n="help2k">تمديد ضد القنص</b> — <span data-i18n="help2v">أي مزايدة في آخر 5 ثواني بترجع الوقت لـ 5 ثواني.</span></li>
+      <li><b data-i18n="help1k">الحد الأدنى للزيادة</b> — <span data-i18n="help1v">كل مزايدة لازم تكون أعلى من العرض الحالي، بأي مبلغ.</span></li>
+      <li><b data-i18n="help2k">الوقت</b> — <span data-i18n="help2v">المزاد بيقفل في الوقت المكتوب فوق، ومفيش تمديد.</span></li>
       <li><b data-i18n="help3k">مزايدة الكل</b> — <span data-i18n="help3v">بتحط كل رصيدك في خانة المبلغ، وبعدها تأكد بنفسك.</span></li>
-      <li><b data-i18n="help4k">الرصيد</b> — <span data-i18n="help4v">بيتخصم وقت تأكيد المزايدة بس، ومش بيرجع لو خسرت الجولة.</span></li>
+      <li><b data-i18n="help4k">الرصيد</b> — <span data-i18n="help4v">بيتخصم وقت تأكيد المزايدة بس. لو حد زايد عليك، عملاتك بترجعلك كاملة.</span></li>
     </ul>
     <div class="la-modal__acts"><button class="la-btn la-btn--primary" type="button" data-close="help" data-i18n="ok">تمام</button></div>
   </div>
@@ -253,6 +257,456 @@
 
 <div class="la-toasts" id="toasts" aria-live="polite"></div>
 
-<script src="assets/ui/live/live-auction.js"></script>
+<script type="module">
+import { db, ref, get, onValue, currentUser } from './firebase-shared.js';
+import { RARITY, cardById, cardName } from './features/cards-data.js';
+import { levelInfo } from './assets/ui/pt-profile.js';
+import { settleAuction } from './features/auction-settle.js';
+import { spendCoins } from './features/coin-spend.js';
+import { runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+/* ------------------------------------------------------------------ i18n */
+const T = {
+  ar: {
+    brandSub: 'بلوت تويست · المزاد المباشر للبطاقات النادرة',
+    coinsUnit: 'عملة ذهبية', title: 'المزاد المباشر: بطاقات أسطورية محدودة',
+    live: 'مباشر', activeLbl: 'مزاد نشط', exit: 'مغادرة المزاد',
+    logTitle: 'المزادات النشطة دلوقتي', alertT: 'أقل مزايدة مقبولة', coin: 'عملة',
+    clockLbl: 'الوقت المتبقي للجولة', statPower: 'القوة',
+    topBid: 'أعلى مزايدة حالية:', holder: 'صاحب العرض:',
+    allIn: 'مزايدة الكل · All-In', customBid: 'أدخل مزايدة مخصصة:', confirmBid: 'تأكيد المزايدة',
+    sold: 'بيعت!', soldTo: 'الفائز:',
+    specsTitle: 'مواصفات المادة المعروضة', kCard: 'البطاقة:', kRarity: 'الندرة:',
+    kPower: 'قوة التير:', kSeller: 'البائع:', kMinInc: 'الحد الأدنى للزيادة:', endsAt: 'بينتهي:',
+    balance: 'رصيدك المتاح للمزايدة:', queue: 'مزادات شغالة دلوقتي:',
+    helpTitle: 'إزاي المزاد المباشر شغال؟',
+    helpIntro: 'جولة واحدة = بطاقة واحدة. الوقت بينتهي، واللي صاحب أعلى مزايدة وقتها بياخد البطاقة.',
+    help1k: 'الحد الأدنى للزيادة', help1v: 'كل مزايدة لازم تكون أعلى من العرض الحالي، بأي مبلغ.',
+    help2k: 'الوقت', help2v: 'المزاد بيقفل في الوقت المكتوب فوق، ومفيش تمديد.',
+    help3k: 'مزايدة الكل', help3v: 'بتحط كل رصيدك في خانة المبلغ، وبعدها تأكد بنفسك.',
+    help4k: 'الرصيد', help4v: 'بيتخصم وقت تأكيد المزايدة بس. لو حد زايد عليك، عملاتك بترجعلك كاملة.',
+    ok: 'تمام', exitTitle: 'مغادرة المزاد؟',
+    exitBody: 'رصيدك ومقتنياتك محفوظين. تقدر ترجع لنفس الجولة طول ما الوقت لسه شغال.',
+    exitStay: 'خليك في المزاد', exitGo: 'مغادرة',
+    emptyTitle: 'مفيش مزاد شغال دلوقتي',
+    emptySub: 'اعرض بطاقة من مخزونك وابدأ مزاد، أو استنى أول مزاد.',
+    emptyBtn: 'روح للمزادات',
+    themeLbl: 'نهاري',
+    you: 'أنت', noBids: 'مفيش مزايدات لسه', ended: 'انتهى',
+    guest: 'مش مسجل دخول', guestSub: 'سجل دخول عشان تزايد',
+    lvl: 'مستوى',
+    tBid: 'زايدت بـ {n}', tLow: 'المبلغ لازم يكون أعلى من {n}', tPoor: 'رصيدك مش كافي للمبلغ ده',
+    tOwn: 'ده مزادك، مش ممكن تزايد عليه', tAllIn: 'حطينا كل رصيدك — راجع المبلغ وأكد',
+    tOutbid: 'حد زايد قبلك، عملاتك رجعت', tFail: 'حصلت مشكلة، جرّب تاني',
+    tSold: 'اتقفل المزاد بـ {n}', tNoAuc: 'مفيش مزاد مفتوح دلوقتي'
+  },
+  en: {
+    brandSub: 'Plot Twist · live rare-card auction',
+    coinsUnit: 'gold coins', title: 'Live auction: limited legendary cards',
+    live: 'Live', activeLbl: 'active auctions', exit: 'Leave auction',
+    logTitle: 'Active auctions right now', alertT: 'Minimum accepted bid', coin: 'coins',
+    clockLbl: 'Time left in this round', statPower: 'Power',
+    topBid: 'Top bid now:', holder: 'Held by:',
+    allIn: 'All-in', customBid: 'Enter a custom bid:', confirmBid: 'Confirm bid',
+    sold: 'Sold!', soldTo: 'Winner:',
+    specsTitle: 'Lot details', kCard: 'Card:', kRarity: 'Rarity:',
+    kPower: 'Tier power:', kSeller: 'Seller:', kMinInc: 'Minimum increase:', endsAt: 'Ends:',
+    balance: 'Your bidding balance:', queue: 'Live auctions:',
+    helpTitle: 'How the live auction works',
+    helpIntro: 'One round = one card. When the clock runs out, the highest bid takes the card.',
+    help1k: 'Minimum increase', help1v: 'Every bid must beat the current price, by any amount.',
+    help2k: 'The clock', help2v: 'The auction closes at the time shown above. No extensions.',
+    help3k: 'All-in', help3v: 'Puts your whole balance in the amount box — you still confirm yourself.',
+    help4k: 'Your balance', help4v: 'Charged only when you confirm. If someone outbids you, your coins come back in full.',
+    ok: 'Got it', exitTitle: 'Leave the auction?',
+    exitBody: 'Your balance and cards are saved. You can come back while the round is running.',
+    exitStay: 'Stay', exitGo: 'Leave',
+    emptyTitle: 'No auction running right now',
+    emptySub: 'List a card from your inventory, or wait for the first auction.',
+    emptyBtn: 'Go to auctions',
+    themeLbl: 'Day',
+    you: 'you', noBids: 'No bids yet', ended: 'ended',
+    guest: 'Not logged in', guestSub: 'Log in to bid',
+    lvl: 'level',
+    tBid: 'You bid {n}', tLow: 'Must be higher than {n}', tPoor: 'Your balance does not cover that',
+    tOwn: 'This is your auction', tAllIn: 'Whole balance loaded — check the amount',
+    tOutbid: 'Someone outbid you, your coins are back', tFail: 'Something failed, try again',
+    tSold: 'Closed at {n}', tNoAuc: 'No open auction right now'
+  }
+};
+
+let lang = (function () { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } })();
+const t = (k) => (T[lang] && T[lang][k]) || T.ar[k] || k;
+const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+
+const me = String(currentUser || '').trim().toLowerCase();
+const loggedIn = !!(me && me !== 'زائر' && me !== 'unknown');
+const $ = (id) => document.getElementById(id);
+
+let coins = null;
+let auctions = {};
+let selected = null;
+let myCards = {};
+
+/* ------------------------------------------------------------------ theme */
+function applyTheme(mode) {
+  const m = mode === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', m);
+  try { localStorage.setItem('theme', m); } catch (e) {}
+  const ic = $('themeIc');
+  if (ic) { ic.src = m === 'light' ? 'assets/ui/live/ic-sun.png' : 'assets/ui/live/ic-moon.png'; }
+  const lbl = document.querySelector('[data-act="theme"] b');
+  if (lbl) { lbl.textContent = t('themeLbl'); }
+}
+function toggleTheme() {
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+}
+
+/* --------------------------------------------------------------- language */
+function applyLang(next) {
+  lang = next === 'en' ? 'en' : 'ar';
+  try { localStorage.setItem('lang', lang); } catch (e) {}
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.getAttribute('data-i18n')); });
+  const lb = $('langLbl');
+  if (lb) { lb.textContent = lang === 'ar' ? 'EN' : 'ع'; }
+  document.querySelectorAll('[data-i18n-aria]').forEach((n) => {
+    const key = n.getAttribute('data-i18n-aria');
+    const map = { ariaBell: 'Notifications', ariaFull: 'Full screen', ariaHelp: 'Auction rules', ariaTheme: 'Toggle theme', ariaLang: 'Change language', ariaAmount: 'Amount' };
+    n.setAttribute('aria-label', map[key] || key);
+  });
+  const themeLbl = document.querySelector('[data-act="theme"] b');
+  if (themeLbl) { themeLbl.textContent = t('themeLbl'); }
+  renderList();
+  renderStage();
+}
+
+/* -------------------------------------------------------------- rendering */
+function toast(msg, kind) {
+  const host = $('toasts');
+  if (!host) { return; }
+  const d = document.createElement('div');
+  d.className = 'la-toast' + (kind === 'ok' ? ' la-toast--ok' : kind === 'bad' ? ' la-toast--bad' : '');
+  d.textContent = msg;
+  host.appendChild(d);
+  setTimeout(() => d.remove(), 2800);
+}
+
+function activeList() {
+  const now = Date.now();
+  return Object.keys(auctions)
+    .map((id) => Object.assign({ id }, auctions[id]))
+    .filter((a) => a && a.cardId && a.status === 'active' && Number(a.endsAt) > now)
+    .sort((a, b) => Number(a.endsAt) - Number(b.endsAt));
+}
+
+function renderList() {
+  const list = $('auctionList');
+  if (!list) { return; }
+  const rows = activeList();
+  $('activeCount').textContent = rows.length;
+  $('footCount').textContent = rows.length;
+
+  if (!rows.length) {
+    list.innerHTML = '<li class="la-row"><div class="la-row__bubble"><span class="la-row__name">' +
+      (lang === 'ar' ? 'مفيش مزاد نشط' : 'No active auctions') + '</span></div></li>';
+    return;
+  }
+  list.innerHTML = rows.map((a) => {
+    const card = cardById(a.cardId);
+    const name = card ? cardName(card, lang) : a.cardId;
+    const mine = a.seller === me;
+    const lead = a.topBidder ? (a.topBidder === me ? ' la-row--you' : '') : '';
+    const on = selected && selected.id === a.id ? ' la-row--lead' : '';
+    return '<li class="la-row' + lead + on + '" data-auc="' + a.id + '" style="cursor:pointer">' +
+      '<img class="la-row__av" src="' + (card ? card.image : 'pic/Logo.png') + '" alt="">' +
+      '<div class="la-row__bubble">' +
+        '<span class="la-row__name">' + name + (mine ? ' <span class="la-row__tag">' + (lang === 'ar' ? 'مزادك' : 'yours') + '</span>' : '') + '</span>' +
+        '<span class="la-row__line"><img class="ic ic-coin" src="assets/ui/coin.png" alt=""><b>' + fmt(a.currentPrice || a.startPrice) + '</b>' +
+          '<span class="la-row__when">· ' + left(Number(a.endsAt) - Date.now()) + '</span></span>' +
+      '</div></li>';
+  }).join('');
+
+  list.querySelectorAll('[data-auc]').forEach((li) => {
+    li.addEventListener('click', () => { select(li.getAttribute('data-auc')); });
+  });
+}
+
+function left(ms) {
+  if (ms <= 0) { return t('ended'); }
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  return (m < 10 ? '0' : '') + m + ':' + ((s % 60) < 10 ? '0' : '') + (s % 60);
+}
+
+function select(id) {
+  const a = auctions[id];
+  selected = a ? Object.assign({ id }, a) : null;
+  renderList();
+  renderStage();
+}
+
+function renderStage() {
+  const a = selected;
+  const empty = $('emptyStage');
+  const bidBox = $('bidBox');
+  const topBox = $('topBidBox');
+  const showcase = document.querySelector('.la-showcase');
+  const clock = $('clockBox');
+
+  const has = !!(a && a.status === 'active' && Number(a.endsAt) > Date.now());
+  if (empty) { empty.hidden = has; }
+  [bidBox, topBox, showcase, clock].forEach((n) => { if (n) { n.style.display = has ? '' : 'none'; } });
+  const specs = document.querySelector('.la-specs');
+  if (specs) { specs.style.opacity = has ? '' : '0.45'; }
+  if (!has) {
+    const alert = $('minAlert');
+    if (alert) { alert.hidden = true; }
+    return;
+  }
+
+  const card = cardById(a.cardId);
+  const rar = card ? RARITY[card.rarity] : null;
+  const name = card ? cardName(card, lang) : a.cardId;
+  const art = card ? card.image : 'assets/ui/live/card-lord.jpg';
+
+  $('stageArt').src = art;
+  $('stageArt').alt = name;
+  $('stageName').textContent = name;
+  $('stageLatin').textContent = card ? card.name_en : '';
+  $('stageMeta').textContent = rar ? (lang === 'ar' ? rar.label_ar : rar.label_en) : '';
+  $('stagePower').textContent = rar ? rar.power : '—';
+  $('specName').textContent = name;
+  $('specRarity').textContent = rar ? (lang === 'ar' ? rar.label_ar + ' · ' + rar.label_en : rar.label_en) : '—';
+  $('specPower').textContent = rar ? rar.power : '—';
+  $('specSeller').textContent = a.seller || '—';
+  $('specThumb').src = art;
+  $('specThumb').alt = name;
+  $('specEnds').textContent = new Date(Number(a.endsAt)).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+
+  const price = Number(a.currentPrice || a.startPrice) || 0;
+  $('topBid').textContent = fmt(price);
+  $('topBidder').textContent = a.topBidder ? (a.topBidder === me ? t('you') : (a.topBidderName || a.topBidder)) : t('noBids');
+
+  const minNext = price + 1;
+  const alert = $('minAlert');
+  if (alert) { alert.hidden = false; }
+  $('minNext').textContent = fmt(minNext);
+
+  const amount = $('amount');
+  const range = $('bidRange');
+  if (amount) { amount.min = String(minNext); amount.value = String(minNext); }
+  if (range) {
+    range.min = String(minNext);
+    range.max = String(Math.max(minNext, Number(coins) || minNext));
+    range.value = String(minNext);
+  }
+
+  const mine = a.seller === me;
+  const canBid = loggedIn && !mine;
+  const btn = $('confirmBtn');
+  if (btn) {
+    btn.disabled = !canBid;
+    btn.style.opacity = canBid ? '' : '0.55';
+    btn.style.cursor = canBid ? '' : 'not-allowed';
+  }
+  if (!loggedIn) { toastOnce(t('guestSub')); }
+}
+
+function tickClock() {
+  const digits = $('clockDigits');
+  if (!digits) { return; }
+  const a = selected;
+  if (!a) { digits.innerHTML = ''; return; }
+  const ms = Math.max(0, Number(a.endsAt) - Date.now());
+  const s = Math.floor(ms / 1000);
+  const str = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  digits.innerHTML = str.split('').map((ch) => {
+    if (ch === ':') { return '<span class="la-digit la-digit--colon" style="--d:10"></span>'; }
+    return '<span class="la-digit" style="--d:' + ch + '"></span>';
+  }).join('');
+  const box = $('clockBox');
+  if (box) { box.classList.toggle('is-low', ms < 15000); }
+}
+
+/* ------------------------------------------------------------------ data */
+function listenUser() {
+  if (!loggedIn) {
+    $('userLine').textContent = t('guest');
+    $('userSub').textContent = t('guestSub');
+    $('wallet').textContent = '—';
+    $('footBalance').textContent = '—';
+    return;
+  }
+  const shown = me.charAt(0).toUpperCase() + me.slice(1);
+  $('userLine').textContent = shown;
+  onValue(ref(db, 'users_data/' + me + '/xp'), (snap) => {
+    const info = levelInfo(Number(snap.val()) || 0);
+    $('userSub').textContent = t('lvl') + ' ' + info.level;
+    $('userLine').textContent = shown + ' · ' + t('lvl') + ' ' + info.level;
+  }, () => {});
+  onValue(ref(db, 'users_data/' + me + '/coins'), (snap) => {
+    coins = Number(snap.val()) || 0;
+    $('wallet').textContent = fmt(coins);
+    $('footBalance').textContent = fmt(coins);
+  }, () => {});
+  onValue(ref(db, 'users_data/' + me + '/cards'), (snap) => {
+    myCards = snap.val() || {};
+  }, () => {});
+  get(ref(db, 'users_data/' + me + '/profilePic')).then((snap) => {
+    const pic = snap && snap.val();
+    if (pic && /^https?:/i.test(String(pic))) { $('userAva').src = String(pic); }
+  }).catch(() => {});
+}
+
+const settleTried = new Set();
+/* close lots that ran out of time, through the shared settle function; the
+   transaction inside it makes a double attempt harmless */
+function settleExpired() {
+  const now = Date.now();
+  Object.keys(auctions).forEach((id) => {
+    const a = auctions[id];
+    if (!a || a.status !== 'active' || Number(a.endsAt) > now) return;
+    if (settleTried.has(id)) return;
+    settleTried.add(id);
+    settleAuction(id).catch(() => {});
+  });
+}
+
+function listenAuctions() {
+  onValue(ref(db, 'auctions'), (snap) => {
+    auctions = snap.val() || {};
+    settleExpired();
+    const rows = activeList();
+    if (!selected || !auctions[selected.id] || Number(auctions[selected.id].endsAt) < Date.now()) {
+      selected = rows.length ? Object.assign({ id: rows[0].id }, auctions[rows[0].id]) : null;
+    } else {
+      selected = Object.assign({ id: selected.id }, auctions[selected.id]);
+    }
+    renderList();
+    renderStage();
+    tickClock();
+  }, () => {});
+}
+
+/* ------------------------------------------------------------------ bids */
+async function placeBid(amount) {
+  const a = selected;
+  if (!a) { return toast(t('tNoAuc'), 'bad'); }
+  if (!loggedIn) { return toast(t('guestSub'), 'bad'); }
+  if (a.seller === me) { return toast(t('tOwn'), 'bad'); }
+  const price = Number(a.currentPrice || a.startPrice) || 0;
+  const value = Math.floor(Number(amount));
+  if (!value || value <= price) { return toast(t('tLow').replace('{n}', fmt(price)), 'bad'); }
+  if (coins != null && value > coins) { return toast(t('tPoor'), 'bad'); }
+
+  const btn = $('confirmBtn');
+  if (btn) { btn.disabled = true; }
+  try {
+    const paid = await spendCoins(me, value);
+    if (!paid.ok) { toast(t('tPoor'), 'bad'); return; }
+
+    let old = null;
+    const bid = await runTransaction(ref(db, 'auctions/' + a.id), (cur) => {
+      if (!cur || cur.status !== 'active' || Date.now() >= Number(cur.endsAt)) { return; }
+      if (cur.seller === me) { return; }
+      if (value <= Number(cur.currentPrice || cur.startPrice)) { return; }
+      old = cur;
+      return Object.assign({}, cur, {
+        currentPrice: value, topBidder: me, topBidderName: me,
+        bids: (Number(cur.bids) || 0) + 1
+      });
+    });
+
+    if (!bid.committed) {
+      await runTransaction(ref(db, 'users_data/' + me + '/coins'), (cur) => (Number(cur) || 0) + value);
+      toast(t('tOutbid'), 'bad');
+      return;
+    }
+    if (old && old.topBidder && old.topBidder !== me) {
+      await runTransaction(ref(db, 'users_data/' + old.topBidder + '/coins'), (cur) =>
+        (Number(cur) || 0) + (Number(old.currentPrice) || 0));
+    }
+    toast(t('tBid').replace('{n}', fmt(value)), 'ok');
+  } catch (e) {
+    toast(t('tFail'), 'bad');
+  } finally {
+    if (btn) { btn.disabled = false; }
+  }
+}
+
+let lastToast = '';
+function toastOnce(msg) {
+  if (msg === lastToast) { return; }
+  lastToast = msg;
+  toast(msg);
+}
+
+/* ------------------------------------------------------------------ wiring */
+function init() {
+  applyTheme(document.documentElement.getAttribute('data-theme'));
+  applyLang(lang);
+
+  document.querySelectorAll('[data-act="theme"]').forEach((b) => b.addEventListener('click', toggleTheme));
+  document.querySelectorAll('[data-act="lang"]').forEach((b) => b.addEventListener('click', () => applyLang(lang === 'ar' ? 'en' : 'ar')));
+  document.querySelectorAll('[data-act="full"]').forEach((b) => b.addEventListener('click', () => {
+    try {
+      if (document.fullscreenElement) { document.exitFullscreen(); }
+      else { document.documentElement.requestFullscreen(); }
+    } catch (e) {}
+  }));
+
+  const help = $('helpModal');
+  const exit = $('exitModal');
+  document.querySelectorAll('[data-act="help"]').forEach((b) => b.addEventListener('click', () => { help.hidden = false; }));
+  document.querySelectorAll('[data-act="exit"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); exit.hidden = false; }));
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
+    if (b.getAttribute('data-close') === 'help') { help.hidden = true; } else { exit.hidden = true; }
+  }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { help.hidden = true; exit.hidden = true; }
+  });
+
+  document.querySelectorAll('[data-inc]').forEach((b) => b.addEventListener('click', () => {
+    const inc = Number(b.getAttribute('data-inc'));
+    const price = selected ? Number(selected.currentPrice || selected.startPrice) || 0 : 0;
+    const next = price + inc;
+    const amount = $('amount');
+    const range = $('bidRange');
+    if (amount) { amount.value = String(next); }
+    if (range) { range.value = String(next); }
+  }));
+
+  const allin = document.querySelector('[data-act="allin"]');
+  if (allin) {
+    allin.addEventListener('click', () => {
+      if (coins == null) { return; }
+      const amount = $('amount');
+      const range = $('bidRange');
+      if (amount) { amount.value = String(coins); }
+      if (range) { range.value = String(coins); }
+      toast(t('tAllIn'));
+    });
+  }
+
+  const amount = $('amount');
+  const range = $('bidRange');
+  if (range && amount) {
+    range.addEventListener('input', () => { amount.value = range.value; });
+    amount.addEventListener('input', () => { range.value = amount.value; });
+  }
+  const confirm = $('confirmBtn');
+  if (confirm) { confirm.addEventListener('click', () => placeBid(amount ? amount.value : 0)); }
+
+  listenUser();
+  listenAuctions();
+  setInterval(tickClock, 1000);
+  setInterval(() => { renderList(); settleExpired(); }, 5000);
+  document.documentElement.setAttribute('data-ready', '1');
+}
+
+if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+</script>
 </body>
 </html>
