@@ -5,7 +5,7 @@
    was already on the screen is removed, moved away or replaced.
 
    Wired to real quiz state:
-     skip button   -> window.useItem('skip')     (real: costs coins, skips)
+     skip button   -> window.ptSkipQuestion()    (real: 150 coins, or an owned skip item)
      hint button   -> window.toggleHelperPanel() (real: opens the owned items)
      50/50 lifeline-> window.useItem('hint_half')(real, only if owned)
      exit          -> confirm + index.html       (real)
@@ -126,7 +126,9 @@
     skip.innerHTML = '<img src="' + ICON.coin + '" alt="">' +
       '<span data-ar="تخطي السؤال · 150" data-en="Skip question · 150">' + T('تخطي السؤال · 150', 'Skip question · 150') + '</span>';
     skip.addEventListener('click', function () {
-      if (typeof window.useItem === 'function') { window.useItem('skip'); }
+      /* the page owns the charge and the skip (quiz.html: ptSkipQuestion) */
+      if (typeof window.ptSkipQuestion === 'function') { window.ptSkipQuestion(); }
+      else if (typeof window.useItem === 'function') { window.useItem('skip'); }
       else { skip.disabled = true; }
     });
 
@@ -137,6 +139,8 @@
       '<span data-ar="استخدم وسيلة مساعدة" data-en="Use a hint">' + T('استخدم وسيلة مساعدة', 'Use a hint') + '</span>';
     hint.addEventListener('click', function () {
       if (typeof window.toggleHelperPanel === 'function') { window.toggleHelperPanel(); }
+      else if (typeof window.ptToast === 'function') { window.ptToast(T('المساعدات مش متاحة هنا', 'Assistants are not available here')); }
+      else { hint.disabled = true; }
     });
     left.append(skip, hint);
 
