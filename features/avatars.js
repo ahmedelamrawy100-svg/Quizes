@@ -32,11 +32,14 @@ export async function buyAvatar(avatarId) {
   if (!av) return { error: 'مش موجود' };
   if (av.price === 0) return { error: 'مجاني بالفعل' };
   
+  const rank = window.PTPricing ? await window.PTPricing.load({ get, ref, db }, currentUser) : null;
+  const price = window.PTPricing ? window.PTPricing.price(av.price, rank && rank.value) : av.price;
+
   const coinsSnap = await get(ref(db, `users_data/${currentUser}/coins`));
   const coins = coinsSnap.val() || 0;
-  if (coins < av.price) return { error: `محتاج ${av.price} كوينز` };
-  
-  await update(ref(db, `users_data/${currentUser}`), { coins: coins - av.price });
+  if (coins < price) return { error: price === 0 ? '' : `محتاج ${price} كوينز` };
+
+  await update(ref(db, `users_data/${currentUser}`), { coins: coins - price });
   await set(ref(db, `avatars/owned/${currentUser}/${avatarId}`), true);
   return { success: true };
 }
