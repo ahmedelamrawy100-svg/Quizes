@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
 <link rel="stylesheet" href="assets/ui/pt-profile.css">
+<link rel="stylesheet" href="assets/ui/pt-rank-frame.css">
 </head>
 <body>
 <div class="pt-surface" data-theme="dark">
@@ -44,7 +45,7 @@
         <img class="pt-hero-strip" src="assets/ui/film-strip.png" alt="">
         <div class="pt-hero-body">
           <div class="pt-ava-wrap">
-            <img class="pt-ring" id="rankRing" src="assets/ui/frames/rank-player.svg" alt="" title="">
+            <span class="pt-rf pt-rf--player" id="rankRing" aria-hidden="true"></span>
             <div class="pt-ava" id="avatarBox">?</div>
             <span class="pt-lvl-chip" id="lvlChip">1</span>
           </div>
@@ -122,6 +123,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { PT, levelInfo, shortNum, rankTitle, rankOf, rankFrameSrc, titleName } from "./assets/ui/pt-profile.js";
+import { rankFrameSVG } from "./assets/ui/pt-rank-frame.js";
 
 const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(cfg);
@@ -133,7 +135,7 @@ if (!me) location.replace('index.html');
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S = { user: {}, loaded: false };
+const S = { user: {}, loaded: false, role: null };
 
 function msg(id, text, ok) {
   const el = $(id);
@@ -154,13 +156,23 @@ function render() {
   $('nameField').value = me;
   $('lvlChip').textContent = L.level;
 
-  /* the avatar frame comes from the rank, exactly as on the profile; profileFrame stays untouched */
+  /* the avatar frame comes from the rank, exactly as on the profile; profileFrame stays untouched.
+     role is null until the rank read settles, and an unread rank draws nothing. */
   const ring = $('rankRing');
-  if (ring && !ring._fb) { ring._fb = 1; ring.addEventListener('error', () => { ring.onerror = null; ring.setAttribute('src', 'assets/ui/pt-level-ring.png'); }); }
   if (ring) {
-    const src = rankFrameSrc(S.role);
-    if (ring.getAttribute('src') !== src) ring.setAttribute('src', src);
-    ring.setAttribute('title', PT.t('rank_' + rankOf(S.role)));
+    if (S.role === null) {
+      ring.removeAttribute('data-rank');
+      ring.removeAttribute('title');
+      ring.innerHTML = '';
+    } else {
+      const k = rankOf(S.role);
+      if (ring.getAttribute('data-rank') !== k) {
+        ring.className = 'pt-rf pt-rf--' + k;
+        ring.setAttribute('data-rank', k);
+        ring.innerHTML = rankFrameSVG(S.role);
+        ring.setAttribute('title', PT.t('rank_' + k));
+      }
+    }
   }
 
   const ava = u.profilePic && String(u.profilePic).startsWith('http') ? u.profilePic : 'assets/ui/pt-avatar-default.png';
@@ -221,7 +233,8 @@ render();
 document.addEventListener('pt:lang', () => { syncPrefs(); if (S.loaded) render(); });
 
 onValue(ref(db, 'users_data/' + me), snap => { S.user = snap.val() || {}; S.loaded = true; render(); });
-onValue(ref(db, 'roles/users/' + me), snap => { S.role = snap.val(); render(); });
+onValue(ref(db, 'roles/users/' + me), snap => { S.role = String(snap.val() || ''); render(); },
+  () => { S.role = ''; render(); });   /* read failed: fall back to an ordinary player's ring, never a blank */
 </script>
 <script src="pwa-manager.js" defer></script>
 </body>
