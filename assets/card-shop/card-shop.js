@@ -499,8 +499,12 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
 
     var sortBtn = $('#sortBtn');
     if (sortBtn) {
-      sortBtn.addEventListener('click', function () {
-        sort = sort === 'new' ? 'rar' : 'new';
+      sortBtn.addEventListener('click', function (e) {
+        /* the control shows both orders as two labels; tapping one picks that
+           order instead of toggling whichever is not current */
+        var picked = e.target && e.target.closest ? e.target.closest('[data-sort]') : null;
+        var wanted = picked ? picked.getAttribute('data-sort') : null;
+        sort = (wanted === 'new' || wanted === 'rar') ? wanted : (sort === 'new' ? 'rar' : 'new');
         translate();
         renderCards();
       });
