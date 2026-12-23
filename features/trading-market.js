@@ -1,5 +1,6 @@
 import { db, ref, get, set, update, push, remove, onValue, currentUser, showToast, escapeHtml } from '../firebase-shared.js';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+import { spendCoins } from './coin-spend.js';
 
 const COMMISSION = 0.05; // 5%
 
@@ -65,37 +66,55 @@ export async function createListing(itemId, qty, price, type = 'item') {
 }
 
 export async function buyListing(listingId) {
-  const snap = await get(ref(db, `market/listings/${listingId}`));
+  const listingRef = ref(db, `market/listings/${listingId}`);
+  const snap = await get(listingRef);
   if (!snap.exists()) return { error: m().gone };
   const listing = snap.val();
   if (listing.status !== 'active') return { error: m().notAvail };
   if (listing.seller === currentUser) return { error: m().ownItem };
-  
+
+  const price = Math.floor(Number(listing.price)) || 0;
+  const qty = Math.max(1, Math.floor(Number(listing.qty)) || 1);
   const coinsSnap = await get(ref(db, `users_data/${currentUser}/coins`));
-  const coins = coinsSnap.val() || 0;
-  if (coins < listing.price) return { error: m().need(listing.price - coins) };
-  
-  const sellerEarn = Math.floor(listing.price * (1 - COMMISSION));
-  
-  // خصم من المشتري
-  await set(ref(db, `users_data/${currentUser}/coins`), coins - listing.price);
-  // أضف للبائع
-  const sellerCoinsSnap = await get(ref(db, `users_data/${listing.seller}/coins`));
-  await set(ref(db, `users_data/${listing.seller}/coins`), (sellerCoinsSnap.val() || 0) + sellerEarn);
-  
-  // أضف للمشتري
-  const invSnap = await get(ref(db, `users_data/${currentUser}/inventory/${listing.itemId}`));
-  await set(ref(db, `users_data/${currentUser}/inventory/${listing.itemId}`), (invSnap.val() || 0) + listing.qty);
-  
-  // اقفل الإعلان
-  await update(ref(db, `market/listings/${listingId}`), { status: 'sold', soldAt: Date.now() });
-  
-  // سجل
-  await push(ref(db, 'market/history'), {
-    buyer: currentUser, seller: listing.seller, itemId: listing.itemId,
-    qty: listing.qty, price: listing.price, commission: listing.price - sellerEarn, time: Date.now()
+  const coins = Number(coinsSnap.val()) || 0;
+  if (coins < price) return { error: m().need(price - coins) };
+
+  /* claim the listing in one transaction first: two fast taps (or two tabs) used
+     to both pass the status check and both charge the buyer. The cold call gets
+     the snapshot read above, and the server re-runs against the real value, so a
+     listing taken meanwhile aborts the claim. */
+  const claim = await runTransaction(listingRef, (l) => {
+    const cur = l || listing;
+    if (!cur || cur.status !== 'active' || cur.seller === currentUser) return; // abort
+    return Object.assign({}, cur, { status: 'sold', soldAt: Date.now(), buyer: currentUser });
   });
-  
+  if (!claim.committed) return { error: m().taken };
+
+  /* charge through the one shared spender; if it cannot pay, hand the listing back */
+  const paid = await spendCoins(currentUser, price);
+  if (!paid || !paid.ok) {
+    try {
+      await runTransaction(listingRef, (l) => (l && l.status === 'sold' && l.buyer === currentUser)
+        ? Object.assign({}, l, { status: 'active', buyer: null, soldAt: null })
+        : l);
+    } catch (e) {}
+    return { error: paid && paid.reason === 'insufficient'
+      ? m().need(price - (Number(paid.balance) || 0))
+      : m().failed };
+  }
+
+  const sellerEarn = Math.floor(price * (1 - COMMISSION));
+  try {
+    await runTransaction(ref(db, `users_data/${listing.seller}/coins`), (c) => (Number(c) || 0) + sellerEarn);
+    await runTransaction(ref(db, `users_data/${currentUser}/inventory/${listing.itemId}`), (c) => (Number(c) || 0) + qty);
+    await push(ref(db, 'market/history'), {
+      buyer: currentUser, seller: listing.seller, itemId: listing.itemId,
+      qty: qty, price: price, commission: price - sellerEarn, time: Date.now()
+    });
+  } catch (e) {
+    return { error: m().failed };
+  }
+
   return { success: true };
 }
 
