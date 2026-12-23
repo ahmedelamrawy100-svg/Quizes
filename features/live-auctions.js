@@ -145,7 +145,15 @@ function startCountdown() {
             } else {
                 const mins = Math.floor(remaining / 60000);
                 const secs = Math.floor((remaining % 60000) / 1000);
-                el.textContent = ` ${t().timeLeft}: ${mins}د ${secs < 10 ? '0' : ''}${secs}ث`;
+                const pad = secs < 10 ? '0' + secs : String(secs);
+                const num = mins.toLocaleString('en-US');
+                // no Arabic glyphs in the English build; <bdi> keeps the number
+                // as one LTR run inside the RTL page
+                const hrs = Math.floor(mins / 60), rest = mins % 60;
+                const dur = mins >= 60
+                    ? (lang === 'ar' ? `${hrs}س ${rest}د` : `${hrs}h ${rest}m`)
+                    : (lang === 'ar' ? `${num}د ${pad}ث` : `${num}m ${pad}s`);
+                el.innerHTML = ` ${t().timeLeft}: <bdi>${dur}</bdi>`;
                 if (remaining < 60000) el.classList.add('urgent'); // آخر دقيقة أحمر
             }
         });
@@ -155,9 +163,21 @@ function startCountdown() {
 // ═══════════════════════════════════════════════════════════════════
 // 7. الرسم (Rendering)
 // ═══════════════════════════════════════════════════════════════════
-function rarityBadge(rarity) {
-    const r = RARITY[rarity];
-    return `<span class="rarity-badge r-${rarity}">${lang === 'ar' ? r.label_ar : r.label_en}</span>`;
+// ── card component (assets/ui/ptc-card.css) ─────────────────────────
+const FRAME_RARITIES = ['common','rare','epic','legendary','mythic','exotic','immortal','divine','secret','godly','transcendent'];
+const frameRarity = (card) => (card && FRAME_RARITIES.includes(card.rarity)) ? card.rarity : 'common';
+function cardMedia(card, extra = '') {
+    const rar = frameRarity(card);
+    const r = RARITY[rar];
+    return `<div class="ptc-card" data-rarity="${rar}">
+        <div class="ptc-inner">
+            <img class="ptc-art" src="${card.image}" alt="${escapeHtml(cardName(card))}" loading="lazy">
+            <img class="ptc-frame" src="assets/ui/card-frame-${rar}.png" alt="" aria-hidden="true" loading="lazy"
+                 onerror="this.onerror=null;this.src='assets/ui/card-frame-common.png';">
+            <span class="ptc-rarity">${lang === 'ar' ? r.label_ar : r.label_en}</span>
+            ${extra}
+        </div>
+    </div>`;
 }
 
 function render() {
@@ -185,10 +205,7 @@ function renderAuctions() {
         const price = a.currentPrice || a.startPrice;
         return `
         <div class="auction-card ${isMine ? 'mine' : ''}">
-            <div class="poster-wrap">
-                <img src="${card.image}" alt="${escapeHtml(cardName(card))}" class="poster" loading="lazy">
-                ${rarityBadge(card.rarity)}
-            </div>
+            ${cardMedia(card)}
             <div class="auction-info">
                 <div class="card-title">${escapeHtml(cardName(card))}</div>
                 <div class="seller-line"> ${t().seller}: <b>${escapeHtml(a.sellerName || a.seller)}</b></div>
@@ -231,11 +248,7 @@ function renderMyCards() {
         if (!card) return '';
         return `
         <div class="auction-card">
-            <div class="poster-wrap">
-                <img src="${card.image}" alt="${escapeHtml(cardName(card))}" class="poster" loading="lazy">
-                ${rarityBadge(card.rarity)}
-                <span class="qty-badge">x${qty}</span>
-            </div>
+            ${cardMedia(card, `<span class="ptc-qty">x${qty}</span>`)}
             <div class="auction-info">
                 <div class="card-title">${escapeHtml(cardName(card))}</div>
                 <button class="btn-bid" onclick="window._openListModal('${cardId}')"> ${t().listBtn}</button>
