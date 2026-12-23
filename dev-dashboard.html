@@ -1,11 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="hard-cache.js"></script>
+<script src="assets/ui/pt-mode.js"></script>
 <meta charset="UTF-8">
-<script src="role-multi.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title> لوحة المطور - Plot Twist</title>
+<title>لوحة المطور - Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#00d9ff">
@@ -22,7 +21,13 @@
     --success: #34D399; --danger: #FF3D5E; --warning: #FFD166; --info: #7C3AED; --gold: #FFD166;
     --mono: 'JetBrains Mono', 'Courier New', monospace; --radius: 14px; --radius-sm: 10px;
   }
-
+  body.light-mode {
+    --bg: #F4F1FB; --bg-2: #E8E1F7; --surface: #FFFFFF; --surface-2: #F0ECFA;
+    --surface-hover: #E6E0F7; --border: rgba(20,12,40,0.12); --border-strong: rgba(20,12,40,0.22);
+    --text: #17102B; --text-2: #5B5372; --text-3: #7A7290;
+    --primary: #6D28D9; --primary-dim: rgba(109,40,217,0.10); --primary-glow: rgba(109,40,217,0.18);
+    --success: #047857; --danger: #C81E3C; --warning: #9A6200; --info: #5B21B6;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
@@ -30,915 +35,844 @@
     background: radial-gradient(circle at 20% 10%, #141A2B 0%, #0B0D14 60%);
     color: var(--text); min-height: 100vh; overflow-x: hidden;
   }
-
-  /* Background grid */
+  body.light-mode { background: radial-gradient(circle at 20% 10%, #FFFFFF 0%, #F4F1FB 60%); }
   body::before {
     content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background-image: linear-gradient(rgba(167, 139, 250, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(167, 139, 250, 0.045) 1px, transparent 1px);
     background-size: 40px 40px; opacity: 0.6;
   }
-
-  /* Access Denied */
-  .access-denied {
-    display: none; position: fixed; inset: 0; z-index: 999999;
-    background: radial-gradient(circle, var(--bg-2), var(--bg));
-    flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 20px; padding: 20px;
-  }
+  body.light-mode::before { opacity: 0.35; }
+  .access-denied { display: none; position: fixed; inset: 0; z-index: 999999; background: radial-gradient(circle, var(--bg-2), var(--bg)); flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 20px; padding: 20px; }
   .access-denied.show { display: flex; }
-  .access-denied h1 { font-size: 80px; }
-  .access-denied h2 { color: var(--danger); font-size: 28px; }
+  .access-denied h2 { color: var(--danger); font-size: 26px; }
+  .access-denied p { color: var(--text-2); font-size: 14px; }
   .access-denied a { margin-top: 10px; padding: 12px 24px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); text-decoration: none; font-weight: 700; }
-
-  /* Main layout */
   #devPanel { display: none; position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 16px; flex-direction: column; gap: 16px; }
   #devPanel.show { display: flex; }
-
-  /* Header */
-  .dev-header {
-    display: flex; justify-content: space-between; align-items: center; padding: 14px 20px;
-    background: linear-gradient(90deg, rgba(0, 217, 255, 0.08), rgba(168, 85, 247, 0.05));
-    border: 1px solid var(--border); border-radius: var(--radius); backdrop-filter: blur(20px); flex-wrap: wrap; gap: 12px;
-  }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-icon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--primary), #a855f7); border-radius: var(--radius-sm); font-size: 22px; box-shadow: 0 0 20px var(--primary-glow); }
-  .brand-title { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--primary); letter-spacing: 1px; }
-  .brand-sub { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
-  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .h-btn { padding: 8px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: 'Cairo'; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
-  .h-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-dim); }
-
-  /* Tabs */
   .pt-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .pt-ico.sm { width: 14px; height: 14px; }
-  .pt-topbar { max-width: 1400px; }
+  .pt-topbar { width: 100%; max-width: 1400px; }
   .pt-brand { white-space: nowrap; font-size: 12.5px; }
   .pt-back { white-space: nowrap; }
   .dev-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .h-btn { padding: 8px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: 'Cairo'; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
+  .h-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-dim); }
   .dev-tabs { display: flex; gap: 8px; background: none; border: 0; border-radius: 0; padding: 0 0 2px; overflow-x: auto; scrollbar-width: none; }
   .dev-tabs::-webkit-scrollbar { display: none; }
-  .dev-tab { background: rgba(255,255,255,0.03); color: var(--text-2); border: 1px solid rgba(255,255,255,0.14); padding: 9px 15px; border-radius: 999px; font-family: 'Cairo'; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-  .dev-tab:hover { border-color: rgba(167,139,250,0.55); color: var(--text); }
-  .dev-tab.active { background: linear-gradient(135deg, rgba(124,58,237,0.9), rgba(91,33,182,0.9)); color: #fff; border-color: rgba(167,139,250,0.7); box-shadow: none; }
-
-  /* Panels */
+  .dev-tab { background: rgba(255,255,255,0.03); color: var(--text-2); border: 1px solid var(--border-strong); padding: 9px 15px; border-radius: 999px; font-family: 'Cairo'; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+  body.light-mode .dev-tab:not(.active) { background: #fff; color: var(--text-2); }
+  .dev-tab:hover { border-color: var(--primary); color: var(--text); }
+  .dev-tab.active { background: linear-gradient(135deg, rgba(124,58,237,0.9), rgba(91,33,182,0.9)); color: #fff; border-color: rgba(167,139,250,0.7); }
   .dev-panel { display: none; animation: fadeUp 0.3s ease; }
   .dev-panel.active { display: block; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* Cards */
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: 0.2s; }
-  .card:hover { border-color: var(--border-strong); }
-  .card-title { font-size: 15px; font-weight: 900; color: var(--primary); margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; font-family: var(--mono); letter-spacing: 0.5px; }
-
-  /* Form inputs */
-  .field { width: 100%; padding: 10px 14px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: 'Cairo'; font-size: 13px; outline: none; transition: 0.2s; margin-bottom: 8px; }
+  .card + .card { margin-top: 14px; }
+  .card-title { font-size: 15px; font-weight: 900; color: var(--primary); margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; letter-spacing: 0.2px; }
+  .card-hint { font-size: 12.5px; color: var(--text-2); line-height: 1.7; margin-bottom: 12px; }
+  .field { width: 100%; padding: 10px 14px; background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-family: 'Cairo'; font-size: 13px; outline: none; transition: 0.2s; margin-bottom: 8px; }
+  body.light-mode .field { background: #fff; }
   .field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-dim); }
-  .field-mono { font-family: var(--mono); }
   textarea.field { resize: vertical; min-height: 80px; line-height: 1.5; }
-
-  /* Buttons */
-  .btn { padding: 10px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-family: 'Cairo'; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn { padding: 10px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-family: 'Cairo'; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .btn:hover { border-color: var(--primary); background: var(--surface-hover); }
-  .btn-primary { background: var(--primary); color: #000; border-color: var(--primary); }
-  .btn-success { background: var(--success); color: #000; border-color: var(--success); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  body.light-mode .btn-primary { color: #fff; }
+  .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
   .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-  .btn-warn { background: var(--warning); color: #000; border-color: var(--warning); }
+  .btn-warn { background: var(--warning); color: #1A1200; border-color: var(--warning); }
   .btn-sm { padding: 6px 12px; font-size: 12px; }
   .btn-full { width: 100%; }
-
-  /* Grid */
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .grid { display: grid; gap: 14px; }
-  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-
-  /* Stat card */
-  .stat { background: linear-gradient(135deg, var(--surface), var(--surface-2)); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; position: relative; overflow: hidden; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; position: relative; overflow: hidden; }
   .stat::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--primary), #a855f7); }
-  .stat-icon { font-size: 26px; margin-bottom: 6px; }
-  .stat-value { font-size: 26px; font-weight: 900; color: var(--primary); font-family: var(--mono); }
-  .stat-label { font-size: 11px; color: var(--text-2); margin-top: 4px; font-weight: 700; }
-
-  /* Explorer */
-  .explorer-layout { display: grid; grid-template-columns: 260px 1fr; gap: 14px; min-height: 600px; }
-  .explorer-sidebar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; overflow-y: auto; max-height: 700px; }
-  .explorer-sidebar-title { font-size: 11px; font-weight: 900; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; padding: 0 6px 10px 6px; border-bottom: 1px solid var(--border); margin-bottom: 8px; font-family: var(--mono); }
-  .node-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 6px; cursor: pointer; transition: 0.15s; font-family: var(--mono); font-size: 12px; color: var(--text-2); border: 1px solid transparent; }
+  .stat-value { font-size: 24px; font-weight: 900; color: var(--primary); font-family: var(--mono); }
+  .stat-label { font-size: 11.5px; color: var(--text-2); margin-top: 4px; font-weight: 700; }
+  /* player list */
+  .pl-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .pl-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; color: var(--text); font-family: 'Cairo'; transition: 0.15s; }
+  .pl-row:hover { border-color: var(--primary); background: var(--surface-hover); }
+  .pl-av { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #7C3AED); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; flex: none; }
+  .pl-main { flex: 1; min-width: 0; }
+  .pl-name { font-weight: 900; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pl-sub { font-size: 12px; color: var(--text-2); margin-top: 3px; font-family: var(--mono); }
+  .pl-tag { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--primary-dim); color: var(--primary); border: 1px solid var(--border-strong); }
+  .pl-tag.red { background: rgba(255,61,94,0.14); color: var(--danger); border-color: rgba(255,61,94,0.4); }
+  .pl-tag.amber { background: rgba(255,209,102,0.16); color: var(--warning); border-color: rgba(255,209,102,0.4); }
+  .pl-go { color: var(--text-3); flex: none; }
+  /* wizard */
+  .wiz-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; justify-content: center; align-items: flex-start; padding: 24px 16px; overflow-y: auto; }
+  .wiz-overlay.active { display: flex; }
+  .wiz-box { background: var(--surface); border: 1px solid var(--primary); border-radius: var(--radius); padding: 22px; width: 100%; max-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,0.55); margin: auto; }
+  .wiz-step { font-size: 11px; font-weight: 900; color: var(--text-3); letter-spacing: 1px; margin-bottom: 6px; font-family: var(--mono); }
+  .wiz-title { font-size: 19px; font-weight: 900; margin-bottom: 6px; color: var(--text); }
+  .wiz-sub { font-size: 13px; color: var(--text-2); margin-bottom: 16px; line-height: 1.7; }
+  .wiz-actions { display: flex; flex-direction: column; gap: 8px; }
+  .wiz-act { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-family: 'Cairo'; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+  .wiz-act:hover { border-color: var(--primary); background: var(--surface-hover); }
+  .wiz-act.danger { border-color: rgba(255,61,94,0.45); }
+  .wiz-act.danger:hover { background: rgba(255,61,94,0.12); }
+  .wiz-act small { display: block; font-size: 11.5px; font-weight: 400; color: var(--text-2); margin-top: 2px; }
+  .wiz-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+  .wiz-confirm { background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 14px; font-size: 14px; line-height: 1.8; }
+  body.light-mode .wiz-confirm { background: #F7F4FE; }
+  .wiz-confirm b { color: var(--primary); }
+  .seg { display: flex; gap: 8px; margin-bottom: 10px; }
+  .seg button { flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-family: 'Cairo'; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .seg button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .pick-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 240px; overflow-y: auto; padding: 4px; }
+  .pick { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-family: 'Cairo'; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .pick.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--text-2); }
+  .kv dd { font-weight: 800; font-family: var(--mono); text-align: end; }
+  .list-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px; max-height: 460px; overflow-y: auto; }
+  body.light-mode .list-box { background: #FBF9FF; }
+  .list-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .list-item:last-child { border-bottom: none; }
+  .list-item-content { flex: 1; min-width: 0; }
+  .list-item-title { font-weight: 700; }
+  .list-item-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+  .node-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 6px; cursor: pointer; font-family: var(--mono); font-size: 12px; color: var(--text-2); border: 1px solid transparent; width: 100%; background: none; text-align: start; }
   .node-item:hover { background: var(--surface-hover); color: var(--text); }
   .node-item.active { background: var(--primary-dim); color: var(--primary); border-color: var(--primary); }
   .node-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .node-badge { font-size: 10px; padding: 1px 6px; background: var(--bg); border-radius: 10px; color: var(--text-3); font-weight: 700; }
-
+  .explorer-layout { display: grid; grid-template-columns: 250px 1fr; gap: 14px; }
+  .explorer-sidebar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; overflow-y: auto; max-height: 620px; }
+  .explorer-sidebar-title { font-size: 11px; font-weight: 900; color: var(--text-3); letter-spacing: 1px; padding: 0 6px 10px; border-bottom: 1px solid var(--border); margin-bottom: 8px; font-family: var(--mono); }
   .explorer-main { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .breadcrumb { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; color: var(--text-3); flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-  .breadcrumb-item { color: var(--primary); cursor: pointer; }
-  .breadcrumb-item:hover { text-decoration: underline; }
-  .breadcrumb-sep { color: var(--text-3); }
-
-  .json-view { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-family: var(--mono); font-size: 12px; line-height: 1.6; overflow: auto; max-height: 500px; white-space: pre; color: #a5d6ff; }
-  textarea.json-view { width: 100%; resize: vertical; min-height: 400px; color: var(--text); }
-
-  /* List items */
-  .list-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px; max-height: 400px; overflow-y: auto; }
-  .list-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; transition: 0.15s; }
-  .list-item:last-child { border-bottom: none; }
-  .list-item-icon { font-size: 16px; flex-shrink: 0; }
-  .list-item-content { flex: 1; min-width: 0; }
-  .list-item-title { font-weight: 700; }
-  .list-item-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; }
-
-  /* Toast */
+  .breadcrumb-item { color: var(--primary); cursor: pointer; background: none; border: 0; font-family: var(--mono); font-size: 12px; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .data-table th, .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: start; }
+  .data-table th { color: var(--text-2); font-weight: 800; font-size: 11.5px; }
+  .data-table td { font-family: var(--mono); }
   #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-  .toast { padding: 12px 22px; background: var(--surface); color: var(--text); border: 1px solid var(--success); border-right: 4px solid var(--success); border-radius: var(--radius-sm); font-weight: 700; font-size: 13px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: toastIn 0.3s ease; pointer-events: auto; max-width: 400px; }
+  .toast { padding: 12px 22px; background: var(--surface); color: var(--text); border: 1px solid var(--success); border-right: 4px solid var(--success); border-radius: var(--radius-sm); font-weight: 700; font-size: 13px; box-shadow: 0 8px 30px rgba(0,0,0,0.45); pointer-events: auto; max-width: 380px; }
   .toast.error { border-color: var(--danger); border-right-color: var(--danger); }
   .toast.info { border-color: var(--info); border-right-color: var(--info); }
-  @keyframes toastIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* Loading */
-  .loading { text-align: center; padding: 40px; color: var(--text-3); font-family: var(--mono); }
-  .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px; }
+  .loading { text-align: center; padding: 34px; color: var(--text-3); font-family: var(--mono); font-size: 13px; }
+  .spinner { width: 30px; height: 30px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Modals for Custom UI */
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 9999; justify-content: center; align-items: center; padding: 20px; }
-  .modal-overlay.active { display: flex; }
-  .modal-box { background: var(--surface); border: 1px solid var(--primary); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 500px; box-shadow: 0 10px 40px rgba(0,217,255,0.2); }
-  .modal-title { font-size: 18px; font-weight: 900; color: var(--primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-
+  .empty-state { padding: 26px 16px; text-align: center; color: var(--text-2); font-size: 13px; }
   @media (max-width: 900px) {
-    .explorer-layout { grid-template-columns: 1fr; min-height: 0; }
-    .explorer-sidebar { max-height: 200px; }
-    .loading { padding: 26px 16px; }
+    .explorer-layout { grid-template-columns: 1fr; }
+    .explorer-sidebar { max-height: 220px; }
     .dev-tabs { flex-wrap: wrap; overflow-x: visible; }
-    .dev-header { flex-direction: column; align-items: stretch; text-align: center; }
-    .brand { justify-content: center; }
+    .pl-row { align-items: flex-start; }
+    .pl-go { display: none; }
+  }
+  @media (max-width: 420px) {
+    #devPanel { padding: 10px; }
+    .card { padding: 14px; }
+    .wiz-box { padding: 16px; }
+    .stat-value { font-size: 20px; }
   }
 </style>
 </head>
 <body class="pt-section-page">
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
-  <symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
-  <symbol id="pt-ico-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></symbol>
-  <symbol id="pt-ico-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></symbol>
-  <symbol id="pt-ico-logout" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
-  <symbol id="pt-ico-folder" viewBox="0 0 24 24"><path d="M4 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2z" /></symbol>
-  <symbol id="pt-ico-file" viewBox="0 0 24 24"><path d="M15 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6z" /><path d="M15 2v4h4" /></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 3-4 3 3 5-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </svg>
 
-
-<!-- Access Denied -->
 <div class="access-denied" id="accessDenied">
-  <h1></h1>
   <h2>وصول مرفوض</h2>
-  <p>هذه اللوحة مخصصة للأونر فقط.</p>
-  <a href="index.html"> العودة للرئيسية</a>
+  <p>اللوحة دي للأونر بس.</p>
+  <a href="index.html">العودة للرئيسية</a>
 </div>
 
-<!-- Dev Panel -->
 <div id="devPanel">
   <div class="pt-topbar">
     <a class="pt-back" href="index.html">رجوع</a>
-    <span class="pt-coin" style="cursor:default;" title="الحساب"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-user"></use></svg><b id="whoAmI">...</b></span>
+    <span class="pt-coin" style="cursor:default;" title="الحساب"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-user"/></svg><b id="whoAmI">...</b></span>
     <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
   </div>
 
   <div class="dev-tools">
-    <button class="h-btn" onclick="refreshAll()"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-refresh"></use></svg>Refresh</button>
-    <a href="admin.html" class="h-btn"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-shield"></use></svg>Admin</a>
-    <button class="h-btn" onclick="logoutDev()"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-logout"></use></svg>خروج</button>
+    <button class="h-btn" id="btnTheme" type="button"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-gear"/></svg><span id="themeLbl">الوضع الفاتح</span></button>
+    <button class="h-btn" type="button" onclick="refreshAll()"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-refresh"/></svg>تحديث</button>
+    <a href="owner.html" class="h-btn"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-shield"/></svg>لوحة الأونر</a>
+    <button class="h-btn" type="button" onclick="logoutDev()"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-out"/></svg>خروج</button>
   </div>
 
-  <div class="dev-tabs">
-    <button class="dev-tab active" data-tab="explorer"> Explorer</button>
-    <button class="dev-tab" data-tab="bulk"> Bulk Actions</button>
-    <button class="dev-tab" data-tab="settings"> Settings</button>
-    <button class="dev-tab" data-tab="monitor"> Monitor</button>
-    <button class="dev-tab" data-tab="logs"> Admin Logs</button>
-    <button class="dev-tab" data-tab="user"> User Lookup</button>
+  <div class="dev-tabs" role="tablist">
+    <button class="dev-tab active" data-tab="players" type="button"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-user"/></svg>اللاعبين</button>
+    <button class="dev-tab" data-tab="tools" type="button"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-bolt"/></svg>أدوات جماعية</button>
+    <button class="dev-tab" data-tab="data" type="button"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-db"/></svg>قاعدة البيانات</button>
+    <button class="dev-tab" data-tab="settings" type="button"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-gear"/></svg>الإعدادات</button>
+    <button class="dev-tab" data-tab="monitor" type="button"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-chart"/></svg>المراقبة والسجلات</button>
   </div>
 
-  <!-- EXPLORER TAB -->
-  <div class="dev-panel active" id="panel-explorer">
-    <div class="explorer-layout">
+  <!-- 1. players -->
+  <div class="dev-panel active" id="panel-players">
+    <div class="card">
+      <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-user"/></svg>اللاعبين المسجلين</div>
+      <p class="card-hint">دوس على أي لاعب، وبعدها اختار من القائمة اللي هتفتح إنت عايز تعمل فيه إيه. مفيش أي حاجة هتتنفذ غير لما تأكد.</p>
+      <input type="text" class="field" id="plSearch" placeholder="اكتب اسم اللاعب..." autocomplete="off">
+      <div id="plList" class="pl-list"><div class="loading"><div class="spinner"></div>بجيب اللاعبين...</div></div>
+    </div>
+  </div>
+
+  <!-- 2. bulk tools -->
+  <div class="dev-panel" id="panel-tools">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-bolt"/></svg>كوينز للكل</div>
+        <p class="card-hint">هتضيف المبلغ لكل حساب مسجل. هيسألك تأكيد قبل التنفيذ.</p>
+        <input type="number" class="field" id="bulkCoins" value="500" min="1" step="1">
+        <button class="btn btn-primary btn-full" type="button" onclick="askBulk('coins')">وزّع الكوينز</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-bolt"/></svg>XP للكل</div>
+        <p class="card-hint">نفس الطريقة، XP لكل حساب مسجل.</p>
+        <input type="number" class="field" id="bulkXp" value="100" min="1" step="1">
+        <button class="btn btn-primary btn-full" type="button" onclick="askBulk('xp')">وزّع الـXP</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-list"/></svg>إشعار للكل</div>
+        <p class="card-hint">رسالة بتوصل جوه الموقع لكل اللاعبين.</p>
+        <input type="text" class="field" id="bulkTitle" placeholder="عنوان الإشعار">
+        <textarea class="field" id="bulkMsg" placeholder="نص الرسالة"></textarea>
+        <button class="btn btn-primary btn-full" type="button" onclick="askBulk('notify')">ابعت للكل</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-out"/></svg>طرد كل اللاعبين</div>
+        <p class="card-hint">هيخرج كل اللاعبين من الموقع فوراً. مش بيتمسح منهم أي بيانات.</p>
+        <button class="btn btn-danger btn-full" type="button" onclick="askBulk('kick')">اطرد الكل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. data -->
+  <div class="dev-panel" id="panel-data">
+    <div class="card">
+      <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-db"/></svg>قاعدة البيانات</div>
+      <p class="card-hint">اختار اسم من القائمة عشان تشوف اللي جواه في جدول. المسح بيطلب منك تكتب اسم العنصر بالظبط.</p>
+    </div>
+    <div class="explorer-layout" style="margin-top:14px">
       <aside class="explorer-sidebar">
-        <div class="explorer-sidebar-title">ROOT NODES</div>
-        <div id="rootNodes"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="explorer-sidebar-title">عناصر قاعدة البيانات</div>
+        <div id="rootNodes"><div class="loading"><div class="spinner"></div></div></div>
       </aside>
-      
       <main class="explorer-main">
-        <div class="breadcrumb" id="breadcrumb">
-          <span class="breadcrumb-sep">اختر node من القائمة </span>
-        </div>
-        
-        <div class="explorer-actions" id="explorerActions" style="display:none; gap: 8px; margin-bottom: 10px;">
-          <button class="btn btn-sm btn-success" onclick="enterEditMode()" id="btnEdit"> تعديل (JSON)</button>
-          <button class="btn btn-sm btn-primary" onclick="addChildNode()" id="btnAdd"> إضافة عنصر</button>
-          <button class="btn btn-sm btn-warn" onclick="exportNode()"> تصدير JSON</button>
-          <button class="btn btn-sm btn-danger" onclick="openDeleteModal()" id="btnDelete"> حذف العنصر</button>
-        </div>
-
-        <div class="explorer-actions" id="editorActions" style="display:none; gap: 8px; margin-bottom: 10px;">
-          <button class="btn btn-sm btn-success" onclick="saveNodeEdit()"> حفظ التعديلات</button>
-          <button class="btn btn-sm" onclick="cancelEdit()"> إلغاء</button>
-          <button class="btn btn-sm btn-primary" onclick="beautifyJSON()"> تنسيق الكود</button>
-        </div>
-
-        <div id="nodeContent">
-          <div class="loading">
-            <div class="spinner"></div>
-            اختر node من القائمة عشان تشوف بياناتها
-          </div>
-        </div>
+        <div class="breadcrumb" id="breadcrumb"><span>اختار عنصر من القائمة</span></div>
+        <div id="nodeContent"><div class="empty-state">لسه مفيش حاجة مختارة.</div></div>
       </main>
     </div>
-
-    <div class="card" style="margin-top:14px;">
-      <div class="card-title"> Quick Commands</div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <button class="btn btn-sm" onclick="quickCmd('usersCount')"> عدد اللاعبين</button>
-        <button class="btn btn-sm" onclick="quickCmd('topXP')"> أعلى XP</button>
-        <button class="btn btn-sm" onclick="quickCmd('topCoins')"> أغنى لاعب</button>
-        <button class="btn btn-sm" onclick="quickCmd('onlineCount')"> المتصلين</button>
-        <button class="btn btn-sm" onclick="quickCmd('attemptsCount')"> عدد المحاولات</button>
-        <button class="btn btn-sm" onclick="quickCmd('orphanData')"> كشف الأورفان</button>
-        <button class="btn btn-sm" onclick="hardClearCache()"> مسح الكاش</button>
-        <button class="btn btn-sm" onclick="hardClearCacheFull()"> مسح الكاش + البيانات</button>
-      </div>
-      <div class="list-box" id="quickCmdOutput">
-        <div class="list-item" style="color:var(--text-3);">اضغط على زرار عشان تشوف النتيجة</div>
-      </div>
-    </div>
   </div>
 
-  <!-- BULK TAB -->
-  <div class="dev-panel" id="panel-bulk">
-    <div class="grid grid-2">
-      <div class="card">
-        <div class="card-title"> إعطاء كوينز للجميع</div>
-        <input type="number" class="field" id="bulkCoinsAmount" placeholder="عدد الكوينز" value="500">
-        <button class="btn btn-success btn-full" onclick="bulkGiveCoins()"> توزيع الكوينز</button>
-      </div>
-      <div class="card">
-        <div class="card-title"> إعطاء XP للجميع</div>
-        <input type="number" class="field" id="bulkXpAmount" placeholder="عدد XP" value="100">
-        <button class="btn btn-success btn-full" onclick="bulkGiveXP()"> توزيع XP</button>
-      </div>
-      <div class="card">
-        <div class="card-title"> Reset لاعب معين</div>
-        <input type="text" class="field" id="resetUserInput" placeholder="اسم اللاعب...">
-        <select class="field" id="resetScope">
-          <option value="scores">مسح النتائج فقط</option>
-          <option value="stats">مسح XP + Coins + Streak</option>
-          <option value="full">مسح كل حاجة (خطير)</option>
-        </select>
-        <button class="btn btn-warn btn-full" onclick="resetPlayer()"> Reset</button>
-      </div>
-      <div class="card">
-        <div class="card-title"> إشعار جماعي</div>
-        <textarea class="field" id="broadcastMsg" placeholder="الرسالة..." rows="3"></textarea>
-        <button class="btn btn-primary btn-full" onclick="broadcast()"> إرسال للكل</button>
-      </div>
-      <div class="card">
-        <div class="card-title"> طرد كل اللاعبين</div>
-        <p style="font-size:12px; color:var(--text-2); margin-bottom:10px;">هيتم تسجيل خروج كل اللاعبين فوراً.</p>
-        <button class="btn btn-danger btn-full" onclick="kickAllUsers()"> KICK ALL</button>
-      </div>
-      <div class="card">
-        <div class="card-title"> مسح node كامل</div>
-        <input type="text" class="field field-mono" id="deleteNodePath" placeholder="مثلاً: comments">
-        <button class="btn btn-danger btn-full" onclick="deleteNodeManual()"> حذف</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SETTINGS TAB -->
+  <!-- 4. settings -->
   <div class="dev-panel" id="panel-settings">
-    <div class="card" style="margin-bottom:14px;">
-      <div class="card-title"> إعدادات الموقع</div>
-      <div id="settingsForm"><div class="loading"><div class="spinner"></div>Loading...</div></div>
-      <button class="btn btn-primary btn-full" style="margin-top:14px;" onclick="saveSettings()"> حفظ التغييرات</button>
-    </div>
     <div class="card">
-      <div class="card-title"> إضافة إعداد جديد</div>
-      <input type="text" class="field field-mono" id="newSettingKey" placeholder="key (مثلاً: maintenanceMode)">
-      <input type="text" class="field field-mono" id="newSettingValue" placeholder="value (text / true / false / 123)">
-      <button class="btn btn-primary btn-full" onclick="addSetting()"> إضافة</button>
+      <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-gear"/></svg>إعدادات الموقع</div>
+      <p class="card-hint">دي الإعدادات اللي في قاعدة البيانات. اللي مكتوب جنبه "مفيش صفحة بتقراها" معناه إن تغييره مش هيعمل حاجة على الموقع.</p>
+      <div id="settingsForm"><div class="loading"><div class="spinner"></div>بجيب الإعدادات...</div></div>
     </div>
   </div>
 
-  <!-- MONITOR TAB -->
+  <!-- 5. monitor -->
   <div class="dev-panel" id="panel-monitor">
-    <div class="grid grid-4" style="margin-bottom:14px;">
-      <div class="stat"><div class="stat-icon"></div><div class="stat-value" id="monUsers">—</div><div class="stat-label">إجمالي اللاعبين</div></div>
-      <div class="stat"><div class="stat-icon"></div><div class="stat-value" id="monAttempts">—</div><div class="stat-label">محاولات الكويز</div></div>
-      <div class="stat"><div class="stat-icon"></div><div class="stat-value" id="monChat">—</div><div class="stat-label">رسائل الشات</div></div>
-      <div class="stat"><div class="stat-icon"></div><div class="stat-value" id="monComments">—</div><div class="stat-label">تعليقات</div></div>
-      <div class="stat"><div class="stat-icon"></div><div class="stat-value" id="monTickets">—</div><div class="stat-label">تذاكر مفتوحة</div></div>
-      <div class="stat"><div class="stat-icon"></div><div class="stat-value" id="monOnline">—</div><div class="stat-label">متصل الآن</div></div>
-    </div>
+    <div class="grid grid-4" id="monStats" style="margin-bottom:14px"></div>
     <div class="grid grid-2">
       <div class="card">
-        <div class="card-title"> أعلى 5 لاعبين</div>
-        <div class="list-box" id="topPlayersBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-chart"/></svg>أعلى 5 لاعبين</div>
+        <div class="list-box" id="topPlayersBox"><div class="loading"><div class="spinner"></div></div></div>
       </div>
       <div class="card">
-        <div class="card-title"> صحة الداتابيز</div>
-        <div class="list-box" id="healthBox"><div class="loading"><div class="spinner"></div>Checking...</div></div>
+        <div class="card-title"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-list"/></svg>سجل الإدارة</div>
+        <input type="text" class="field" id="logSearch" placeholder="ابحث في السجل...">
+        <div class="list-box" id="logsBox"><div class="loading"><div class="spinner"></div></div></div>
       </div>
-    </div>
-  </div>
-
-  <!-- LOGS TAB -->
-  <div class="dev-panel" id="panel-logs">
-    <div class="card">
-      <div class="card-title"> كل الإجراءات الإدارية</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px;">
-        <input type="text" class="field" id="logSearch" placeholder="بحث..." oninput="renderLogs()">
-        <select class="field" id="logFilterAdmin" onchange="renderLogs()"><option value="">كل الأدمنز</option></select>
-        <select class="field" id="logFilterAction" onchange="renderLogs()"><option value="">كل الإجراءات</option></select>
-      </div>
-      <button class="btn btn-sm" onclick="loadAllLogs()" style="margin-bottom:10px;"> تحديث</button>
-      <div class="list-box" id="logsBox" style="max-height:600px;"><div class="loading"><div class="spinner"></div>Loading...</div></div>
-    </div>
-  </div>
-
-  <!-- USER TAB -->
-  <div class="dev-panel" id="panel-user">
-    <div class="card">
-      <div class="card-title"> البحث عن لاعب</div>
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <input type="text" class="field" id="userSearchInput" placeholder="اسم اللاعب..." style="margin:0;">
-        <button class="btn btn-primary" onclick="lookupUser()"> بحث</button>
-      </div>
-      <div id="userLookupResult"></div>
-    </div>
-  </div>
-
-</div>
-
-<!-- Custom Delete Modal -->
-<div class="modal-overlay" id="deleteModal">
-  <div class="modal-box">
-    <div class="modal-title"> تأكيد الحذف</div>
-    <p style="font-size:14px; margin-bottom:15px;">أنت على وشك حذف العنصر ده نهائياً. اكتب اسم العنصر بالظبط لتأكيد الحذف:</p>
-    <div style="background:var(--bg); padding:10px; border-radius:8px; border:1px solid var(--border); font-family:var(--mono); text-align:center; margin-bottom:15px;" id="deleteTargetName"></div>
-    <input type="text" class="field field-mono" id="deleteConfirmInput" placeholder="اكتب اسم العنصر هنا...">
-    <div class="modal-actions">
-      <button class="btn" onclick="closeDeleteModal()">إلغاء</button>
-      <button class="btn btn-danger" onclick="executeDelete()"> حذف نهائي</button>
     </div>
   </div>
 </div>
 
-<!-- Custom Add Modal -->
-<div class="modal-overlay" id="addModal">
-  <div class="modal-box">
-    <div class="modal-title"> إضافة عنصر جديد</div>
-    <label style="font-size:12px;color:var(--primary);">اسم المفتاح (Key):</label>
-    <input type="text" class="field field-mono" id="addKeyInput" placeholder="مثلاً: newUser" style="margin-bottom:15px;">
-    <label style="font-size:12px;color:var(--primary);">القيمة (Value):</label>
-    <input type="text" class="field field-mono" id="addValueInput" placeholder="مثلاً: true أو 100 أو نص" style="margin-bottom:15px;">
-    <div class="modal-actions">
-      <button class="btn" onclick="closeAddModal()">إلغاء</button>
-      <button class="btn btn-primary" onclick="executeAddChild()"> إضافة</button>
-    </div>
-  </div>
-</div>
-
+<div class="wiz-overlay" id="wiz"><div class="wiz-box" id="wizBox"></div></div>
 <div id="toast-container"></div>
-
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, set, update, remove, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { levelInfo, rankTitle } from "./assets/ui/pt-profile.js";
 
-const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+const FB = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+const db = getDatabase(getApps().length ? getApp() : initializeApp(FB));
+const DBURL = FB.databaseURL;
+const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 
-let app, db, auth;
-try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); db = getDatabase(app); auth = getAuth(app); } catch (e) { console.error(e); }
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (n) => Number(n || 0).toLocaleString('en-US');
+const when = (t) => { const d = new Date(Number(t) || 0); return d.getFullYear() > 2000 ? d.toLocaleString('en-GB') : '—'; };
 
-const currentUser = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+function toast(msg, kind) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (kind === 'error' ? ' error' : kind === 'info' ? ' info' : '');
+  t.textContent = msg;
+  $('toast-container').appendChild(t);
+  setTimeout(() => { t.style.transition = '0.3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4200);
+}
+window.toast = toast;
 
-/* HELPERS */
-function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function toast(msg, type = 'success') { const c = document.getElementById('toast-container'); const t = document.createElement('div'); t.className = 'toast ' + (type === 'success' ? '' : type); t.textContent = msg; c.appendChild(t); setTimeout(() => { t.style.opacity = '0'; t.style.transition = '0.3s'; setTimeout(() => t.remove(), 300); }, 3500); }
-async function logAction(action, target, details) { try { await push(ref(db, 'admin_logs'), { admin: currentUser, action, target: target || '', details: details || '', time: Date.now() }); } catch (e) { console.warn(e); } }
-function fmtDate(ts) { if (!ts) return '—'; try { return new Date(ts).toLocaleString('ar-EG'); } catch { return '—'; } }
-function count(v) { return v && typeof v === 'object' ? Object.keys(v).length : 0; }
+const roleList = (v) => String(v == null ? '' : (Array.isArray(v) ? v.join(',') : v)).split(',').map(s => s.trim()).filter(Boolean);
+const isOwnerRole = (v) => roleList(v).some(r => r.toLowerCase() === 'owner');
 
-/* ACCESS CHECK */
-async function checkAccess() {
-  if (!currentUser) { window.location.href = 'index.html'; return; }
-  const access = await window.NFRoles.resolve({ get, ref, db }, currentUser);
-  if (!access.isOwner) { document.getElementById('accessDenied').classList.add('show'); return; }
-  document.getElementById('devPanel').classList.add('show');
-  document.getElementById('whoAmI').textContent = currentUser;
-  initAll();
+const S = { names: [], players: {}, roles: {}, banned: {}, warns: {}, badges: {}, presence: {}, ready: false };
+
+async function pull(path) { try { const s = await get(ref(db, path)); return s.exists() ? s.val() : null; } catch (e) { console.warn('read failed', path, e && e.message); return null; } }
+
+async function loadAll() {
+  const [un, ud, rl, bn, wn, bd, pr] = await Promise.all([
+    pull('usernames'), pull('users_data'), pull('roles/users'), pull('banned_users'),
+    pull('warnings'), pull('badges'), pull('presence')
+  ]);
+  S.players = ud || {}; S.roles = rl || {}; S.banned = bn || {};
+  S.warns = wn || {}; S.badges = bd || {}; S.presence = pr || {};
+  const names = new Set(Object.keys(un || {}));
+  S.names = [...names].sort((a, b) => a.localeCompare(b));
+  S.ready = true;
 }
 
-/* ============================================================
-   SETTINGS TAB (site_settings editor) — كان ناقص فالصفحة كانت بتفضل Loading
-============================================================ */
-async function loadSettings() {
-  const box = document.getElementById('settingsForm');
-  if (!box) return;
-  box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
-  try {
-    const snap = await get(ref(db, 'site_settings'));
-    const data = snap.exists() ? snap.val() : {};
-    const keys = Object.keys(data).sort();
-    if (!keys.length) {
-      box.innerHTML = '<div style="padding:10px;color:var(--text-3);">مفيش إعدادات محفوظة</div>';
-      return;
-    }
-    box.innerHTML = keys.map(function (k) {
-      const v = data[k];
-      const isObj = (typeof v === 'object' && v !== null);
-      const val = isObj ? JSON.stringify(v) : String(v);
-      const kk = escapeHtml(k);
-      return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">'
-        + '<span class="field field-mono" style="flex:0 0 190px;overflow:auto;">' + kk + '</span>'
-        + '<input class="field field-mono" style="flex:1;min-width:160px;" value="' + escapeHtml(val) + '" data-setting-key="' + kk + '"' + (isObj ? ' disabled title="قيمة مركبة — عدّلها من Explorer"' : '') + '>'
-        + (isObj ? '' : '<button class="btn btn-sm btn-primary" onclick="saveSetting(this.previousElementSibling)"></button>')
-        + '</div>';
-    }).join('');
-  } catch (e) {
-    box.innerHTML = '<div style="padding:10px;color:var(--danger);">خطأ: '+ escapeHtml(e.message) + '</div>';
-  }
+/* ───────────── gate ───────────── */
+async function boot() {
+  if (!CU) { location.href = 'index.html'; return; }
+  const role = await pull('roles/users/' + CU);
+  if (!isOwnerRole(role)) { $('accessDenied').classList.add('show'); return; }
+  $('whoAmI').textContent = CU;
+  $('devPanel').classList.add('show');
+  applyThemeLabel();
+  await loadAll();
+  renderPlayers();
+  renderRoots();
+  renderSettings();
+  renderMonitor();
 }
 
-async function saveSetting(input) {
-  if (!input) return;
-  const key = input.getAttribute('data-setting-key');
-  if (!key) return;
-  let val = input.value.trim();
-  if (val === 'true') val = true;
-  else if (val === 'false') val = false;
-  else if (/^-?\d+(\.\d+)?$/.test(val)) val = Number(val);
-  try {
-    await set(ref(db, 'site_settings/' + key), val);
-    if (typeof logAction === 'function') await logAction('dev_set_setting', key, String(val));
-    toast('تم الحفظ');
-  } catch (e) { toast('خطأ: '+ e.message, 'error'); }
+/* ───────────── tabs ───────────── */
+document.querySelectorAll('.dev-tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.dev-tab').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.dev-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + b.dataset.tab));
+  if (b.dataset.tab === 'monitor') renderMonitor();
+  if (b.dataset.tab === 'settings') renderSettings();
+}));
+
+/* ───────────── theme ───────────── */
+function applyThemeLabel() {
+  const light = document.body.classList.contains('light-mode');
+  $('themeLbl').textContent = light ? 'الوضع الغامق' : 'الوضع الفاتح';
 }
-
-async function addSetting() {
-  const kEl = document.getElementById('newSettingKey');
-  const vEl = document.getElementById('newSettingValue');
-  const k = kEl.value.trim();
-  let v = vEl.value.trim();
-  if (!k) return toast('اكتب اسم الإعداد', 'error');
-  if (v === 'true') v = true;
-  else if (v === 'false') v = false;
-  else if (/^-?\d+(\.\d+)?$/.test(v)) v = Number(v);
-  try {
-    await set(ref(db, 'site_settings/' + k), v);
-    if (typeof logAction === 'function') await logAction('dev_add_setting', k, String(v));
-    kEl.value = ''; vEl.value = '';
-    toast('تمت الإضافة');
-    loadSettings();
-  } catch (e) { toast('خطأ: '+ e.message, 'error'); }
-}
-
-/* حفظ كل الحقول الظاهرة مرة واحدة */
-async function saveSettings() {
-  const box = document.getElementById('settingsForm');
-  if (!box) return;
-  const inputs = Array.from(box.querySelectorAll('input[data-setting-key]')).filter(i => !i.disabled);
-  if (!inputs.length) return toast('مفيش إعدادات قابلة للحفظ', 'error');
-  let done = 0, failed = 0;
-  for (const input of inputs) {
-    const key = input.getAttribute('data-setting-key');
-    let val = input.value.trim();
-    if (val === 'true') val = true;
-    else if (val === 'false') val = false;
-    else if (/^-?\d+(\.\d+)?$/.test(val)) val = Number(val);
-    try { await set(ref(db, 'site_settings/' + key), val); done++; }
-    catch (e) { failed++; }
-  }
-  if (typeof logAction === 'function') { try { await logAction('dev_save_settings', 'site_settings', done + ' saved'); } catch (e) {} }
-  toast(failed ? ('' + done + ' — ' + failed) : ('تم حفظ ' + done + ' إعداد'), failed ? 'error' : 'success');
-}
-
-/* الدوال دي بتتنادى من onclick في الـ HTML، فلازم تكون على window */
-window.loadSettings = loadSettings;
-window.saveSetting = saveSetting;
-window.saveSettings = saveSettings;
-window.addSetting = addSetting;
-
-/* TABS SWITCHING */
-document.querySelectorAll('.dev-tab').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.dev-tab').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.dev-panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
-    if (btn.dataset.tab === 'monitor') loadMonitor();
-    if (btn.dataset.tab === 'logs') loadAllLogs();
-    if (btn.dataset.tab === 'settings') loadSettings();
-  };
+$('btnTheme').addEventListener('click', () => {
+  const next = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+  if (window.PTMode && window.PTMode.set) window.PTMode.set(next);
+  else document.body.classList.toggle('light-mode', next === 'light');
+  applyThemeLabel();
 });
+window.logoutDev = () => { try { localStorage.removeItem('loggedInUser'); } catch (e) {} location.href = 'index.html'; };
+window.refreshAll = async () => { await loadAll(); DBALL = null; await loadDb(); renderPlayers(); renderRoots(); renderSettings(); renderMonitor(); toast('اتحدّث'); };
 
-/* ============================================================
-   EXPLORER & EDITOR LOGIC
-============================================================ */
-let currentNodePath = '';
-let currentNodeData = null;
-let isEditing = false;
+/* ───────────── player list ───────────── */
+function playerRow(u) {
+  const d = S.players[u] || {};
+  const L = levelInfo(d.xp);
+  const role = roleList(S.roles[u])[0] || 'Player';
+  const banned = !!S.banned[u];
+  const warned = !!S.warns[u];
+  return `<button class="pl-row" type="button" data-u="${esc(u)}">
+    <span class="pl-av">${esc(u.charAt(0).toUpperCase())}</span>
+    <span class="pl-main">
+      <span class="pl-name">${esc(u)}
+        <span class="pl-tag">${esc(role)}</span>
+        ${banned ? '<span class="pl-tag red">محظور</span>' : ''}
+        ${warned ? '<span class="pl-tag amber">عليه تحذير</span>' : ''}
+      </span>
+      <span class="pl-sub">مستوى ${num(L.level)} · <bdi>${num(d.xp)} XP</bdi> · <bdi>${num(d.coins)}</bdi> كوين</span>
+    </span>
+    <span class="pl-go"><svg class="pt-ico sm" aria-hidden="true"><use href="#i-chev"/></svg></span>
+  </button>`;
+}
+function renderPlayers() {
+  const q = ($('plSearch').value || '').trim().toLowerCase();
+  const list = S.names.filter(u => !q || u.toLowerCase().includes(q));
+  $('plList').innerHTML = list.length ? list.map(playerRow).join('')
+    : `<div class="empty-state">${S.names.length ? 'مفيش لاعب بالاسم ده.' : 'مفيش حسابات مسجلة في الداتابيز.'}</div>`;
+  $('plList').querySelectorAll('.pl-row').forEach(b => b.addEventListener('click', () => wizOpen(b.dataset.u)));
+}
+$('plSearch').addEventListener('input', renderPlayers);
 
-async function loadRootNodes() {
-  const box = document.getElementById('rootNodes');
-  box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
-  try {
-    const snap = await get(ref(db, '/'));
-    if (!snap.exists()) { box.innerHTML = '<div style="padding:10px;color:var(--text-3);">DB فاضية</div>'; return; }
-    const data = snap.val();
-    box.innerHTML = Object.keys(data).sort().map(name => {
-      return`<div class="node-item" data-node="${escapeHtml(name)}">
-        <span class="node-name"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-folder"></use></svg>${escapeHtml(name)}</span>
-        <span class="node-badge">${count(data[name])}</span>
-      </div>`;
-    }).join('');
+/* ───────────── wizard ───────────── */
+const ACTIONS = [
+  { id: 'view', t: 'شوف بياناته', d: 'كل اللي مسجل عنه في قاعدة البيانات، في جدول' },
+  { id: 'coins', t: 'كوينز: زيادة أو خصم', d: 'بتحدد المبلغ، وبعدها تأكد' },
+  { id: 'xp', t: 'XP: زيادة أو خصم', d: 'نفس الطريقة' },
+  { id: 'role', t: 'غيّر رتبته', d: 'بتختار من الرتب اللي موجودة في الموقع' },
+  { id: 'badge', t: 'ادّيله بادج', d: 'من البادجات اللي في الداتابيز' },
+  { id: 'warn', t: 'سجّل تحذير', d: 'التحذير بيبان للاعب وللإدارة' },
+  { id: 'unwarn', t: 'شيل التحذير', d: 'بيمسح التحذير المسجل' },
+  { id: 'ban', t: 'احظره', d: 'مش هيقدر يدخل الموقع' },
+  { id: 'unban', t: 'ارفع الحظر', d: 'يرجع يدخل عادي' },
+  { id: 'msg', t: 'ابعتله رسالة', d: 'بتوصله في صندوق رسايله' },
+  { id: 'reset', t: 'صفّر نتايجه', d: 'بيمسح محاولات الكويزات بتاعته', danger: true },
+  { id: 'delete', t: 'احذف حسابه', d: 'بيمسح الحساب وبياناته نهائياً', danger: true }
+];
 
-    box.querySelectorAll('.node-item').forEach(el => {
-      el.onclick = () => loadNode(el.dataset.node);
-    });
-  } catch (e) { box.innerHTML =`<div style="padding:10px;color:var(--danger);">خطأ: ${escapeHtml(e.message)}</div>`; }
+let W = { u: null, action: null, mode: 'add', amount: 0, text: '', choice: '' };
+
+function wizOpen(u) {
+  W = { u, action: null, mode: 'add', amount: 0, text: '', choice: '' };
+  renderWizActions();
+  $('wiz').classList.add('active');
+}
+function wizClose() { $('wiz').classList.remove('active'); }
+function wizHead(step, title, sub) {
+  return `<div class="wiz-step">${step}</div><div class="wiz-title">${title}</div><div class="wiz-sub">${sub || ''}</div>`;
+}
+function playerLine(u) {
+  const d = S.players[u] || {}; const L = levelInfo(d.xp);
+  return `مستوى ${num(L.level)} · <bdi>${num(d.xp)} XP</bdi> · <bdi>${num(d.coins)}</bdi> كوين`;
 }
 
-async function loadNode(path) {
-  currentNodePath = path;
-  isEditing = false;
-  document.querySelectorAll('.node-item').forEach(n => n.classList.toggle('active', n.dataset.node === path));
-  const content = document.getElementById('nodeContent');
-  content.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-  
+function renderWizActions() {
+  const u = W.u;
+  $('wizBox').innerHTML = wizHead('الخطوة 1 من 3', `عايز تعمل إيه في <bdi>${esc(u)}</bdi>؟`, playerLine(u)) +
+    `<div class="wiz-actions">${ACTIONS.map(a => `<button class="wiz-act${a.danger ? ' danger' : ''}" type="button" data-a="${a.id}">${esc(a.t)}<small>${esc(a.d)}</small></button>`).join('')}</div>
+     <div class="wiz-foot"><button class="btn" type="button" data-x="close">إلغاء</button><span></span></div>`;
+  $('wizBox').querySelectorAll('.wiz-act').forEach(b => b.addEventListener('click', () => pickAction(b.dataset.a)));
+  $('wizBox').querySelector('[data-x="close"]').addEventListener('click', wizClose);
+}
+
+function pickAction(id) {
+  W.action = id; W.mode = 'add'; W.amount = 0; W.text = ''; W.choice = '';
+  if (['view', 'unban', 'unwarn', 'reset', 'delete'].includes(id)) return renderConfirm();
+  renderForm();
+}
+
+function renderForm() {
+  const u = W.u, a = W.action;
+  let body = '';
+  if (a === 'coins' || a === 'xp') {
+    const label = a === 'coins' ? 'كوين' : 'XP';
+    body = `<div class="seg" id="segMode"><button type="button" data-m="add" class="on">أضيف ${label}</button><button type="button" data-m="remove">أشيل ${label}</button></div>
+      <input type="number" class="field" id="wAmount" min="1" step="1" value="100" placeholder="المبلغ">
+      <p class="card-hint" style="margin:0">${a === 'coins' ? 'معاه دلوقتي ' + num((S.players[u] || {}).coins) + ' كوين' : 'معاه دلوقتي ' + num((S.players[u] || {}).xp) + ' XP'}</p>`;
+  } else if (a === 'role') {
+    const roles = [...new Set(['Player', 'Admin', 'Manager', 'Partner', 'Tester', 'Builder', 'Owner', ...Object.keys(S.players).flatMap(k => roleList(S.roles[k]))])];
+    body = `<div class="pick-list" id="pickList">${roles.map(r => `<button type="button" class="pick${roleList(S.roles[u])[0] === r ? ' on' : ''}" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>`;
+  } else if (a === 'badge') {
+    const names = [...new Set(Object.values(S.badges || {}).flatMap(v => v && typeof v === 'object' ? Object.keys(v) : []))];
+    body = names.length
+      ? `<div class="pick-list" id="pickList">${names.map(n => `<button type="button" class="pick" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`
+      : `<div class="empty-state">مفيش بادجات متسجلة في الداتابيز.</div>`;
+  } else if (a === 'warn' || a === 'ban') {
+    body = `<textarea class="field" id="wText" placeholder="السبب (هيتسجل مع العملية)"></textarea>`;
+  } else if (a === 'msg') {
+    body = `<textarea class="field" id="wText" placeholder="نص الرسالة"></textarea>`;
+  }
+  $('wizBox').innerHTML = wizHead('الخطوة 2 من 3', `${esc(ACTIONS.find(x => x.id === a).t)} — <bdi>${esc(u)}</bdi>`, '') + body +
+    `<div class="wiz-foot"><button class="btn" type="button" data-x="back">رجوع</button><button class="btn btn-primary" type="button" data-x="next">التالي</button></div>`;
+  $('wizBox').querySelector('[data-x="back"]').addEventListener('click', renderWizActions);
+  $('wizBox').querySelector('[data-x="next"]').addEventListener('click', collectForm);
+  const seg = $('segMode');
+  if (seg) seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    W.mode = b.dataset.m; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  const pl = $('pickList');
+  if (pl) pl.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+    W.choice = b.dataset.v; pl.querySelectorAll('.pick').forEach(x => x.classList.toggle('on', x === b));
+  }));
+}
+
+function collectForm() {
+  const a = W.action;
+  if (a === 'coins' || a === 'xp') {
+    const v = Math.abs(parseInt(($('wAmount') || {}).value, 10) || 0);
+    if (!v) return toast('اكتب مبلغ أكبر من صفر', 'error');
+    W.amount = v;
+  } else if (a === 'role' || a === 'badge') {
+    if (!W.choice) return toast('اختار من القائمة الأول', 'error');
+  } else if (a === 'warn' || a === 'ban' || a === 'msg') {
+    const v = (($('wText') || {}).value || '').trim();
+    if (!v) return toast('اكتب النص الأول', 'error');
+    W.text = v;
+  }
+  renderConfirm();
+}
+
+function confirmText() {
+  const u = W.u, a = W.action;
+  const label = a === 'coins' ? 'كوين' : 'XP';
+  switch (a) {
+    case 'view': return `هفتحلك بيانات <bdi><b>${esc(u)}</b></bdi> من قاعدة البيانات.`;
+    case 'coins': case 'xp': return W.mode === 'add'
+      ? `هتضيف <bdi><b>${num(W.amount)} ${label}</b></bdi> لـ <bdi><b>${esc(u)}</b></bdi>.`
+      : `هتشيل <bdi><b>${num(W.amount)} ${label}</b></bdi> من <bdi><b>${esc(u)}</b></bdi>.`;
+    case 'role': return `هتخلي رتبة <bdi><b>${esc(u)}</b></bdi> = <bdi><b>${esc(W.choice)}</b></bdi>.`;
+    case 'badge': return `هتدّي <b>${esc(W.choice)}</b> لـ <bdi><b>${esc(u)}</b></bdi>.`;
+    case 'warn': return `هتسجل تحذير على <bdi><b>${esc(u)}</b></bdi>: «${esc(W.text)}».`;
+    case 'unwarn': return `هتمسح التحذير المسجل على <bdi><b>${esc(u)}</b></bdi>.`;
+    case 'ban': return `هتحظر <bdi><b>${esc(u)}</b></bdi>: «${esc(W.text)}». مش هيقدر يدخل الموقع.`;
+    case 'unban': return `هترفع الحظر عن <bdi><b>${esc(u)}</b></bdi>.`;
+    case 'msg': return `هتبعت رسالة لـ <bdi><b>${esc(u)}</b></bdi>: «${esc(W.text)}».`;
+    case 'reset': return `هتمسح <b>كل محاولات الكويزات</b> بتاعة <bdi><b>${esc(u)}</b></bdi>. الحساب نفسه مش هيتأثر.`;
+    case 'delete': return `هتمسح حساب <bdi><b>${esc(u)}</b></bdi> نهائياً: الاسم، البيانات، النتائج، الرتبة، والتحذيرات. الخطوة دي مش بترجع.`;
+    default: return '';
+  }
+}
+
+function renderConfirm() {
+  const u = W.u, a = W.action;
+  const needsType = a === 'delete';
+  $('wizBox').innerHTML = wizHead('الخطوة 3 من 3', 'متأكد؟', '') +
+    `<div class="wiz-confirm">${confirmText()}</div>` +
+    (needsType ? `<p class="card-hint" style="margin:12px 0 6px">اكتب اسم اللاعب <b>${esc(u)}</b> بالظبط عشان الزرار يتفتح.</p><input class="field" id="wType" autocomplete="off" placeholder="${esc(u)}">` : '') +
+    `<div class="wiz-foot"><button class="btn" type="button" data-x="back">رجوع</button>
+      <button class="btn ${a === 'delete' || a === 'reset' ? 'btn-danger' : 'btn-primary'}" type="button" data-x="go" ${needsType ? 'disabled' : ''}>${a === 'view' ? 'افتح' : 'أيوه، نفّذ'}</button></div>`;
+  $('wizBox').querySelector('[data-x="back"]').addEventListener('click', () => { W.action === 'view' ? renderWizActions() : renderForm(); });
+  const go = $('wizBox').querySelector('[data-x="go"]');
+  if (needsType) {
+    const inp = $('wType');
+    inp.addEventListener('input', () => { go.disabled = inp.value.trim().toLowerCase() !== u.toLowerCase(); });
+  }
+  go.addEventListener('click', executeAction);
+}
+
+function wizResult(html, ok) {
+  $('wizBox').innerHTML = wizHead('تم', ok === false ? 'ماحصلش حاجة' : 'نفّذت', '') + `<div class="wiz-confirm">${html}</div>
+    <div class="wiz-foot"><button class="btn" type="button" data-x="close">خلصت</button><button class="btn btn-primary" type="button" data-x="again">عملية تانية لنفس اللاعب</button></div>`;
+  $('wizBox').querySelector('[data-x="close"]').addEventListener('click', wizClose);
+  $('wizBox').querySelector('[data-x="again"]').addEventListener('click', renderWizActions);
+}
+
+async function executeAction() {
+  const u = W.u, a = W.action;
   try {
-    const snap = await get(ref(db, path));
-    if (!snap.exists()) {
-      content.innerHTML = '<div class="loading" style="color:var(--text-3);">لا توجد بيانات في هذا الـ node</div>';
-      document.getElementById('explorerActions').style.display = 'none';
-      document.getElementById('editorActions').style.display = 'none';
-      return;
+    if (a === 'view') {
+      const [data, scores, friends] = await Promise.all([pull('users_data/' + u), pull('scores/' + u), pull('friends/' + u)]);
+      const d = data || {}; const L = levelInfo(d.xp);
+      let attempts = 0; for (const q in (scores || {})) attempts += Object.keys(scores[q] || {}).length;
+      const bd = Object.keys((S.badges || {})[u] || {});
+      const rows = [
+        ['الرتبة', roleList(S.roles[u]).join(' , ') || 'Player'],
+        ['المستوى', num(L.level) + ' (' + num(L.xp) + ' XP، فاضل ' + num(1000 - L.xpInLevel) + ' للمستوى اللي بعده)'],
+        ['الكوينز', num(d.coins)],
+        ['الستريك', num(d.streak)],
+        ['محاولات الكويزات', num(attempts)],
+        ['بادجات', bd.length ? bd.join(' , ') : 'مفيش'],
+        ['إنجازات مفتوحة', num(Object.keys(d.achievements || {}).length)],
+        ['كروت', num(Object.keys(d.cards || {}).length)],
+        ['أصدقاء', num(Object.keys(friends || {}).length)],
+        ['الحساب اتعمل', when(d.createdAt)],
+        ['آخر لعب', when(d.lastPlay)],
+        ['موثّق', d.verified ? 'أيوه' : 'لأ'],
+        ['محظور', S.banned[u] ? 'أيوه — ' + (S.banned[u].reason || '') : 'لأ'],
+        ['تحذير', S.warns[u] ? 'أيوه — ' + (S.warns[u].text || '') : 'لأ'],
+        ['سيزون باس', d.season_pass ? 'مشترك' : 'لأ'],
+        ['اللقب', d.currentTitle || '—']
+      ];
+      return wizResult('<dl class="kv">' + rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>');
     }
-    currentNodeData = snap.val();
-    renderBreadcrumb(path);
-    renderViewMode();
-    document.getElementById('explorerActions').style.display = 'flex';
-    document.getElementById('editorActions').style.display = 'none';
-  } catch (e) { content.innerHTML =`<div class="loading" style="color:var(--danger);">خطأ: ${escapeHtml(e.message)}</div>`; }
+
+    if (a === 'coins' || a === 'xp') {
+      const field = a === 'coins' ? 'coins' : 'xp';
+      const cur = Number((S.players[u] || {})[field] || 0);
+      const next = Math.max(0, W.mode === 'add' ? cur + W.amount : cur - W.amount);
+      await update(ref(db, 'users_data/' + u), { [field]: next });
+      const check = await pull('users_data/' + u + '/' + field);
+      await loadAll(); renderPlayers();
+      return wizResult(`بقى معاه دلوقتي <bdi><b>${num(check)}</b></bdi> ${a === 'coins' ? 'كوين' : 'XP'} بدل <bdi>${num(cur)}</bdi>.`);
+    }
+
+    if (a === 'role') {
+      await set(ref(db, 'roles/users/' + u), W.choice);
+      const check = await pull('roles/users/' + u);
+      await loadAll(); renderPlayers();
+      return wizResult(`رتبة <bdi><b>${esc(u)}</b></bdi> بقت <bdi><b>${esc(check)}</b></bdi>.`);
+    }
+
+    if (a === 'badge') {
+      await update(ref(db, 'badges/' + u), { [W.choice]: true });
+      const check = await pull('badges/' + u);
+      await loadAll(); renderPlayers();
+      return wizResult(check && check[W.choice] ? `اتسجل بادج <b>${esc(W.choice)}</b> لـ <b>${esc(u)}</b>.` : 'المكتوب ماوصلش للداتابيز — راجع تاني.', check && check[W.choice]);
+    }
+
+    if (a === 'warn') {
+      await set(ref(db, 'warnings/' + u), { text: W.text, by: CU, time: Date.now() });
+      await loadAll(); renderPlayers();
+      return wizResult(`اتسجل تحذير على <b>${esc(u)}</b>.`);
+    }
+
+    if (a === 'unwarn') {
+      await remove(ref(db, 'warnings/' + u));
+      await loadAll(); renderPlayers();
+      return wizResult(`اتمسح تحذير <b>${esc(u)}</b>.`);
+    }
+
+    if (a === 'ban') {
+      await set(ref(db, 'banned_users/' + u), { reason: W.text, by: CU, time: Date.now() });
+      await loadAll(); renderPlayers();
+      return wizResult(`<b>${esc(u)}</b> اتحظر. مش هيقدر يدخل الموقع.`);
+    }
+
+    if (a === 'unban') {
+      await remove(ref(db, 'banned_users/' + u));
+      await loadAll(); renderPlayers();
+      return wizResult(`اترفع الحظر عن <b>${esc(u)}</b>.`);
+    }
+
+    if (a === 'msg') {
+      await push(ref(db, 'messages/' + u), { from: '👑 Owner', text: W.text, time: Date.now() });
+      return wizResult(`الرسالة وصلت لصندوق <b>${esc(u)}</b>.`);
+    }
+
+    if (a === 'reset') {
+      await remove(ref(db, 'scores/' + u));
+      return wizResult(`اتمسحت كل محاولات الكويزات بتاعة <b>${esc(u)}</b>. الحساب زي ما هو.`);
+    }
+
+    if (a === 'delete') {
+      for (const p of ['usernames/', 'users_data/', 'roles/users/', 'scores/', 'banned_users/', 'warnings/', 'badges/', 'presence/']) {
+        await remove(ref(db, p + u));
+      }
+      await loadAll(); renderPlayers();
+      return wizResult(`اتمسح حساب <b>${esc(u)}</b>.`);
+    }
+  } catch (e) {
+    console.error(e);
+    return wizResult('ماقدرتش أنفّذ: ' + esc((e && e.message) || 'خطأ غير معروف') + '. مافيش حاجة اتغيرت.', false);
+  }
 }
 
-function renderBreadcrumb(path) {
-  const parts = path.split('/').filter(Boolean);
-  const bc = document.getElementById('breadcrumb');
-  bc.innerHTML = '';
-  const rootSpan = document.createElement('span');
-  rootSpan.className = 'breadcrumb-item';
-  rootSpan.textContent = 'ROOT';
-  rootSpan.onclick = () => { document.getElementById('nodeContent').innerHTML = '<div class="loading" style="color:var(--text-3);">اختر node من القائمة</div>'; document.getElementById('explorerActions').style.display = 'none'; document.querySelectorAll('.node-item').forEach(n => n.classList.remove('active')); currentNodePath = ''; };
-  bc.appendChild(rootSpan);
-
-  let acc = '';
-  parts.forEach(p => {
-    acc += '/' + p;
-    bc.insertAdjacentHTML('beforeend',`<span class="breadcrumb-sep"> / </span><span class="breadcrumb-item" onclick="loadNode('${acc.substring(1)}')">${p}</span>`);
+/* ───────────── bulk tools ───────────── */
+function bulkConfirm(kind) {
+  const n = S.names.length;
+  if (kind === 'coins') { const v = Math.abs(parseInt($('bulkCoins').value, 10) || 0); return v ? `هتضيف <b>${num(v)} كوين</b> لـ <b>${n}</b> حساب مسجل.` : 'اكتب مبلغ صح.'; }
+  if (kind === 'xp') { const v = Math.abs(parseInt($('bulkXp').value, 10) || 0); return v ? `هتضيف <b>${num(v)} XP</b> لـ <b>${n}</b> حساب مسجل.` : 'اكتب مبلغ صح.'; }
+  if (kind === 'notify') { const t = ($('bulkTitle').value || '').trim(); const m = ($('bulkMsg').value || '').trim(); return (t && m) ? `هتبعت إشعار «<b>${esc(t)}</b>» لكل الـ <b>${n}</b> حساب.` : 'اكتب عنوان ونص الرسالة.'; }
+  if (kind === 'kick') return `هتطرد <b>كل اللاعبين</b> (${n} حساب) من الموقع دلوقتي.`;
+  return '';
+}
+async function askBulk(kind) {
+  const line = bulkConfirm(kind);
+  if (!line || /اكتب/.test(line)) return toast(line || 'ناقص بيانات', 'error');
+  $('wizBox').innerHTML = wizHead('تأكيد', 'متأكد؟', '') + `<div class="wiz-confirm">${line}</div>
+    <div class="wiz-foot"><button class="btn" type="button" data-x="close">إلغاء</button><button class="btn ${kind === 'kick' ? 'btn-danger' : 'btn-primary'}" type="button" data-x="go">أيوه، نفّذ</button></div>`;
+  $('wiz').classList.add('active');
+  $('wizBox').querySelector('[data-x="close"]').addEventListener('click', wizClose);
+  $('wizBox').querySelector('[data-x="go"]').addEventListener('click', async () => {
+    try {
+      if (kind === 'coins' || kind === 'xp') {
+        const field = kind === 'coins' ? 'coins' : 'xp';
+        const v = Math.abs(parseInt(kind === 'coins' ? $('bulkCoins').value : $('bulkXp').value, 10) || 0);
+        let done = 0;
+        for (const u of S.names) { const cur = Number((S.players[u] || {})[field] || 0); await update(ref(db, 'users_data/' + u), { [field]: cur + v }); done++; }
+        await loadAll(); renderPlayers();
+        wizResult(`اتضاف ${num(v)} ${field === 'coins' ? 'كوين' : 'XP'} لـ <b>${done}</b> حساب.`);
+      } else if (kind === 'notify') {
+        const t = ($('bulkTitle').value || '').trim(); const m = ($('bulkMsg').value || '').trim();
+        for (const u of S.names) await push(ref(db, 'user_notifications/' + u), { title: t, message: m, type: 'info', time: Date.now(), read: false });
+        wizResult(`الإشعار اتبعت لـ <b>${S.names.length}</b> حساب.`);
+      } else if (kind === 'kick') {
+        for (const u of S.names) await set(ref(db, 'kick_signals/' + u), true);
+        wizResult(`اتبعتت إشارة خروج لـ <b>${S.names.length}</b> حساب.`);
+      }
+    } catch (e) { console.error(e); wizResult('ماقدرتش أنفّذ: ' + esc((e && e.message) || 'خطأ') + '.', false); }
   });
 }
 
-function renderViewMode() {
-  const content = document.getElementById('nodeContent');
-  const children = currentNodeData && typeof currentNodeData === 'object' ? Object.keys(currentNodeData) : [];
-  let html = '';
-  
-  if (children.length > 0 && typeof currentNodeData === 'object') {
-    html +=`<div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;">`;
-    html += children.slice(0, 50).map(k => {
-      const label = typeof currentNodeData[k] === 'object'
-        ?`<svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-folder"></use></svg>${k}`
-        :`<svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-file"></use></svg>${k}`;
-      return`<button class="btn btn-sm" onclick="loadNode('${escapeHtml(currentNodePath + '/' + k)}')">${escapeHtml(label)}</button>`;
-    }).join('');
-    if (children.length > 50) html +=`<span style="padding:6px 12px;font-size:12px;color:var(--text-3);">...و ${children.length - 50} عنصر تاني</span>`;
-    html +=`</div>`;
+/* ───────────── data browser ───────────── */
+let DBALL = null;
+let CURPATH = '';
+
+async function loadDb() {
+  try { const snap = await get(ref(db)); DBALL = snap.val() || {}; }
+  catch (e) { console.warn('db read failed', e && e.message); DBALL = {}; }
+}
+function walk(path) {
+  if (!path) return DBALL;
+  let node = DBALL;
+  for (const part of path.split('/')) {
+    if (!node || typeof node !== 'object' || !(part in node)) return undefined;
+    node = node[part];
   }
-
-  html +=`<div class="json-view" id="jsonView">${escapeHtml(JSON.stringify(currentNodeData, null, 2))}</div>`;
-  content.innerHTML = html;
+  return node;
+}
+function countOf(v) {
+  if (v === null || v === undefined) return 0;
+  if (typeof v === 'object') return Array.isArray(v) ? v.length : Object.keys(v).length;
+  return 1;
+}
+async function renderRoots() {
+  const box = $('rootNodes');
+  if (!DBALL) { box.innerHTML = '<div class="loading"><div class="spinner"></div>بقرا الداتابيز...</div>'; await loadDb(); }
+  const roots = Object.keys(DBALL || {}).sort();
+  box.innerHTML = roots.length
+    ? roots.map(n => `<button class="node-item" type="button" data-n="${esc(n)}"><span class="node-name">${esc(n)}</span><span class="node-badge">${countOf(DBALL[n])}</span></button>`).join('')
+    : '<div class="empty-state">الداتابيز فاضية</div>';
+  box.querySelectorAll('.node-item').forEach(b => b.addEventListener('click', () => openNode(b.dataset.n, b)));
 }
 
-function enterEditMode() {
-  if (isEditing) return;
-  isEditing = true;
-  const content = document.getElementById('nodeContent');
-  const json = JSON.stringify(currentNodeData, null, 2);
-  content.innerHTML =`<textarea class="json-view" id="jsonEditor" spellcheck="false">${escapeHtml(json)}</textarea>`;
-  document.getElementById('explorerActions').style.display = 'none';
-  document.getElementById('editorActions').style.display = 'flex';
+function preview(v) {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'object') return Array.isArray(v) ? 'قائمة (' + v.length + ')' : 'كائن (' + Object.keys(v).length + ' عنصر)';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  const s = String(v);
+  return s.length > 60 ? s.slice(0, 60) + '…' : s;
 }
 
-function cancelEdit() {
-  isEditing = false;
-  renderViewMode();
-  document.getElementById('explorerActions').style.display = 'flex';
-  document.getElementById('editorActions').style.display = 'none';
-}
-
-function beautifyJSON() {
-  const editor = document.getElementById('jsonEditor');
-  if (!editor) return;
-  try {
-    const parsed = JSON.parse(editor.value);
-    editor.value = JSON.stringify(parsed, null, 2);
-    toast('تم تنسيق الكود');
-  } catch (e) {
-    toast('الكود فيه غلطة، صلحها الأول عشان يتنسق', 'error');
+function openNode(path, btn) {
+  CURPATH = path;
+  document.querySelectorAll('.node-item').forEach(x => x.classList.toggle('active', x === btn));
+  const parts = path ? path.split('/') : [];
+  $('breadcrumb').innerHTML = `<button class="breadcrumb-item" type="button" data-p="">الجذر</button>` +
+    parts.map((p, i) => `<span>/</span><button class="breadcrumb-item" type="button" data-p="${esc(parts.slice(0, i + 1).join('/'))}">${esc(p)}</button>`).join('');
+  $('breadcrumb').querySelectorAll('.breadcrumb-item').forEach(b => b.addEventListener('click', () => openNode(b.dataset.p, null)));
+  const val = walk(path);
+  if (val === undefined || val === null) { $('nodeContent').innerHTML = '<div class="empty-state">العنصر ده فاضي أو مش موجود.</div>'; return; }
+  let html = path ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <button class="btn btn-sm" type="button" data-x="export">تصدير JSON</button>
+      <button class="btn btn-sm btn-danger" type="button" data-x="del">امسح العنصر ده</button>
+    </div>` : '';
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    const keys = Object.keys(val);
+    html += `<div class="list-box" style="max-height:520px"><table class="data-table"><thead><tr><th>الاسم</th><th>القيمة</th><th></th></tr></thead><tbody>` +
+      keys.map(k => `<tr><td>${esc(k)}</td><td>${esc(preview(val[k]))}</td><td>${val[k] && typeof val[k] === 'object' ? `<button class="btn btn-sm" type="button" data-child="${esc(k)}">افتح</button>` : ''}</td></tr>`).join('') +
+      `</tbody></table></div><p class="card-hint" style="margin-top:8px">${keys.length} عنصر.</p>`;
+  } else if (Array.isArray(val)) {
+    html += `<div class="list-box"><table class="data-table"><tbody>` + val.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(preview(v))}</td></tr>`).join('') + '</tbody></table></div>';
+  } else {
+    html += `<div class="wiz-confirm">${esc(String(val))}</div>`;
   }
+  $('nodeContent').innerHTML = html;
+  $('nodeContent').querySelectorAll('[data-child]').forEach(b => b.addEventListener('click', () => openNode(path + '/' + b.dataset.child, null)));
+  const ex = $('nodeContent').querySelector('[data-x="export"]');
+  if (ex) ex.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(val, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = path.replace(/\//g, '_') + '.json'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  const dl = $('nodeContent').querySelector('[data-x="del"]');
+  if (dl) dl.addEventListener('click', () => askDeleteNode(path));
 }
 
-async function saveNodeEdit() {
-  const editor = document.getElementById('jsonEditor');
-  if (!editor) return;
-  
-  try {
-    let parsed;
-    try { parsed = JSON.parse(editor.value); } catch (err) { throw new Error("الكود اللي كتبته مش JSON صحيح! (غالباً في فاصلة ناقصة أو قوس مقفول غلط)\n" + err.message); }
-    
-    toast('جاري الحفظ...', 'info');
-    await set(ref(db, currentNodePath), parsed);
-    await logAction('dev_edit_node', currentNodePath, 'تم تعديل البيانات');
-    toast('تم حفظ التعديلات بنجاح');
-    isEditing = false;
-    await loadNode(currentNodePath);
-  } catch (e) {
-    alert(e.message);
-    toast('فشل الحفظ', 'error');
-  }
+function askDeleteNode(path) {
+  const name = path.split('/').pop();
+  $('wizBox').innerHTML = wizHead('تأكيد المسح', 'متأكد إنك عايز تمسح؟', '') +
+    `<div class="wiz-confirm">هتمسح <b>${esc(path)}</b> من قاعدة البيانات. الخطوة دي مش بترجع.</div>
+     <p class="card-hint" style="margin:12px 0 6px">اكتب اسم العنصر <b>${esc(name)}</b> بالظبط عشان الزرار يتفتح.</p>
+     <input class="field" id="delType" autocomplete="off">
+     <div class="wiz-foot"><button class="btn" type="button" data-x="close">إلغاء</button><button class="btn btn-danger" type="button" data-x="go" disabled>امسح نهائي</button></div>`;
+  $('wiz').classList.add('active');
+  $('wizBox').querySelector('[data-x="close"]').addEventListener('click', wizClose);
+  const go = $('wizBox').querySelector('[data-x="go"]');
+  $('delType').addEventListener('input', (e) => { go.disabled = e.target.value.trim() !== name; });
+  go.addEventListener('click', async () => {
+    try {
+      await remove(ref(db, path));
+      DBALL = null; await loadDb(); renderRoots();
+      $('nodeContent').innerHTML = '<div class="empty-state">اتمسح. اختار عنصر تاني من القائمة.</div>';
+      $('breadcrumb').innerHTML = '<span>اختار عنصر من القائمة</span>';
+      wizClose(); toast('اتمسح ' + path);
+    } catch (e) { wizResult('ماقدرتش أمسح: ' + esc(e.message), false); }
+  });
 }
 
-/* ADD CHILD LOGIC */
-function addChildNode() {
-  if (!currentNodePath) return;
-  if (typeof currentNodeData !== 'object' || currentNodeData === null) {
-    return toast('مينفعش تضيف عنصر جوه قيمة نصية أو رقمية. اختر Node من النوع folder', 'error');
-  }
-  document.getElementById('addKeyInput').value = '';
-  document.getElementById('addValueInput').value = '';
-  document.getElementById('addModal').classList.add('active');
-}
+/* ───────────── settings ───────────── */
+const SETTING_READERS = {
+  siteName: 'index.html',
+  announcement: 'index.html, manager.html, partner.html',
+  colorPrimary: 'index.html',
+  chatOff: 'index.html, features/wa-chat.js',
+  custom_roles: 'لوحة الأونر (قائمة الرتب)',
+  deleted_roles: 'لوحة الأونر (قائمة الرتب)',
+  custom_badges: 'لوحة الأونر (قائمة البادجات)',
+  deleted_badges: 'لوحة الأونر (قائمة البادجات)'
+};
 
-function closeAddModal() { document.getElementById('addModal').classList.remove('active'); }
-
-async function executeAddChild() {
-  const key = document.getElementById('addKeyInput').value.trim();
-  let val = document.getElementById('addValueInput').value.trim();
-  if (!key) return toast('اكتب اسم المفتاح', 'error');
-  
-  if (val === 'true') val = true; else if (val === 'false') val = false; else if (/^-?\d+(\.\d+)?$/.test(val)) val = Number(val);
-  
-  try {
-    await set(ref(db,`${currentNodePath}/${key}`), val);
-    await logAction('dev_add_child', currentNodePath,`أضاف ${key}`);
-    toast('تمت الإضافة');
-    closeAddModal();
-    await loadNode(currentNodePath);
-    loadRootNodes(); // عشان نحدث العداد
-  } catch (e) { toast('خطأ: '+ e.message, 'error'); }
-}
-
-/* DELETE LOGIC */
-function openDeleteModal() {
-  if (!currentNodePath) return;
-  const name = currentNodePath.split('/').pop();
-  document.getElementById('deleteTargetName').textContent = name;
-  document.getElementById('deleteConfirmInput').value = '';
-  document.getElementById('deleteModal').classList.add('active');
-}
-
-function closeDeleteModal() { document.getElementById('deleteModal').classList.remove('active'); }
-
-async function executeDelete() {
-  const name = currentNodePath.split('/').pop();
-  const input = document.getElementById('deleteConfirmInput').value.trim();
-  
-  if (input !== name) return toast('الاسم اللي كتبته مش مطابق', 'error');
-  
-  try {
-    toast('جاري الحذف...', 'info');
-    await remove(ref(db, currentNodePath));
-    await logAction('dev_delete_node', currentNodePath, 'حذف نهائي');
-    toast('تم الحذف بنجاح');
-    closeDeleteModal();
-    
-    // نرجع خطوة لورا في الشجرة
-    const parentPath = currentNodePath.split('/').slice(0, -1).join('/');
-    if (parentPath) await loadNode(parentPath); else { document.getElementById('nodeContent').innerHTML = '<div class="loading">تم الحذف</div>'; document.getElementById('explorerActions').style.display = 'none'; }
-    loadRootNodes();
-  } catch (e) { toast('خطأ: '+ e.message, 'error'); }
-}
-
-/* EXPORT JSON */
-function exportNode() {
-  if (!currentNodeData) return;
-  const blob = new Blob([JSON.stringify(currentNodeData, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download =`${currentNodePath.replace(/\//g, '_')}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-  toast('تم تحميل الملف');
-}
-
-/* QUICK COMMANDS */
-async function quickCmd(cmd) {
-  const box = document.getElementById('quickCmdOutput');
-  box.innerHTML = '<div class="loading"><div class="spinner"></div>جاري التنفيذ...</div>';
-  try {
-    let result = '';
-    if (cmd === 'usersCount') {
-      const s = await get(ref(db, 'usernames'));
-      result =` عدد اللاعبين: <b style="color:var(--primary);">${count(s.val())}</b>`;
-    } else if (cmd === 'topXP') {
-      const s = await get(ref(db, 'users_data')); const data = s.val() || {};
-      const top = Object.entries(data).map(([u, d]) => [u, d.xp || 0]).sort((a, b) => b[1] - a[1])[0];
-      result = top ?` أعلى XP: <b style="color:var(--primary);">${escapeHtml(top[0])}</b> — ${top[1].toLocaleString()} XP` : 'لا يوجد';
-    } else if (cmd === 'topCoins') {
-      const s = await get(ref(db, 'users_data')); const data = s.val() || {};
-      const top = Object.entries(data).map(([u, d]) => [u, d.coins || 0]).sort((a, b) => b[1] - a[1])[0];
-      result = top ?` أغنى: <b style="color:var(--gold);">${escapeHtml(top[0])}</b> — ${top[1].toLocaleString()} كوين` : 'لا يوجد';
-    } else if (cmd === 'onlineCount') {
-      const s = await get(ref(db, 'presence')); const data = s.val() || {};
-      result =` متصل الآن: <b style="color:var(--success);">${Object.values(data).filter(p => p.status === 'online').length}</b>`;
-    } else if (cmd === 'attemptsCount') {
-      const s = await get(ref(db, 'scores')); const data = s.val() || {}; let total = 0;
-      for (const u in data) for (const q in data[u]) total += Object.keys(data[u][q] || {}).length;
-      result =` إجمالي المحاولات: <b style="color:var(--primary);">${total.toLocaleString()}</b>`;
-    } else if (cmd === 'orphanData') {
-      const [uSnap, scoresSnap, uDataSnap] = await Promise.all([get(ref(db, 'usernames')), get(ref(db, 'scores')), get(ref(db, 'users_data'))]);
-      const users = new Set(Object.keys(uSnap.val() || {}));
-      const inScores = Object.keys(scoresSnap.val() || {}).filter(u => !users.has(u));
-      const inUserData = Object.keys(uDataSnap.val() || {}).filter(u => !users.has(u));
-      const all = new Set([...inScores, ...inUserData]);
-      result = all.size === 0 ? ' <b style="color:var(--success);">الداتابيز نظيفة</b>' :` ${all.size} حساب أورفان.`;
-    } else if (cmd === 'clearCache') {
-      const msg = window.hardClearCache ? await window.hardClearCache({ silent: true }) : 'hardClearCache غير محمّل';
-      result =` ${msg}`;
+async function renderSettings() {
+  const box = $('settingsForm');
+  const val = await pull('site_settings');
+  const keys = Object.keys(val || {}).sort();
+  if (!keys.length) { box.innerHTML = '<div class="empty-state">مفيش إعدادات متسجلة.</div>'; return; }
+  box.innerHTML = keys.map(k => {
+    const v = val[k];
+    const reader = SETTING_READERS[k];
+    const note = reader ? 'بيقراها: ' + reader : 'مفيش صفحة بتقراها — تغييرها مش بيعمل حاجة على الموقع';
+    let input;
+    if (typeof v === 'boolean') {
+      input = `<select class="field" data-k="${esc(k)}"><option value="true"${v ? ' selected' : ''}>مفتوح</option><option value="false"${!v ? ' selected' : ''}>مقفول</option></select>`;
+    } else if (typeof v === 'number') {
+      input = `<input class="field" type="number" data-k="${esc(k)}" value="${esc(v)}">`;
+    } else if (typeof v === 'string') {
+      input = `<input class="field" data-k="${esc(k)}" value="${esc(v)}">`;
+    } else {
+      input = `<div class="wiz-confirm" style="font-size:12px">${esc(JSON.stringify(v))}</div>`;
     }
-    box.innerHTML =`<div style="padding:10px;line-height:1.8;">${result}</div>`;
-  } catch (e) { box.innerHTML =`<div style="padding:10px;color:var(--danger);">خطأ: ${escapeHtml(e.message)}</div>`; }
-}
-
-/* BULK ACTIONS (same as before) */
-async function bulkGiveCoins() {
-  const amount = parseInt(document.getElementById('bulkCoinsAmount').value);
-  if (!amount || amount < 1) return toast('أدخل عدد صحيح', 'error');
-  if (!confirm(`توزيع ${amount} كوين على كل اللاعبين؟`)) return;
-  const s = await get(ref(db, 'users_data')); const data = s.val() || {}; const updates = {};
-  for (const u in data) updates[`users_data/${u}/coins`] = (data[u].coins || 0) + amount;
-  await update(ref(db), updates); toast(` تم التوزيع`);
-}
-
-async function bulkGiveXP() {
-  const amount = parseInt(document.getElementById('bulkXpAmount').value);
-  if (!amount || amount < 1) return toast('أدخل عدد صحيح', 'error');
-  if (!confirm(`توزيع ${amount} XP على كل اللاعبين؟`)) return;
-  const s = await get(ref(db, 'users_data')); const data = s.val() || {}; const updates = {};
-  for (const u in data) updates[`users_data/${u}/xp`] = (data[u].xp || 0) + amount;
-  await update(ref(db), updates); toast(` تم التوزيع`);
-}
-
-async function resetPlayer() {
-  const user = document.getElementById('resetUserInput').value.trim().toLowerCase();
-  const scope = document.getElementById('resetScope').value;
-  if (!user || !confirm(`Reset "${user}"؟`)) return;
-  if (scope === 'scores') { await remove(ref(db,`scores/${user}`)); await remove(ref(db,`leaderboard/${user}`)); }
-  else if (scope === 'stats') { await update(ref(db,`users_data/${user}`), { xp: 0, coins: 0, streak: 0 }); }
-  else if (scope === 'full') { await remove(ref(db,`scores/${user}`)); await remove(ref(db,`users_data/${user}`)); await remove(ref(db,`badges/${user}`)); }
-  toast(` تم`);
-}
-
-async function broadcast() {
-  const msg = document.getElementById('broadcastMsg').value.trim();
-  if (!msg || !confirm(`إرسال للكل؟`)) return;
-  const s = await get(ref(db, 'usernames')); const users = Object.keys(s.val() || {});
-  await Promise.all(users.map(u => push(ref(db, `messages/${u}`), { from: 'Admin', text: msg, time: Date.now() })));
-  toast(` تم الإرسال لـ ${users.length}`);
-}
-
-async function kickAllUsers() {
-  if (!confirm('طرد الكل؟')) return;
-  const s = await get(ref(db, 'usernames')); const updates = {};
-  Object.keys(s.val() || {}).forEach(u => updates[`kick_signals/${u}`] = true);
-  await update(ref(db), updates); toast('تم');
-}
-
-async function deleteNodeManual() {
-  const path = document.getElementById('deleteNodePath').value.trim();
-  if (!path || !confirm(`حذف ${path}؟`)) return;
-  await remove(ref(db, path)); toast('تم الحذف'); loadRootNodes();
-}
-
-/* MONITOR & LOGS & USER LOOKUP (Kept mostly the same, just cleaner) */
-async function loadMonitor() {
-  const [uSnap, sSnap, gSnap, cSnap, tSnap, pSnap] = await Promise.all([get(ref(db, 'usernames')), get(ref(db, 'scores')), get(ref(db, 'global_chat')), get(ref(db, 'comments')), get(ref(db, 'support_tickets')), get(ref(db, 'presence'))]);
-  document.getElementById('monUsers').textContent = count(uSnap.val()); document.getElementById('monChat').textContent = count(gSnap.val()); document.getElementById('monComments').textContent = count(cSnap.val());
-  let attempts = 0; const scoresData = sSnap.val() || {};
-  for (const u in scoresData) for (const q in scoresData[u]) attempts += Object.keys(scoresData[u][q] || {}).length;
-  document.getElementById('monAttempts').textContent = attempts.toLocaleString();
-  const tickets = tSnap.val() || {}; document.getElementById('monTickets').textContent = Object.values(tickets).filter(t => t.status === 'open').length;
-  const presence = pSnap.val() || {}; document.getElementById('monOnline').textContent = Object.values(presence).filter(p => p.status === 'online').length;
-  
-  const users = await get(ref(db, 'users_data')); const usersData = users.val() || {};
-  const top = Object.entries(usersData).map(([u, d]) => [u, d.xp || 0]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  document.getElementById('topPlayersBox').innerHTML = top.map(([u, xp], i) =>`<div class="list-item"><span class="list-item-icon">${['','','','4⃣','5⃣'][i]}</span><span class="list-item-title">${escapeHtml(u)}</span><span style="margin-right:auto;color:var(--gold);">${xp.toLocaleString()} XP</span></div>`).join('');
-  
-  const health = [];
-  health.push(`<div class="list-item"><span class="list-item-icon"></span><span class="list-item-title">نسبة المحاولات للاعب</span><b style="margin-right:auto;color:var(--primary);">${count(uSnap.val()) > 0 ? (count(sSnap.val()) / count(uSnap.val())).toFixed(1) : 0}</b></div>`);
-  document.getElementById('healthBox').innerHTML = health.join('');
-}
-
-async function loadAllLogs() {
-  const snap = await get(ref(db, 'admin_logs')); const data = snap.val() || {};
-  const allLogs = Object.entries(data).map(([id, l]) => ({ id, ...l })).sort((a, b) => (b.time || 0) - (a.time || 0));
-  const admins = [...new Set(allLogs.map(l => l.admin).filter(Boolean))].sort();
-  const actions = [...new Set(allLogs.map(l => l.action).filter(Boolean))].sort();
-  document.getElementById('logFilterAdmin').innerHTML = '<option value="">كل الأدمنز</option>' + admins.map(a =>`<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
-  document.getElementById('logFilterAction').innerHTML = '<option value="">كل الإجراءات</option>' + actions.map(a =>`<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
-  window._allLogs = allLogs; renderLogs();
-}
-
-function renderLogs() {
-  const box = document.getElementById('logsBox');
-  const search = (document.getElementById('logSearch')?.value || '').toLowerCase().trim();
-  const fa = document.getElementById('logFilterAdmin')?.value || '';
-  const fc = document.getElementById('logFilterAction')?.value || '';
-  let filtered = window._allLogs || [];
-  if (fa) filtered = filtered.filter(l => l.admin === fa);
-  if (fc) filtered = filtered.filter(l => l.action === fc);
-  if (search) filtered = filtered.filter(l => (l.target||'').toLowerCase().includes(search) || (l.action||'').toLowerCase().includes(search));
-  box.innerHTML = filtered.slice(0, 100).map(l =>`
-    <div class="list-item"><span class="list-item-icon"></span><div class="list-item-content"><div class="list-item-title"><span style="color:var(--primary);font-family:var(--mono);">${escapeHtml(l.action || '?')}</span> ${l.target ?` ${escapeHtml(l.target)}` : ''}</div><div class="list-item-sub"> ${escapeHtml(l.admin || '?')} · ${fmtDate(l.time)}</div></div></div>
-  `).join('') || '<div style="padding:15px;color:var(--text-3);">مفيش نتائج</div>';
-}
-
-async function lookupUser() {
-  const username = document.getElementById('userSearchInput').value.trim().toLowerCase();
-  const box = document.getElementById('userLookupResult');
-  if (!username) return toast('اكتب اسم اللاعب', 'error');
-  box.innerHTML = '<div class="loading"><div class="spinner"></div>جاري البحث...</div>';
-  const [dataSnap, scoresSnap, rolesSnap] = await Promise.all([get(ref(db,`users_data/${username}`)), get(ref(db,`scores/${username}`)), get(ref(db,`roles/users/${username}`))]);
-  if (!dataSnap.exists()) { box.innerHTML =`<div style="padding:15px;color:var(--danger);"> غير موجود</div>`; return; }
-  const data = dataSnap.val(); const scores = scoresSnap.val() || {}; let attempts = 0; for (const q in scores) attempts += Object.keys(scores[q] || {}).length;
-  box.innerHTML =`
-    <div class="card" style="background:var(--bg);">
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#a855f7);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;">${escapeHtml(username.charAt(0).toUpperCase())}</div>
-        <div><div style="font-size:18px;font-weight:900;">${escapeHtml(username)}</div><div style="font-size:12px;color:var(--text-3);">${escapeHtml(rolesSnap.val() || 'Player')}</div></div>
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+        <b style="font-family:var(--mono);font-size:13px">${esc(k)}</b>
+        <span style="font-size:11.5px;color:${reader ? 'var(--text-2)' : 'var(--warning)'}">${esc(note)}</span>
       </div>
-      <div class="grid grid-4" style="margin-bottom:14px;">
-        <div class="stat"><div class="stat-icon"></div><div class="stat-value">${(data.xp||0).toLocaleString()}</div><div class="stat-label">XP</div></div>
-        <div class="stat"><div class="stat-icon"></div><div class="stat-value">${(data.coins||0).toLocaleString()}</div><div class="stat-label">كوين</div></div>
-        <div class="stat"><div class="stat-icon"></div><div class="stat-value">${data.streak||0}</div><div class="stat-label">Streak</div></div>
-        <div class="stat"><div class="stat-icon"></div><div class="stat-value">${attempts}</div><div class="stat-label">محاولات</div></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <div style="flex:1">${input}</div>
+        ${typeof v === 'object' ? '' : `<button class="btn btn-sm" type="button" data-save="${esc(k)}">حفظ</button>`}
       </div>
     </div>`;
+  }).join('');
+  box.querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.save;
+    const el = box.querySelector('[data-k="' + CSS.escape(k) + '"]');
+    if (!el) return;
+    let v = el.value;
+    if (el.tagName === 'SELECT') v = v === 'true';
+    else if (el.type === 'number') v = Number(v);
+    try { await set(ref(db, 'site_settings/' + k), v); toast('اتحفظ ' + k); renderSettings(); }
+    catch (e) { toast('ماحصلش حفظ: ' + e.message, 'error'); }
+  }));
 }
 
-/* UTILS */
-window.logoutDev = () => { signOut(auth).then(() => { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }); };
-window.refreshAll = async () => { toast('جاري التحديث...', 'info'); loadRootNodes(); if (document.getElementById('panel-monitor').classList.contains('active')) loadMonitor(); if (document.getElementById('panel-logs').classList.contains('active')) loadAllLogs(); };
-function initAll() { loadRootNodes(); loadMonitor(); }
+/* ───────────── monitor ───────────── */
+async function renderMonitor() {
+  const [scores, comments, tickets, gc, logs] = await Promise.all([
+    pull('scores'), pull('comments'), pull('support_tickets'), pull('global_chat'), pull('admin_logs')
+  ]);
+  let attempts = 0;
+  for (const u in (scores || {})) for (const q in (scores[u] || {})) attempts += Object.keys(scores[u][q] || {}).length;
+  const online = Object.keys(S.presence || {}).filter(u => { const p = S.presence[u] || {}; const t = p.lastSeen || p.time || p.ts || 0; return t && Date.now() - t < 5 * 60000; }).length;
+  const stats = [
+    ['إجمالي اللاعبين', S.names.length],
+    ['محاولات الكويزات', attempts],
+    ['رسائل الشات العام', Object.keys(gc || {}).length],
+    ['تعليقات', Object.keys(comments || {}).length],
+    ['تذاكر دعم', Object.keys(tickets || {}).length],
+    ['متصل الآن', online]
+  ];
+  $('monStats').innerHTML = stats.map(([l, v]) => `<div class="stat"><div class="stat-value">${num(v)}</div><div class="stat-label">${esc(l)}</div></div>`).join('');
 
-/* EXPOSE TO HTML */
-window.loadNode = loadNode;
-window.enterEditMode = enterEditMode;
-window.cancelEdit = cancelEdit;
-window.saveNodeEdit = saveNodeEdit;
-window.beautifyJSON = beautifyJSON;
-window.exportNode = exportNode;
-window.openDeleteModal = openDeleteModal;
-window.closeDeleteModal = closeDeleteModal;
-window.executeDelete = executeDelete;
-window.addChildNode = addChildNode;
-window.closeAddModal = closeAddModal;
-window.executeAddChild = executeAddChild;
-window.quickCmd = quickCmd;
-window.bulkGiveCoins = bulkGiveCoins;
-window.bulkGiveXP = bulkGiveXP;
-window.resetPlayer = resetPlayer;
-window.broadcast = broadcast;
-window.kickAllUsers = kickAllUsers;
-window.deleteNodeManual = deleteNodeManual;
-window.loadAllLogs = loadAllLogs;
-window.renderLogs = renderLogs;
-window.lookupUser = lookupUser;
-window.refreshAll = refreshAll;
-window.logoutDev = logoutDev;
+  const top = S.names.map(u => ({ u, xp: Number((S.players[u] || {}).xp || 0) })).sort((a, b) => b.xp - a.xp).slice(0, 5);
+  $('topPlayersBox').innerHTML = top.length ? top.map((t, i) => `<div class="list-item"><div class="list-item-content"><div class="list-item-title">${i + 1}. ${esc(t.u)}</div><div class="list-item-sub">${num(t.xp)} XP</div></div></div>`).join('') : '<div class="empty-state">مفيش لاعبين</div>';
 
-checkAccess();
+  const all = Object.values(logs || {}).filter(l => l && typeof l === 'object').sort((a, b) => (b.time || 0) - (a.time || 0));
+  const q = ($('logSearch').value || '').trim().toLowerCase();
+  const rows = all.filter(l => !q || JSON.stringify(l).toLowerCase().includes(q)).slice(0, 60);
+  $('logsBox').innerHTML = rows.length ? rows.map(l => `<div class="list-item"><div class="list-item-content"><div class="list-item-title">${esc(l.action || '—')} ${l.target ? '→ ' + esc(l.target) : ''}</div><div class="list-item-sub">${esc(l.admin || '')} · ${when(l.time)}</div></div></div>`).join('') : '<div class="empty-state">مفيش سجلات</div>';
+}
+$('logSearch').addEventListener('input', () => { clearTimeout(window._ls); window._ls = setTimeout(renderMonitor, 250); });
+
+/* ───────────── start ───────────── */
+$('wiz').addEventListener('click', (e) => { if (e.target === $('wiz')) wizClose(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') wizClose(); });
+boot().catch(e => { console.error(e); $('accessDenied').classList.add('show'); });
 </script>
-
-<script type="module" src="notifications.js"></script>
-<script src="pwa-manager.js" defer></script>
 </body>
 </html>
