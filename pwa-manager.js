@@ -86,12 +86,72 @@
   // ═══════════════════════════════════════════════════════════════════
   // 3. INSTALL BUTTON (يظهر في كل صفحة)
   // ═══════════════════════════════════════════════════════════════════
+  // ═══ Install button: follow the page language ═══
+  // The site toggles language by writing localStorage 'lang' plus html lang/dir and body dir
+  // (see applyLanguage in the pages). The install button used to be hardcoded Arabic, so an
+  // English visitor got an Arabic call to action. Read the state the same way the pages write it.
+  function pageLang() {
+    try {
+      var saved = localStorage.getItem('lang');
+      if (saved === 'en' || saved === 'ar') return saved;
+    } catch (e) {}
+    var hl = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    if (hl.indexOf('en') === 0) return 'en';
+    if (hl.indexOf('ar') === 0) return 'ar';
+    if (document.body && document.body.dir === 'ltr') return 'en';
+    if (document.documentElement.dir === 'ltr') return 'en';
+    return 'ar';
+  }
+  var INSTALL_LABEL = { ar: 'ثبّت التطبيق', en: 'Install app' };
+  var INSTALL_LABEL_SHORT = { ar: 'ثبّت', en: 'Install' };
+  var INSTALL_ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M21 3 10.4 13.6"/><path d="M21 3 14.6 21l-4.2-7.4L3 9.4z"/></svg>';
+  function installLabel(short) {
+    var L = pageLang();
+    return (short ? INSTALL_LABEL_SHORT : INSTALL_LABEL)[L];
+  }
+  function paintInstallButton(btn, short) {
+    if (!btn) return;
+    var text = installLabel(short);
+    btn.innerHTML = INSTALL_ICON + ' ' + text;
+    btn.setAttribute('aria-label', text);
+    btn.setAttribute('title', text);
+    btn.setAttribute('dir', pageLang() === 'en' ? 'ltr' : 'rtl');
+  }
+  function watchInstallLanguage() {
+    var btn = document.getElementById('pwa-install-btn');
+    if (!btn) return;
+    var last = null;
+    function sync() {
+      var L = pageLang();
+      if (L === last) return;
+      last = L;
+      // the auto-hide step swaps to the short label; keep whatever state the button is in
+      paintInstallButton(btn, btn.dataset.short === '1');
+    }
+    sync();
+    try {
+      new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
+      if (document.body) new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['dir', 'class'] });
+      window.addEventListener('storage', sync);
+    } catch (e) {}
+    // a page that swaps language without touching lang/dir still gets picked up
+    var iv = setInterval(function () {
+      if (!document.body.contains(btn)) { clearInterval(iv); return; }
+      sync();
+    }, 1500);
+  }
+
+  // Installing is a phone action. index.html already hid this pill on desktop and looked
+  // right; doing it here means no page has to remember, and the pill can never float over
+  // a card or a control at desktop widths.
+  var INSTALL_MAX_WIDTH = 768;
   function showInstallButton() {
     if (document.getElementById('pwa-install-btn')) return;
+    if (window.innerWidth > INSTALL_MAX_WIDTH) return;
     
     const btn = document.createElement('button');
     btn.id = 'pwa-install-btn';
-    btn.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M21 3 10.4 13.6"/><path d="M21 3 14.6 21l-4.2-7.4L3 9.4z"/></svg> ثبّت التطبيق';
+    paintInstallButton(btn, false);
     btn.onclick = promptInstall;
     btn.style.cssText = `
       position: fixed;
@@ -140,12 +200,21 @@
     }
     
     document.body.appendChild(btn);
+    watchInstallLanguage();
+    if (!window.__pwaInstallResize) {
+      window.__pwaInstallResize = true;
+      window.addEventListener('resize', function () {
+        if (window.innerWidth > INSTALL_MAX_WIDTH) hideInstallButton();
+        else if (deferredPrompt) showInstallButton();
+      });
+    }
     
     // Auto-hide بعد 30 ثانية لو المستخدم مادوسش
     setTimeout(() => {
       if (btn && !btn.classList.contains('dismissed')) {
         btn.style.opacity = '0.7';
-        btn.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M21 3 10.4 13.6"/><path d="M21 3 14.6 21l-4.2-7.4L3 9.4z"/></svg> ثبّت';
+        btn.dataset.short = '1';
+        paintInstallButton(btn, true);
       }
     }, 30000);
   }
