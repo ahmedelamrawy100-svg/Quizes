@@ -196,6 +196,25 @@
   .cb-board-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .cb-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .cb-name { font-size: 12.5px; font-weight: 900; color: var(--pt-text); max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* rank frame on the two arena avatars */
+  .cb-ava {
+    position: relative; width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 25%, #A855F7, #4C1D95);
+    color: #fff; font-size: 12px; font-weight: 900;
+    border: 1px solid rgba(245, 181, 49, 0.55);
+  }
+  .cb-ava[hidden] { display: none; }
+  /* no photo: the initials sit in a smaller disc so the frame's band stays clean */
+  .cb-ava.cb-ava--ini { background: transparent; border-color: transparent; }
+  .cb-ava > .cb-ava-ini {
+    position: absolute; inset: 12%; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 25%, #A855F7, #4C1D95);
+    border: 1px solid rgba(245, 181, 49, 0.5);
+    color: #fff; font-size: 10.5px; font-weight: 900; letter-spacing: 0.3px;
+  }
+  .cb-ava > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+  .cb-ava > img.cb-ava-frame { inset: -16%; width: 132%; height: 132%; object-fit: contain; border-radius: 0; pointer-events: none; }
   .cb-score-wrap { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--pt-line-strong); background: rgba(255, 255, 255, 0.05); }
   .cb-score-wrap .pt-ico { width: 12px; height: 12px; color: var(--pt-gold); fill: rgba(255, 209, 102, 0.25); }
   .cb-score { font-size: 12.5px; font-weight: 900; color: #fff; direction: ltr; }
@@ -505,6 +524,7 @@
       <div class="cb-board feature-card">
         <div class="cb-board-top">
           <div class="cb-side">
+            <span class="cb-ava" id="pAva" hidden aria-hidden="true"></span>
             <span class="cb-name" id="pName">أنت</span>
             <span class="cb-score-wrap"><svg class="pt-ico" aria-hidden="true"><use href="#i-star"/></svg><b class="cb-score" id="pScore">0</b></span>
           </div>
@@ -512,6 +532,7 @@
           <div class="cb-side">
             <span class="cb-score-wrap"><svg class="pt-ico" aria-hidden="true"><use href="#i-star"/></svg><b class="cb-score" id="bScore">0</b></span>
             <span class="cb-name" id="oppName">بوت الساحة الخارق</span>
+            <span class="cb-ava" id="oppAva" hidden aria-hidden="true"></span>
           </div>
         </div>
 
@@ -651,6 +672,77 @@
 })();
 </script>
 <script type="module" src="features/card-battle.js"></script>
+<script type="module">
+  /* Rank frames on the two arena avatars. Uses the profile helper and its RANK_ORDER -
+     nothing is copied here. If the helper is not deployed yet the page just shows no
+     frame instead of failing, and a bot or an unknown name never gets one. */
+  (async () => {
+    let H = null, FB = null;
+    try { H = await import('./assets/ui/pt-profile.js'); } catch (e) { H = null; }
+    if (!H || typeof H.rankFrameSrc !== 'function' || typeof H.rankOf !== 'function') return;
+    try { FB = await import('./firebase-shared.js'); } catch (e) { FB = null; }
+    if (!FB) return;
+    const { rankOf, rankFrameSrc, PT } = H;
+    const { db, ref, get, currentUser } = FB;
+    const me = String(currentUser || '').trim().toLowerCase();
+    const BOTS = ['بوت الساحة الخارق', 'Arena Master Bot'];
+
+    const read = async (path) => {
+      try { const s = await get(ref(db, path)); return s && s.exists() ? s.val() : null; } catch (e) { return null; }
+    };
+    const initials = (u) => (String(u).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) || '?').toUpperCase();
+
+    async function paint(el, shownName) {
+      if (!el) return;
+      const shown = String(shownName || '').trim();
+      const name = shown.toLowerCase();
+      el.innerHTML = '';
+      el.classList.remove('cb-ava--ini');
+      el.hidden = true;
+      if (!name || BOTS.indexOf(shown) >= 0) return;          /* a bot never gets a frame */
+      const role = await read('roles/users/' + name);
+      if (role === null) return;                               /* not a real account: no frame */
+      const pic = await read('users_data/' + name + '/profilePic');
+      const url = /^https?:/i.test(String(pic || '')) ? String(pic) : '';
+      el.innerHTML = '<img class="cb-ava-frame" src="' + rankFrameSrc(role) + '" alt="">';
+      const iniHTML = () => '<span class="cb-ava-ini">' + initials(name) + '</span>';
+      if (url) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = url;
+        /* a dead photo falls back to the initials, never to an empty circle */
+        img.addEventListener('error', () => {
+          img.remove();
+          el.classList.add('cb-ava--ini');
+          el.insertAdjacentHTML('beforeend', iniHTML());
+        });
+        el.appendChild(img);
+      } else {
+        el.classList.add('cb-ava--ini');
+        el.insertAdjacentHTML('beforeend', iniHTML());
+      }
+      const label = PT.t('rank_' + rankOf(role));
+      el.title = label.indexOf('rank_') === 0 ? '' : label;
+      el.hidden = false;
+    }
+
+    paint(document.getElementById('pAva'), me);
+
+    /* the battle module writes the opponent name into #oppName, so follow that element */
+    const oppName = document.getElementById('oppName');
+    if (oppName) {
+      let last = null;
+      const sync = () => {
+        const txt = (oppName.textContent || '').trim();
+        if (txt === last) return;
+        last = txt;
+        paint(document.getElementById('oppAva'), txt);
+      };
+      new MutationObserver(sync).observe(oppName, { childList: true, characterData: true, subtree: true });
+      sync();
+    }
+  })();
+</script>
 <script src="pwa-manager.js" defer></script>
 </body>
 </html>
