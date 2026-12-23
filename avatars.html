@@ -928,6 +928,10 @@ html[data-theme="dark"] body.as-body::before {
 }
 
 </style>
+<style>
+  /* the fixed install pill lands on top of the studio footer buttons on this page */
+  #pwa-install-btn { display: none !important; }
+</style>
 </head>
 <body class="as-body pt-surface">
 
@@ -959,11 +963,10 @@ html[data-theme="dark"] body.as-body::before {
     </a>
     <div class="as-top-end">
       <button class="as-user" type="button" id="userChip" title="الملف الشخصي">
-        <span class="as-user-face"><img id="userFace" src="assets/ui/pt-av-detective.jpg" alt=""></span>
-        <span class="as-user-txt"><b id="userName">أحمد السينماني</b><i id="userLevel">المستوى 45</i></span>
+        <span class="as-user-face"><img id="userFace" src="assets/ui/pt-avatar-default.png" alt=""></span>
+        <span class="as-user-txt"><b id="userName">…</b><i id="userLevel"></i></span>
       </button>
-      <span class="as-cur as-cur--gold" title="العملات"><img src="assets/ui/coin-gold.png" alt=""><span>14,850</span></span>
-      <span class="as-cur as-cur--gem" title="الجواهر"><svg aria-hidden="true"><use href="#i-gem"></use></svg><span>420</span></span>
+      <span class="as-cur as-cur--gold" title="العملات"><img src="assets/ui/coin-gold.png" alt=""><span id="userCoins">0</span></span>
       <div class="as-switch">
         <div class="as-lang" role="group" aria-label="Language">
           <button type="button" data-lang="ar" aria-pressed="true">AR</button>
@@ -981,9 +984,8 @@ html[data-theme="dark"] body.as-body::before {
     <h1 class="as-title" data-t="pageTitle"></h1>
     <div class="as-tabs" role="tablist" id="tabs">
       <button class="as-tab" type="button" role="tab" data-tab="chars" aria-selected="true" data-t="tab.chars"></button>
-      <button class="as-tab" type="button" role="tab" data-tab="frames" aria-selected="false" data-t="tab.frames"></button>
+      <button class="as-tab" type="button" role="tab" data-tab="themes" aria-selected="false" data-t="tab.themes"></button>
       <button class="as-tab" type="button" role="tab" data-tab="titles" aria-selected="false" data-t="tab.titles"></button>
-      <button class="as-tab" type="button" role="tab" data-tab="effects" aria-selected="false" data-t="tab.effects"></button>
     </div>
   </div>
 
@@ -1045,12 +1047,12 @@ html[data-theme="dark"] body.as-body::before {
 
         <div class="as-active">
           <div class="as-active-row">
-            <span class="as-active-txt"><i data-t="activeFrame"></i><b id="activeFrameName"></b></span>
-            <span class="as-active-thumb"><img id="activeFrameThumb" src="assets/ui/pt-fr-cinema-gold.png" alt=""></span>
+            <span class="as-active-txt"><i data-t="activeTheme"></i><b id="activeThemeName"></b></span>
+            <span class="as-active-thumb"><img id="activeThemeThumb" src="assets/ui/pt-fr-cinema-gold.png" alt=""></span>
           </div>
           <div class="as-active-row">
-            <span class="as-active-txt"><i data-t="activeEffect"></i><b id="activeEffectName"></b></span>
-            <span class="as-active-thumb as-active-thumb--fx"><img id="activeEffectThumb" src="assets/ui/pt-fx-plot-glow.png" alt=""></span>
+            <span class="as-active-txt"><i data-t="activeTitle"></i><b id="activeTitleName"></b></span>
+            <span class="as-active-thumb"><img id="activeTitleThumb" src="assets/ui/pt-medal-unlocked.png" alt=""></span>
           </div>
         </div>
       </div>
@@ -1062,474 +1064,470 @@ html[data-theme="dark"] body.as-body::before {
 
 <div class="as-toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
 
-<script>
-(function () {
-  'use strict';
+<script type="module">
+/* ==========================================================================
+   Avatar studio — real data only.
+   The character, the theme and the title all live on the player's own record:
+     users_data/<user>/profilePic    the character art (an absolute URL)
+     users_data/<user>/activeTheme   {presetId,color,bgColor,bgImage,animation}
+     users_data/<user>/currentTitle  a title id
+   Ownership is read from ownedThemes and owned_titles, the same nodes the shop
+   writes and the profile prints. Nothing here is invented: a player who owns
+   nothing sees an honest empty state and a link to the shop.
+   ========================================================================== */
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { levelInfo, fmt } from "./assets/ui/pt-profile.js";
 
-  /* ---------------- data ---------------- */
-  var RARITY = {
-    legendary: { c: '#F5B531', ar: 'أسطوري',  en: 'Legendary' },
-    epic:      { c: '#A855F7', ar: 'ملحمي',   en: 'Epic' },
-    rare:      { c: '#60A5FA', ar: 'نادر',    en: 'Rare' },
-    common:    { c: '#98A0B8', ar: 'شائع',    en: 'Common' }
-  };
-  var RARITY_ORDER = ['legendary', 'epic', 'rare', 'common'];
+const CFG = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+const app = getApps().length ? getApp() : initializeApp(CFG);
+const db = getDatabase(app);
 
-  var CHARS = [
-    { id: 'detective', art: 'assets/ui/pt-av-detective.jpg', rarity: 'legendary', level: 5,  prog: 100, xp: 25, coins: 15, unlocked: true,
-      ar: 'المحقق الغامض', en: 'The Shadow Detective' },
-    { id: 'hacker',    art: 'assets/ui/pt-av-hacker.jpg',    rarity: 'epic',      level: 3,  prog: 64,  xp: 15, coins: 10, unlocked: true,
-      ar: 'هاكر النيون', en: 'Neon Hacker' },
-    { id: 'director',  art: 'assets/ui/pt-av-director.jpg',  rarity: 'epic',      level: 3,  prog: 48,  xp: 15, coins: 10, unlocked: true,
-      ar: 'مخرج السينما', en: 'The Director' },
-    { id: 'phantom',   art: 'assets/ui/pt-av-phantom.jpg',   rarity: 'legendary', level: 50, prog: 22,  xp: 30, coins: 20, unlocked: false, lock: 50,
-      ar: 'الشريك الشبحي', en: 'Phantom Partner' },
-    { id: 'agent',     art: 'assets/ui/pt-av-agent.jpg',     rarity: 'rare',      level: 2,  prog: 72,  xp: 8,  coins: 5,  unlocked: true,
-      ar: 'عميلة الظل', en: 'Shadow Agent' },
-    { id: 'android',   art: 'assets/ui/pt-av-android.jpg',   rarity: 'rare',      level: 2,  prog: 34,  xp: 8,  coins: 5,  unlocked: true,
-      ar: 'المذيع الآلي', en: 'Auto Anchor' },
-    { id: 'intern',    art: 'assets/ui/pt-av-intern.jpg',    rarity: 'common',    level: 1,  prog: 80,  xp: 3,  coins: 2,  unlocked: true,
-      ar: 'المتدرب الطموح', en: 'Eager Intern' },
-    { id: 'reporter',  art: 'assets/ui/pt-av-reporter.jpg',  rarity: 'common',    level: 1,  prog: 40,  xp: 3,  coins: 2,  unlocked: true,
-      ar: 'المراسل الليلي', en: 'Night Reporter' }
-  ];
+const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+if (!me) location.replace('index.html');
 
-  var TITLES = [
-    { id: 'plot-legend', rarity: 'legendary', xp: 25, unlocked: true,
-      ar: 'محقق الحبكة الأسطوري', en: 'Legendary Plot Detective' },
-    { id: 'neon-coder',  rarity: 'epic',      xp: 18, unlocked: true,
-      ar: 'ساحر كود النيون', en: 'Neon Code Wizard' },
-    { id: 'reel-master', rarity: 'epic',      xp: 16, unlocked: true,
-      ar: 'سيد البكرة', en: 'Reel Master' },
-    { id: 'plot-twister',rarity: 'legendary', xp: 28, unlocked: false, lock: 40,
-      ar: 'كاسر الحبكة', en: 'Plot Twister' },
-    { id: 'shadow-critic',rarity: 'rare',     xp: 10, unlocked: true,
-      ar: 'ناقد الظل', en: 'Shadow Critic' },
-    { id: 'first-frame', rarity: 'rare',      xp: 9,  unlocked: true,
-      ar: 'أول لقطة', en: 'First Frame' },
-    { id: 'fresh-ticket',rarity: 'common',    xp: 4,  unlocked: true,
-      ar: 'تذكرة جديدة', en: 'Fresh Ticket' },
-    { id: 'popcorn-judge',rarity: 'common',   xp: 3,  unlocked: true,
-      ar: 'قاضي الفشار', en: 'Popcorn Judge' }
-  ];
+/* the theme catalogue is the site's own single source of truth for theme art,
+   names, rarity and price — the same file the shop and the inventory read */
+let THEMES = [];
+try { THEMES = (await import('./assets/ui/pt-themes-data.js')).THEMES || []; } catch (e) { THEMES = []; }
 
-  var FRAMES = [
-    { id: 'cinema-gold',  art: 'assets/ui/pt-fr-cinema-gold.png',  shape: 'square', rarity: 'legendary', unlocked: true,
-      ar: 'إطار أساطير السينما', en: 'Cinema Legends Frame' },
-    { id: 'neon-violet',  art: 'assets/ui/pt-fr-neon-violet.png',  shape: 'square', rarity: 'epic',      unlocked: true,
-      ar: 'إطار نيون السينما', en: 'Cinema Neon Frame' },
-    { id: 'wave-blue',    art: 'assets/ui/pt-fr-wave-blue.png',    shape: 'square', rarity: 'rare',      unlocked: true,
-      ar: 'إطار الموجة الزرقاء', en: 'Blue Wave Frame' },
-    { id: 'classic-gold', art: 'assets/ui/pt-fr-classic-gold.png', shape: 'circle', rarity: 'epic',      unlocked: true,
-      ar: 'الإطار الذهبي الكلاسيكي', en: 'Classic Gold Frame' },
-    { id: 'halo-violet',  art: 'assets/ui/pt-fr-halo-violet.png',  shape: 'circle', rarity: 'rare',      unlocked: true,
-      ar: 'الهالة البنفسجية', en: 'Violet Halo' },
-    { id: 'level-ring',   art: 'assets/ui/pt-fr-level-ring.png',   shape: 'circle', rarity: 'common',    unlocked: false, lock: 30,
-      ar: 'حلقة المستوى الذهبية', en: 'Gold XP Ring' }
-  ];
+const RARITY = {
+  legendary: { c: '#F5B531', ar: 'أسطوري', en: 'Legendary' },
+  epic:      { c: '#A855F7', ar: 'ملحمي',  en: 'Epic' },
+  rare:      { c: '#60A5FA', ar: 'نادر',   en: 'Rare' },
+  common:    { c: '#98A0B8', ar: 'شائع',   en: 'Common' }
+};
+const RARITY_ORDER = ['legendary', 'epic', 'rare', 'common'];
 
-  var EFFECTS = [
-    { id: 'plot-glow',   art: 'assets/ui/pt-fx-plot-glow.png',   rarity: 'legendary', glow: 'rgba(168, 85, 247, 0.42)', unlocked: true,
-      ar: 'وهج الحبكة', en: 'Plot Glow' },
-    { id: 'legend-halo', art: 'assets/ui/pt-fx-legend-halo.png', rarity: 'legendary', glow: 'rgba(245, 181, 49, 0.38)',  unlocked: false, lock: 60,
-      ar: 'هالة الأسطورة', en: 'Legend Halo' },
-    { id: 'gold-sparks', art: 'assets/ui/pt-fx-gold-sparks.png', rarity: 'epic',      glow: 'rgba(245, 181, 49, 0.34)',  unlocked: true,
-      ar: 'شرارات ذهبية', en: 'Golden Sparks' },
-    { id: 'crimson',     art: 'assets/ui/pt-fx-crimson-embers.png', rarity: 'epic',   glow: 'rgba(255, 46, 84, 0.34)',   unlocked: true,
-      ar: 'جمرات قرمزية', en: 'Crimson Embers' },
-    { id: 'neon-flicker',art: 'assets/ui/pt-fx-neon-flicker.png', rarity: 'rare',     glow: 'rgba(34, 211, 238, 0.34)',  unlocked: true,
-      ar: 'وميض النيون', en: 'Neon Flicker' },
-    { id: 'cinema-dust', art: 'assets/ui/pt-fx-cinema-dust.png', rarity: 'rare',      glow: 'rgba(255, 196, 120, 0.30)', unlocked: true,
-      ar: 'غبار السينما', en: 'Cinema Dust' }
-  ];
+/* the eight character arts that ship in the repo; picking one writes profilePic */
+const CHARS = [
+  { id: 'detective', art: 'assets/ui/pt-av-detective.jpg', rarity: 'legendary', ar: 'المحقق الغامض', en: 'The Shadow Detective' },
+  { id: 'hacker',    art: 'assets/ui/pt-av-hacker.jpg',    rarity: 'epic',      ar: 'هاكر النيون',   en: 'Neon Hacker' },
+  { id: 'director',  art: 'assets/ui/pt-av-director.jpg',  rarity: 'epic',      ar: 'مخرج السينما',  en: 'The Director' },
+  { id: 'phantom',   art: 'assets/ui/pt-av-phantom.jpg',   rarity: 'legendary', ar: 'الشريك الشبحي', en: 'Phantom Partner' },
+  { id: 'agent',     art: 'assets/ui/pt-av-agent.jpg',     rarity: 'rare',      ar: 'عميلة الظل',    en: 'Shadow Agent' },
+  { id: 'android',   art: 'assets/ui/pt-av-android.jpg',   rarity: 'rare',      ar: 'المذيع الآلي',  en: 'Auto Anchor' },
+  { id: 'intern',    art: 'assets/ui/pt-av-intern.jpg',    rarity: 'common',    ar: 'المتدرب الطموح', en: 'Eager Intern' },
+  { id: 'reporter',  art: 'assets/ui/pt-av-reporter.jpg',  rarity: 'common',    ar: 'المراسل الليلي', en: 'Night Reporter' }
+];
 
-  var BAGS = { chars: CHARS, frames: FRAMES, titles: TITLES, effects: EFFECTS };
+/* title names come from the same table the leaderboard prints */
+const TITLES = {
+  ar: { title_beginner: 'المبتدئ', title_pro: 'المحترف', title_expert: 'الخبير', title_genius: 'العبقري', title_legend: 'الأسطورة',
+    title_coin_king: 'ملك الكوينز', title_millionaire: 'المليونير', title_theme_king: 'ملك الثيمات', title_collector: 'الجامع',
+    title_legendary_lover: 'محب الأسطورية', title_night_star: 'نجم الليل', title_everyone_friend: 'صديق الجميع',
+    title_team_leader: 'قائد التيم', title_comp_champ: 'بطل المسابقات', title_always_first: 'الأول دايماً', title_fast: 'السريع',
+    title_precise: 'الدقيق', title_persistent: 'المثابر', title_constant: 'المستمر', title_loyal: 'المخلص',
+    title_box_king: 'ملك الصناديق', title_smart: 'الذكي', title_creator: 'المبدع', title_designer: 'المصمم',
+    title_adventurer: 'المغامر', title_conqueror: 'الفاتح', title_legendary: 'الأسطوري', title_trophy_hunter: 'صائد الجوائز',
+    title_lb_star: 'نجم الليدر', title_living_legend: 'الأسطورة الحية' },
+  en: { title_beginner: 'Beginner', title_pro: 'Pro', title_expert: 'Expert', title_genius: 'Genius', title_legend: 'Legend',
+    title_coin_king: 'Coin King', title_millionaire: 'Millionaire', title_theme_king: 'Theme King', title_collector: 'Collector',
+    title_legendary_lover: 'Legendary Lover', title_night_star: 'Night Star', title_everyone_friend: "Everyone's Friend",
+    title_team_leader: 'Team Leader', title_comp_champ: 'Contest Champion', title_always_first: 'Always First', title_fast: 'Speedy',
+    title_precise: 'Precise', title_persistent: 'Persistent', title_constant: 'Consistent', title_loyal: 'Loyal',
+    title_box_king: 'Box King', title_smart: 'Smart', title_creator: 'Creator', title_designer: 'Designer',
+    title_adventurer: 'Adventurer', title_conqueror: 'Conqueror', title_legendary: 'Legendary', title_trophy_hunter: 'Trophy Hunter',
+    title_lb_star: 'Leaderboard Star', title_living_legend: 'Living Legend' }
+};
 
-  /* ---------------- strings ---------------- */
-  var T = {
-    pageTitle:      { ar: 'استوديو تخصيص الشخصيات والرموز', en: 'Character & Emblem Studio' },
-    'tab.chars':    { ar: 'تخصيص الشخصية', en: 'Character' },
-    'tab.frames':   { ar: 'إطارات الصور', en: 'Frames' },
-    'tab.titles':   { ar: 'الألقاب والنعوت', en: 'Titles' },
-    'tab.effects':  { ar: 'مؤثرات الظهور', en: 'Effects' },
-    all:            { ar: 'الكل', en: 'All' },
-    randomize:      { ar: 'مظهر عشوائي', en: 'Randomize' },
-    equip:          { ar: 'تجهيز الشخصية', en: 'Equip Character' },
-    equippedBtn:    { ar: 'مجهزة بالفعل', en: 'Equipped' },
-    activateFrame:  { ar: 'تفعيل الإطار', en: 'Apply Frame' },
-    activateTitle:  { ar: 'تفعيل اللقب', en: 'Apply Title' },
-    activateEffect: { ar: 'تفعيل التأثير', en: 'Apply Effect' },
-    activeFrame:    { ar: 'الإطار النشط', en: 'Active frame' },
-    activeEffect:   { ar: 'تأثير الظهور', en: 'Entrance effect' },
-    prev:           { ar: 'الشخصية السابقة', en: 'Previous character' },
-    next:           { ar: 'الشخصية التالية', en: 'Next character' },
-    zoomIn:         { ar: 'تكبير', en: 'Zoom in' },
-    zoomOut:        { ar: 'تصغير', en: 'Zoom out' },
-    expand:         { ar: 'ملء الشاشة', en: 'Full screen' },
-    rarity:         { ar: 'الندرة', en: 'Rarity' },
-    xpBonus:        { ar: 'مكافأة الخبرة', en: 'XP bonus' },
-    coinBonus:      { ar: 'مكافأة العملات', en: 'Coin bonus' },
-    level:          { ar: 'المستوى', en: 'Level' },
-    levelShort:     { ar: 'مستوى', en: 'Lv' },
-    locked:         { ar: 'مقفول', en: 'Locked' },
-    unlocked:       { ar: 'مفتوح', en: 'Unlocked' },
-    equipped:       { ar: 'مجهز', en: 'Equipped' },
-    active:         { ar: 'مفعّل', en: 'Active' },
-    userName:       { ar: 'أحمد السينماني', en: 'Ahmed El Cinema' },
-    userLevel:      { ar: 'المستوى 45', en: 'Level 45' },
-    captionNow:     { ar: 'شخصية مجهزة حالياً', en: 'Currently equipped' },
-    framesSub:      { ar: 'إطار يلتف حول صورتك في كل صفحات الموقع', en: 'A frame around your picture on every page' },
-    titlesSub:      { ar: 'لقب يُكتب تحت اسمك في ملفك الشخصي والغرف', en: 'A title under your name in your profile and rooms' },
-    effectsSub:     { ar: 'تأثير يلمع حولك عند ظهورك في الغرفة', en: 'A glow that plays when you enter a room' },
-    charsSub:       { ar: 'لكل شخصية مكافآت خبرة وعملات مختلفة', en: 'Every character carries its own XP and coin bonus' },
-    toastEquip:     { ar: 'تم تجهيز الشخصية', en: 'Character equipped' },
-    toastFrame:     { ar: 'تم تفعيل الإطار', en: 'Frame applied' },
-    toastTitle:     { ar: 'تم تفعيل اللقب', en: 'Title applied' },
-    toastEffect:    { ar: 'تم تفعيل التأثير', en: 'Effect applied' },
-    toastLocked:    { ar: 'العنصر مقفول — يتطلب المستوى', en: 'This item is locked until level' },
-    toastRandom:    { ar: 'تم اختيار مظهر عشوائي', en: 'New look rolled' },
-    needsLevel:     { ar: 'يتطلب المستوى', en: 'Requires level' }
-  };
+const T = {
+  pageTitle:      { ar: 'استوديو الشخصية', en: 'Character Studio' },
+  'tab.chars':    { ar: 'الشخصية', en: 'Character' },
+  'tab.themes':   { ar: 'الثيم', en: 'Theme' },
+  'tab.titles':   { ar: 'الألقاب', en: 'Titles' },
+  all:            { ar: 'الكل', en: 'All' },
+  randomize:      { ar: 'مظهر عشوائي', en: 'Randomize' },
+  equipChar:      { ar: 'تجهيز الشخصية', en: 'Use this character' },
+  equippedChar:   { ar: 'دي شخصيتك الحالية', en: 'Your current character' },
+  applyTheme:     { ar: 'تفعيل الثيم', en: 'Apply theme' },
+  appliedTheme:   { ar: 'الثيم مفعّل', en: 'Theme applied' },
+  applyTitle:     { ar: 'تفعيل اللقب', en: 'Apply title' },
+  appliedTitle:   { ar: 'اللقب مفعّل', en: 'Title applied' },
+  activeTheme:    { ar: 'الثيم المفعّل', en: 'Active theme' },
+  activeTitle:    { ar: 'اللقب المفعّل', en: 'Active title' },
+  captionNow:     { ar: 'شخصيتك الحالية', en: 'Your character' },
+  prev:           { ar: 'الشخصية السابقة', en: 'Previous character' },
+  next:           { ar: 'الشخصية التالية', en: 'Next character' },
+  zoomIn:         { ar: 'تكبير', en: 'Zoom in' },
+  zoomOut:        { ar: 'تصغير', en: 'Zoom out' },
+  expand:         { ar: 'ملء الشاشة', en: 'Full screen' },
+  rarity:         { ar: 'الندرة', en: 'Rarity' },
+  level:          { ar: 'المستوى', en: 'Level' },
+  owned:          { ar: 'عندك', en: 'Owned' },
+  notOwned:       { ar: 'مش عندك', en: 'Not owned' },
+  buy:            { ar: 'اشتري من المتجر', en: 'Buy it in the shop' },
+  price:          { ar: 'السعر', en: 'Price' },
+  noTitles:       { ar: 'لسه مفيش ألقاب. الألقاب بتتفتح من الإنجازات وأكواد البرومو.', en: 'No titles yet. Titles come from achievements and promo codes.' },
+  noThemes:       { ar: 'لسه مفيش ثيمات. اشتري واحد من المتجر.', en: 'No themes yet. Buy one in the shop.' },
+  toastChar:      { ar: 'تم تجهيز الشخصية', en: 'Character set' },
+  toastTheme:     { ar: 'تم تفعيل الثيم', en: 'Theme applied' },
+  toastTitle:     { ar: 'تم تفعيل اللقب', en: 'Title applied' },
+  toastRandom:    { ar: 'تم اختيار مظهر عشوائي', en: 'New look rolled' },
+  toastErr:       { ar: 'حصل خطأ، جرّب تاني.', en: 'Something went wrong, try again.' },
+  toastNotOwned:  { ar: 'الحاجة دي مش عندك — من المتجر.', en: 'You do not own this one - it is in the shop.' },
+  needLogin:      { ar: 'سجّل دخولك الأول.', en: 'Sign in first.' }
+};
 
-  function t(key) {
-    var row = T[key];
-    if (!row) return key;
-    return state.lang === 'en' ? row.en : row.ar;
+/* ---------------- state ---------------- */
+const S = { user: {}, loaded: false, tab: 'chars', filter: 'all', zoom: 1, sel: { chars: '', themes: '', titles: '' } };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const absUrl = (p) => { try { return new URL(p, location.href).href; } catch (e) { return p; } };
+const t = (k) => { const row = T[k]; return row ? (S.lang === 'en' ? row.en : row.ar) : k; };
+const nm = (o) => (S.lang === 'en' ? o.en : o.ar);
+const titleLabel = (id) => (TITLES[S.lang] && TITLES[S.lang][id]) || TITLES.ar[id] || String(id || '').replace(/^title_/, '').replace(/_/g, ' ');
+
+/* language + theme are the site-wide keys, so a switch here holds everywhere */
+S.lang = (localStorage.getItem('lang') === 'en') ? 'en' : 'ar';
+S.theme = (localStorage.getItem('theme') === 'light') ? 'light' : 'dark';
+
+/* ---------------- the bags, built from the player's own record ---------------- */
+const ownedThemes = () => {
+  const bag = S.user.ownedThemes || {};
+  return THEMES.filter(th => bag[th.id] === true);
+};
+const ownedTitles = () => {
+  const bag = S.user.owned_titles || {};
+  return Object.keys(bag).filter(id => bag[id]);
+};
+const themeById = (id) => THEMES.find(th => th.id === id) || null;
+const charById = (id) => CHARS.find(c => c.id === id) || null;
+
+/* what is equipped right now, straight off the record */
+const equippedCharId = () => {
+  const pic = String(S.user.profilePic || '');
+  const hit = CHARS.find(c => pic === absUrl(c.art) || pic === c.art);
+  return hit ? hit.id : '';
+};
+const equippedThemeId = () => {
+  const at = S.user.activeTheme;
+  if (!at) return '';
+  if (typeof at === 'string') return at;
+  return String(at.presetId || at.themeId || '');
+};
+const equippedTitleId = () => String(S.user.currentTitle || '');
+
+function bagFor(tab) {
+  if (tab === 'chars') return CHARS.map(c => ({ ...c, owned: true }));
+  if (tab === 'themes') {
+    const bag = S.user.ownedThemes || {};
+    return THEMES.map(th => ({
+      id: th.id, ar: th.ar, en: th.en, rarity: th.rarity || 'rare',
+      price: th.price, art: th.bg, owned: bag[th.id] === true
+    }));
   }
-  function nm(item) { return state.lang === 'en' ? item.en : item.ar; }
-  function rarName(r) { return state.lang === 'en' ? RARITY[r].en : RARITY[r].ar; }
+  return ownedTitles().map(id => ({ id, ar: titleLabel(id), en: titleLabel(id), rarity: 'epic', owned: true }));
+}
 
-  /* ---------------- state ---------------- */
-  var KEY = 'pt-avatar-studio';
-  var state = {
-    lang: 'ar',
-    theme: 'dark',
-    tab: 'chars',
-    filter: 'all',
-    zoom: 1,
-    sel: { chars: 'detective', frames: 'cinema-gold', titles: 'plot-legend', effects: 'plot-glow' },
-    eq:  { chars: 'detective', frames: 'cinema-gold', titles: 'plot-legend', effects: 'plot-glow' }
-  };
-  try {
-    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && saved.sel && saved.eq) {
-      state.lang = saved.lang || 'ar';
-      state.theme = saved.theme || 'dark';
-      state.sel = Object.assign(state.sel, saved.sel);
-      state.eq = Object.assign(state.eq, saved.eq);
-    }
-  } catch (e) {}
-  try {
-    var qp = new URLSearchParams(window.location.search);
-    if (qp.get('theme')) state.theme = qp.get('theme');
-    if (qp.get('lang')) state.lang = qp.get('lang');
-    if (qp.get('tab')) state.tab = qp.get('tab');
-  } catch (e) {}
+/* ---------------- render: chrome ---------------- */
+function applyLang() {
+  const html = document.documentElement;
+  html.lang = S.lang;
+  html.dir = S.lang === 'en' ? 'ltr' : 'rtl';
+  document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.getAttribute('data-t')); });
+  document.querySelectorAll('[data-t-title]').forEach(n => { n.title = t(n.getAttribute('data-t-title')); });
+  document.querySelectorAll('.as-lang button').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === S.lang)));
+  try { localStorage.setItem('lang', S.lang); } catch (e) {}
+}
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', S.theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', S.theme === 'light' ? '#F3F1FD' : '#0B0D14');
+  try { localStorage.setItem('theme', S.theme); } catch (e) {}
+  /* PTMode.apply() with no argument forces dark, so hand it the chosen mode */
+  if (window.PTMode && PTMode.apply) { try { PTMode.apply(S.theme); } catch (e) {} }
+}
 
-  function persist() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ lang: state.lang, theme: state.theme, sel: state.sel, eq: state.eq }));
-    } catch (e) {}
-  }
-  function find(bag, id) {
-    var list = BAGS[bag];
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
-    return list[0];
-  }
-  function $(id) { return document.getElementById(id); }
-  function svg(id, cls) {
-    return '<svg class="' + (cls || '') + '" aria-hidden="true"><use href="#' + id + '"></use></svg>';
-  }
+function renderHeader() {
+  const u = S.user || {};
+  const L = levelInfo(u.xp);
+  const name = String(u.displayName || me).replace(/^./, c => c.toUpperCase());
+  $('userName').textContent = name;
+  $('userLevel').textContent = t('level') + ' ' + L.level;
+  $('userCoins').textContent = fmt(u.coins);
+  const pic = u.profilePic && /^(https?:|assets\/)/.test(String(u.profilePic)) ? u.profilePic : 'assets/ui/pt-avatar-default.png';
+  $('userFace').src = pic;
+}
 
-  T.activeBtn = { ar: 'مفعّل بالفعل', en: 'Already active' };
-
-  /* ---------------- render: chrome ---------------- */
-  function applyLang() {
-    var html = document.documentElement;
-    html.lang = state.lang;
-    html.dir = state.lang === 'en' ? 'ltr' : 'rtl';
-    var nodes = document.querySelectorAll('[data-t]');
-    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = t(nodes[i].getAttribute('data-t'));
-    var titled = document.querySelectorAll('[data-t-title]');
-    for (var j = 0; j < titled.length; j++) titled[j].title = t(titled[j].getAttribute('data-t-title'));
-    var langs = document.querySelectorAll('.as-lang button');
-    for (var k = 0; k < langs.length; k++) langs[k].setAttribute('aria-pressed', String(langs[k].getAttribute('data-lang') === state.lang));
-    $('userName').textContent = t('userName');
-    $('userLevel').textContent = t('userLevel');
-  }
-
-  function applyTheme() {
-    document.documentElement.setAttribute('data-theme', state.theme);
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', state.theme === 'light' ? '#F3F1FD' : '#0B0D14');
-  }
-
-  /* ---------------- render: filters ---------------- */
-  function renderFilters() {
-    var host = $('filters');
-    var html = '<button class="as-filter" type="button" data-filter="all" aria-pressed="' + (state.filter === 'all') + '">' + t('all') + '</button>';
-    RARITY_ORDER.forEach(function (r) {
-      var sparkle = r === 'legendary' ? svg('i-spark') : '<i style="background:' + RARITY[r].c + '"></i>';
-      html += '<button class="as-filter" type="button" data-filter="' + r + '" aria-pressed="' + (state.filter === r) + '" style="color:' +
-        (state.filter === r ? 'var(--pt-ink)' : '') + '">' + sparkle + rarName(r) + '</button>';
-    });
-    host.innerHTML = html;
-  }
-
-  /* ---------------- render: collection grid ---------------- */
-  function stateRow(bag, it) {
-    var eq = state.eq[bag] === it.id;
-    if (!it.unlocked) return svg('i-lock') + '<span>' + t('needsLevel') + ' <bdi>' + it.lock + '</bdi></span>';
-    if (eq) return svg('i-check') + '<b>' + (bag === 'chars' ? t('equipped') : t('active')) + '</b>';
-    if (bag === 'chars') return '<span>' + t('level') + ' <bdi>' + it.level + '</bdi></span>';
-    return '<span>' + t('unlocked') + '</span>';
-  }
-
-  function cardHtml(bag, it) {
-    var r = RARITY[it.rarity];
-    var isSel = state.sel[bag] === it.id;
-    var cls = 'as-card' + (isSel ? ' is-selected' : '') + (!it.unlocked ? ' is-locked' : '');
-    var art, name, extra = '';
-
-    if (bag === 'titles') {
-      cls += ' as-card--square';
-      art = '<div class="as-plaque" style="color:' + r.c + '">' + nm(it) + '</div>';
-      name = '<div class="as-card-name">' + t('xpBonus') + ' <bdi dir="ltr">+' + it.xp + '%</bdi></div>';
-    } else if (bag === 'frames' || bag === 'effects') {
-      cls += ' as-card--square';
-      art = '<img loading="lazy" decoding="async" src="' + it.art + '" alt="' + nm(it) + '"' + (bag === 'effects' ? ' class="as-tile"' : '') + '>';
-      name = '<div class="as-card-name">' + nm(it) + '</div>';
-    } else {
-      art = '<img loading="lazy" decoding="async" src="' + it.art + '" alt="' + nm(it) + '">';
-      name = '<div class="as-card-name">' + nm(it) + '</div>';
-      extra = '<div class="as-card-bar"><span style="width:' + it.prog + '%;background:' + r.c + ';box-shadow:0 0 10px ' + r.c + '66"></span></div>';
-    }
-
-    return '<button class="' + cls + '" type="button" role="option" aria-selected="' + isSel + '" data-id="' + it.id + '">' +
-      '<span class="as-card-art">' + art + '<span class="as-badge" style="color:' + r.c + '">' + rarName(it.rarity) + '</span></span>' +
-      name + extra +
-      '<div class="as-card-state">' + stateRow(bag, it) + '</div>' +
-    '</button>';
-  }
-
-  function renderGrid() {
-    var bag = state.tab;
-    var list = BAGS[bag].filter(function (it) { return state.filter === 'all' || it.rarity === state.filter; });
-    var host = $('grid');
-    if (!list.length) {
-      host.innerHTML = '<p class="as-empty" style="grid-column:1/-1;color:var(--pt-muted);font-size:12px;text-align:center;padding:18px">—</p>';
-      return;
-    }
-    host.innerHTML = list.map(function (it) { return cardHtml(bag, it); }).join('');
-  }
-
-  /* ---------------- render: footer bar ---------------- */
-  function renderFoot() {
-    var bag = state.tab;
-    var it = find(bag, state.sel[bag]);
-    var r = RARITY[it.rarity];
-    $('footName').textContent = nm(it);
-
-    var meta = '<span style="color:' + r.c + '">' + t('rarity') + ': ' + rarName(it.rarity) + '</span>';
-    if (bag === 'chars') {
-      meta += '<span>·</span><span>' + t('xpBonus') + ': <b><bdi dir="ltr">+' + it.xp + '%</bdi></b></span>' +
-              '<span>·</span><span>' + t('coinBonus') + ': <b><bdi dir="ltr">+' + it.coins + '%</bdi></b></span>';
-    } else if (bag === 'titles') {
-      meta += '<span>·</span><span>' + t('xpBonus') + ': <b><bdi dir="ltr">+' + it.xp + '%</bdi></b></span>';
-    } else {
-      meta += '<span>·</span><span>' + t(bag === 'frames' ? 'framesSub' : 'effectsSub') + '</span>';
-    }
-    $('footMeta').innerHTML = meta;
-
-    var label, disabled = false;
-    if (!it.unlocked) {
-      label = t('needsLevel') + ' ' + it.lock;
-      disabled = true;
-    } else {
-      label = bag === 'chars' ? t('equip') : bag === 'frames' ? t('activateFrame') : bag === 'titles' ? t('activateTitle') : t('activateEffect');
-    }
-    $('primaryLabel').textContent = label;
-    $('primaryBtn').disabled = disabled;
-  }
-
-  /* ---------------- render: stage ---------------- */
-  function syncStage(animate) {
-    var ch = find('chars', state.sel.chars);
-    var fr = find('frames', state.tab === 'frames' ? state.sel.frames : state.eq.frames);
-    var ti = find('titles', state.tab === 'titles' ? state.sel.titles : state.eq.titles);
-    var ef = find('effects', state.tab === 'effects' ? state.sel.effects : state.eq.effects);
-    var eqChar = find('chars', state.eq.chars);
-
-    var art = $('art'), img = $('artImg');
-    if (animate) {
-      art.classList.add('is-swapping');
-      setTimeout(function () {
-        img.src = ch.art;
-        img.alt = nm(ch);
-        art.classList.remove('is-swapping');
-      }, 170);
-    } else {
-      img.src = ch.art;
-      img.alt = nm(ch);
-    }
-    img.style.transform = 'scale(' + state.zoom + ')';
-
-    $('bannerTitle').textContent = nm(ti);
-    $('miniFace').src = ch.art;
-    $('miniFace').alt = nm(ch);
-    $('miniFrameImg').src = fr.art;
-    $('miniFrameImg').alt = nm(fr);
-    $('miniFrame').className = 'as-mini-frame' + (fr.shape === 'circle' ? ' is-circle' : '');
-    $('miniLabel').textContent = nm(fr);
-    $('activeFrameName').textContent = nm(fr);
-    $('activeFrameThumb').src = fr.art;
-    $('activeEffectName').textContent = nm(ef);
-    $('activeEffectThumb').src = ef.art;
-    $('userFace').src = eqChar.art;
-
-    $('caption').innerHTML = t('captionNow') + ' <i>•</i> <b>' + nm(eqChar) + '</b>';
-    document.getElementById('stage').style.setProperty('--fx-glow', ef.glow);
-  }
-
-  function renderAll(animate) {
-    renderFilters();
-    renderGrid();
-    renderFoot();
-    syncStage(animate);
-  }
-
-  /* ---------------- actions ---------------- */
-  var toastTimer;
-  function toast(msg, ok) {
-    var box = $('toast');
-    $('toastText').textContent = msg;
-    box.className = 'as-toast is-on' + (ok ? ' is-ok' : '');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { box.className = 'as-toast'; }, 2100);
-  }
-
-  function setTab(tab) {
-    state.tab = tab;
-    state.filter = 'all';
-    var tabs = document.querySelectorAll('.as-tab');
-    for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-tab') === tab));
-    renderAll(false);
-  }
-
-  function select(id) {
-    state.sel[state.tab] = id;
-    persist();
-    renderAll(false);
-  }
-
-  function primary() {
-    var bag = state.tab;
-    var it = find(bag, state.sel[bag]);
-    if (!it.unlocked) { toast(t('toastLocked') + ' ' + it.lock); return; }
-    if (state.eq[bag] === it.id) return;
-    state.eq[bag] = it.id;
-    persist();
-    renderAll(true);
-    toast(t(bag === 'chars' ? 'toastEquip' : bag === 'frames' ? 'toastFrame' : bag === 'titles' ? 'toastTitle' : 'toastEffect'), true);
-  }
-
-  function pickRandom(bag) {
-    var pool = BAGS[bag].filter(function (it) { return it.unlocked; });
-    return pool[Math.floor(Math.random() * pool.length)].id;
-  }
-
-  function randomize() {
-    ['chars', 'frames', 'titles', 'effects'].forEach(function (bag) {
-      var id = pickRandom(bag);
-      state.sel[bag] = id;
-      state.eq[bag] = id;
-    });
-    state.filter = 'all';
-    persist();
-    renderAll(true);
-    toast(t('toastRandom'), true);
-  }
-
-  function cycle(delta) {
-    var i = 0;
-    for (var k = 0; k < CHARS.length; k++) if (CHARS[k].id === state.sel.chars) i = k;
-    var next = (i + delta + CHARS.length) % CHARS.length;
-    state.sel.chars = CHARS[next].id;
-    persist();
-    renderAll(true);
-  }
-
-  function zoom(d) {
-    state.zoom = Math.min(1.5, Math.max(0.85, Math.round((state.zoom + d) * 100) / 100));
-    $('artImg').style.transform = 'scale(' + state.zoom + ')';
-  }
-
-  /* ---------------- wiring ---------------- */
-  $('tabs').addEventListener('click', function (e) {
-    var btn = e.target.closest('.as-tab');
-    if (btn) setTab(btn.getAttribute('data-tab'));
+/* ---------------- render: filters ---------------- */
+function renderFilters() {
+  const host = $('filters');
+  if (S.tab !== 'themes') { host.innerHTML = ''; return; }
+  let html = '<button class="as-filter" type="button" data-filter="all" aria-pressed="' + (S.filter === 'all') + '">' + t('all') + '</button>';
+  RARITY_ORDER.forEach(r => {
+    const sparkle = r === 'legendary' ? '<svg aria-hidden="true"><use href="#i-spark"></use></svg>' : '<i style="background:' + RARITY[r].c + '"></i>';
+    html += '<button class="as-filter" type="button" data-filter="' + r + '" aria-pressed="' + (S.filter === r) + '">' + sparkle + (S.lang === 'en' ? RARITY[r].en : RARITY[r].ar) + '</button>';
   });
-  $('filters').addEventListener('click', function (e) {
-    var btn = e.target.closest('.as-filter');
-    if (!btn) return;
-    state.filter = btn.getAttribute('data-filter');
-    renderFilters();
-    renderGrid();
-  });
-  $('grid').addEventListener('click', function (e) {
-    var card = e.target.closest('.as-card');
-    if (card) select(card.getAttribute('data-id'));
-  });
-  $('primaryBtn').addEventListener('click', primary);
-  $('randomBtn').addEventListener('click', randomize);
-  $('prevBtn').addEventListener('click', function () { cycle(-1); });
-  $('nextBtn').addEventListener('click', function () { cycle(1); });
-  $('zoomIn').addEventListener('click', function () { zoom(0.15); });
-  $('zoomOut').addEventListener('click', function () { zoom(-0.15); });
+  host.innerHTML = html;
+}
 
-  var stage = $('stage');
-  $('fullBtn').addEventListener('click', function () {
-    stage.classList.add('is-full');
-    document.body.style.overflow = 'hidden';
-  });
-  $('fullClose').addEventListener('click', function () {
-    stage.classList.remove('is-full');
-    document.body.style.overflow = '';
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && stage.classList.contains('is-full')) {
-      stage.classList.remove('is-full');
-      document.body.style.overflow = '';
-    }
-    if (e.key === 'ArrowLeft') cycle(document.documentElement.dir === 'rtl' ? 1 : -1);
-    if (e.key === 'ArrowRight') cycle(document.documentElement.dir === 'rtl' ? -1 : 1);
-  });
+/* ---------------- render: grid ---------------- */
+/* the tick means "this is what you have on", not "this is highlighted" */
+function stateRow(it) {
+  const eq = S.tab === 'chars' ? equippedCharId() : S.tab === 'themes' ? equippedThemeId() : equippedTitleId();
+  const sel = S.sel[S.tab] === it.id;
+  const isEq = it.id === eq;
+  const tick = '<svg aria-hidden="true"><use href="#i-check"></use></svg><b>';
+  if (S.tab === 'themes' && !it.owned) return '<span>' + t('price') + ' <bdi dir="ltr">' + fmt(it.price) + '</bdi></span>';
+  if (isEq) return tick + (S.lang === 'en' ? 'Active' : 'المفعّل') + '</b>';
+  if (sel) return '<span>' + (S.lang === 'en' ? 'Selected' : 'مختار') + '</span>';
+  if (S.tab === 'chars') return '<span>' + (S.lang === 'en' ? 'Available' : 'متاح') + '</span>';
+  return '<span>' + (it.owned === false ? t('notOwned') : t('owned')) + '</span>';
+}
 
-  $('themeBtn').addEventListener('click', function () {
-    state.theme = state.theme === 'light' ? 'dark' : 'light';
-    applyTheme();
-    persist();
-  });
-  document.querySelector('.as-lang').addEventListener('click', function (e) {
-    var btn = e.target.closest('button[data-lang]');
-    if (!btn) return;
-    state.lang = btn.getAttribute('data-lang');
-    applyLang();
-    renderAll(false);
-    persist();
-  });
-  $('userChip').addEventListener('click', function () { window.location.href = 'profile.html'; });
+function cardHtml(it) {
+  const r = RARITY[it.rarity] || RARITY.common;
+  const isSel = S.sel[S.tab] === it.id;
+  let cls = 'as-card' + (isSel ? ' is-selected' : '') + (S.tab === 'themes' && !it.owned ? ' is-locked' : '');
+  let art, name = '<div class="as-card-name">' + esc(nm(it)) + '</div>';
+  if (S.tab === 'titles') {
+    cls += ' as-card--square';
+    art = '<div class="as-plaque" style="color:' + r.c + '">' + esc(nm(it)) + '</div>';
+    name = '';
+  } else {
+    art = '<img loading="lazy" decoding="async" src="' + it.art + '" alt="' + esc(nm(it)) + '">';
+  }
+  return '<button class="' + cls + '" type="button" role="option" aria-selected="' + isSel + '" data-id="' + it.id + '">' +
+    '<span class="as-card-art">' + art + '<span class="as-badge" style="color:' + r.c + '">' + (S.lang === 'en' ? r.en : r.ar) + '</span></span>' +
+    name +
+    '<div class="as-card-state">' + stateRow(it) + '</div>' +
+  '</button>';
+}
 
-  /* ---------------- boot ---------------- */
-  applyTheme();
-  applyLang();
-  (function () {
-    var tabs = document.querySelectorAll('.as-tab');
-    for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-tab') === state.tab));
-  })();
+function renderGrid() {
+  const list = bagFor(S.tab).filter(it => S.filter === 'all' || it.rarity === S.filter);
+  const host = $('grid');
+  if (!list.length) {
+    const msg = S.tab === 'titles' ? t('noTitles') : S.tab === 'themes' ? t('noThemes') : '—';
+    host.innerHTML = '<p class="as-empty" style="grid-column:1/-1;color:var(--pt-muted);font-size:12.5px;text-align:center;padding:18px;line-height:1.7">' + esc(msg) + '</p>';
+    return;
+  }
+  host.innerHTML = list.map(cardHtml).join('');
+}
+
+/* ---------------- render: footer ---------------- */
+function currentItem() {
+  const list = bagFor(S.tab);
+  return list.find(it => it.id === S.sel[S.tab]) || list[0] || null;
+}
+
+function renderFoot() {
+  const it = currentItem();
+  const btn = $('primaryBtn');
+  if (!it) {
+    $('footName').textContent = S.tab === 'titles' ? t('noTitles') : t('noThemes');
+    $('footMeta').textContent = '';
+    $('primaryLabel').textContent = S.lang === 'en' ? 'Pick one' : 'اختار حاجة';
+    btn.disabled = true;
+    return;
+  }
+  const r = RARITY[it.rarity] || RARITY.common;
+  $('footName').textContent = nm(it);
+  let meta = '<span style="color:' + r.c + '">' + t('rarity') + ': ' + (S.lang === 'en' ? r.en : r.ar) + '</span>';
+  if (S.tab === 'themes') meta += '<span>·</span><span>' + (it.owned ? t('owned') : t('price') + ' <b><bdi dir="ltr">' + fmt(it.price) + '</bdi></b>') + '</span>';
+  $('footMeta').innerHTML = meta;
+
+  const eq = S.tab === 'chars' ? equippedCharId() : S.tab === 'themes' ? equippedThemeId() : equippedTitleId();
+  if (it.id === eq) {
+    $('primaryLabel').textContent = S.lang === 'en' ? 'Active' : 'المفعّل';
+    btn.disabled = true;
+    return;
+  }
+  if (S.tab === 'themes' && !it.owned) {
+    $('primaryLabel').textContent = t('buy');
+    btn.disabled = false;
+    return;
+  }
+  $('primaryLabel').textContent = S.tab === 'chars' ? t('equipChar') : S.tab === 'themes' ? t('applyTheme') : t('applyTitle');
+  btn.disabled = false;
+}
+
+/* ---------------- render: stage ---------------- */
+function syncStage(animate) {
+  const custom = String(S.user.profilePic || '');
+  const hasCustom = !!custom && !charById(equippedCharId());
+  const ch = charById(S.sel.chars) || charById(equippedCharId()) || CHARS[0];
+  const th = themeById(S.sel.themes);
+  const eqCh = charById(equippedCharId());
+  const eqTh = themeById(equippedThemeId());
+  const eqTi = equippedTitleId();
+
+  const art = $('art'), img = $('artImg');
+  /* nothing picked yet and the player has their own photo: show that photo, not a stock art */
+  const shownSrc = (!S.sel.chars && hasCustom) ? custom : ch.art;
+  const setArt = () => { img.src = shownSrc; img.alt = (!S.sel.chars && hasCustom) ? 'profile' : nm(ch); art.classList.remove('is-swapping'); };
+  if (animate) { art.classList.add('is-swapping'); setTimeout(setArt, 170); } else setArt();
+  img.style.transform = 'scale(' + S.zoom + ')';
+
+  $('bannerTitle').textContent = eqTi ? titleLabel(eqTi) : (S.lang === 'en' ? 'No title yet' : 'مفيش لقب لسه');
+  $('miniFace').src = ch.art;
+  $('miniFace').alt = nm(ch);
+  $('miniLabel').textContent = th ? nm(th) : (S.lang === 'en' ? 'No theme' : 'مفيش ثيم');
+  const rawTheme = String(S.user.activeTheme && (S.user.activeTheme.presetId || S.user.activeTheme.themeId) || (typeof S.user.activeTheme === 'string' ? S.user.activeTheme : ''));
+  const rawLabel = rawTheme.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  $('activeThemeName').textContent = eqTh ? nm(eqTh) : (rawTheme ? rawLabel : (S.lang === 'en' ? 'None yet' : 'لسه مفيش'));
+  const thumbWrap = $('activeThemeThumb').parentNode;
+  if (eqTh && eqTh.bg) { $('activeThemeThumb').src = eqTh.bg; thumbWrap.style.display = ''; }
+  else { thumbWrap.style.display = 'none'; }
+  $('activeTitleName').textContent = eqTi ? titleLabel(eqTi) : (S.lang === 'en' ? 'None yet' : 'لسه مفيش');
+  $('activeTitleThumb').parentNode.style.display = eqTi ? '' : 'none';
+  const capName = eqCh ? nm(eqCh) : (hasCustom ? (S.lang === 'en' ? 'your own photo' : 'صورتك') : nm(ch));
+  $('caption').innerHTML = t('captionNow') + ' <i>•</i> <b>' + esc(capName) + '</b>';
+
+  /* preview the theme where it actually shows up: behind the character */
+  const stageEl = $('stage');
+  if (th && th.bg) {
+    stageEl.style.backgroundImage = 'linear-gradient(180deg, rgba(8,10,18,0.72), rgba(8,10,18,0.9)), url("' + th.bg + '")';
+    stageEl.style.backgroundSize = 'cover';
+    stageEl.style.backgroundPosition = 'center';
+  } else {
+    stageEl.style.backgroundImage = '';
+  }
+  /* the gold frame art is decoration, but it should not claim a frame the player does not have */
+  const mf = $('miniFrameImg');
+  if (mf) mf.style.display = eqTh ? '' : 'none';
+}
+
+function renderAll(animate) {
+  renderHeader();
+  renderFilters();
+  renderGrid();
+  renderFoot();
+  syncStage(animate);
+}
+
+/* ---------------- actions ---------------- */
+let toastTimer;
+function toast(msg, ok) {
+  const box = $('toast');
+  $('toastText').textContent = msg;
+  box.className = 'as-toast is-on' + (ok ? ' is-ok' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.className = 'as-toast'; }, 2200);
+}
+
+function select(id) {
+  S.sel[S.tab] = id;
   renderAll(false);
-})();
-</script>
+}
 
+async function primary() {
+  const it = currentItem();
+  if (!it) return;
+  const btn = $('primaryBtn');
+  try {
+    if (S.tab === 'chars') {
+      btn.disabled = true;
+      await update(ref(db, 'users_data/' + me), { profilePic: absUrl(it.art) });
+      S.user.profilePic = absUrl(it.art);
+      toast(t('toastChar'), true);
+    } else if (S.tab === 'themes') {
+      if (!it.owned) { location.href = 'shop.html'; return; }
+      btn.disabled = true;
+      const th = themeById(it.id);
+      await update(ref(db, 'users_data/' + me), {
+        activeTheme: {
+          presetId: th.id,
+          color: th.color || '#a855f7',
+          bgColor: th.bgColor || '#0b0d14',
+          bgImage: th.bg || '',
+          animation: 'none'
+        }
+      });
+      S.user.activeTheme = { presetId: th.id, color: th.color, bgColor: th.bgColor, bgImage: th.bg, animation: 'none' };
+      toast(t('toastTheme'), true);
+    } else {
+      btn.disabled = true;
+      await update(ref(db, 'users_data/' + me), { currentTitle: it.id });
+      S.user.currentTitle = it.id;
+      toast(t('toastTitle'), true);
+    }
+    renderAll(true);
+  } catch (e) {
+    toast(t('toastErr'));
+    renderFoot();
+  }
+}
+
+function randomize() {
+  const pick = (list) => list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  const c = pick(CHARS); if (c) S.sel.chars = c.id;
+  const th = pick(ownedThemes()); if (th) S.sel.themes = th.id;
+  const ti = pick(ownedTitles()); if (ti) S.sel.titles = ti;
+  S.filter = 'all';
+  renderAll(true);
+  toast(t('toastRandom'), true);
+}
+
+function cycle(delta) {
+  const i = Math.max(0, CHARS.findIndex(c => c.id === S.sel.chars));
+  S.sel.chars = CHARS[(i + delta + CHARS.length) % CHARS.length].id;
+  if (S.tab !== 'chars') { S.tab = 'chars'; setTab('chars'); return; }
+  renderAll(true);
+}
+
+function zoom(d) {
+  S.zoom = Math.min(1.5, Math.max(0.85, Math.round((S.zoom + d) * 100) / 100));
+  $('artImg').style.transform = 'scale(' + S.zoom + ')';
+}
+
+function setTab(tab) {
+  S.tab = tab;
+  S.filter = 'all';
+  document.querySelectorAll('.as-tab').forEach(b => b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === tab)));
+  renderAll(false);
+}
+
+/* ---------------- wiring ---------------- */
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('.as-tab'); if (b) setTab(b.getAttribute('data-tab')); });
+$('filters').addEventListener('click', (e) => {
+  const b = e.target.closest('.as-filter');
+  if (!b) return;
+  S.filter = b.getAttribute('data-filter');
+  renderFilters(); renderGrid();
+});
+$('grid').addEventListener('click', (e) => { const c = e.target.closest('.as-card'); if (c) select(c.getAttribute('data-id')); });
+$('primaryBtn').addEventListener('click', primary);
+$('randomBtn').addEventListener('click', randomize);
+$('prevBtn').addEventListener('click', () => cycle(-1));
+$('nextBtn').addEventListener('click', () => cycle(1));
+$('zoomIn').addEventListener('click', () => zoom(0.15));
+$('zoomOut').addEventListener('click', () => zoom(-0.15));
+
+const stage = $('stage');
+$('fullBtn').addEventListener('click', () => { stage.classList.add('is-full'); document.body.style.overflow = 'hidden'; });
+$('fullClose').addEventListener('click', () => { stage.classList.remove('is-full'); document.body.style.overflow = ''; });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && stage.classList.contains('is-full')) { stage.classList.remove('is-full'); document.body.style.overflow = ''; }
+  if (e.key === 'ArrowLeft') cycle(document.documentElement.dir === 'rtl' ? 1 : -1);
+  if (e.key === 'ArrowRight') cycle(document.documentElement.dir === 'rtl' ? -1 : 1);
+});
+$('themeBtn').addEventListener('click', () => { S.theme = S.theme === 'light' ? 'dark' : 'light'; applyTheme(); });
+document.querySelector('.as-lang').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-lang]');
+  if (!b) return;
+  S.lang = b.getAttribute('data-lang');
+  applyLang(); renderAll(false);
+});
+$('userChip').addEventListener('click', () => { location.href = 'profile.html'; });
+
+/* ---------------- boot ---------------- */
+applyTheme();
+applyLang();
+document.querySelectorAll('.as-tab').forEach(b => b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === S.tab)));
+renderAll(false);
+
+onValue(ref(db, 'users_data/' + me), (snap) => {
+  S.user = snap.val() || {};
+  S.loaded = true;
+  /* the selection starts on what is actually equipped */
+  if (!S.sel.chars) S.sel.chars = equippedCharId() || '';
+  if (!S.sel.themes) S.sel.themes = equippedThemeId() || (ownedThemes()[0] || {}).id || '';
+  if (!S.sel.titles) S.sel.titles = equippedTitleId() || ownedTitles()[0] || '';
+  renderAll(false);
+});
+</script>
+<script src="pwa-manager.js" defer></script>
 </body>
 </html>
