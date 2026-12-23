@@ -232,7 +232,7 @@ function cardHTML(it) {
       '<div class="shop-card-meta">' +
         '<span class="shop-chip ' + chip.cls + '">' + chip.text + '</span>' +
         '<span class="shop-price"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"/></svg>' +
-          fmt(it.price) + '<span class="cur">' + t('coin') + '</span></span>' +
+          fmt(priceOf(it)) + '<span class="cur">' + t('coin') + '</span></span>' +
       '</div>' +
       '<button type="button" class="shop-buy' + (it.kind === 'frame' && owned ? ' shop-buy--owned' : '') + '"' +
         ' data-buy="' + it.id + '"' + (it.kind === 'frame' && owned ? ' disabled' : '') + '>' +
@@ -274,7 +274,7 @@ function renderHero() {
   if (!featured) return;
   $('heroTitle').textContent = nm(featured);
   $('heroSub').textContent = t('heroIncludes') + ' ' + ds(featured);
-  $('heroPrice').textContent = fmt(featured.price);
+  $('heroPrice').textContent = fmt(priceOf(featured));
   $('heroCta').setAttribute('data-buy', featured.id);
   tickClock();
 }
@@ -295,7 +295,7 @@ function loadCart() {
 }
 function saveCart() { try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch (e) {} }
 function cartCount() { return cart.reduce((n, r) => n + r.qty, 0); }
-function cartTotal() { return cart.reduce((n, r) => n + BY_ID[r.id].price * r.qty, 0); }
+function cartTotal() { return cart.reduce((n, r) => n + priceOf(BY_ID[r.id]) * r.qty, 0); }
 function addToCart(id) {
   const row = cart.find((r) => r.id === id);
   if (row) { if (row.qty >= 99) return toast(t('cartFull'), 'err'); row.qty += 1; }
@@ -319,7 +319,7 @@ function renderCart() {
     return '<div class="cart-row" data-row="' + it.id + '">' +
       '<img src="' + srcOf(it) + '" alt="" loading="lazy">' +
       '<div class="info"><span class="name">' + nm(it) + '</span>' +
-      '<span class="unit">' + fmt(it.price) + ' ' + t('coin') + '</span></div>' +
+      '<span class="unit">' + fmt(priceOf(it)) + ' ' + t('coin') + '</span></div>' +
       '<div class="qty"><button type="button" data-step="-1" aria-label="-" ><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-minus"/></svg></button>' +
       '<span>' + r.qty + '</span>' +
       '<button type="button" data-step="1" aria-label="+"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-plus"/></svg></button></div>' +
@@ -368,13 +368,23 @@ function renderNotifs() {
   }).join('');
 }
 
+/* ---------- rank-aware price ----------
+   Owner pays nothing; Admin, Manager, Partner, Builder and Tester pay half.
+   pricing.js applies the multiplier to the base price, so an item already on
+   discount is halved again. Coins only, and no price ever goes up. */
+function priceOf(it) {
+  const base = Number(it && it.price) || 0;
+  return window.PTPricing ? window.PTPricing.price(base, window.PTPricing.cached().value) : base;
+}
+
 /* ---------- buying ---------- */
 async function purchase(it) {
   if (!me) throw new Error('login');
   const res = await runTransaction(ref(db, 'users_data/' + me + '/coins'), (c) => {
     const cur = Number(c || 0);
-    if (cur < it.price) return;
-    return cur - it.price;
+    const cost = priceOf(it);
+    if (cur < cost) return;
+    return cur - cost;
   });
   if (!res.committed) throw new Error('insufficient');
   if (it.kind === 'frame') {
@@ -390,9 +400,9 @@ function openModal(it) {
   $('buyArt').src = srcOf(it);
   $('buyName').textContent = nm(it);
   $('buyDesc').textContent = it.cat === 'frames' ? t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) : ds(it);
-  $('buyPrice').textContent = fmt(it.price) + ' ' + t('coin');
+  $('buyPrice').textContent = fmt(priceOf(it)) + ' ' + t('coin');
   $('buyBalance').textContent = fmt(coins) + ' ' + t('coin');
-  const after = coins - it.price;
+  const after = coins - priceOf(it);
   const afterEl = $('buyAfter');
   afterEl.textContent = after >= 0 ? fmt(after) + ' ' + t('coin') : t('notEnough');
   afterEl.className = after >= 0 ? '' : 'warn';
