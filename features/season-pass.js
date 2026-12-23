@@ -108,10 +108,13 @@ export async function buyVipPass() {
     const coinsSnap = await get(ref(db, `users_data/${currentUser}/coins`));
     const coins = coinsSnap.val() || 0;
 
-    if (coins < season.vipPrice) return { error: `تحتاج ${season.vipPrice} كوينز` };
+    const rank = window.PTPricing ? await window.PTPricing.load({ get, ref, db }, currentUser) : null;
+    const vipPrice = window.PTPricing ? window.PTPricing.price(season.vipPrice, rank && rank.value) : season.vipPrice;
+
+    if (coins < vipPrice) return { error: `تحتاج ${vipPrice} كوينز` };
 
     await update(ref(db), {
-        [`users_data/${currentUser}/coins`]: coins - season.vipPrice,
+        [`users_data/${currentUser}/coins`]: coins - vipPrice,
         [`users_data/${currentUser}/season_pass/${season.id}/isVip`]: true
     });
 
