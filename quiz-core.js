@@ -12,6 +12,8 @@ import './assets/ui/pt-sound.js';
 import './assets/ui/pt-dialog.js';
 // the site's one level curve, so the end screen agrees with the profile
 import { levelInfo } from './assets/ui/pt-level.mjs';
+// guest mode: a visitor with no session plays the whole quiz and writes nothing
+import './assets/ui/pt-guest.js';
 /* the shared avatar helper. Loaded after the quiz is running, and never fatal:
    a quiz page that cannot fetch it shows the letter it always did. */
 import('./assets/ui/pt-avatar.js').then(function () {
@@ -101,6 +103,18 @@ function injectHelperStyles() {
         .vc-btn.voice { background: var(--accent); color: #fff; }
         .vc-btn.voice.listening { background: #ff0000; animation: pulseMic 1s infinite alternate; }
         @keyframes pulseMic { from { transform: scale(1); } to { transform: scale(1.05); box-shadow: 0 0 20px #ff0000; } }
+
+        /* A guest has no power-up strip (quiz-core does not build it for them), and the
+           phone layout spreads the play screen's children over the full height. With the
+           strip gone that spread left a void between the question and the answers, so for
+           a guest the block sits together at the top and the next button keeps the bottom
+           of the screen. Scoped to body.is-guest: a signed-in player's screen is untouched. */
+        body.is-guest #playScreen.play-screen { justify-content: flex-start; gap: 10px; }
+        /* #options grows (flex:1) and centres its rows, which is what put the answers at
+           the bottom edge once the strip stopped filling the space under them */
+        body.is-guest #playScreen.play-screen > #options { flex: 0 0 auto !important; align-content: start; }
+        body.is-guest #playScreen.play-screen > #next { margin-top: auto; }
+        body.is-guest #playScreen.play-screen > #score { margin-top: 2px; }
     `;
     document.head.appendChild(style);
 }
@@ -182,7 +196,11 @@ window.initQuiz = function(config) {
             }
         }
         
-        if (roomCodeFromUrl) {
+        if (roomCodeFromUrl && IS_GUEST) {
+            /* a challenge link is a friend's invitation to a 1v1 room, and a room is an
+               account: ask for the sign-in instead of joining as nobody */
+            setTimeout(function () { if (window.PTGuest) window.PTGuest.askToSignIn(); }, 700);
+        } else if (roomCodeFromUrl) {
             myRoomCode = roomCodeFromUrl;
             myRole = roleFromUrl || 'player2';
             isChallengeMode = true;
@@ -190,7 +208,11 @@ window.initQuiz = function(config) {
             import('./features/quiz-chat.js').then(m => m.initQuizChat(myRoomCode)).catch(e => console.log("Chat not loaded yet"));
         }
         
-        const currentUser = (localStorage.getItem('loggedInUser') || 'Unknown').trim();
+        /* A visitor with no session is a guest: they can play the whole quiz, and every
+           write below is skipped for them (the result screen tells them so). */
+        const loggedUser = (localStorage.getItem('loggedInUser') || '').trim();
+        const IS_GUEST = !loggedUser || loggedUser === 'زائر' || loggedUser.toLowerCase() === 'unknown';
+        const currentUser = IS_GUEST ? 'Unknown' : loggedUser;
         const sndCorrect = new Audio('sounds/click.mp3'); sndCorrect.preload = 'auto'; sndCorrect.load();
         const sndWrong = new Audio('sounds/scare.mp3'); sndWrong.preload = 'auto'; sndWrong.load();
         const sndTick = new Audio('sounds/click.mp3'); sndTick.preload = 'auto'; sndTick.load();
@@ -412,6 +434,9 @@ window.initQuiz = function(config) {
 
         function setupHelperUI() {
             if (document.getElementById('quizHelperBtn')) return;
+            /* the assistant panel holds the player's own inventory items: a guest owns
+               none, so the button is not offered instead of opening a panel of prices */
+            if (IS_GUEST) return;
             const playScreen = document.getElementById('playScreen') || document.body;
             
             const btn = document.createElement('button');
@@ -715,6 +740,7 @@ window.initQuiz = function(config) {
         }
 
         window.openChallengeModal = function() { 
+            if (IS_GUEST) { if (window.PTGuest) window.PTGuest.askToSignIn(); return; }
             const modal = document.getElementById('challengeModal');
             if (modal) {
                 modal.style.display = 'flex'; 
@@ -734,6 +760,7 @@ window.initQuiz = function(config) {
         }
 
         window.createRoom = function() { 
+            if (IS_GUEST) { if (window.PTGuest) window.PTGuest.askToSignIn(); return; }
             const code = Math.random().toString(36).substring(2, 8).toUpperCase(); 
             myRoomCode = code; myRole = 'player1'; isChallengeMode = true; 
             localStorage.setItem('activeRoomCode', myRoomCode);
@@ -765,6 +792,7 @@ window.initQuiz = function(config) {
         }
 
         window.nfRegisterRoom = function (code) {
+            if (IS_GUEST) { if (window.PTGuest) window.PTGuest.askToSignIn(); return; }
             myRoomCode = code; myRole = 'player1'; isChallengeMode = true;
             try { localStorage.setItem('activeRoomCode', code); } catch (e) {}
             // capture the same set startGame('challenge') will play, in this exact order
@@ -983,6 +1011,7 @@ window.initQuiz = function(config) {
         };
 
         window.joinRoom = function() { 
+            if (IS_GUEST) { if (window.PTGuest) window.PTGuest.askToSignIn(); return; }
             const code = document.getElementById('roomCodeInput').value.trim().toUpperCase(); 
             if (!code) { dlg.alert(currentLang === 'en' ? "Enter room code first!" : "اكتب كود الغرفة الأول!"); return; } 
             myRole = 'player2'; myRoomCode = code; isChallengeMode = true; 
@@ -1002,6 +1031,7 @@ window.initQuiz = function(config) {
         }
 
         window.startRandomMatch = async function() {
+            if (IS_GUEST) { if (window.PTGuest) window.PTGuest.askToSignIn(); return; }
             isChallengeMode = true;
             const roomsSnap = await window.get(window.ref(window.db, 'rooms'));
             if (roomsSnap.exists()) {
@@ -1020,6 +1050,7 @@ window.initQuiz = function(config) {
         }
 
         async function createRandomRoom() {
+            if (IS_GUEST) { if (window.PTGuest) window.PTGuest.askToSignIn(); return; }
             const code = Math.random().toString(36).substring(2, 8).toUpperCase(); 
             myRoomCode = code; myRole = 'player1';
             localStorage.setItem('activeRoomCode', myRoomCode);
@@ -1333,6 +1364,10 @@ window.initQuiz = function(config) {
                     sticky.remove();
                 }
             }
+            /* the bottom strip advertises the power-ups a player owns and their prices
+               (shield 300, freeze 50/100, 50/50 60). A guest owns none of them, so it is
+               not built: the score and the next button stay where the page put them. */
+            if (IS_GUEST) return;
             let strip = document.getElementById('quizBottomStrip');
             if (!strip) {
                 strip = document.createElement('div');
@@ -1781,7 +1816,7 @@ window.initQuiz = function(config) {
             playerAnswers.push(timeTaken); 
 
             // حساب الإجابات السريعة (existing)
-            if (isCorrect && timeTaken <= 3) {
+            if (!IS_GUEST && isCorrect && timeTaken <= 3) {
                 window.get(window.ref(window.db, 'users_data/' + currentUser + '/fast_answers')).then(snap => {
                     let fast = snap.exists() ? snap.val() : 0;
                     window.set(window.ref(window.db, 'users_data/' + currentUser + '/fast_answers'), fast + 1);
@@ -1880,7 +1915,7 @@ window.initQuiz = function(config) {
             let activeLang = localStorage.getItem('lang') || 'ar';
 
             const storyStage = localStorage.getItem('story_stage');
-            if (storyStage && score >= 5) {
+            if (storyStage && !IS_GUEST && score >= 5) {
                 const [chId, idx] = storyStage.split('|');
                 import('./features/story-mode.js').then(m => m.completeStage(chId, parseInt(idx))).catch(e => {});
                 localStorage.removeItem('story_stage');
@@ -2010,9 +2045,14 @@ window.initQuiz = function(config) {
 
                     <div class="ptv-score"><b>${correctCount}</b><span>/</span><i>${totalQ}</i></div>
                     <div class="ptv-score-label">${V('النقاط الإجمالية', 'Total score')}</div>
-                    ${bonus > 0 ? `<div class="ptv-bonus">+${bonus} ${V('مكافأة الماتش', 'match bonus')}</div>` : ''}
+                    ${bonus > 0 && !IS_GUEST ? `<div class="ptv-bonus">+${bonus} ${V('مكافأة الماتش', 'match bonus')}</div>` : ''}
+                    ${IS_GUEST ? `<div class="ptv-guest" style="margin:16px auto 6px;padding:16px;border-radius:16px;border:1px solid rgba(255,215,0,.45);background:rgba(255,215,0,.08);text-align:center;max-width:460px;">
+                        <p style="font-size:15px;font-weight:900;color:#ffd700;margin:0 0 8px;">${V('النتيجة دي مش محفوظة', 'This score is not saved')}</p>
+                        <p style="font-size:13.5px;line-height:1.85;color:#cfc9e6;margin:0 0 12px;">${V('إنت بتلعب كزائر، فمفيش حاجة بتتسجل. اعمل حساب في ثانية ونتيجتك هتتحفظ وتظهر على لوحة الصدارة، وتكسب كوينز و XP مع كل كويز.', 'You are playing as a guest, so nothing is saved. Create a free account in a few seconds: your score is kept, you show up on the leaderboard, and every quiz earns you coins and XP.')}</p>
+                        <button type="button" class="ptv-btn ptv-red" onclick="window.PTGuest && window.PTGuest.askToSignIn()" style="width:100%;">${V('سجّل دخول / اعمل حساب', 'Sign in / Create account')}</button>
+                    </div>` : ''}
 
-                    <div class="ptv-level">
+                    ${IS_GUEST ? '' : `<div class="ptv-level">
                         <div class="ptv-level-badge">${levelNow}</div>
                         <div class="ptv-xp">
                             <div class="ptv-xp-head">
@@ -2021,13 +2061,13 @@ window.initQuiz = function(config) {
                             </div>
                             <div class="ptv-bar"><i style="width:${xpPct}%"></i></div>
                         </div>
-                    </div>
+                    </div>`}
 
-                    <div class="ptv-rewards">
+                    ${IS_GUEST ? '' : `<div class="ptv-rewards">
                         <div class="ptv-chip">${IC.coin}<b>+${coinGain}</b><small>${V('عملة', 'coins')}</small></div>
                         ${gemGain > 0 ? `<div class="ptv-chip">${IC.gem}<b>+${gemGain}</b><small>${V('جوهرة', 'gem')}</small></div>` : ''}
                         ${lbScore > 0 ? `<div class="ptv-chip">${IC.trophySmall}<b>+${lbScore}</b><small>${V('نقاط الصدارة', 'leaderboard')}</small></div>` : ''}
-                    </div>
+                    </div>`}
 
                     <div class="ptv-stats">
                         <div class="ptv-stat">${IC.target}<b>${correctCount} / ${totalQ}</b><small>${V('نسبة الإجابة', 'Answer rate')}</small></div>
@@ -2081,7 +2121,7 @@ window.initQuiz = function(config) {
                     goTop(); setTimeout(goTop, 60); setTimeout(goTop, 260);
                 } catch (e) {}
 
-                if (window.NFGhostV2) {
+                if (!IS_GUEST && window.NFGhostV2) {
                     window.NFGhostV2.updateGhostLeaderboard(quizKey, score, avgTime);
                     window.NFGhostV2.renderGhostModeSelector(quizKey, document.getElementById('ghostV2Container'));
                 }
@@ -2506,6 +2546,7 @@ window.initQuiz = function(config) {
             total: chTotal,
 
             share: function (score, total) {
+            if (IS_GUEST) { if (window.PTGuest) window.PTGuest.askToSignIn(); return; }
                 const s = (typeof score === 'number') ? score : lastScore;
                 const t = (typeof total === 'number') ? total : lastTotal;
                 // the friend must land in a live 1v1 room, not on a score card:
