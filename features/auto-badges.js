@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════
    FEATURE 4: AUTO BADGES (شارات تلقائية)
    Node: unlocked_badges/{userId}/{badgeId} = { unlockedAt }
+   Legacy mirror: badges/{userId}/{badgeName} = true  (نفس الشكل اللي لوحة الأونر بتقراه)
    ═══════════════════════════════════════════════════════════════════ */
 
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -76,6 +77,12 @@ async function loadPlayerStats() {
   };
 }
 
+// مفتاح آمن لمسار Firebase: الأيقونة بقت SVG فيه نقط وشرطة، وأي نقطة أو قوس في اسم المسار Firebase بيرفضه
+function legacyBadgeKey(badge) {
+  const key = String(badge.name || '').replace(/[.#$\[\]\/]/g, ' ').replace(/\s+/g, ' ').trim();
+  return key || badge.id;
+}
+
 // الفحص الرئيسي — يشتغل بعد كل كويز وكل ما اللاعب يدخل الموقع
 export async function checkAndUnlockBadges() {
   if (!CU) return [];
@@ -90,7 +97,7 @@ export async function checkAndUnlockBadges() {
       if (badge.check(statCache)) {
         await set(ref(db, `unlocked_badges/${CU}/${badge.id}`), { unlockedAt: Date.now() });
         // كمان ضيفه في badges القديم عشان يظهر في البروفايل
-        await set(ref(db, `badges/${CU}/${badge.icon} ${badge.name}`), true);
+        await set(ref(db, `badges/${CU}/${legacyBadgeKey(badge)}`), true);
         newBadges.push(badge);
         showBadgeToast(badge);
       }
