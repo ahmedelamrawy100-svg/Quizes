@@ -1,472 +1,998 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة الصدارة - Plot Twist</title>
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Plot Twist">
-  <meta property="og:title" content="Leaderboard · Plot Twist">
-  <meta property="og:description" content="Players, teams, clans and speedruns on Plot Twist.">
-  <meta property="og:image" content="https://ahmedelamrawy100-svg.github.io/Quizes/cards/leaderboard.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:url" content="https://ahmedelamrawy100-svg.github.io/Quizes/leaderboard.html">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Leaderboard · Plot Twist">
-  <meta name="twitter:description" content="Players, teams, clans and speedruns on Plot Twist.">
-  <meta name="twitter:image" content="https://ahmedelamrawy100-svg.github.io/Quizes/cards/leaderboard.jpg">
-  <meta name="description" content="Players, teams, clans and speedruns on Plot Twist.">
-
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Plot Twist">
+<meta property="og:title" content="Leaderboard · Plot Twist">
+<meta property="og:description" content="Players, teams, clans and speedruns on Plot Twist.">
+<meta property="og:image" content="https://ahmedelamrawy100-svg.github.io/Quizes/cards/leaderboard.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://ahmedelamrawy100-svg.github.io/Quizes/leaderboard.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Leaderboard · Plot Twist">
+<meta name="twitter:description" content="Players, teams, clans and speedruns on Plot Twist.">
+<meta name="twitter:image" content="https://ahmedelamrawy100-svg.github.io/Quizes/cards/leaderboard.jpg">
+<meta name="description" content="Players, teams, clans and speedruns on Plot Twist.">
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="stylesheet" href="subpages.css?v=3">
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
 <style>
-  .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 14px; align-items: end; margin: 0 0 18px; }
-  .pod {
-    position: relative;
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    padding: 20px 14px 18px;
-    border-radius: 18px;
-    border: 1px solid var(--pt-line);
-    background: linear-gradient(160deg, rgba(30,36,54,0.95), rgba(14,17,27,0.98));
-    text-align: center;
-  }
-  .pod.first { border-color: rgba(255,209,102,0.65); box-shadow: 0 0 34px rgba(255,209,102,0.22); padding-top: 26px; }
-  .pod.second { border-color: rgba(203,213,225,0.45); }
-  .pod.third { border-color: rgba(217,119,6,0.45); }
-  .pod-crown { position: absolute; top: -14px; font-size: 24px; filter: drop-shadow(0 0 10px rgba(255,209,102,0.6)); }
-  .pod-ava {
-    display: grid; place-items: center;
-    width: 62px; height: 62px; border-radius: 50%; overflow: hidden;
-    background: linear-gradient(135deg, #7C3AED, #4C1D95);
-    color: #fff; font-size: 22px; font-weight: 900;
-  }
-  .pod.first .pod-ava { width: 74px; height: 74px; border: 2px solid rgba(255,209,102,0.75); }
-  .pod-ava img { width: 100%; height: 100%; object-fit: cover; }
-  .pod-rank { font-size: 11.5px; font-weight: 900; color: var(--pt-muted); }
-  .pod.first .pod-rank { color: var(--pt-gold); }
-  .pod-name { font-size: 14px; font-weight: 900; color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pod-xp { font-size: 12px; font-weight: 900; color: var(--pt-gold); direction: ltr; }
+/* ---------- page shell (leaderboard) : tokens + components come from pt-theme.css ---------- */
+*,*::before,*::after{box-sizing:border-box}
+:root{--lb-side:178px;--lb-top:60px;--lb-gap:14px}
+html{background:var(--pt-bg)}
+body{margin:0;background:var(--pt-bg);color:var(--pt-ink);font-family:var(--pt-font);-webkit-font-smoothing:antialiased}
+.lb-bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+a{color:inherit}
+button{font-family:inherit}
+.lb-app{display:flex;align-items:stretch;min-height:100vh}
+.lb-app.is-collapsed{--lb-side:66px}
 
-  .rank-card { padding: 6px 6px 4px; overflow: hidden; }
-  .rank-row {
-    display: grid;
-    grid-template-columns: 46px 40px minmax(0,1fr) 74px 74px;
-    align-items: center; gap: 10px;
-    padding: 9px 10px;
-    border-radius: 11px;
-  }
-  .rank-row + .rank-row { margin-top: 3px; }
-  .rank-row:nth-child(odd) { background: rgba(255,255,255,0.025); }
-  .rank-no { color: var(--pt-muted); font-size: 12.5px; font-weight: 900; text-align: center; }
-  .rank-ava { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg,#7C3AED,#4C1D95); color:#fff; font-size: 13px; font-weight: 900; }
-  .rank-ava img { width: 100%; height: 100%; object-fit: cover; }
-  .rank-name { color: #fff; font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rank-lvl, .rank-wins, .rank-xp { font-size: 12px; font-weight: 800; color: var(--pt-muted); text-align: center; direction: ltr; }
-  .rank-xp { color: var(--pt-gold); }
-  .rank-head { display: grid; grid-template-columns: 46px 40px minmax(0,1fr) 74px 74px; gap: 10px; padding: 8px 10px 6px; color: var(--pt-muted); font-size: 11px; font-weight: 800; }
-  .rank-head span { text-align: center; }
-  .rank-head span:nth-child(3) { text-align: right; }
+/* ---------- sidebar ---------- */
+.lb-side{
+  width:var(--lb-side);flex:0 0 var(--lb-side);position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;padding:14px 10px 8px;gap:4px;z-index:40;
+  background:linear-gradient(180deg,rgba(24,28,44,.96),rgba(13,16,26,.98) 55%,rgba(10,12,20,.99));
+  border-inline-end:1px solid var(--pt-line);
+  transition:width .18s ease,flex-basis .18s ease;
+}
+[data-theme="light"] .lb-side{background:linear-gradient(180deg,#fff,#F6F4FE 60%,#EFEBFB)}
+.lb-brand{display:flex;flex-direction:column;gap:2px;padding:6px 8px 16px;text-decoration:none;overflow:hidden}
+.lb-word{font-family:var(--pt-font-head);font-weight:900;font-size:23px;letter-spacing:-.4px;line-height:1;white-space:nowrap}
+.lb-word i{font-style:normal;background:linear-gradient(92deg,#A855F7,#7C3AED);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lb-word b{font-weight:900;background:linear-gradient(92deg,#FF2E54,#F0568B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lb-tag{font-size:9.5px;font-weight:600;color:var(--pt-muted);white-space:nowrap}
+.lb-nav{display:flex;flex-direction:column;gap:2px}
+.lb-nav a{
+  position:relative;display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:11px;
+  color:var(--pt-muted);text-decoration:none;font-family:var(--pt-font-head);font-size:12.5px;font-weight:700;
+  transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;
+}
+.lb-nav a:hover{background:rgba(124,58,237,.10);color:var(--pt-ink)}
+.lb-nav a.is-active{
+  color:#fff;
+  background:linear-gradient(270deg,rgba(124,58,237,.34),rgba(124,58,237,.05));
+}
+[data-theme="light"] .lb-nav a.is-active{color:#4C1D95;background:linear-gradient(270deg,rgba(124,58,237,.18),rgba(124,58,237,.03))}
+.lb-nav a.is-active::after{
+  content:'';position:absolute;inset-inline-start:-10px;top:7px;bottom:7px;width:3px;border-radius:3px;
+  background:linear-gradient(180deg,var(--pt-violet-2),var(--pt-violet));
+  box-shadow:0 0 12px rgba(124,58,237,.95);
+}
+.lb-ico{
+  width:17px;height:17px;flex:0 0 auto;background:currentColor;
+  -webkit-mask-image:var(--i);mask-image:var(--i);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:contain;mask-size:contain;
+}
+.lb-side .lb-spacer{flex:1 1 auto}
+.lb-side-foot{border-top:1px solid var(--pt-line);margin-top:6px;padding-top:6px;display:flex;align-items:center;gap:6px}
+.lb-collapse{
+  width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.05);border:1px solid var(--pt-line);color:var(--pt-muted);
+}
+.lb-collapse:hover{color:var(--pt-ink);border-color:rgba(168,85,247,.5)}
+.lb-collapse .lb-ico{width:14px;height:14px;transition:transform .2s}
+.is-collapsed .lb-collapse .lb-ico{transform:rotate(180deg)}
+.is-collapsed .lb-brand{padding-inline:4px}
+.is-collapsed .lb-word{font-size:15px}
+.is-collapsed .lb-tag,.is-collapsed .lb-nav a span,.is-collapsed .lb-side-foot .lb-collapse{display:none}
+.is-collapsed .lb-nav a{justify-content:center;padding:0}
 
-  .my-rank {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-    display: grid; grid-template-columns: 46px 40px minmax(0,1fr) 74px 74px;
-    align-items: center; gap: 10px;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid rgba(167,139,250,0.5);
-    background: linear-gradient(90deg, rgba(76,29,149,0.96), rgba(124,58,237,0.9));
-    box-shadow: 0 -10px 30px rgba(76,29,149,0.45);
-    color: #fff; font-size: 13px; font-weight: 900;
-  }
-  .my-rank .rank-no, .my-rank .rank-name { color: #fff; }
-  .my-rank .rank-xp { color: #FFE9A8; }
-  .my-rank .rank-ava { background: rgba(255,255,255,0.18); }
-
-  body.pt-section-page { padding-bottom: 104px; }
-
-  .lb-tabs { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-  .lb-tabs::-webkit-scrollbar { display: none; }
-  .lb-tab {
-    padding: 9px 15px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
-    background: rgba(255,255,255,0.03); color: var(--pt-muted);
-    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
-  }
-  .lb-tab.active { border-color: rgba(167,139,250,0.7); background: linear-gradient(135deg, rgba(124,58,237,0.9), rgba(91,33,182,0.9)); color: #fff; }
-
-  .team-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; }
-  .team-card {
-    display: flex; flex-direction: column; align-items: center; gap: 7px;
-    padding: 18px 12px; border-radius: 16px; text-align: center;
-    border: 1px solid var(--pt-line);
-    background: linear-gradient(160deg, rgba(30,36,54,0.95), rgba(14,17,27,0.98));
-  }
-  .team-card.first { border-color: rgba(255,209,102,0.6); box-shadow: 0 0 26px rgba(255,209,102,0.18); }
-  .team-icon { font-size: 26px; }
-  .team-name { font-size: 13px; font-weight: 900; color: #fff; }
-  .team-score { font-size: 12.5px; font-weight: 900; color: var(--pt-gold); direction: ltr; }
-  .team-rank { font-size: 11px; font-weight: 900; color: var(--pt-muted); }
-
-  .clan-filter { margin: 0 0 12px; }
-  .clan-head, .clan-row { display: grid; grid-template-columns: 46px minmax(0,1fr) 84px 90px; align-items: center; gap: 10px; }
-  .clan-head { padding: 8px 10px 6px; color: var(--pt-muted); font-size: 11px; font-weight: 800; }
-  .clan-head span:nth-child(2) { text-align: right; }
-  .clan-head span:nth-child(3), .clan-head span:nth-child(4) { text-align: center; }
-  .clan-row { padding: 9px 10px; border-radius: 11px; }
-  .clan-row + .clan-row { margin-top: 3px; }
-  .clan-row:nth-child(odd) { background: rgba(255,255,255,0.025); }
-  .clan-name { color: #fff; font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .clan-name small { display: block; color: var(--pt-muted); font-size: 10.5px; font-weight: 700; }
-  .clan-members, .clan-score { text-align: center; font-size: 12px; font-weight: 800; color: var(--pt-muted); direction: ltr; }
-  .clan-score { color: var(--pt-gold); }
-
-  .speed-head, .speed-row { display: grid; grid-template-columns: 46px minmax(0,1fr) minmax(0,1fr) 84px; align-items: center; gap: 10px; }
-  .speed-head { padding: 8px 10px 6px; color: var(--pt-muted); font-size: 11px; font-weight: 800; }
-  .speed-head span:nth-child(2), .speed-head span:nth-child(3) { text-align: right; }
-  .speed-head span:nth-child(4) { text-align: center; }
-  .speed-row { padding: 9px 10px; border-radius: 11px; }
-  .speed-row + .speed-row { margin-top: 3px; }
-  .speed-row:nth-child(odd) { background: rgba(255,255,255,0.025); }
-  .speed-user { color: #fff; font-size: 13px; font-weight: 800; }
-  .speed-quiz { color: var(--pt-muted); font-size: 11.5px; }
-  .speed-time { text-align: center; font-size: 12.5px; font-weight: 900; color: var(--pt-gold); direction: ltr; }
-
-  @media (max-width: 900px) { .team-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-  @media (max-width: 768px) {
-    .team-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-    .lb-tabs { gap: 6px; }
-    .lb-tab { padding: 8px 10px; font-size: 11.5px; }
-    .clan-head, .clan-row { grid-template-columns: 34px minmax(0,1fr) 62px; }
-    .clan-head span:nth-child(3), .clan-members { display: none; }
-    .speed-head, .speed-row { grid-template-columns: 34px minmax(0,1fr) 70px; }
-    .speed-head span:nth-child(3), .speed-quiz { display: none; }
-    .podium { grid-template-columns: 1fr; gap: 10px; }
-    .podium .pod.first { order: -1; }
-    .pod { padding: 14px; flex-direction: row; justify-content: flex-start; text-align: right; }
-    .pod-crown { position: static; }
-    .pod-ava, .pod.first .pod-ava { width: 46px; height: 46px; font-size: 16px; }
-    .rank-row, .rank-head { grid-template-columns: 30px 34px minmax(0,1fr) 62px; }
-    .rank-lvl, .rank-head span:nth-child(4) { display: none; }
-    .my-rank { grid-template-columns: 30px 34px minmax(0,1fr) 62px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
-    .my-rank .rank-wins { display: none; }
-  }
+/* ---------- topbar ---------- */
+.lb-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.lb-top{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+  height:var(--lb-top);padding:0 16px;
+  background:rgba(10,12,20,.9);border-bottom:1px solid var(--pt-line);
+}
+[data-theme="light"] .lb-top{background:rgba(255,255,255,.94)}
+.lb-me{display:flex;align-items:center;gap:8px;text-decoration:none;min-width:0}
+.lb-ava{
+  width:33px;height:33px;flex:0 0 auto;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:linear-gradient(160deg,#7C3AED,#4C1D95);color:#fff;font-family:var(--pt-font-head);
+  font-size:12.5px;font-weight:900;border:2px solid rgba(245,181,49,.8);box-shadow:0 0 12px rgba(245,181,49,.35);
+}
+.lb-ava img{width:100%;height:100%;object-fit:cover}
+.lb-me-name{font-family:var(--pt-font-head);font-size:12.5px;font-weight:800;color:var(--pt-ink);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-me-lv{font-size:10px;font-weight:800;color:var(--pt-gold);white-space:nowrap}
+.lb-cur{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;
+  background:linear-gradient(180deg,var(--pt-panel-2),var(--pt-panel));border:1px solid var(--pt-line);
+  font-family:var(--pt-font-head);font-size:12px;font-weight:800;color:var(--pt-ink);white-space:nowrap;
+}
+.lb-cur img{width:16px;height:16px;display:block}
+.lb-cur small{font-size:10.5px;font-weight:700;color:var(--pt-muted)}
+.lb-tabs{display:flex;align-items:center;gap:16px;margin-inline:auto;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.lb-tabs::-webkit-scrollbar{display:none}
+.lb-tab{
+  position:relative;background:none;border:0;padding:7px 2px;cursor:pointer;white-space:nowrap;
+  font-family:var(--pt-font-head);font-size:13px;font-weight:800;color:var(--pt-muted);
+}
+.lb-tab:hover{color:var(--pt-ink)}
+.lb-tab.is-active{color:#fff}
+[data-theme="light"] .lb-tab.is-active{color:var(--pt-violet)}
+.lb-tab.is-active::after{
+  content:'';position:absolute;inset-inline:0;bottom:-2px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--pt-violet-2),var(--pt-violet));box-shadow:0 0 10px rgba(124,58,237,.9);
+}
+.lb-tools{display:flex;align-items:center;gap:8px}
+.lb-search{
+  display:flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:999px;
+  background:rgba(255,255,255,.045);border:1px solid var(--pt-line);min-width:180px;color:var(--pt-muted);
+}
+[data-theme="light"] .lb-search{background:rgba(27,23,48,.04)}
+.lb-search input{
+  width:100%;background:none;border:0;outline:none;color:var(--pt-ink);font-family:var(--pt-font);
+  font-size:12px;font-weight:600;
+}
+.lb-search input::placeholder{color:var(--pt-muted)}
+.lb-search-row{display:none}
+.lb-iconbtn{
+  width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center;border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.045);border:1px solid var(--pt-line);color:var(--pt-muted);text-decoration:none;
+  position:relative;
+}
+[data-theme="light"] .lb-iconbtn{background:rgba(27,23,48,.04)}
+.lb-iconbtn:hover{color:var(--pt-ink);border-color:rgba(168,85,247,.55)}
+.lb-lang{
+  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.045);border:1px solid var(--pt-line);color:var(--pt-ink);
+  font-family:var(--pt-font-head);font-size:11.5px;font-weight:800;
+}
+[data-theme="light"] .lb-lang{background:rgba(27,23,48,.04)}
+.lb-lang .lb-ico{width:14px;height:14px}
+.lb-lang .lb-ico-c{width:11px;height:11px;opacity:.7}
+.lb-dot{position:absolute;top:6px;inset-inline-end:7px;width:6px;height:6px;border-radius:50%;background:var(--pt-crimson);box-shadow:0 0 8px var(--pt-crimson)}
 </style>
 <style>
-  /* icons: one SVG sprite per page, sized like the emoji they replace */
-  .pt-i { display: inline-block; width: 1em; height: 1em; flex: none; vertical-align: -0.15em; }
-  .pt-i-fill { fill: currentColor; stroke: none; }
-</style>
-<style>
-  /* الثيمات: البانلات والكلام يفضلوا مقروءين فوق أي خلفية بيحطها theme-engine */
-  .pt-topbar { background: #0E1220; }
-  .pt-page-head h1 { color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 26px rgba(0, 0, 0, 0.6); }
-  .pt-page-head p { color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95); }
-  .pt-brand, .pt-back, .pt-coin { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
-  .pt-back, .pt-lang { background: #151A28; }
-  .lib-chip, .lb-tab, .shop-tab { background: #151A28; }
+/* ---------- content ---------- */
+.lb-content{flex:1 1 auto;width:100%;max-width:1180px;margin:0 auto;padding:16px 18px 42px}
+.lb-view{display:none}
+.lb-view.is-on{display:block}
+
+/* ---------- podium ---------- */
+.lb-podium{
+  position:relative;border-radius:20px;margin:0 0 16px;padding:10px 6px 0;overflow:hidden;
+  border:1px solid var(--pt-line);
+  background:
+    radial-gradient(120% 80% at 50% 118%,rgba(124,58,237,.26),transparent 64%),
+    radial-gradient(60% 50% at 50% 0,rgba(255,46,84,.08),transparent 70%),
+    linear-gradient(180deg,rgba(21,25,40,.92),rgba(10,12,20,.96));
+}
+[data-theme="light"] .lb-podium{
+  background:
+    radial-gradient(120% 80% at 50% 118%,rgba(124,58,237,.14),transparent 64%),
+    linear-gradient(180deg,#fff,#F4F1FE);
+}
+.lb-podium::after{
+  content:'';position:absolute;inset-inline:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(168,85,247,.55),transparent);
+}
+.lb-stage{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;align-items:end;position:relative;z-index:1}
+.pod{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:26px 0 0;min-width:0}
+.pod-1{padding-top:6px}
+.pod-sail{
+  position:absolute;inset-inline:8%;top:8px;bottom:58px;pointer-events:none;opacity:.5;
+  clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 78%);
+}
+.pod-1 .pod-sail{background:linear-gradient(180deg,rgba(245,181,49,.12),rgba(245,181,49,0) 80%)}
+[data-theme="light"] .pod-sail{background:linear-gradient(180deg,rgba(124,58,237,.07),transparent 80%)}
+.pod-card{
+  position:relative;z-index:3;display:grid;grid-template-columns:auto auto auto;
+  justify-content:center;align-items:center;gap:12px;padding:0 6px;margin-bottom:-16px;
+}
+.pod-trophy{width:clamp(28px,3.1vw,48px);height:auto;flex:0 0 auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))}
+.pod-info{min-width:0;max-width:172px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 2px}
+.pod-name{
+  display:flex;align-items:center;gap:5px;max-width:100%;
+  font-family:var(--pt-font-head);font-size:clamp(12px,1.1vw,15.5px);font-weight:800;color:var(--pt-ink);
+}
+.pod-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod-name img{width:14px;height:14px;flex:0 0 auto}
+.pod-xp{font-size:clamp(10.5px,.95vw,12.5px);font-weight:800;color:var(--pt-gold);direction:ltr}
+.pod-pill{
+  display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;
+  font-family:var(--pt-font-head);border:1px solid transparent;white-space:nowrap;
+}
+.pod-1 .pod-pill{color:#2A1B00;background:linear-gradient(180deg,#FFE3A6,#F5B531);border-color:rgba(255,255,255,.4)}
+.pod-2 .pod-pill{color:#1B2230;background:linear-gradient(180deg,#EEF3FB,#C3CEE0);border-color:rgba(255,255,255,.5)}
+.pod-3 .pod-pill{color:#2A1206;background:linear-gradient(180deg,#F2C6A4,#C87B3E);border-color:rgba(255,255,255,.35)}
+.pod-streak{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--pt-muted);white-space:nowrap}
+.pod-streak img{width:12px;height:12px}
+.pod-ava{position:relative;width:clamp(56px,6.2vw,90px);aspect-ratio:1}
+.pod-ava .face{
+  position:absolute;inset:9%;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:linear-gradient(160deg,#7C3AED,#4C1D95);color:#fff;font-family:var(--pt-font-head);
+  font-size:clamp(15px,1.6vw,21px);font-weight:900;
+}
+.pod-ava .face img{width:100%;height:100%;object-fit:cover}
+.pod-ava .frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pod-crown{position:absolute;top:-26%;left:50%;transform:translateX(-50%);width:74%;height:auto;z-index:2;
+  filter:drop-shadow(0 4px 10px rgba(245,181,49,.55))}
+.pod-badge{
+  position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);z-index:2;
+  width:clamp(19px,1.8vw,24px);height:clamp(19px,1.8vw,24px);border-radius:50%;
+  display:grid;place-items:center;font-family:var(--pt-font-head);font-size:10px;font-weight:900;
+  border:1.5px solid rgba(255,255,255,.55);color:#241500;
+}
+.pod-1 .pod-badge{background:linear-gradient(180deg,#FFE3A6,#F5B531)}
+.pod-2 .pod-badge{background:linear-gradient(180deg,#F1F5FC,#C3CEE0);color:#1B2230}
+.pod-3 .pod-badge{background:linear-gradient(180deg,#F0C09B,#C87B3E);color:#2A1206}
+.pod-slab{display:block;width:96%;margin:0 auto;height:auto;position:relative;z-index:1}
+.pod-1 .pod-slab{width:100%}
+.pod-2 .pod-slab{width:93%}
+.pod-3 .pod-slab{width:87%}
+.pod-slab-wrap{position:relative;display:block}
+.pod-slab-wrap::after{
+  content:'';position:absolute;inset-inline:12%;bottom:6%;height:16px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);filter:blur(6px);z-index:0;
+}
+[data-theme="light"] .pod-slab-wrap::after{background:radial-gradient(closest-side,rgba(60,40,120,.28),transparent)}
+.pod.is-empty .pod-ava .face{background:rgba(255,255,255,.05);color:var(--pt-muted)}
+.pod.is-empty .pod-name{color:var(--pt-muted);font-weight:700}
+.pod.is-empty .pod-slab{opacity:.35;filter:grayscale(.55)}
+
+/* ---------- ranking table ---------- */
+.lb-panel{
+  border-radius:18px;border:1px solid var(--pt-line);overflow:hidden;
+  background:linear-gradient(180deg,rgba(23,27,43,.92),rgba(12,15,25,.96));
+}
+[data-theme="light"] .lb-panel{background:linear-gradient(180deg,#fff,#F8F6FF)}
+.lb-head,.lb-row{
+  display:grid;grid-template-columns:54px minmax(0,1fr) 116px 122px 104px;
+  align-items:center;gap:8px;padding:0 16px;
+}
+.lb-head{
+  height:42px;font-family:var(--pt-font-head);font-size:11px;font-weight:800;color:var(--pt-muted);
+  border-bottom:1px solid var(--pt-line);background:rgba(255,255,255,.02);
+}
+[data-theme="light"] .lb-head{background:rgba(27,23,48,.025)}
+.lb-head span{text-align:center}
+.lb-head span:nth-child(2){text-align:start}
+.lb-row{height:58px;border-bottom:1px solid rgba(255,255,255,.045);font-size:13px;position:relative}
+[data-theme="light"] .lb-row{border-bottom-color:rgba(27,23,48,.06)}
+.lb-row:last-child{border-bottom:0}
+.lb-row:nth-child(odd){background:rgba(255,255,255,.014)}
+.lb-row:hover{background:rgba(124,58,237,.09)}
+.lb-row.is-me{
+  margin:3px 0;border-radius:12px;border:1.5px solid rgba(168,85,247,.8);
+  background:linear-gradient(90deg,rgba(124,58,237,.26),rgba(124,58,237,.05));
+  box-shadow:0 0 22px rgba(124,58,237,.28),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.lb-rank{
+  text-align:center;font-family:var(--pt-font-head);font-size:13.5px;font-weight:900;color:var(--pt-ink);
+  font-variant-numeric:tabular-nums;
+}
+.lb-row.is-me .lb-rank{color:var(--pt-violet-2)}
+[data-theme="light"] .lb-row.is-me .lb-rank{color:var(--pt-violet)}
+.lb-player{display:flex;align-items:center;gap:10px;min-width:0}
+.lb-pava{
+  width:36px;height:36px;flex:0 0 auto;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:linear-gradient(160deg,#7C3AED,#4C1D95);color:#fff;font-family:var(--pt-font-head);
+  font-size:13px;font-weight:900;border:1.5px solid rgba(255,255,255,.18);
+}
+.lb-pava img{width:100%;height:100%;object-fit:cover}
+.lb-pmeta{min-width:0;display:flex;flex-direction:column;gap:1px}
+.lb-pname{font-family:var(--pt-font-head);font-size:13px;font-weight:800;color:var(--pt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-ptitle{font-size:10.5px;font-weight:700;color:var(--pt-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-you{
+  display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;margin-inline-start:6px;
+  font-size:9.5px;font-weight:900;color:#2A1B00;background:linear-gradient(180deg,#FFE3A6,#F5B531);vertical-align:1px;
+}
+.lb-streak{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;color:var(--pt-ink);font-size:12.5px}
+.lb-streak img{width:15px;height:15px}
+.lb-streak.is-zero{color:var(--pt-muted)}
+.lb-streak.is-zero img{filter:grayscale(1) brightness(.6);opacity:.6}
+.lb-xp{text-align:center;font-weight:800;color:var(--pt-gold);direction:ltr;font-size:12.5px;font-variant-numeric:tabular-nums}
+.lb-coins{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:800;color:var(--pt-ink);direction:ltr;font-size:12.5px;font-variant-numeric:tabular-nums}
+.lb-coins img{width:15px;height:15px}
+.lb-empty-row{padding:26px 16px;text-align:center;color:var(--pt-muted);font-size:12.5px;font-weight:700}
+.lb-loading{padding:12px;border-radius:18px;border:1px solid var(--pt-line);background:linear-gradient(180deg,rgba(23,27,43,.85),rgba(12,15,25,.9))}
+[data-theme="light"] .lb-loading{background:linear-gradient(180deg,#fff,#F8F6FF)}
+.lb-skel{height:50px;border-radius:10px;margin-bottom:8px;
+  background:linear-gradient(90deg,rgba(255,255,255,.035),rgba(255,255,255,.085),rgba(255,255,255,.035));
+  background-size:220% 100%;animation:lbShimmer 1.3s linear infinite}
+[data-theme="light"] .lb-skel{background:linear-gradient(90deg,rgba(27,23,48,.04),rgba(27,23,48,.09),rgba(27,23,48,.04));background-size:220% 100%}
+.lb-skel:last-child{margin-bottom:0}
+@keyframes lbShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){.lb-skel{animation:none}}
+
+/* ---------- empty states / cards / chips ---------- */
+.lb-empty{
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;
+  padding:26px 20px 30px;border-radius:18px;border:1px solid var(--pt-line);
+  background:linear-gradient(180deg,rgba(23,27,43,.85),rgba(12,15,25,.92));
+}
+[data-theme="light"] .lb-empty{background:linear-gradient(180deg,#fff,#F7F5FF)}
+.lb-empty-art{width:min(230px,62vw);height:auto;margin-bottom:2px}
+.lb-empty h3{margin:0;font-family:var(--pt-font-head);font-size:15px;font-weight:900;color:var(--pt-ink)}
+.lb-empty p{margin:0;max-width:430px;font-size:12px;font-weight:600;color:var(--pt-muted);line-height:1.7}
+.lb-cta{
+  display:inline-flex;align-items:center;gap:7px;margin-top:10px;height:36px;padding:0 16px;border-radius:999px;
+  text-decoration:none;font-family:var(--pt-font-head);font-size:12.5px;font-weight:800;color:#fff;
+  background:linear-gradient(180deg,var(--pt-violet-2),var(--pt-violet));border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 8px 22px rgba(124,58,237,.4);
+}
+.lb-cta:hover{filter:brightness(1.08)}
+.lb-team-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.lb-team{
+  display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:16px;
+  border:1px solid var(--pt-line);background:linear-gradient(180deg,rgba(23,27,43,.9),rgba(12,15,25,.94));text-align:center;
+}
+[data-theme="light"] .lb-team{background:linear-gradient(180deg,#fff,#F8F6FF)}
+.lb-team.is-top{border-color:rgba(245,181,49,.6);box-shadow:0 0 22px rgba(245,181,49,.2)}
+.lb-team img{width:34px;height:34px}
+.lb-team b{font-family:var(--pt-font-head);font-size:13px;font-weight:800;color:var(--pt-ink)}
+.lb-team span{font-size:12px;font-weight:800;color:var(--pt-gold);direction:ltr}
+.lb-team small{font-size:10px;font-weight:800;color:var(--pt-muted)}
+.lb-chips{display:flex;gap:7px;margin:0 0 12px;flex-wrap:wrap}
+.lb-chip{
+  height:30px;padding:0 14px;border-radius:999px;cursor:pointer;border:1px solid var(--pt-line);
+  background:rgba(255,255,255,.04);color:var(--pt-muted);font-family:var(--pt-font-head);font-size:11.5px;font-weight:800;
+}
+[data-theme="light"] .lb-chip{background:rgba(27,23,48,.04)}
+.lb-chip.is-active{color:#fff;border-color:rgba(168,85,247,.7);background:linear-gradient(180deg,var(--pt-violet-2),var(--pt-violet))}
+.lb-mini{display:grid;grid-template-columns:54px minmax(0,1fr) 100px 110px;align-items:center;gap:8px;padding:0 16px}
+.lb-mini.lb-head span{text-align:center}
+.lb-mini.lb-head span:nth-child(2){text-align:start}
+.lb-srow{height:54px;border-bottom:1px solid rgba(255,255,255,.045);font-size:12.5px}
+[data-theme="light"] .lb-srow{border-bottom-color:rgba(27,23,48,.06)}
+.lb-srow:nth-child(odd){background:rgba(255,255,255,.014)}
+.lb-srow .lb-pname{font-size:12.5px}
+.lb-squiz{color:var(--pt-muted);font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-time{text-align:center;font-weight:900;color:var(--pt-gold);direction:ltr;font-variant-numeric:tabular-nums}
+.lb-sec-title{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px;
+  font-family:var(--pt-font-head);font-size:12.5px;font-weight:800;color:var(--pt-muted);
+}
+.lb-offline{
+  display:none;margin:0 0 12px;padding:10px 14px;border-radius:12px;font-size:12px;font-weight:700;
+  color:#FFD98A;background:rgba(245,181,49,.1);border:1px solid rgba(245,181,49,.35);
+}
+.lb-offline.is-on{display:block}
+
+/* ---------- mobile ---------- */
+.lb-bottom{display:none}
+@media (max-width:1080px){
+  .lb-head,.lb-row{grid-template-columns:46px minmax(0,1fr) 96px 104px}
+  .lb-head span:nth-child(3),.lb-row .lb-streak{display:none}
+  .lb-team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  :root{--lb-top:auto}
+  .lb-side{display:none}
+  .lb-content{padding:12px 12px 96px}
+  .lb-top{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px;row-gap:6px}
+  .lb-tabs{order:5;flex:1 0 100%;margin:0;gap:18px;padding-bottom:2px}
+  .lb-me-name{display:none}
+  .lb-top{gap:8px}
+  .lb-tools{margin-inline-start:auto}
+  .lb-iconbtn[href]{display:none}
+  .lb-tools .lb-search{display:none}
+  .lb-search-row{display:flex;margin:0 0 10px}
+  .lb-bottom{
+    display:flex;position:fixed;inset-inline:0;bottom:0;z-index:45;align-items:stretch;
+    padding:6px 4px calc(12px + env(safe-area-inset-bottom,0px));
+    background:rgba(11,13,22,.97);border-top:1px solid var(--pt-line);
+  }
+  [data-theme="light"] .lb-bottom{background:rgba(255,255,255,.98)}
+  .lb-bottom a{
+    flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border-radius:10px;
+    text-decoration:none;color:var(--pt-muted);font-size:9.5px;font-weight:800;font-family:var(--pt-font-head);
+  }
+  .lb-bottom a.is-active{color:var(--pt-violet-2)}
+  [data-theme="light"] .lb-bottom a.is-active{color:var(--pt-violet)}
+  .lb-bottom .lb-ico{width:19px;height:19px}
+  .pod-card{padding:0 4px;gap:4px}
+  .lb-team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .lb-head,.lb-row{grid-template-columns:30px minmax(0,1fr) 74px 66px;padding:0 10px;gap:6px}
+  .lb-row{height:54px}
+  .lb-head{height:38px;font-size:10px}
+  .lb-pava{width:30px;height:30px;font-size:11px}
+  .lb-pname{font-size:12px}
+  .lb-ptitle{font-size:9.5px}
+  .lb-xp,.lb-coins{font-size:11px}
+  .lb-coins img{width:13px;height:13px}
+  .lb-streak{display:none}
+  .lb-mini{grid-template-columns:30px minmax(0,1fr) 74px;padding:0 10px;gap:6px}
+  .lb-mini .lb-squiz{display:none}
+  .lb-tab{font-size:12px}
+  .lb-stage{grid-template-columns:1fr 1.04fr 1fr;gap:0}
+  .pod{padding-top:18px}
+  .pod-1{padding-top:4px}
+  .pod-card{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:-8px;padding:0 2px}
+  .pod-trophy,.pod-streak{display:none}
+  .pod-info{align-items:center;text-align:center;gap:1px;width:100%}
+  .pod-ava{width:40px}
+  .pod-1 .pod-ava{width:52px}
+  .pod-name{font-size:9.5px;justify-content:center;gap:3px}
+  .pod-name img{width:11px;height:11px}
+  .pod-1 .pod-name{font-size:11.5px}
+  .pod-xp{font-size:9px}
+  .pod-pill{font-size:8px;padding:1px 5px}
+  .pod-crown{top:-22%;width:66%}
+  .pod-ava{margin-top:4px}
+  .lb-me-lv{display:none}
+  .pod-sail{inset-inline:2%;top:0;bottom:34px}
+  .lb-empty{padding:20px 14px 24px}
+  .lb-empty-art{width:min(190px,58vw)}
+  .lb-empty{padding:22px 14px 26px}
+}
 </style>
 </head>
-<body class="pt-section-page pt-bottombar">
-<svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-bolt" viewBox="0 0 24 24"><path d="M13.4 2.4 5.6 13.6h5.2L10.2 21.6 18.4 10.4h-5.2z"/></symbol><symbol id="pi-burst" viewBox="0 0 24 24"><path d="m12 2.6 2 6.2 6-2.4-4.2 5.4 5.6 3.4-6.5.6.9 6.4-3.8-5.2-3.8 5.2.9-6.4-6.5-.6 5.6-3.4L4 6.4l6 2.4z"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-crown" viewBox="0 0 24 24"><path d="M4 17.5h16"/><path d="M5.2 17.5 3.4 7.6l4.9 3.5L12 5.4l3.7 5.7 4.9-3.5-1.8 9.9"/></symbol><symbol id="pi-detective" viewBox="0 0 24 24"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></symbol><symbol id="pi-film" viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></symbol><symbol id="pi-medal" viewBox="0 0 24 24"><circle cx="12" cy="15.4" r="4.6"/><path d="m8.4 11.2-2.6-7h12.4l-2.6 7"/><path d="m9.6 4.2 2.4 4 2.4-4"/><path d="m12 13.4.9 1.9 2 .3-1.5 1.5.4 2-1.8-1-1.8 1 .4-2-1.5-1.5 2-.3z"/></symbol><symbol id="pi-pumpkin" viewBox="0 0 24 24"><path d="M12 6.6C11 5 9.4 4.2 7.6 4.2 5 4.2 3 7.6 3 11.8s2 7.6 4.6 7.6c1.8 0 3.4-.8 4.4-2.4 1 1.6 2.6 2.4 4.4 2.4 2.6 0 4.6-3.4 4.6-7.6s-2-7.6-4.6-7.6c-1.8 0-3.4.8-4.4 2.4z"/><path d="M12 6.6v12.8"/><path d="M12 6.6c0-1.5.9-2.7 2.2-3.2"/></symbol><symbol id="pi-shield" viewBox="0 0 24 24"><path d="M12 3 4.6 6v5.8c0 4.4 3.1 7.8 7.4 9 4.3-1.2 7.4-4.6 7.4-9V6z"/></symbol><symbol id="pi-star-badge" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.4"/><path d="m12 6.2 1 2 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3z"/><path d="m8.4 13.8-2 7 5.6-2.6 5.6 2.6-2-7"/></symbol><symbol id="pi-swords" viewBox="0 0 24 24"><path d="M14.6 4.2 20 3l-1.2 5.4-8 8-1.2-1.2z"/><path d="m9.4 19.8-5.4 1.2 1.2-5.4 8-8 1.2 1.2z"/><path d="m11.6 12.4-1.2 1.2"/><path d="m3 21 2.4-2.4"/><path d="m18.6 15.6 2.4 2.4"/></symbol><symbol id="pi-trophy-2" viewBox="0 0 24 24"><path d="M8.4 3.6h7.2v4.8a3.6 3.6 0 0 1-7.2 0z"/><path d="M8.4 5H5.8v1.2A3 3 0 0 0 8.4 9"/><path d="M15.6 5h2.6v1.2A3 3 0 0 1 15.6 9"/><path d="M12 12v4.2"/><path d="M8.6 20.4h6.8l-.8-4.2H9.4z"/></symbol><symbol id="pi-vase" viewBox="0 0 24 24"><path d="M8.6 2.8h6.8"/><path d="M9.8 2.8v2.4c-2.2 1.5-3.4 3.9-3.4 6.6 0 4.4 2.4 8.2 5.6 8.2s5.6-3.8 5.6-8.2c0-2.7-1.2-5.1-3.4-6.6V2.8"/><path d="M8.4 11.8h7.2"/></symbol></svg>
+<body>
+<div class="pt-surface lb-bg" aria-hidden="true"></div>
 
-<div class="pt-topbar">
-  <a class="pt-back" href="index.html">&#8594; رجوع للرئيسية</a>
-  <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><span aria-hidden="true"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-coin"/></svg></span><b id="navCoinValue">0</b></a>
-  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
+<div class="lb-app" id="app">
+  <aside class="lb-side">
+    <a class="lb-brand" href="index.html">
+      <span class="lb-word"><i>Plot</i> <b>Twist</b></span>
+      <span class="lb-tag" data-i18n="tagline">لعبة الغموض والذكاء</span>
+    </a>
+    <nav class="lb-nav" aria-label="main">
+      <a href="index.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-home.png')"></i><span data-i18n="nav_home">الرئيسية</span></a>
+      <a href="rooms.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-live.png')"></i><span data-i18n="nav_live">تحديات مباشرة</span></a>
+      <a href="boss.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-boss.png')"></i><span data-i18n="nav_boss">بوص العالم</span></a>
+      <a href="leaderboard.html" class="is-active" aria-current="page"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-chart.png')"></i><span data-i18n="nav_board">لوحة المتصدرين</span></a>
+      <a href="teams.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-cube.png')"></i><span data-i18n="nav_team">مجموعتي</span></a>
+      <a href="achievements.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-trophy.png')"></i><span data-i18n="nav_prizes">الجوائز والبطولات</span></a>
+    </nav>
+    <div class="lb-spacer"></div>
+    <nav class="lb-nav" aria-label="settings">
+      <a href="profile.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-gear.png')"></i><span data-i18n="nav_settings">الإعدادات</span></a>
+    </nav>
+    <div class="lb-side-foot">
+      <button class="lb-collapse" id="collapseBtn" type="button" aria-label="collapse sidebar">
+        <i class="lb-ico" style="--i:url('assets/ui/lb-ico-chev-left.png')"></i>
+      </button>
+    </div>
+  </aside>
+
+  <div class="lb-main">
+    <header class="lb-top">
+      <a class="lb-me" id="meChip" href="index.html">
+        <span class="lb-ava" id="meAva">؟</span>
+        <span style="display:flex;flex-direction:column;gap:0;min-width:0">
+          <span class="lb-me-name" id="meName" data-i18n="guest">زائر</span>
+          <span class="lb-me-lv" id="meLv"></span>
+        </span>
+      </a>
+      <span class="lb-cur" title="coins"><img src="assets/ui/coin-gold.png" alt=""><b id="meCoins" dir="ltr">0</b></span>
+      <span class="lb-cur" title="xp"><img src="assets/ui/lb-trophy-gold.png" alt=""><b id="meXp" dir="ltr">0</b><small data-i18n="points">نقطة</small></span>
+
+      <nav class="lb-tabs" role="tablist" aria-label="leaderboard views">
+        <button class="lb-tab is-active" role="tab" aria-selected="true" data-view="players" data-i18n="tab_players" type="button">المتصدرون</button>
+        <button class="lb-tab" role="tab" aria-selected="false" data-view="teams" data-i18n="tab_teams" type="button">الفرق</button>
+        <button class="lb-tab" role="tab" aria-selected="false" data-view="clans" data-i18n="tab_clans" type="button">التيمات</button>
+        <button class="lb-tab" role="tab" aria-selected="false" data-view="speed" data-i18n="tab_speed" type="button">السرعة</button>
+      </nav>
+
+      <div class="lb-tools">
+        <label class="lb-search">
+          <i class="lb-ico" style="--i:url('assets/ui/lb-ico-search.png')"></i>
+          <input class="lb-q" type="search" data-i18n-ph="search_ph" placeholder="ابحث عن لاعب..." autocomplete="off">
+        </label>
+        <a class="lb-iconbtn" href="notifications.html" aria-label="notifications">
+          <i class="lb-ico" style="--i:url('assets/ui/lb-ico-bell.png')"></i><span class="lb-dot"></span>
+        </a>
+        <button class="lb-iconbtn" id="themeBtn" type="button" aria-label="theme">
+          <i class="lb-ico" id="themeIco" style="--i:url('assets/ui/lb-ico-sun.png')"></i>
+        </button>
+        <button class="lb-lang" id="langBtn" type="button" aria-label="language">
+          <i class="lb-ico" style="--i:url('assets/ui/lb-ico-globe.png')"></i>
+          <span id="langLabel">EN</span>
+          <i class="lb-ico lb-ico-c" style="--i:url('assets/ui/lb-ico-chev-down.png')"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="lb-content">
+      <label class="lb-search lb-search-row">
+        <i class="lb-ico" style="--i:url('assets/ui/lb-ico-search.png')"></i>
+        <input class="lb-q" type="search" data-i18n-ph="search_ph" placeholder="ابحث عن لاعب..." autocomplete="off">
+      </label>
+      <div class="lb-offline" id="offlineBox" data-i18n="offline">تعذر الوصول للبيانات دلوقتي. جرّب تحديث الصفحة.</div>
+
+      <!-- players -->
+      <section class="lb-view is-on" id="viewPlayers">
+        <div class="lb-loading" id="loading" aria-hidden="true"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div>
+        <div class="lb-podium" id="podiumBox">
+          <div class="lb-stage" id="stage"></div>
+        </div>
+        <div class="lb-panel">
+          <div class="lb-head">
+            <span data-i18n="th_rank">الترتيب</span>
+            <span data-i18n="th_player">اللاعب</span>
+            <span data-i18n="th_streak">التحديات المتتالية</span>
+            <span data-i18n="th_xp">XP / النقاط</span>
+            <span data-i18n="th_prizes">الجوائز</span>
+          </div>
+          <div id="rows"></div>
+        </div>
+      </section>
+
+      <!-- teams -->
+      <section class="lb-view" id="viewTeams">
+        <div id="teamsBody"></div>
+      </section>
+
+      <!-- clans -->
+      <section class="lb-view" id="viewClans">
+        <div id="clansBody"></div>
+      </section>
+
+      <!-- speed -->
+      <section class="lb-view" id="viewSpeed">
+        <div id="speedBody"></div>
+      </section>
+    </main>
+  </div>
 </div>
 
-<main class="pt-wrap">
-  <div class="pt-page-head">
-    <h1>لوحة الصدارة</h1>
-    <p>ترتيب اللاعبين بإجمالي XP. الأرقام بتتحدث لحظة بلحظة.</p>
-  </div>
+<nav class="lb-bottom" aria-label="mobile">
+  <a href="index.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-home.png')"></i><span data-i18n="nav_home">الرئيسية</span></a>
+  <a href="rooms.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-live.png')"></i><span data-i18n="nav_live_short">مباشر</span></a>
+  <a href="leaderboard.html" class="is-active"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-chart.png')"></i><span data-i18n="nav_board_short">الصدارة</span></a>
+  <a href="teams.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-cube.png')"></i><span data-i18n="nav_team_short">تيمي</span></a>
+  <a href="profile.html"><i class="lb-ico" style="--i:url('assets/ui/lb-ico-user.png')"></i><span data-i18n="nav_me_short">حسابي</span></a>
+</nav>
 
-  <div class="lb-tabs" id="lbTabs">
-    <button class="lb-tab active" data-view="players" type="button"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-crown"/></svg> اللاعبين</button>
-    <button class="lb-tab" data-view="teams" type="button"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-shield"/></svg> الفرق</button>
-    <button class="lb-tab" data-view="clans" type="button"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-swords"/></svg> التيمات</button>
-    <button class="lb-tab" data-view="speed" type="button"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-bolt"/></svg> السرعة</button>
-  </div>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 
-  <section id="viewPlayers">
-    <div class="podium" id="podium">
-      <div class="pod second" id="pod2"></div>
-      <div class="pod first" id="pod1"></div>
-      <div class="pod third" id="pod3"></div>
-    </div>
+/* ---------------- strings ---------------- */
+var T={
+ar:{
+  tagline:'لعبة الغموض والذكاء',
+  nav_home:'الرئيسية',nav_live:'تحديات مباشرة',nav_boss:'بوص العالم',nav_board:'لوحة المتصدرين',
+  nav_team:'مجموعتي',nav_prizes:'الجوائز والبطولات',nav_settings:'الإعدادات',
+  nav_live_short:'مباشر',nav_board_short:'الصدارة',nav_team_short:'تيمي',nav_me_short:'حسابي',
+  tab_players:'المتصدرون',tab_teams:'الفرق',tab_clans:'التيمات',tab_speed:'السرعة',
+  search_ph:'ابحث عن لاعب...',points:'نقطة',guest:'زائر',
+  th_rank:'الترتيب',th_player:'اللاعب',th_streak:'التحديات المتتالية',th_xp:'النقاط',th_prizes:'الجوائز',
+  place1:'المركز الأول',place2:'المركز الثاني',place3:'المركز الثالث',open_spot:'المركز فاضي',
+  you:'أنت',player_default:'لاعب',no_results:'مفيش لاعب بالاسم ده.',
+  e_players_t:'مفيش لاعبين على اللوحة لسه',e_players_b:'أول ما حد يخلص كويز، اسمه ونقاطه يظهروا هنا على طول.',e_players_c:'ابدأ كويز',
+  e_teams_t:'مفيش فرق مسجلة لسه',e_teams_b:'الفرق بتتكوّن من صفحة الفرق، وأول ما فريق يجمع نقاط هيظهر هنا.',e_teams_c:'افتح صفحة الفرق',
+  e_clans_t:'مفيش تيمات لسه',e_clans_b:'التيم بيتعمل من صفحة التيمات، ولما ينضم له أعضاء هيظهر ترتيبه.',e_clans_c:'اعمل تيم',
+  e_speed_t:'مفيش نتائج سرعة لسه',e_speed_b:'أسرع اللاعبين في إنهاء الكويز هيظهروا هنا بعد أول جولة.',e_speed_c:'العب بسرعة',
+  offline:'تعذر الوصول للبيانات دلوقتي. جرّب تحديث الصفحة.',
+  teams_title:'ترتيب الفرق',clans_title:'ترتيب التيمات',speed_title:'أسرع اللاعبين',
+  filter_all:'الكل',filter_public:'عام',filter_private:'خاص',
+  th_clan:'التيم',th_members:'الأعضاء',th_points:'النقاط',th_quiz:'الكويز',th_time:'الوقت',
+  is_public:'عام',is_private:'خاص',wins:'فوز متتالي',
+  cat_horror:'الرعب',cat_action:'الأكشن',cat_mystery:'الغموض',cat_thriller:'التشويق',cat_egyptian:'المصري'
+},
+en:{
+  tagline:'A game of mystery and wit',
+  nav_home:'Home',nav_live:'Live rooms',nav_boss:'World boss',nav_board:'Leaderboard',
+  nav_team:'My team',nav_prizes:'Prizes & cups',nav_settings:'Settings',
+  nav_live_short:'Live',nav_board_short:'Ranks',nav_team_short:'Team',nav_me_short:'Me',
+  tab_players:'Players',tab_teams:'Teams',tab_clans:'Clans',tab_speed:'Speed',
+  search_ph:'Search players...',points:'pts',guest:'Guest',
+  th_rank:'Rank',th_player:'Player',th_streak:'Win streak',th_xp:'XP',th_prizes:'Prizes',
+  place1:'1st place',place2:'2nd place',place3:'3rd place',open_spot:'Open spot',
+  you:'You',player_default:'Player',no_results:'No player with that name.',
+  e_players_t:'No players on the board yet',e_players_b:'The first finished quiz puts a name and a score up here.',e_players_c:'Play a quiz',
+  e_teams_t:'No teams registered yet',e_teams_b:'Teams are created on the Teams page. The first team to score shows up here.',e_teams_c:'Open teams',
+  e_clans_t:'No clans yet',e_clans_b:'A clan is made on the Teams page. Once it has members, its rank shows here.',e_clans_c:'Make a clan',
+  e_speed_t:'No speed runs yet',e_speed_b:'The fastest finishes show up here after the first round.',e_speed_c:'Play fast',
+  offline:'Could not reach the data right now. Try reloading the page.',
+  teams_title:'Team ranking',clans_title:'Clan ranking',speed_title:'Fastest players',
+  filter_all:'All',filter_public:'Public',filter_private:'Private',
+  th_clan:'Clan',th_members:'Members',th_points:'Points',th_quiz:'Quiz',th_time:'Time',
+  is_public:'Public',is_private:'Private',wins:'wins in a row',
+  cat_horror:'Horror',cat_action:'Action',cat_mystery:'Mystery',cat_thriller:'Thriller',cat_egyptian:'Egyptian'
+}};
 
-    <div class="feature-card rank-card">
-      <div class="rank-head"><span>#</span><span></span><span>اللاعب</span><span>المستوى</span><span>XP</span></div>
-      <div id="rankRows"></div>
-    </div>
-  </section>
+/* titles come from the site's own map (profile.html) so names match everywhere */
+var TITLES={
+ar:{title_beginner:'المبتدئ',title_pro:'المحترف',title_expert:'الخبير',title_genius:'العبقري',title_legend:'الأسطورة',
+ title_coin_king:'ملك الكوينز',title_millionaire:'المليونير',title_theme_king:'ملك الثيمات',title_collector:'الجامع',
+ title_legendary_lover:'محب الأسطورية',title_night_star:'نجم الليل',title_everyone_friend:'صديق الجميع',
+ title_team_leader:'قائد التيم',title_comp_champ:'بطل المسابقات',title_always_first:'الأول دايماً',title_fast:'السريع',
+ title_precise:'الدقيق',title_persistent:'المثابر',title_constant:'المستمر',title_loyal:'المخلص',
+ title_box_king:'ملك الصناديق',title_smart:'الذكي',title_creator:'المبدع',title_designer:'المصمم',
+ title_adventurer:'المغامر',title_conqueror:'الفاتح',title_legendary:'الأسطوري',title_trophy_hunter:'صائد الجوائز',
+ title_lb_star:'نجم الليدر',title_living_legend:'الأسطورة الحية'},
+en:{title_beginner:'Beginner',title_pro:'Pro',title_expert:'Expert',title_genius:'Genius',title_legend:'Legend',
+ title_coin_king:'Coin King',title_millionaire:'Millionaire',title_theme_king:'Theme King',title_collector:'Collector',
+ title_legendary_lover:'Legendary Lover',title_night_star:'Night Star',title_everyone_friend:"Everyone's Friend",
+ title_team_leader:'Team Leader',title_comp_champ:'Contest Champion',title_always_first:'Always First',title_fast:'Speedy',
+ title_precise:'Precise',title_persistent:'Persistent',title_constant:'Consistent',title_loyal:'Loyal',
+ title_box_king:'Box King',title_smart:'Smart',title_creator:'Creator',title_designer:'Designer',
+ title_adventurer:'Adventurer',title_conqueror:'Conqueror',title_legendary:'Legendary',title_trophy_hunter:'Trophy Hunter',
+ title_lb_star:'Leaderboard Star',title_living_legend:'Living Legend'}
+};
 
-  <section id="viewTeams" style="display:none">
-    <div class="team-grid" id="teamsGrid"></div>
-  </section>
+var lang=(localStorage.getItem('pt_lang')==='en')?'en':'ar';
+function t(k){return (T[lang]&&T[lang][k])||T.ar[k]||k;}
 
-  <section id="viewClans" style="display:none">
-    <div class="lib-chips clan-filter" id="clanFilter">
-      <button class="lib-chip active" data-filter="all" type="button">الكل</button>
-      <button class="lib-chip" data-filter="public" type="button">عام</button>
-      <button class="lib-chip" data-filter="private" type="button">خاص</button>
-    </div>
-    <div class="feature-card rank-card">
-      <div class="clan-head"><span>#</span><span>التيم</span><span>الأعضاء</span><span>النقاط</span></div>
-      <div id="clanRows"></div>
-    </div>
-  </section>
+/* ---------------- state ---------------- */
+var S={users:null,teams:null,clans:null,scores:null,speed:null,q:'',view:'players',clan:'all',me:''};
+var OWNER=['ahmed','owner'];   /* the owner account never shows on the board (same rule the old page used) */
 
-  <section id="viewSpeed" style="display:none">
-    <div class="feature-card rank-card">
-      <div class="speed-head"><span>#</span><span>اللاعب</span><span>الكويز</span><span>الوقت</span></div>
-      <div id="speedRows"></div>
-    </div>
-  </section>
-</main>
-
-<div class="my-rank" id="myRank" style="display:none">
-  <span class="rank-no" id="myNo">-</span>
-  <span class="rank-ava" id="myAva">?</span>
-  <span class="rank-name" id="myName">-</span>
-  <span class="rank-wins" id="myLvl">-</span>
-  <span class="rank-xp" id="myXp">-</span>
-</div>
-
-<script type="module">
-  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-
-  const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
-  const app = getApps().length ? getApp() : initializeApp(cfg);
-  const db = getDatabase(app);
-  const ICO = (n) => '<svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#pi-' + n + '"/></svg>';
-
-  const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-  // The Owner account never appears on the leaderboard: not on the podium, not in the
-  // ranking, not in the counts, and not in the pinned row. users_data carries no role
-  // field, so the owner is the account the site itself treats as owner (owner-core.js
-  // OWNER_USERNAME), plus any record that ever gains an explicit owner role.
-  const OWNER_NAMES = ['ahmed', 'owner'];
-  function isOwnerRecord(name, u) {
-    const n = String(name || '').trim().toLowerCase();
-    if (OWNER_NAMES.indexOf(n) >= 0) return true;
-    const role = u && (u.role || u.userRole || u.accountRole);
-    if (typeof role === 'string' && role.trim().toLowerCase() === 'owner') return true;
-    return !!(u && (u.isOwner === true || u.owner === true));
-  }
-  const viewerIsOwner = OWNER_NAMES.indexOf(me) >= 0;
-  const fmt = n => Number(n || 0).toLocaleString('en-US');
-  // Compact display for XP: the same K/M/B/T ladder the coin pill uses, with Q on
-  // top, so 1e15 reads "1Q XP" instead of a wall of digits. Full value in the tooltip.
-  function compact(n) {
-    const v = Number(n || 0) || 0;
-    const a = Math.abs(v);
-    const trim = s => String(s).replace(/\.0$/, '');
-    if (a >= 1e15) return trim((v / 1e15).toFixed(1)) + 'Q';
-    if (a >= 1e12) return trim((v / 1e12).toFixed(1)) + 'T';
-    if (a >= 1e9) return trim((v / 1e9).toFixed(1)) + 'B';
-    if (a >= 1e4) return trim((v / 1e3).toFixed(1)) + 'K';
-    return v.toLocaleString('en-US');
-  }
-
-  function initials(name) { return (name || '?').charAt(0).toUpperCase(); }
-
-  function render(users) {
-    const list = Object.keys(users).map(key => {
-      const u = users[key] || {};
-      const xp = Number(u.xp || u.totalXP || u.totalXp || 0) || 0;
-      const wins = Number(u.wins || u.totalWins || 0) || 0;
-      const level = Number(u.level || 0) || Math.max(1, Math.floor(xp / 1000) + 1);
-      return { name: key, xp, wins, level, pic: u.profilePic || u.avatar || '', isOwner: isOwnerRecord(key, u) };
-    }).filter(p => p.xp > 0 && !p.isOwner).sort((a, b) => b.xp - a.xp);
-
-    const top = list.slice(0, 3);
-    const rest = list.slice(3, 50);
-
-    const pod = (el, p, rank, cls) => {
-      if (!p) { el.innerHTML = ''; el.style.visibility = 'hidden'; return; }
-      el.style.visibility = 'visible';
-      el.innerHTML =
-        (rank === 1 ? '<span class="pod-crown">' + ICO('crown') + '</span>' : '') +
-        '<span class="pod-ava">' + (p.pic ? '<img src="' + p.pic + '" alt="">' : initials(p.name)) + '</span>' +
-        '<span class="pod-rank">#' + rank + '</span>' +
-        '<span class="pod-name">' + p.name + '</span>' +
-        '<span class="pod-xp" title="' + fmt(p.xp) + ' XP">' + compact(p.xp) + ' XP</span>';
-    };
-    pod(document.getElementById('pod1'), top[0], 1);
-    pod(document.getElementById('pod2'), top[1], 2);
-    pod(document.getElementById('pod3'), top[2], 3);
-
-    const rows = document.getElementById('rankRows');
-    rows.innerHTML = rest.map((p, i) =>
-      '<div class="rank-row">' +
-        '<span class="rank-no">' + (i + 4) + '</span>' +
-        '<span class="rank-ava">' + (p.pic ? '<img src="' + p.pic + '" alt="">' : initials(p.name)) + '</span>' +
-        '<span class="rank-name">' + p.name + '</span>' +
-        '<span class="rank-lvl">' + p.level + '</span>' +
-        '<span class="rank-xp" title="' + fmt(p.xp) + ' XP">' + compact(p.xp) + '</span>' +
-      '</div>'
-    ).join('') || '<div class="pt-empty">مفيش لاعبين تانيين لسه.</div>';
-
-    const myRankEl = document.getElementById('myRank');
-    const idx = viewerIsOwner ? -1 : list.findIndex(p => p.name.toLowerCase() === me);
-    if (idx >= 0) {
-      const p = list[idx];
-      myRankEl.style.display = (activeView === 'players') ? '' : 'none';
-      document.getElementById('myNo').textContent = '#' + (idx + 1);
-      document.getElementById('myAva').innerHTML = p.pic ? '<img src="' + p.pic + '" alt="">' : initials(p.name);
-      document.getElementById('myName').textContent = p.name;
-      document.getElementById('myLvl').textContent = 'Lv ' + p.level;
-      const myXpEl = document.getElementById('myXp');
-      myXpEl.textContent = compact(p.xp) + ' XP';
-      myXpEl.title = fmt(p.xp) + ' XP';
-    } else {
-      myRankEl.style.display = 'none';
-    }
-
-    const coinEl = document.getElementById('navCoinValue');
-    if (coinEl && users[Object.keys(users).find(k => k.toLowerCase() === me)]) {
-      const u = users[Object.keys(users).find(k => k.toLowerCase() === me)];
-      const c = Number(u.coins || 0);
-      coinEl.textContent = compact(c);
-      const pill = document.getElementById('navCoinDisplay');
-      if (pill) pill.title = c.toLocaleString('en-US') + ' كوين';
-    }
-  }
-
-  // ── extra tabs: main teams, clans, speedrun ─────────────────────────
-  let usersData = {}, scoresData = null, teamsData = null, clansData = null, speedData = null;
-  let clanFilter = 'all';
-  let activeView = 'players';
-
-  const TEAM_CATS = [
-    { id: 'horror', name: 'الرعب', icon: ICO('pumpkin') },
-    { id: 'action', name: 'الأكشن', icon: ICO('burst') },
-    { id: 'mystery', name: 'الغموض', icon: ICO('detective') },
-    { id: 'thriller', name: 'التشويق', icon: ICO('film') },
-    { id: 'egyptian', name: 'المصري', icon: ICO('vase') }
-  ];
-
-  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
-  function renderTeams() {
-    const grid = document.getElementById('teamsGrid');
-    if (!grid) return;
-    const t = teamsData || {};
-    const list = TEAM_CATS.map(c => ({ ...c, score: Number(t[c.id] || 0) })).sort((a, b) => b.score - a.score);
-    grid.innerHTML = list.map((c, i) =>
-      '<div class="team-card' + (i === 0 ? ' first' : '') + '">' +
-        '<span class="team-icon">' + c.icon + '</span>' +
-        '<span class="team-rank">#' + (i + 1) + (i === 0 ? ' ' + ICO('crown') : '') + '</span>' +
-        '<span class="team-name">' + c.name + '</span>' +
-        '<span class="team-score">' + fmt(c.score) + ' نقطة</span>' +
-      '</div>'
-    ).join('');
-  }
-
-  function renderClans() {
-    const box = document.getElementById('clanRows');
-    if (!box) return;
-    const clans = clansData || {};
-    const ids = Object.keys(clans);
-    if (!ids.length) { box.innerHTML = '<div class="pt-empty">مفيش تيمات لسه. أول تيم يتعمل هيظهر هنا.</div>'; return; }
-    const map = {};
-    ids.forEach(id => {
-      const c = clans[id] || {};
-      map[id] = { id: id, name: c.name || '', owner: c.owner || '', isPublic: c.isPublic === true, members: 0, score: 0 };
-    });
-    Object.keys(usersData || {}).forEach(user => {
-      const joined = (usersData[user] || {}).joined_clans || {};
-      const userScores = (scoresData || {})[user] || {};
-      let userBest = 0;
-      Object.keys(userScores).forEach(quiz => {
-        const attempts = Object.values(userScores[quiz] || {});
-        const scores = attempts.map(a => Number(a && a.score) || 0);
-        if (scores.length) userBest += Math.max.apply(null, scores);
-      });
-      Object.keys(joined).forEach(cid => {
-        if (map[cid]) { map[cid].members += 1; map[cid].score += userBest; }
-      });
-    });
-    let rows = Object.values(map).filter(t => t.name);
-    if (clanFilter === 'public') rows = rows.filter(t => t.isPublic);
-    else if (clanFilter === 'private') rows = rows.filter(t => !t.isPublic);
-    rows.sort((a, b) => b.score - a.score);
-    box.innerHTML = rows.length ? rows.slice(0, 50).map((t, i) =>
-      '<div class="clan-row">' +
-        '<span class="rank-no">' + (i + 1) + '</span>' +
-        '<span class="clan-name">' + esc(t.name) + '<small>' + (t.isPublic ? 'عام' : 'خاص') + (t.owner ? ' • ' + esc(t.owner) : '') + '</small></span>' +
-        '<span class="clan-members">' + t.members + '</span>' +
-        '<span class="clan-score">' + fmt(t.score) + '</span>' +
-      '</div>'
-    ).join('') : '<div class="pt-empty">مفيش تيمات في الفلتر ده.</div>';
-  }
-
-  function renderSpeed() {
-    const box = document.getElementById('speedRows');
-    if (!box) return;
-    const raw = speedData || {};
-    const best = {};
-    Object.keys(raw).forEach(k => {
-      const e = raw[k] || {};
-      const u = String(e.user || '').toLowerCase();
-      if (!u) return;
-      if (isOwnerRecord(u, null)) return;
-      const time = Number(e.time || 0);
-      if (!best[u] || time < best[u].time) best[u] = { user: e.user, quiz: e.quiz || '', time: time };
-    });
-    const list = Object.values(best).sort((a, b) => a.time - b.time).slice(0, 20);
-    box.innerHTML = list.length ? list.map((e, i) =>
-      '<div class="speed-row">' +
-        '<span class="rank-no">' + (i < 3 ? [ICO('trophy-2'),ICO('star-badge'),ICO('medal')][i] : (i + 1)) + '</span>' +
-        '<span class="speed-user">' + esc(e.user) + '</span>' +
-        '<span class="speed-quiz">' + esc(e.quiz) + '</span>' +
-        '<span class="speed-time">' + e.time.toFixed(2) + 's</span>' +
-      '</div>'
-    ).join('') : '<div class="pt-empty">مفيش نتائج سرعة لسه.</div>';
-  }
-
-  function applyView() {
-    ['players','teams','clans','speed'].forEach(v => {
-      const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
-      if (el) el.style.display = (v === activeView) ? '' : 'none';
-    });
-    const pin = document.getElementById('myRank');
-    if (pin && activeView !== 'players') pin.style.display = 'none';
-    if (activeView === 'teams') renderTeams();
-    if (activeView === 'clans') renderClans();
-    if (activeView === 'speed') renderSpeed();
-  }
-
-  document.getElementById('lbTabs').addEventListener('click', e => {
-    const b = e.target.closest('.lb-tab');
-    if (!b) return;
-    document.querySelectorAll('.lb-tab').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    activeView = b.getAttribute('data-view');
-    applyView();
+/* ---------------- helpers ---------------- */
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmt(n){return (Number(n)||0).toLocaleString('en-US');}
+function compact(n){
+  var v=Number(n)||0,a=Math.abs(v),s=function(x){return String(x).replace(/\.0$/,'');};
+  if(a>=1e15)return s((v/1e15).toFixed(1))+'Q';
+  if(a>=1e12)return s((v/1e12).toFixed(1))+'T';
+  if(a>=1e9)return s((v/1e9).toFixed(1))+'B';
+  if(a>=1e6)return s((v/1e6).toFixed(1))+'M';
+  if(a>=1e5)return s((v/1e3).toFixed(0))+'K';
+  return fmt(v);
+}
+function num(n){var v=Number(n)||0;return Math.abs(v)>=1e6?compact(v):fmt(v);}
+function initials(n){n=String(n||'?').replace(/[^A-Za-z0-9\u0600-\u06FF]+/g,' ').trim();if(!n)return '?';
+  var p=n.split(' ').filter(Boolean);
+  return (p.length>1?(p[0].charAt(0)+p[1].charAt(0)):n.slice(0,2)).toUpperCase();}
+function levelOf(xp){return Math.floor((Number(xp)||0)/1000)+1;}
+function lvText(xp){return (lang==='ar'?'\u200Fالمستوى ':'Lv ')+levelOf(xp);}
+function streakText(n){n=Number(n)||0;if(lang!=='ar')return n+(n===1?' win':' wins');
+  if(n===1)return 'فوز واحد'; if(n===2)return 'فوزين متتاليين'; return n+' فوز متتالي';}
+function titleOf(u){var k=u&&u.currentTitle;if(!k)return '';return (TITLES[lang]&&TITLES[lang][k])||TITLES.ar[k]||'';}
+function faceHTML(u,name,cls){
+  var pic=u&&u.profilePic;
+  return '<span class="'+cls+'">'+(pic?'<img src="'+esc(pic)+'" alt="" loading="lazy">':initials(name))+'</span>';
+}
+function ranked(){
+  var u=S.users||{},out=[];
+  Object.keys(u).forEach(function(name){
+    var r=u[name]||{},xp=Number(r.xp||r.totalXP||0)||0;
+    var lname=String(name).toLowerCase();
+    if(OWNER.indexOf(lname)>=0)return;
+    var role=r.role||r.userRole;
+    if(role&&String(role).toLowerCase()==='owner')return;
+    if(!(xp>0))return;
+    out.push({name:name,xp:xp,coins:Number(r.coins||0)||0,streak:Number(r.streak||0)||0,
+              pic:r.profilePic||'',title:titleOf(r),
+              levelText:lvText(xp)});
   });
+  out.sort(function(a,b){return b.xp-a.xp||a.name.localeCompare(b.name);});
+  return out;
+}
+function emptyBlock(kind,cta){
+  return '<div class="lb-empty">'+
+    '<img class="lb-empty-art" src="assets/ui/lb-empty.png" alt="">'+
+    '<h3>'+esc(t('e_'+kind+'_t'))+'</h3>'+
+    '<p>'+esc(t('e_'+kind+'_b'))+'</p>'+
+    '<a class="lb-cta" href="'+(cta||'teams.html')+'">'+esc(t('e_'+kind+'_c'))+'</a>'+
+  '</div>';
+}
 
-  document.getElementById('clanFilter').addEventListener('click', e => {
-    const b = e.target.closest('.lib-chip');
-    if (!b) return;
-    document.querySelectorAll('#clanFilter .lib-chip').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    clanFilter = b.getAttribute('data-filter');
-    renderClans();
+/* ---------------- art maps ---------------- */
+var MEDAL=['lb-medal-gold.png','lb-medal-silver.png','lb-medal-bronze.png'];
+var FRAME=['avatar-frame-gold.png','lb-frame-silver.png','lb-frame-bronze.png'];
+var TROPHY=['lb-trophy-gold.png','lb-trophy-silver.png','lb-trophy-bronze.png'];
+var SLAB=['lb-slab-gold.png','lb-slab-silver.png','lb-slab-bronze.png'];
+var CATS=[['horror','cat_horror'],['action','cat_action'],['mystery','cat_mystery'],['thriller','cat_thriller'],['egyptian','cat_egyptian']];
+
+/* ---------------- podium ---------------- */
+function podHTML(p,rank){
+  var i=rank-1, empty=!p;
+  var name=empty?t('open_spot'):p.name;
+  var h='<div class="pod pod-'+rank+(empty?' is-empty':'')+'">';
+  h+='<span class="pod-sail"></span>';
+  h+='<div class="pod-card">';
+  h+='<img class="pod-trophy" src="assets/ui/'+TROPHY[i]+'" alt="">';
+  h+='<div class="pod-info">';
+  h+='<div class="pod-name"><b>'+esc(name)+'</b>'+(empty?'':'<img src="assets/ui/'+MEDAL[i]+'" alt="">')+'</div>';
+  if(!empty)h+='<div class="pod-xp" dir="ltr">'+num(p.xp)+' XP</div>';
+  h+='<span class="pod-pill">'+esc(t('place'+rank))+'</span>';
+  if(!empty&&p.streak>0)h+='<div class="pod-streak"><img src="assets/ui/pt-stat-streak.png" alt="">'+esc(streakText(p.streak))+'</div>';
+  h+='</div>';
+  h+='<div class="pod-ava">';
+  if(rank===1&&!empty)h+='<img class="pod-crown" src="assets/ui/lb-crown-gold.png" alt="">';
+  h+='<span class="face">'+(empty?'&#8212;':(p.pic?'<img src="'+esc(p.pic)+'" alt="" loading="lazy">':esc(initials(p.name))))+'</span>';
+  h+='<img class="frame" src="assets/ui/'+FRAME[i]+'" alt="">';
+  h+='<span class="pod-badge">'+rank+'</span>';
+  h+='</div></div>';
+  h+='<span class="pod-slab-wrap"><img class="pod-slab" src="assets/ui/'+SLAB[i]+'" alt=""></span>';
+  h+='</div>';
+  return h;
+}
+
+/* ---------------- ranking rows ---------------- */
+function rowHTML(p,rank,isMe){
+  return '<div class="lb-row'+(isMe?' is-me':'')+'" data-name="'+esc(p.name.toLowerCase())+'">'+
+    '<span class="lb-rank">'+rank+'</span>'+
+    '<span class="lb-player">'+faceHTML({profilePic:p.pic},p.name,'lb-pava')+
+      '<span class="lb-pmeta"><span class="lb-pname">'+esc(p.name)+
+        (isMe?'<i class="lb-you">'+esc(t('you'))+'</i>':'')+'</span>'+
+        '<span class="lb-ptitle">'+esc(p.title||p.levelText)+'</span></span></span>'+
+    '<span class="lb-streak'+(p.streak>0?'':' is-zero')+'"><img src="assets/ui/pt-stat-streak.png" alt="">'+esc(p.streak)+'</span>'+
+    '<span class="lb-xp" dir="ltr">'+num(p.xp)+' XP</span>'+
+    '<span class="lb-coins"><img src="assets/ui/coin-gold.png" alt="">'+num(p.coins)+'</span>'+
+  '</div>';
+}
+
+function renderPlayers(){
+  var list=ranked();
+  var podBox=$('#podiumBox'), panel=$('#viewPlayers .lb-panel'), empty=$('#playersEmpty'), load=$('#loading');
+  if(!S.loaded){                       /* first snapshot still on its way: never flash an empty state */
+    if(load)load.style.display='';
+    podBox.style.display='none'; panel.style.display='none';
+    return;
+  }
+  if(load)load.style.display='none';
+  if(!list.length){
+    podBox.style.display='none'; panel.style.display='none';
+    if(!empty){empty=document.createElement('div');empty.id='playersEmpty';$('#viewPlayers').appendChild(empty);}
+    empty.innerHTML=emptyBlock('players','index.html');
+    return;
+  }
+  podBox.style.display=''; panel.style.display='';
+  if(empty)empty.innerHTML='';
+  $('#stage').innerHTML=[1,2,3].map(function(r){return podHTML(list[r-1],r);}).join('');
+  renderRows(list);
+}
+
+function renderRows(list){
+  var box=$('#rows'), q=S.q.trim().toLowerCase(), me=S.me;
+  var meIdx=list.findIndex(function(p){return p.name.toLowerCase()===me;});
+  var mePos=meIdx+1;
+  if(q){
+    var hit=list.map(function(p,i){return {p:p,r:i+1};}).filter(function(o){return o.p.name.toLowerCase().indexOf(q)>=0;});
+    box.innerHTML=hit.length?hit.slice(0,60).map(function(o){return rowHTML(o.p,o.r,o.p.name.toLowerCase()===me);}).join('')
+      :'<div class="lb-empty-row">'+esc(t('no_results'))+'</div>';
+    return;
+  }
+  var out=[], inserted=false;
+  list.slice(3).forEach(function(p,idx){
+    var rank=idx+4, isMe=p.name.toLowerCase()===me;
+    if(isMe&&mePos>5&&inserted)return;                 /* already pinned above */
+    out.push(rowHTML(p,rank,isMe));
+    if(!inserted&&mePos>5&&idx===1){
+      out.push(rowHTML(list[meIdx],mePos,true));        /* the "you" row pinned after rank 5 */
+      inserted=true;
+    }
   });
+  box.innerHTML=out.length?out.join(''):'<div class="lb-empty-row">'+esc(t('no_results'))+'</div>';
+}
 
-  onValue(ref(db, 'users_data'), snap => { usersData = snap.val() || {}; render(usersData); renderClans(); });
-  onValue(ref(db, 'scores'), snap => { scoresData = snap.val() || {}; renderClans(); });
-  onValue(ref(db, 'teams'), snap => { teamsData = snap.val() || {}; renderTeams(); });
-  onValue(ref(db, 'clans'), snap => { clansData = snap.val() || {}; renderClans(); });
-  onValue(ref(db, 'speedrun_scores'), snap => { speedData = snap.val() || {}; renderSpeed(); });
+/* ---------------- teams ---------------- */
+function renderTeams(){
+  var box=$('#teamsBody'), d=S.teams||{};
+  var rows=CATS.map(function(c){return {id:c[0],label:t(c[1]),score:Number(d[c[0]]||0)||0};})
+               .filter(function(r){return r.score>0;})
+               .sort(function(a,b){return b.score-a.score;});
+  if(!rows.length){box.innerHTML=emptyBlock('teams','teams.html');return;}
+  box.innerHTML='<div class="lb-sec-title"><span>'+esc(t('teams_title'))+'</span></div>'+
+    '<div class="lb-team-grid">'+rows.map(function(r,i){
+      var art=i===0?'lb-trophy-gold.png':(i===1?'lb-trophy-silver.png':(i===2?'lb-trophy-bronze.png':'lb-medal-gold.png'));
+      return '<div class="lb-team'+(i===0?' is-top':'')+'">'+
+        '<img src="assets/ui/'+art+'" alt="">'+
+        '<small>#'+(i+1)+'</small>'+
+        '<b>'+esc(r.label)+'</b>'+
+        '<span>'+num(r.score)+'</span>'+
+      '</div>';
+    }).join('')+'</div>';
+}
+
+/* ---------------- clans ---------------- */
+function renderClans(){
+  var box=$('#clansBody'), raw=S.clans||{}, users=S.users||{};
+  var ids=Object.keys(raw).filter(function(id){return raw[id]&&raw[id].name;});
+  if(!ids.length){box.innerHTML=emptyBlock('clans','teams.html');return;}
+  var map={};
+  ids.forEach(function(id){
+    var c=raw[id]||{};
+    map[id]={id:id,name:c.name||'',owner:c.owner||'',isPublic:c.isPublic===true,members:0,score:0};
+  });
+  Object.keys(users).forEach(function(un){
+    var u=users[un]||{},joined=u.joined_clans||{},scores=(S.scores||{})[un]||{};
+    var best=0;
+    Object.keys(scores).forEach(function(quiz){
+      var att=scores[quiz]||{};
+      Object.keys(att).forEach(function(k){best=Math.max(best,Number(att[k]&&att[k].score)||0);});
+    });
+    Object.keys(joined).forEach(function(cid){if(map[cid]){map[cid].members++;map[cid].score+=best;}});
+  });
+  var rows=Object.keys(map).map(function(k){return map[k];});
+  if(S.clan==='public')rows=rows.filter(function(r){return r.isPublic;});
+  else if(S.clan==='private')rows=rows.filter(function(r){return !r.isPublic;});
+  rows.sort(function(a,b){return b.score-a.score;});
+  var chips='<div class="lb-chips">'+
+    [['all','filter_all'],['public','filter_public'],['private','filter_private']].map(function(c){
+      return '<button class="lb-chip'+(S.clan===c[0]?' is-active':'')+'" data-clan="'+c[0]+'" type="button">'+esc(t(c[1]))+'</button>';
+    }).join('')+'</div>';
+  var body=rows.length?rows.slice(0,50).map(function(r,i){
+      return '<div class="lb-row lb-srow lb-mini">'+
+        '<span class="lb-rank">'+(i+1)+'</span>'+
+        '<span class="lb-pmeta"><span class="lb-pname">'+esc(r.name)+'</span>'+
+          '<span class="lb-ptitle">'+esc(r.isPublic?t('is_public'):t('is_private'))+(r.owner?' • '+esc(r.owner):'')+'</span></span>'+
+        '<span class="lb-coins" dir="ltr">'+r.members+'</span>'+
+        '<span class="lb-xp" dir="ltr">'+num(r.score)+'</span>'+
+      '</div>';
+    }).join(''):'<div class="lb-empty-row">'+esc(t('no_results'))+'</div>';
+  box.innerHTML='<div class="lb-sec-title"><span>'+esc(t('clans_title'))+'</span></div>'+chips+
+    '<div class="lb-panel"><div class="lb-head lb-mini">'+
+      '<span>'+esc(t('th_rank'))+'</span><span>'+esc(t('th_clan'))+'</span>'+
+      '<span>'+esc(t('th_members'))+'</span><span>'+esc(t('th_points'))+'</span>'+
+    '</div>'+body+'</div>';
+}
+
+/* ---------------- speed ---------------- */
+function renderSpeed(){
+  var box=$('#speedBody'), raw=S.speed||{}, best={};
+  Object.keys(raw).forEach(function(k){
+    var e=raw[k]||{},u=String(e.user||'').trim();
+    if(!u||OWNER.indexOf(u.toLowerCase())>=0)return;
+    var time=Number(e.time||0);
+    if(!(time>0))return;
+    var key=u.toLowerCase();
+    if(!best[key]||time<best[key].time)best[key]={user:u,quiz:e.quiz||'',time:time};
+  });
+  var rows=Object.keys(best).map(function(k){return best[k];}).sort(function(a,b){return a.time-b.time;}).slice(0,20);
+  if(!rows.length){box.innerHTML=emptyBlock('speed','index.html');return;}
+  box.innerHTML='<div class="lb-sec-title"><span>'+esc(t('speed_title'))+'</span></div>'+
+    '<div class="lb-panel"><div class="lb-head lb-mini">'+
+      '<span>'+esc(t('th_rank'))+'</span><span>'+esc(t('th_player'))+'</span>'+
+      '<span>'+esc(t('th_quiz'))+'</span><span>'+esc(t('th_time'))+'</span>'+
+    '</div>'+rows.map(function(r,i){
+      return '<div class="lb-row lb-srow lb-mini">'+
+        '<span class="lb-rank">'+(i+1)+'</span>'+
+        '<span class="lb-player">'+faceHTML({},r.user,'lb-pava')+
+          '<span class="lb-pmeta"><span class="lb-pname">'+esc(r.user)+'</span></span></span>'+
+        '<span class="lb-squiz">'+esc(String(r.quiz).toUpperCase())+'</span>'+
+        '<span class="lb-time" dir="ltr">'+r.time.toFixed(1)+'s</span>'+
+      '</div>';
+    }).join('')+'</div>';
+}
+
+/* ---------------- me chip ---------------- */
+function renderMe(){
+  var users=S.users||{}, key=null;
+  Object.keys(users).forEach(function(k){if(k.toLowerCase()===S.me)key=k;});
+  var u=key?users[key]:null;
+  var ava=$('#meAva'), name=$('#meName'), lv=$('#meLv'), coins=$('#meCoins'), xp=$('#meXp');
+  if(!u){
+    ava.innerHTML=''; ava.textContent=(lang==='ar'?'؟':'?');
+    name.textContent=t('guest'); name.removeAttribute('data-i18n');
+    lv.textContent=''; coins.textContent='0'; xp.textContent='0';
+    $('#meChip').setAttribute('href','index.html');
+    return;
+  }
+  ava.innerHTML=u.profilePic?'<img src="'+esc(u.profilePic)+'" alt="">':esc(initials(key));
+  name.textContent=key;
+  lv.textContent=lvText(u.xp);
+  coins.textContent=num(u.coins);
+  xp.textContent=num(u.xp);
+  $('#meChip').setAttribute('href','profile.html');
+}
+
+/* ---------------- shell: language + theme ---------------- */
+function applyLang(){
+  var dir=lang==='ar'?'rtl':'ltr';
+  document.documentElement.lang=lang;
+  document.documentElement.dir=dir;
+  $$('[data-i18n]').forEach(function(el){var k=el.getAttribute('data-i18n');if(T[lang][k]||T.ar[k])el.textContent=t(k);});
+  $$('[data-i18n-ph]').forEach(function(el){el.setAttribute('placeholder',t(el.getAttribute('data-i18n-ph')));});
+  $('#langLabel').textContent=lang==='ar'?'EN':'ع';
+  renderAll();
+}
+
+function applyTheme(mode){
+  document.documentElement.setAttribute('data-theme',mode);
+  $('#themeIco').style.setProperty('--i',"url('assets/ui/lb-ico-"+(mode==='dark'?'sun':'moon')+".png')");
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',mode==='dark'?'#0B0D14':'#F3F1FD');
+  try{localStorage.setItem('pt_theme',mode);}catch(e){}
+}
+
+function renderAll(){
+  renderMe();
+  renderPlayers();
+  renderTeams();
+  renderClans();
+  renderSpeed();
+  showView(S.view);
+}
+
+function showView(v){
+  S.view=v;
+  ['players','teams','clans','speed'].forEach(function(k){
+    var el=$('#view'+k.charAt(0).toUpperCase()+k.slice(1));
+    if(el)el.classList.toggle('is-on',k===v);
+  });
+  $$('.lb-tab').forEach(function(b){
+    var on=b.getAttribute('data-view')===v;
+    b.classList.toggle('is-active',on);
+    b.setAttribute('aria-selected',on?'true':'false');
+  });
+}
+
+/* ---------------- wiring ---------------- */
+S.me=(localStorage.getItem('loggedInUser')||'').trim().toLowerCase();
+
+$$('.lb-tab').forEach(function(b){
+  b.addEventListener('click',function(){showView(b.getAttribute('data-view'));});
+});
+
+$$('.lb-q').forEach(function(inp){
+  inp.addEventListener('input',function(){
+    S.q=inp.value||'';
+    $$('.lb-q').forEach(function(o){if(o!==inp)o.value=S.q;});
+    if(S.view!=='players')showView('players');
+    renderRows(ranked());
+  });
+});
+
+$('#clansBody').addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.lb-chip'):null;
+  if(!b)return;
+  S.clan=b.getAttribute('data-clan');
+  renderClans();
+});
+
+$('#collapseBtn').addEventListener('click',function(){
+  var app=$('#app');
+  app.classList.toggle('is-collapsed');
+  try{localStorage.setItem('pt_collapsed',app.classList.contains('is-collapsed')?'1':'0');}catch(e){}
+});
+
+$('#themeBtn').addEventListener('click',function(){
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+});
+
+$('#langBtn').addEventListener('click',function(){
+  lang=lang==='ar'?'en':'ar';
+  try{localStorage.setItem('pt_lang',lang);}catch(e){}
+  applyLang();
+});
+
+/* ---------------- boot ---------------- */
+var FB={apiKey:"AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",authDomain:"quiz-hub-app-f4cd0.firebaseapp.com",
+  databaseURL:"https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com",projectId:"quiz-hub-app-f4cd0",
+  storageBucket:"quiz-hub-app-f4cd0.firebasestorage.app",messagingSenderId:"282772179392",
+  appId:"1:282772179392:web:64646d757592b29ff3a025"};
+
+function fail(){
+  S.loaded=true;
+  $('#offlineBox').classList.add('is-on');
+  renderAll();
+}
+
+function boot(){
+  import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js').then(function(A){
+    return import('https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js').then(function(D){
+      var app=A.getApps().length?A.getApp():A.initializeApp(FB);
+      var db=D.getDatabase(app);
+      D.onValue(D.ref(db,'users_data'),function(s){
+        S.users=s.val()||{}; S.loaded=true;
+        $('#offlineBox').classList.remove('is-on');
+        renderMe(); renderPlayers(); renderClans();
+      },function(){fail();});
+      D.onValue(D.ref(db,'teams'),function(s){S.teams=s.val()||{};renderTeams();},function(){});
+      D.onValue(D.ref(db,'clans'),function(s){S.clans=s.val()||{};renderClans();},function(){});
+      D.onValue(D.ref(db,'scores'),function(s){S.scores=s.val()||{};},function(){});
+      D.onValue(D.ref(db,'speedrun_scores'),function(s){S.speed=s.val()||{};renderSpeed();},function(){});
+    });
+  }).catch(fail);
+}
+
+/* ---------------- start ---------------- */
+applyTheme(localStorage.getItem('pt_theme')==='light'?'light':'dark');
+if(localStorage.getItem('pt_collapsed')==='1')$('#app').classList.add('is-collapsed');
+applyLang();
+boot();
+})();
 </script>
-<script type="module" src="theme-engine.js"></script>
-<script src="pwa-manager.js" defer></script>
 </body>
 </html>
