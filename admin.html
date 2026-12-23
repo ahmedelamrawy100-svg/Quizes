@@ -27,6 +27,10 @@
 
 <!-- PWA Styles -->
 <link rel="stylesheet" href="pwa-native.css">
+<!-- Control deck (server strip, KPI cards, user table, interventions, console) -->
+<link rel="stylesheet" href="assets/ui/ops-deck.css">
+<script src="assets/ui/pt-mode.js"></script>
+<script src="assets/ui/ops-deck.js" defer></script>
 <style>
   :root {
     --bg-1: #0B0D14; --bg-2: #131724; --bg-3: #000000;
@@ -153,9 +157,10 @@
   }
   .nav-item:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
   .nav-item.active {
-    background: rgba(124, 58, 237, 0.16);
-    color: #fff; border-color: var(--primary);
-    border-inline-end: 3px solid var(--primary);
+    /* fill only: no ring, no edge bar */
+    background: rgba(124, 58, 237, 0.20);
+    color: #fff; border-color: transparent;
+    border-inline-end: 0 solid transparent;
   }
   .nav-icon { font-size: 18px; flex-shrink: 0; }
   .nav-label { flex: 1; }
@@ -443,7 +448,38 @@
   .access-denied a { color: var(--primary-light); }
   .data-table th, .data-table td { text-align: start; }
 
+  /* light theme: the page chrome follows the theme (the header used to stay dark) */
+  body.light-mode .nav-item.active { color: #4C1D95; background: rgba(124, 58, 237, 0.16); }
+  body.light-mode .admin-header { background: rgba(255, 255, 255, .94); }
+  body.light-mode .admin-sidebar { background: rgba(255, 255, 255, .74); }
+  body.light-mode .admin-main { background: rgba(248, 246, 253, .6); }
+
+  /* control deck: the server strip and the console sit inside the viewport,
+     so the scrolling column starts below the strip and stops above the console */
+  .admin-layout { min-height: calc(100vh - 150px); }
+  .admin-main { max-height: calc(100vh - 150px); padding-bottom: 58px; }
+  #tab-control .page-sub { margin-bottom: 14px; }
+  @media (max-width: 640px) {
+    /* the tab strip wraps instead of clipping, and the console stops covering content */
+    .admin-sidebar { flex-wrap: wrap; }
+    .sidebar-nav { flex-wrap: wrap; padding-inline-end: 10px; }
+    .nav-item { flex: 0 0 auto; }
+    .ptd-console { position: static; margin-top: 8px; }
+    .admin-main { padding-bottom: 16px; }
+    .admin-header { padding: 8px 12px; gap: 8px; }
+    .brand-title { font-size: 14px; }
+    .brand-sub { display: none; }
+    .ptd-head-mid { flex: 1 1 auto; order: 0; margin-inline-start: 8px; }
+    .ptd-head-owner { font-size: 10px; }
+    .header-actions { order: 1; }
+    .ptd-head-title { font-size: 12.5px; }
+    .header-actions { width: 100%; justify-content: flex-start; gap: 6px; }
+    .h-btn { padding: 7px 10px; font-size: 12px; }
+    .ptd-clock { font-size: 10px; padding: 5px 7px; }
+    .ptd-bell { width: 32px; height: 30px; }
+  }
   @media (max-width: 900px) {
+    .admin-main { max-height: none; }
     .nav-label { display: inline; font-size: 12px; }
     .nav-icon { display: none; }
     .nav-item { padding: 9px 12px; gap: 6px; }
@@ -467,6 +503,9 @@
   <symbol id="ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/></symbol>
   <symbol id="ico-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
   <symbol id="ico-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></symbol>
+  <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="ico-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="ico-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="ico-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
 </svg>
 
@@ -489,12 +528,30 @@
         <div class="brand-sub">QUIZ HUB MODERATION</div>
       </div>
     </div>
+    <div class="ptd ptd-head-mid">
+      <div class="ptd-head-owner"><i class="ptd-dot on" style="width:7px;height:7px"></i>
+        <span data-ar="المالك" data-en="Owner">المالك</span>: <b id="deckOwnerName">—</b>
+        <span class="tag" id="deckOwnerTag">(ADMIN OWNER)</span>
+      </div>
+      <div class="ptd-head-title" data-ar="لوحة تحكم المطورين والمسؤولين" data-en="Developer &amp; admin control">لوحة تحكم المطورين والمسؤولين</div>
+      <div class="ptd-head-sub">ADMIN CONTROL • ADMIN CONTROL</div>
+    </div>
     <div class="header-actions">
+      <button class="ptd-lang" id="deckLang" data-ptd-lang type="button" aria-label="EN / ع"></button>
+      <button class="ptd-bell" id="deckBell" type="button" title="الإشعارات">
+        <svg class="ico" aria-hidden="true"><use href="#ico-bell"></use></svg>
+        <span class="badge" id="deckBellBadge" style="display:none">0</span>
+      </button>
+      <span class="ptd-clock"><svg class="ico" style="width:13px;height:13px" aria-hidden="true"><use href="#ico-clock"></use></svg><span id="deckClock">--:--:--</span> UTC</span>
+      <button class="h-btn" id="deckLockLog" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-lock"></use></svg><span data-ar="سجل الأقفال" data-en="Lock log">سجل الأقفال</span></button>
       <button class="h-btn" onclick="window.toggleTheme()" id="themeBtn" title="تبديل الثيم"></button>
-      <a href="index.html" class="h-btn"><svg class="ico" aria-hidden="true"><use href="#ico-home"></use></svg>الرئيسية</a>
-      <button class="h-btn" onclick="window.logout()"><svg class="ico" aria-hidden="true"><use href="#ico-out"></use></svg>خروج</button>
+      <a href="index.html" class="h-btn"><svg class="ico" aria-hidden="true"><use href="#ico-home"></use></svg><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a>
+      <button class="h-btn" onclick="window.logout()"><svg class="ico" aria-hidden="true"><use href="#ico-out"></use></svg><span data-ar="خروج" data-en="Logout">خروج</span></button>
     </div>
   </header>
+
+  <!-- server status strip + restricted-access banner -->
+  <div class="ptd" style="padding:0 20px"><div id="ptdStrip" class="ptd-strip"></div></div>
 
   <div class="admin-layout">
 
@@ -507,35 +564,43 @@
         </div>
       </div>
       <nav class="sidebar-nav">
-        <button class="nav-item active" onclick="window.switchTab('overview', this)">
-          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-grid"></use></svg></span><span class="nav-label">نظرة عامة</span>
+        <button class="nav-item active" onclick="window.switchTab('control', this)">
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-shield"></use></svg></span><span class="nav-label" data-ar="غرفة التحكم" data-en="Control deck">غرفة التحكم</span>
+        </button>
+        <button class="nav-item" onclick="window.switchTab('overview', this)">
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-grid"></use></svg></span><span class="nav-label" data-ar="نظرة عامة" data-en="Overview">نظرة عامة</span>
         </button>
         <button class="nav-item" onclick="window.switchTab('players', this)">
-          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-users"></use></svg></span><span class="nav-label">إدارة اللاعبين</span>
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-users"></use></svg></span><span class="nav-label" data-ar="إدارة اللاعبين" data-en="Players">إدارة اللاعبين</span>
         </button>
         <button class="nav-item" onclick="window.switchTab('moderation', this)">
-          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-edit"></use></svg></span><span class="nav-label">مراجعة المحتوى</span>
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-edit"></use></svg></span><span class="nav-label" data-ar="مراجعة المحتوى" data-en="Moderation">مراجعة المحتوى</span>
         </button>
         <button class="nav-item" onclick="window.switchTab('tickets', this)">
-          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-ticket"></use></svg></span><span class="nav-label">الدعم والبلاغات</span>
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-ticket"></use></svg></span><span class="nav-label" data-ar="الدعم والبلاغات" data-en="Support &amp; reports">الدعم والبلاغات</span>
           <span class="nav-badge" id="ticketsBadge" style="display:none;">0</span>
         </button>
         <button class="nav-item" onclick="window.switchTab('admin-messages', this)">
-          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-chat"></use></svg></span><span class="nav-label">رسائل الإدارة</span>
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-chat"></use></svg></span><span class="nav-label" data-ar="رسائل الإدارة" data-en="Admin chat">رسائل الإدارة</span>
         </button>
         <button class="nav-item" onclick="window.switchTab('player-inbox', this)">
-          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-inbox"></use></svg></span><span class="nav-label">رسائل اللاعبين</span>
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-inbox"></use></svg></span><span class="nav-label" data-ar="رسائل اللاعبين" data-en="Player inbox">رسائل اللاعبين</span>
         </button>
         <button class="nav-item" onclick="window.switchTab('my-log', this)">
-          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-list"></use></svg></span><span class="nav-label">سجل إجراءاتي</span>
+          <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-list"></use></svg></span><span class="nav-label" data-ar="سجل إجراءاتي" data-en="My log">سجل إجراءاتي</span>
         </button>
       </nav>
     </aside>
 
     <main class="admin-main">
 
+      <!-- ========== Control deck (reference dashboard) ========== -->
+      <div id="tab-control" class="tab-pane active">
+        <div id="ptdDeck"></div>
+      </div>
+
       <!-- ========== Overview ========== -->
-      <div id="tab-overview" class="tab-pane active">
+      <div id="tab-overview" class="tab-pane">
         <div class="page-title"> نظرة عامة</div>
         <div class="page-sub">حالة الموقع دلوقتي (رقم للعلم بس — التعديل شغل الأونر)</div>
 
@@ -563,6 +628,17 @@
         <div class="page-sub">تحذير • حظر • طرد • توثيق • مراسلة (بدون ترقية رتب ولا تعديل XP)</div>
 
         <input type="text" class="search-box" id="playerSearch" placeholder="ابحث باسم اللاعب..." oninput="window.renderPlayers()">
+
+        <div class="ptd" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">
+          <button class="ptd-mini" type="button" onclick="window.PTDeck && window.PTDeck.csv()">
+            <svg class="ptd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span data-ar="تصدير الجدول CSV" data-en="Export table CSV">تصدير الجدول CSV</span>
+          </button>
+          <button class="ptd-mini" type="button" onclick="window.PTDeck && window.PTDeck.refresh()">
+            <svg class="ptd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+            <span data-ar="تحديث فوري" data-en="Live refresh">تحديث فوري</span>
+          </button>
+        </div>
 
         <div id="playersListBox">
           <div class="empty-state">جاري التحميل...</div>
@@ -683,6 +759,9 @@
 
 <div id="toast-container"></div>
 
+<!-- timestamped console strip -->
+<div id="ptdConsole" class="ptd ptd-console"></div>
+
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal-box">
     <button class="modal-close" onclick="window.closeModal()" aria-label="إغلاق">&times;</button>
@@ -729,6 +808,12 @@
   };
 
   window.toggleTheme = () => {
+    if (window.PTMode && window.PTMode.toggle) {
+      const mode = window.PTMode.toggle();
+      localStorage.setItem('adminTheme', mode);
+      document.getElementById('themeBtn').textContent = '';
+      return;
+    }
     const isLight = document.body.classList.toggle('light-mode');
     document.getElementById('themeBtn').textContent = '';
     localStorage.setItem('adminTheme', isLight ? 'light' : 'dark');
@@ -767,6 +852,7 @@
     document.getElementById('tab-' + key)?.classList.add('active');
 
     if (key === 'overview') loadOverview();
+    if (key === 'control' && window.PTDeck) window.PTDeck.refresh();
     if (key === 'players') renderPlayers();
     if (key === 'moderation') renderModeration();
     if (key === 'tickets') renderTickets();
@@ -778,13 +864,13 @@
   /* ===== Access Check ===== */
   async function checkAccess() {
     try {
-      const isOwner = currentUser.toLowerCase() === 'ahmed';
       const [adminSnap, roleSnap] = await Promise.all([
         get(ref(db, 'roles/admins/' + currentUser)),
         get(ref(db, 'roles/users/' + currentUser))
       ]);
-      const role = roleSnap.val();
-      const isAdmin = isOwner || adminSnap.exists() || (window.NFRoles && window.NFRoles.has(roleSnap.val(), 'Admin'));
+      const role = roleSnap.exists() ? roleSnap.val() : '';
+      const isOwner = (window.NFRoles && typeof window.NFRoles.isOwner === 'function') ? window.NFRoles.isOwner(role) : String(role || '').split(',').some(r => r.trim().toLowerCase() === 'owner');
+      const isAdmin = isOwner || adminSnap.exists() || (window.NFRoles && window.NFRoles.has(role, 'Admin'));
 
       if (!isAdmin) {
         document.getElementById('accessDenied').classList.add('show');
@@ -793,7 +879,11 @@
 
       document.getElementById('adminPanel').classList.add('show');
       document.getElementById('adminName').textContent = currentUser;
-      document.getElementById('adminRole').textContent = isOwner ? 'Owner' : 'Admin';
+      /* show every rank the account holds, not one label */
+      const roleSet = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(role)) : [];
+      if (isOwner && !roleSet.some(r => r.toLowerCase() === 'owner')) roleSet.unshift('Owner');
+      if (adminSnap.exists() && !roleSet.some(r => r.toLowerCase() === 'admin')) roleSet.push('Admin');
+      document.getElementById('adminRole').textContent = roleSet.length ? roleSet.join(' · ') : 'Admin';
 
       get(ref(db, 'users_data/' + currentUser + '/profilePic')).then(s => {
         if (s.exists()) document.getElementById('adminAvatar').innerHTML = `<img src="${s.val()}">`;
@@ -801,6 +891,7 @@
       });
 
       loadOverview();
+      startDeck();
       // Badge listener للتذاكر
       onValue(ref(db, 'support_tickets'), (snap) => {
         const data = snap.val() || {};
@@ -813,6 +904,62 @@
       console.error(e);
       document.getElementById('accessDenied').classList.add('show');
     }
+  }
+
+  /* ========== CONTROL DECK (server strip, KPIs, user table, interventions, console) ========== */
+  function startDeck() {
+    if (!window.PTDeck) { setTimeout(startDeck, 300); return; }
+
+    const ownerName = document.getElementById('deckOwnerName');
+    if (ownerName) ownerName.textContent = currentUser;
+    const ownerTag = document.getElementById('deckOwnerTag');
+    if (ownerTag) ownerTag.textContent = (currentUser.toLowerCase() === 'ahmed') ? '(ADMIN OWNER)' : '(ADMIN) ';
+
+    window.PTDeck.init({
+      page: 'admin', user: currentUser,
+      role: (currentUser.toLowerCase() === 'ahmed') ? 'Owner' : 'Admin',
+      fb: { db, ref, get, set, update, push, remove },
+      toast: window.toast,
+      openModal: window.openModal,
+      closeModal: window.closeModal,
+      log: logAction
+    });
+
+    // UTC clock
+    const clock = document.getElementById('deckClock');
+    const tick = () => {
+      if (!clock) return;
+      const d = new Date();
+      clock.textContent = [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]
+        .map(v => String(v).padStart(2, '0')).join(':');
+    };
+    tick(); setInterval(tick, 1000);
+
+    // Bell: unread system notifications for this admin
+    const badge = document.getElementById('deckBellBadge');
+    onValue(ref(db, 'user_notifications/' + currentUser), (snap) => {
+      const list = Object.values(snap.val() || {});
+      const unread = list.filter(x => x && !x.read).length;
+      if (badge) { badge.style.display = unread ? 'grid' : 'none'; badge.textContent = unread > 99 ? '99+' : unread; }
+    });
+    document.getElementById('deckBell')?.addEventListener('click', async () => {
+      const snap = await get(ref(db, 'user_notifications/' + currentUser));
+      const list = Object.values(snap.val() || {}).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 25);
+      window.openModal('الإشعارات', list.length ? list.map(n =>
+        `<div class="list-item"><div class="list-item-content"><div class="list-item-title">${n.title || 'إشعار'}</div>` +
+        `<div style="font-size:12px;color:var(--text-2)">${n.message || ''}</div></div></div>`).join('')
+        : '<div class="empty-state">مفيش إشعارات</div>');
+    });
+
+    // Lock log: security-relevant admin actions
+    document.getElementById('deckLockLog')?.addEventListener('click', async () => {
+      const snap = await get(ref(db, 'admin_logs'));
+      const all = Object.values(snap.val() || {}).sort((a, b) => (b.time || 0) - (a.time || 0));
+      const rows = all.filter(l => /lock|ban|kick|dev_edit|delete|clear|event|promo/i.test(l.action || '')).slice(0, 30);
+      window.openModal('سجل الأقفال', rows.length ? `<table class="data-table"><thead><tr><th>الوقت</th><th>الأدمن</th><th>الإجراء</th><th>الهدف</th></tr></thead><tbody>` +
+        rows.map(l => `<tr><td style="direction:ltr;text-align:start">${new Date(l.time || 0).toLocaleString('en-GB')}</td><td>${l.admin || ''}</td><td style="direction:ltr;text-align:start">${l.action || ''}</td><td style="direction:ltr;text-align:start">${l.target || ''}</td></tr>`).join('') +
+        '</tbody></table>' : '<div class="empty-state">مفيش سجلات</div>');
+    });
   }
 
   /* ========== OVERVIEW ========== */
