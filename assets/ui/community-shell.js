@@ -10,8 +10,8 @@
   var guest = !me || me === 'زائر' || me === 'unknown';
 
   var L = {
-    ar: { home: 'رجوع للرئيسية', level: 'المستوى', coins: 'كوينز', friends: 'أصدقاء', me: 'أنت', guest: 'زائر', theme: 'الوضع', lang: 'EN' },
-    en: { home: 'Back to home', level: 'Level', coins: 'Coins', friends: 'Friends', me: 'You', guest: 'Guest', theme: 'Theme', lang: 'ع' }
+    ar: { home: 'رجوع للرئيسية', level: 'المستوى', coins: 'كوينز', friends: 'أصدقاء', me: 'أنت', guest: 'زائر', signin: 'سجّل دخولك', theme: 'الوضع', lang: 'EN' },
+    en: { home: 'Back to home', level: 'Level', coins: 'Coins', friends: 'Friends', me: 'You', guest: 'Guest', signin: 'Sign in', theme: 'Theme', lang: 'ع' }
   };
   function lang() { return localStorage.getItem('lang') === 'en' ? 'en' : 'ar'; }
   function t(k) { return (L[lang()] || L.ar)[k]; }
@@ -59,15 +59,19 @@
         '<img src="pic/Logo.png" alt="">' +
         '<span><b>Plot Twist</b><small>Community &amp; Inbox</small></span>' +
       '</a>' +
-      '<div class="cm-stats">' +
+      /* a guest has no level, coins or friends: the stat row would be three zeros
+         standing in for a record that does not exist, so it is not drawn at all */
+      (guest ? '' : '<div class="cm-stats">' +
         '<span class="cm-stat cm-stat--violet"><img src="assets/ui/pt-level-ring.png" alt=""><b>' + levelOf(u) + '</b><small>' + t('level') + '</small></span>' +
         '<span class="cm-stat cm-stat--gold" id="cmCoins"><img src="assets/ui/coin-gold.png" alt=""><b>0</b><small>' + t('coins') + '</small></span>' +
         '<span class="cm-stat"><img src="assets/ui/lb-ico-chart.png" alt=""><b id="cmFriends">' + (state.friends || 0) + '</b><small>' + t('friends') + '</small></span>' +
-      '</div>' +
-      '<div class="cm-me">' +
-        '<img src="' + avOf(u) + '" alt="" id="cmMeAv">' +
-        '<span><b>' + (name || t('guest')) + '</b><span>' + t('me') + '</span></span>' +
-      '</div>' +
+      '</div>') +
+      (guest
+        ? '<a class="cm-me" href="index.html?signin=1" style="text-decoration:none;color:inherit;"><span><b>' + t('guest') + '</b><span>' + t('signin') + '</span></span></a>'
+        : '<div class="cm-me">' +
+            '<img src="' + avOf(u) + '" alt="" id="cmMeAv">' +
+            '<span><b>' + (name || t('guest')) + '</b><span>' + t('me') + '</span></span>' +
+          '</div>') +
       '<div class="cm-tools">' +
         '<a class="cm-tool" href="index.html" title="' + t('home') + '"><img src="assets/ui/lb-ico-chev-left.png" alt=""></a>' +
         '<button class="cm-tool" id="cmLangBtn" type="button">' + t('lang') + '</button>' +
