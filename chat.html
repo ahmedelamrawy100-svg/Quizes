@@ -182,22 +182,25 @@
 <script src="pt-icons.js"></script>
 <script type="module" src="features/wa-chat.js"></script>
 <script type="module">
-  var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-  if (u) {
-    var s = document.createElement('script');
-    s.type = 'module';
-    s.textContent = [
-      "import { db, ref, onValue } from './firebase-shared.js';",
-      "var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();",
-      "if (u) { onValue(ref(db, 'users_data/' + u + '/coins'), function (snap) {",
-      "  var n = Number(snap.val()) || 0;",
-      "  var el = document.getElementById('navCoinValue');",
-      "  if (el) el.textContent = (n >= 1e12 ? (n / 1e12).toFixed(0) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(0) + 'B' : n >= 1e4 ? (n / 1e3).toFixed(0) + 'K' : n.toLocaleString('en-US'));",
-      "  var pill = document.getElementById('navCoinDisplay');",
-      "  if (pill) pill.title = n.toLocaleString('en-US') + ' coins';",
-      "}); }"
-    ].join('\n');
-    document.body.appendChild(s);
+  // real coin balance in the header pill (the old injected-module version never ran)
+  import { db, ref, onValue } from './firebase-shared.js';
+  const u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  const el = document.getElementById('navCoinValue');
+  const pill = document.getElementById('navCoinDisplay');
+  const compact = (n) => {
+    const v = Number(n) || 0, a = Math.abs(v), trim = (x) => String(x).replace(/\.0$/, '');
+    if (a >= 1e15) return trim((v / 1e15).toFixed(1)) + 'Q';
+    if (a >= 1e12) return trim((v / 1e12).toFixed(1)) + 'T';
+    if (a >= 1e9) return trim((v / 1e9).toFixed(1)) + 'B';
+    if (a >= 1e4) return trim((v / 1e3).toFixed(1)) + 'K';
+    return v.toLocaleString('en-US');
+  };
+  if (u && el) {
+    onValue(ref(db, 'users_data/' + u + '/coins'), (snap) => {
+      const n = Number(snap.val()) || 0;
+      el.textContent = compact(n);
+      if (pill) pill.title = n.toLocaleString('en-US') + ' coins';
+    });
   }
 </script>
 <script src="pwa-manager.js" defer></script>

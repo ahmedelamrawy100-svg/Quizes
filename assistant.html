@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>مساعد Plot Twist</title>
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet"></noscript>
 <meta name="theme-color" content="#0B0D14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -137,7 +138,7 @@
 
 <div class="pt-topbar">
   <a class="pt-back" href="index.html" id="backBtn">رجوع للرئيسية</a>
-  <a class="pt-coin" href="shop.html" title="الكوينز"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><span>0</span></a>
+  <a class="pt-coin" href="shop.html" title="الكوينز"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><span id="navCoinValue">0</span></a>
   <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
 </div>
 
@@ -534,6 +535,33 @@
   window.onload = () => {
     applyLanguage();
   };
+</script>
+
+<script type="module">
+  // رصيد الكوينز الحقيقي في الهيدر
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+  const app = getApps().length ? getApp() : initializeApp(cfg);
+  const db = getDatabase(app);
+  const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  const el = document.getElementById('navCoinValue');
+  const pill = el ? el.closest('.pt-coin') : null;
+  const compact = (n) => {
+    const v = Number(n) || 0, a = Math.abs(v), trim = (s) => String(s).replace(/\.0$/, '');
+    if (a >= 1e15) return trim((v / 1e15).toFixed(1)) + 'Q';
+    if (a >= 1e12) return trim((v / 1e12).toFixed(1)) + 'T';
+    if (a >= 1e9) return trim((v / 1e9).toFixed(1)) + 'B';
+    if (a >= 1e4) return trim((v / 1e3).toFixed(1)) + 'K';
+    return v.toLocaleString('en-US');
+  };
+  if (me && el) {
+    onValue(ref(db, 'users_data/' + me + '/coins'), (snap) => {
+      const n = Number(snap.val()) || 0;
+      el.textContent = compact(n);
+      if (pill) pill.title = n.toLocaleString('en-US') + ' coins';
+    });
+  }
 </script>
 <script type="module" src="notifications.js"></script>
 <script src="pwa-manager.js" defer></script>
