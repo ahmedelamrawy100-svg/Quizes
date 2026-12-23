@@ -763,18 +763,40 @@ function openNode(path, btn) {
       <button class="btn btn-sm" type="button" data-x="export">تصدير JSON</button>
       <button class="btn btn-sm btn-danger" type="button" data-x="del">امسح العنصر ده</button>
     </div>` : '';
-  if (typeof val === 'object' && !Array.isArray(val)) {
+  const isObjV = (v) => v !== null && typeof v === 'object';
+  if (isObjV(val) && !Array.isArray(val)) {
     const keys = Object.keys(val);
-    html += `<div class="list-box" style="max-height:520px"><table class="data-table"><thead><tr><th>الاسم</th><th>القيمة</th><th></th></tr></thead><tbody>` +
-      keys.map(k => `<tr><td>${esc(k)}</td><td>${esc(preview(val[k]))}</td><td>${val[k] && typeof val[k] === 'object' ? `<button class="btn btn-sm" type="button" data-child="${esc(k)}">افتح</button>` : ''}</td></tr>`).join('') +
-      `</tbody></table></div><p class="card-hint" style="margin-top:8px">${keys.length} عنصر.</p>`;
+    html += `<div class="list-box" style="max-height:520px"><table class="data-table"><thead><tr><th style="width:34%">الاسم</th><th>القيمة</th></tr></thead><tbody>` +
+      keys.map(k => {
+        const v = val[k];
+        if (isObjV(v)) return `<tr><td>${esc(k)}</td><td><div style="display:flex;gap:8px;align-items:center"><span style="flex:1">${esc(preview(v))}</span><button class="btn btn-sm" type="button" data-child="${esc(k)}">افتح</button></div></td></tr>`;
+        const cell = typeof v === 'boolean'
+          ? `<select class="field" data-k="${esc(k)}"><option value="true"${v ? ' selected' : ''}>true</option><option value="false"${!v ? ' selected' : ''}>false</option></select>`
+          : `<input class="field" type="${typeof v === 'number' ? 'number' : 'text'}" data-k="${esc(k)}" value="${esc(v)}">`;
+        return `<tr><td>${esc(k)}</td><td><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;max-width:340px">${cell}</div><button class="btn btn-sm" type="button" data-save="${esc(k)}">حفظ</button></div></td></tr>`;
+      }).join('') +
+      `</tbody></table></div><p class="card-hint" style="margin-top:8px">${keys.length} عنصر. عدّل القيمة واضغط حفظ.</p>`;
   } else if (Array.isArray(val)) {
     html += `<div class="list-box"><table class="data-table"><tbody>` + val.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(preview(v))}</td></tr>`).join('') + '</tbody></table></div>';
   } else {
-    html += `<div class="wiz-confirm">${esc(String(val))}</div>`;
+    html += `<div style="display:flex;gap:8px;align-items:center"><div style="flex:1"><input class="field" id="leafVal" type="${typeof val === 'number' ? 'number' : 'text'}" value="${esc(val)}"></div><button class="btn btn-sm" type="button" data-leaf="1">حفظ</button></div>`;
   }
   $('nodeContent').innerHTML = html;
   $('nodeContent').querySelectorAll('[data-child]').forEach(b => b.addEventListener('click', () => openNode(path + '/' + b.dataset.child, null)));
+  const saveVal = async (key, el) => {
+    let v = el.value;
+    if (el.tagName === 'SELECT') v = v === 'true';
+    else if (el.type === 'number') v = Number(v);
+    const target = key ? path + '/' + key : path;
+    try { await set(ref(db, target), v); toast('اتحفظ ' + target); DBALL = null; await loadDb(); renderRoots(); openNode(path, btn); }
+    catch (e) { toast('ماحصلش حفظ: ' + e.message, 'error'); }
+  };
+  $('nodeContent').querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', () => {
+    const el = $('nodeContent').querySelector('[data-k="' + CSS.escape(b.dataset.save) + '"]');
+    if (el) saveVal(b.dataset.save, el);
+  }));
+  const leafBtn = $('nodeContent').querySelector('[data-leaf]');
+  if (leafBtn) leafBtn.addEventListener('click', () => saveVal(null, $('leafVal')));
   const ex = $('nodeContent').querySelector('[data-x="export"]');
   if (ex) ex.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(val, null, 2)], { type: 'application/json' });
