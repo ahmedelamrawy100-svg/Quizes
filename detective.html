@@ -623,8 +623,8 @@
             <b id="timerText">00:18</b>
           </div>
           <div class="db-mid-stack">
-            <span class="db-pill"><img src="assets/ui/pt-stat-streak.png" alt=""><span data-i18n="hud.mult">مضاعف المحقق x3</span><em>+300% Bonus</em></span>
-            <span class="db-coins"><img src="assets/ui/coin.png" alt=""><b id="coinText">4,850</b></span>
+            <span class="db-pill"><img src="assets/ui/pt-stat-streak.png" alt=""><span id="multText" data-i18n="hud.mult">مضاعف المحقق x3</span><em id="multBonus">+300% Bonus</em></span>
+            <span class="db-coins"><img src="assets/ui/coin.png" alt=""><b id="coinText">0</b></span>
           </div>
         </div>
 
@@ -774,7 +774,7 @@
     'hud.detectivePrefix': ['المحقق:', 'Detective:'],
     'hud.level': ['المستوى {n}', 'Level {n}'],
     'hud.guest': ['زائر', 'Guest'],
-    'hud.mult': ['مضاعف المحقق x3', 'Detective multiplier x3'],
+    'hud.mult': ['مضاعف المحقق x{n}', 'Detective multiplier x{n}'],
     'hud.help': ['مساعدة', 'Help'],
     'hud.sound': ['صوت', 'Sound'],
     'hud.skip': ['تخطي', 'Skip'],
@@ -1265,7 +1265,7 @@
   var lang = 'ar', sound = true;
   try { lang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ar'; } catch (e) {}
   var state = {
-    ci: 0, picked: null, revealed: false, lives: 3, coins: 4850, mult: 3,
+    ci: 0, picked: null, revealed: false, lives: 3, coins: 0, mult: 3,
     time: CASE_SECONDS, cleared: [], locked: false, timer: null, view: 'board'
   };
 
@@ -1369,11 +1369,14 @@
     if (cl) cl.textContent = DET_LEVEL > 0 ? t('ch.whoSub', { n: DET_LEVEL }) : '';
   }
   /* name and level come from the signed-in account; nothing renders until they do */
-  window.ptDetective = function (name, level) {
+  window.ptDetective = function (name, level, coins) {
     DET_GUEST = !name;
     DET_NAME = String(name == null ? '' : name).trim();
     DET_LEVEL = Number(level) > 0 ? Math.floor(Number(level)) : 0;
+    var accountCoins = Number(coins);
+    state.coins = !DET_GUEST && Number.isFinite(accountCoins) ? Math.max(0, Math.floor(accountCoins)) : 0;
     renderDetName();
+    updateHud();
   };
 
   function applyLang(next) {
@@ -1409,6 +1412,8 @@
   }
   function updateHud() {
     $('coinText').textContent = num(state.coins);
+    $('multText').textContent = t('hud.mult', { n: state.mult });
+    $('multBonus').textContent = '+' + (state.mult * 100) + '% Bonus';
     $('timerBox').style.setProperty('--p', Math.max(0, Math.round(state.time / CASE_SECONDS * 100)));
     $('timerText').textContent = pad2(Math.floor(state.time / 60)) + ':' + pad2(state.time % 60);
     $('timerBox').classList.toggle('is-low', state.time <= 10);
@@ -1880,17 +1885,23 @@
     try { me = (localStorage.getItem('loggedInUser') || '').trim(); } catch (e) {}
     var low = me.toLowerCase();
     if (!me || me === 'زائر' || low === 'guest' || low === 'unknown') {
-      if (window.ptDetective) window.ptDetective(null, 0);
+      if (window.ptDetective) window.ptDetective(null, 0, 0);
       return;
     }
     var name = me.charAt(0).toUpperCase() + me.slice(1);
-    fetch('https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com/users_data/' + encodeURIComponent(low) + '/xp.json')
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (xp) {
+    var base = 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com/users_data/' + encodeURIComponent(low) + '/';
+    function readAccountValue(key) {
+      return fetch(base + key + '.json')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    Promise.all([readAccountValue('xp'), readAccountValue('coins')])
+      .then(function (values) {
+        var xp = values[0], coins = values[1];
         var level = (xp == null) ? 0 : Math.floor(Math.max(0, Math.floor(Number(xp) || 0)) / 1000) + 1;
-        if (window.ptDetective) window.ptDetective(name, level);
+        if (window.ptDetective) window.ptDetective(name, level, coins);
       })
-      .catch(function () { if (window.ptDetective) window.ptDetective(name, 0); });
+      .catch(function () { if (window.ptDetective) window.ptDetective(name, 0, 0); });
   })();
 </script>
 </body>
