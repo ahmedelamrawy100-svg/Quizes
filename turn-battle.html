@@ -16,6 +16,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
 <link rel="stylesheet" href="subpages.css?v=3">
+<link rel="stylesheet" href="assets/ui/pt-dialog.css">
+<script src="assets/ui/pt-dialog.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <script>
   /* Direction comes from the copy on this page, which is Arabic on this screen.
@@ -786,7 +789,7 @@ window.createTurnRoom = async () => {
   roomCode = code;
   myRole = 'player1';
   questions = buildQuestionPool();
-  if (questions.length === 0) return alert('مفيش أسئلة متاحة، اتأكد إن questions.js محمّل صح');
+  if (questions.length === 0) return ptAlert('مفيش أسئلة متاحة، اتأكد إن questions.js محمّل صح');
 
   await set(ref(db, `turn_rooms/${code}`), {
     player1: CU,
@@ -818,11 +821,11 @@ window._rejoinTurnRoom = (code) => {
 
 window.joinTurnRoom = async () => {
   const code = (document.getElementById('joinCodeInput').value || '').trim().toUpperCase();
-  if (!code || code.length < 4) return alert('اكتب كود صحيح');
+  if (!code || code.length < 4) return ptAlert('اكتب كود صحيح');
   const snap = await get(ref(db, `turn_rooms/${code}`));
-  if (!snap.exists()) return alert('الكود غير صحيح');
+  if (!snap.exists()) return ptAlert('الكود غير صحيح');
   const room = snap.val();
-  if (room.status !== 'waiting') return alert('الغرفة بدأت بالفعل');
+  if (room.status !== 'waiting') return ptAlert('الغرفة بدأت بالفعل');
 
   roomCode = code;
   myRole = 'player2';
@@ -842,8 +845,7 @@ function listenRoom(code) {
   if (unsub) unsub();
   unsub = onValue(ref(db, `turn_rooms/${code}`), snap => {
     if (!snap.exists()) {
-      alert('الغرفة اتقفلت');
-      window.location.href = 'index.html';
+      ptAlert('الغرفة اتقفلت').then(function () { window.location.href = 'index.html'; });
       return;
     }
     roomData = snap.val();
