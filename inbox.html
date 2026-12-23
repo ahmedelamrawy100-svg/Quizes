@@ -195,6 +195,7 @@
 
 <script src="assets/ui/pt-level.js"></script>
 <script src="assets/ui/pt-avatar.js"></script>
+<script src="assets/ui/pt-notify-core.js"></script>
 <script src="assets/ui/community-shell.js"></script>
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -439,6 +440,11 @@
   });
 
   /* ---------- data ---------- */
+  function notify(to, kind, title, body, link) {
+    if (!window.PTNotify || !to) return;
+    window.PTNotify.send({ to: to, kind: kind, title: title, body: body || '', actor: CU, link: link || '' }).catch(function () { });
+  }
+
   function findKey(obj, name) {
     if (!obj) return null;
     var low = String(name).toLowerCase();
@@ -518,7 +524,10 @@
         window.set(window.ref(window.db, 'friends/' + CU + '/' + sender), true),
         window.set(window.ref(window.db, 'friends/' + sender + '/' + CU), true),
         window.remove(window.ref(window.db, 'friend_requests/' + key + '/' + sender))
-      ]).then(function () { toast(t().accepted); })
+      ]).then(function () {
+        toast(t().accepted);
+        notify(sender, 'friend_accept', CU + ' قبل طلب الصداقة', 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(CU));
+      })
         .catch(function () { toast(t().error, true); });
       return;
     }
@@ -535,14 +544,21 @@
       Promise.all([
         window.set(window.ref(window.db, 'users_data/' + user + '/joined_clans/' + clanId), true),
         window.remove(window.ref(window.db, 'team_requests/' + clanId + '/' + user))
-      ]).then(function () { toast(t().teamAccepted); })
+      ]).then(function () {
+        toast(t().teamAccepted);
+        notify(user, 'team_accept', 'اتقبل طلبك للانضمام للفريق', 'من ' + CU + ' · افتح صفحة الفرق.', 'teams.html');
+      })
         .catch(function () { toast(t().error, true); });
       return;
     }
     var trej = e.target.closest('[data-team-reject]');
     if (trej) {
-      window.remove(window.ref(window.db, 'team_requests/' + trej.getAttribute('data-team-reject') + '/' + trej.getAttribute('data-user')))
-        .then(function () { toast(t().teamRejected); })
+      var trejUser = trej.getAttribute('data-user');
+      window.remove(window.ref(window.db, 'team_requests/' + trej.getAttribute('data-team-reject') + '/' + trejUser))
+        .then(function () {
+          toast(t().teamRejected);
+          notify(trejUser, 'team_reject', 'اترفض طلبك للانضمام للفريق', 'من ' + CU, 'teams.html');
+        })
         .catch(function () { toast(t().error, true); });
     }
   });
@@ -590,6 +606,7 @@
     document.body.appendChild(s);
   }
 </script>
-<script src="pwa-manager.js" defer></script>
+<script src="assets/ui/pt-notif.js" defer></script>
+  <script src="pwa-manager.js" defer></script>
 </body>
 </html>
