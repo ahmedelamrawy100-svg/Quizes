@@ -129,9 +129,9 @@ window.initQuiz = function(config) {
         }
         
         const currentUser = (localStorage.getItem('loggedInUser') || 'Unknown').trim();
-        const sndCorrect = new Audio('sounds/click.wav'); 
-        const sndWrong = new Audio('sounds/scare.wav'); 
-        const sndTick = new Audio('sounds/click.wav');
+        const sndCorrect = new Audio('sounds/click.mp3'); sndCorrect.preload = 'auto'; sndCorrect.load();
+        const sndWrong = new Audio('sounds/scare.mp3'); sndWrong.preload = 'auto'; sndWrong.load();
+        const sndTick = new Audio('sounds/click.mp3'); sndTick.preload = 'auto'; sndTick.load();
         
         function playSound(sound) {
             if (sound) { sound.currentTime = 0; sound.play().catch(e => {}); }
