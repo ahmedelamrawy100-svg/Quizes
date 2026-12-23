@@ -47,7 +47,7 @@
         <img class="pt-hero-strip" src="assets/ui/film-strip.png" alt="">
         <div class="pt-hero-body">
           <div class="pt-ava-wrap">
-            <img class="pt-ring" src="assets/ui/pt-level-ring.png" alt="">
+            <img class="pt-ring" id="rankRing" src="assets/ui/frames/rank-player.svg" alt="" title="">
             <div class="pt-ava" id="avatarBox">?</div>
             <span class="pt-lvl-chip" id="lvlChip">1</span>
           </div>
@@ -135,7 +135,7 @@
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName } from "./assets/ui/pt-profile.js";
+import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName, rankOf, rankFrameSrc } from "./assets/ui/pt-profile.js";
 /* the catalogue is optional: if it is missing the page still paints the profile */
 let ACH = [];
 try { ACH = (await import('./assets/ui/pt-achievements-data.js')).ACH || []; } catch (e) { ACH = []; }
@@ -147,7 +147,7 @@ const db = getDatabase(app);
 const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 if (!me) location.replace('index.html');
 
-const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false };
+const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: '', roles: {}, pics: {} };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -191,6 +191,15 @@ function render() {
   $('topName').textContent = name;
   $('topLevel').innerHTML = '<span>' + PT.t('level') + '</span> <span dir="ltr">' + L.level + '</span>';
   $('verifiedBadge').hidden = !S.verified;
+
+  /* the avatar frame comes from the rank; the profileFrame field stays untouched */
+  const ring = $('rankRing');
+  if (ring && !ring._fb) { ring._fb = 1; ring.addEventListener('error', () => { ring.onerror = null; ring.setAttribute('src', 'assets/ui/pt-level-ring.png'); }); }
+  if (ring) {
+    const src = rankFrameSrc(S.role);
+    if (ring.getAttribute('src') !== src) ring.setAttribute('src', src);
+    ring.setAttribute('title', PT.t('rank_' + rankOf(S.role)));
+  }
 
   const ava = u.profilePic && String(u.profilePic).startsWith('http') ? u.profilePic : 'assets/ui/pt-avatar-default.png';
   $('avatarBox').innerHTML = '<img src="' + esc(ava) + '" alt="">';
@@ -247,9 +256,11 @@ function render() {
         const ini = esc(String(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?');
         const pic = (S.pics || {})[n];
         const face = pic
-          ? '<img src="' + esc(pic) + '" alt="" loading="lazy" onerror="var b=this.parentNode;b.textContent=b.getAttribute(\'data-ini\')||\'?\';">'
+          ? '<img class="pt-mini-pic" src="' + esc(pic) + '" alt="" loading="lazy" onerror="var b=this.parentNode;b.textContent=b.getAttribute(\'data-ini\')||\'?\';">'
           : ini;
-        return '<div class="pt-row"><span class="pt-ava-mini" data-ini="' + ini + '">' + face + '</span>' +
+        const role = (S.roles || {})[n];
+        return '<div class="pt-row"><span class="pt-ava-mini" data-ini="' + ini + '" title="' + esc(PT.t('rank_' + rankOf(role))) + '">' +
+          '<img class="pt-mini-frame" src="' + rankFrameSrc(role) + '" alt="">' + face + '</span>' +
           '<div class="pt-row-main"><b>' + esc(n) + '</b><small>' + esc(PT.t('player')) + '</small></div>' +
           '<span class="pt-chev" aria-hidden="true"></span></div>';
       }).join('')
@@ -369,24 +380,33 @@ document.addEventListener('pt:lang', () => { if (S.loaded) render(); });
 
 const safe = p => p.catch(() => null);
 (async () => {
-  const [fr, vf, bx] = await Promise.all([
+  const [fr, vf, rl, bx] = await Promise.all([
     safe(get(ref(db, 'friends/' + me))),
     safe(get(ref(db, 'verified_users/' + me))),
+    safe(get(ref(db, 'roles/users/' + me))),
     safe(get(ref(db, 'mystery_boxes/' + me + '/totalOpened')))
   ]);
   if (fr) S.friends = fr.val() || {};   /* a failed read keeps the previous list, it never wipes it */
   S.verified = !!(vf && vf.exists());
+  if (rl) S.role = String(rl.val() || '');
   S.boxes = bx ? (Number(bx.val()) || 0) : 0;
   /* avatars for the friends rows - one read per friend, failures ignored one by one */
   const names = Object.keys(S.friends || {}).slice(0, 8);
   const pics = {};
-  const picSnaps = await Promise.all(names.map(n => safe(get(ref(db, 'users_data/' + n + '/profilePic')))));
+  const [picSnaps, roleSnaps] = await Promise.all([
+    Promise.all(names.map(n => safe(get(ref(db, 'users_data/' + n + '/profilePic'))))),
+    Promise.all(names.map(n => safe(get(ref(db, 'roles/users/' + n)))))
+  ]);
   names.forEach((n, i) => {
     const snap = picSnaps[i];
     const url = snap && snap.exists() ? String(snap.val() || '') : '';
     if (/^https?:/i.test(url)) pics[n] = url;
   });
   S.pics = pics;
+  /* each friend's rank drives the frame on their row */
+  const roles = {};
+  names.forEach((n, i) => { const snap = roleSnaps[i]; if (snap && snap.exists()) roles[n] = String(snap.val() || ''); });
+  S.roles = roles;
 
   const sc = await safe(get(ref(db, 'scores/' + me)));
   S.scores = sc ? (sc.val() || {}) : {};
