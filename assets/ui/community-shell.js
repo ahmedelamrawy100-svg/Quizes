@@ -96,6 +96,10 @@
     }
   }
 
+  /* the page's own language switch fires pt:lang. The bar is drawn once, from
+     localStorage, so without this it kept the old language until a reload. */
+  document.addEventListener('pt:lang', function () { applyTheme(); render(); });
+
   async function load() {
     if (guest) { render(); return; }
     try {

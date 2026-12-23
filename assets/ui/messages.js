@@ -1203,6 +1203,8 @@ async function boot() {
     LANG = LANG === 'en' ? 'ar' : 'en';
     localStorage.setItem('lang', LANG);
     applyLang(); renderList(); renderThreadHead(); renderThread(); renderComposerState();
+    /* the notification drawer listens for this; without it it stayed in the old language */
+    document.dispatchEvent(new CustomEvent('pt:lang'));
   };
 
   // تبويبات
