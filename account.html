@@ -126,6 +126,7 @@ import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/fireb
 import { getAuth, signInWithEmailAndPassword, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { PT, levelInfo, shortNum, rankTitle, rankOf, rankFrameSrc, titleName } from "./assets/ui/pt-profile.js";
 import { rankFrameSVG } from "./assets/ui/pt-rank-frame.js";
+import "./assets/ui/pt-founder.js"; // إطار اللاعبين الأوائل
 
 const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(cfg);
@@ -180,7 +181,18 @@ function render() {
   const ava = u.profilePic && String(u.profilePic).startsWith('http') ? u.profilePic : 'assets/ui/pt-avatar-default.png';
   $('avatarBox').innerHTML = '<img src="' + esc(ava) + '" alt="">';
   $('topAva').src = ava;
-  const chips = ['<span class="pt-chip-tag pt-chip-tag--gold">' + esc(rankTitle(L.level, PT.lang)) + '</span>'];
+  const wrap = document.querySelector('.pt-ava-wrap');
+  if (wrap && window.PTFounder) window.PTFounder.attach(wrap, me);
+
+  const chips = [];
+  if (window.PTFounder) {
+    window.PTFounder.ready().then(function () {
+      var row = $('chipRow');
+      if (!row || !window.PTFounder.is(me) || row.querySelector('.ptf-tag')) return;
+      row.insertAdjacentHTML('afterbegin', window.PTFounder.tagHTML(PT.lang));
+    });
+  }
+  chips.push('<span class="pt-chip-tag pt-chip-tag--gold">' + esc(rankTitle(L.level, PT.lang)) + '</span>');
   if (u.currentTitle) chips.push('<span class="pt-chip-tag pt-chip-tag--violet">' + esc(titleName(u.currentTitle, PT.lang)) + '</span>');
   $('chipRow').innerHTML = chips.join('');
 }
