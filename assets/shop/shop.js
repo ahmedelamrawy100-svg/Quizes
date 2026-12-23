@@ -1,0 +1,565 @@
+/* ==========================================================================
+   Plot Twist — shop.html behaviour
+   Catalog, prices and Firebase paths mirror the live page exactly
+   (users_data/<user>/coins | inventory | ownedThemes | xp).
+   ========================================================================== */
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const CFG = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+const app = getApps().length ? getApp() : initializeApp(CFG);
+const db = getDatabase(app);
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+
+/* ---------- catalog (prices unchanged from the live shop) ---------- */
+const ART = (n) => 'assets/shop/' + n + '.png';
+const srcOf = (it) => (it.cat === 'frames' ? 'assets/shop/frames/' + it.id + '.jpg' : ART(it.art));
+const artClass = (it) => (it.cat === 'frames' ? ' class="is-frame"' : '');
+
+const ITEMS = [
+  { id:'freeze10', kind:'assist', cat:'assist', price:50, art:'a-freeze', ar:'تجميد الوقت 10ث', en:'Freeze 10s', arD:'يوقف العداد 10 ثواني.', enD:'Stops the timer for 10 seconds.' },
+  { id:'freeze20', kind:'assist', cat:'assist', price:100, art:'a-freeze', ar:'تجميد الوقت 20ث', en:'Freeze 20s', arD:'يوقف العداد 20 ثانية.', enD:'Stops the timer for 20 seconds.' },
+  { id:'add10', kind:'assist', cat:'assist', price:30, art:'a-addtime', ar:'إضافة 10 ثواني', en:'+10 Seconds', arD:'يزود وقت السؤال 10 ثواني.', enD:'Adds 10 seconds to the question.' },
+  { id:'add30', kind:'assist', cat:'assist', price:80, art:'a-addtime', ar:'إضافة 30 ثانية', en:'+30 Seconds', arD:'يزود وقت السؤال 30 ثانية.', enD:'Adds 30 seconds to the question.' },
+  { id:'stop_timer', kind:'assist', cat:'assist', price:120, art:'a-freeze', ar:'إيقاف العداد', en:'Stop Timer', arD:'يوقف العداد تماماً.', enD:'Stops the timer completely.' },
+  { id:'fifty', kind:'assist', cat:'assist', price:60, art:'a-scissors', ar:'حذف إجابتين (50/50)', en:'Remove two answers (50/50)', arD:'يشيل إجابتين غلط.', enD:'Removes two wrong answers.' },
+  { id:'skip', kind:'assist', cat:'assist', price:80, art:'a-skip', ar:'تخطي سؤال', en:'Skip Question', arD:'يعدّي السؤال.', enD:'Skips the question.' },
+  { id:'hint_half', kind:'assist', cat:'assist', price:100, art:'a-bulb', ar:'تلميح', en:'Hint', arD:'يظهر نصف الإجابة.', enD:'Reveals half the answer.' },
+  { id:'reveal', kind:'assist', cat:'assist', price:200, art:'a-eye', ar:'إظهار الإجابة', en:'Reveal Answer', arD:'يظهر الإجابة فوراً.', enD:'Shows the answer right away.' },
+  { id:'second_chance', kind:'assist', cat:'assist', price:90, art:'a-dice', ar:'فرصة ثانية', en:'Second Chance', arD:'تجاوب تاني لو غلطت.', enD:'Try again if you answer wrong.' },
+  { id:'shield', kind:'assist', cat:'assist', price:300, art:'a-shield', ar:'درع الحماية', en:'Shield', arD:'يمنع كسر الستريك.', enD:'Prevents a streak break.' },
+  { id:'fix_streak', kind:'assist', cat:'assist', price:250, art:'a-flame', ar:'إصلاح الستريك', en:'Fix Streak', arD:'يرجّع الستريك المكسور.', enD:'Restores a broken streak.' },
+  { id:'ghost_mode', kind:'assist', cat:'assist', price:200, art:'a-ghost', ar:'وضع الشبح', en:'Ghost Mode', arD:'تلعب من غير اسمك.', enD:'Play without your name showing.' },
+  { id:'team_boost', kind:'assist', cat:'assist', price:300, art:'a-swords', ar:'دعم التيم', en:'Team Boost', arD:'يضيف 1000 XP للتيم.', enD:'Adds 1000 XP to your team.' },
+  { id:'box_bronze', kind:'box', cat:'boxes', price:150, art:'a-box-bronze', ar:'صندوق برونزي', en:'Bronze Box', arD:'جايزة عشوائية.', enD:'A random reward.' },
+  { id:'box_silver', kind:'box', cat:'boxes', price:300, art:'a-box-silver', ar:'صندوق فضي', en:'Silver Box', arD:'جايزة عشوائية أكبر.', enD:'A bigger random reward.' },
+  { id:'box_gold', kind:'box', cat:'boxes', price:600, art:'a-box-gold', ar:'صندوق ذهبي', en:'Gold Box', arD:'جايزة نادرة.', enD:'A rare reward.' },
+  { id:'box_diamond', kind:'box', cat:'boxes', price:1000, art:'a-box-diamond', ar:'صندوق ألماسي', en:'Diamond Box', arD:'أفضل جايزة.', enD:'The best reward.' },
+  { id:'box_legendary', kind:'box', cat:'boxes', price:2000, art:'a-box-legendary', ar:'صندوق أسطوري', en:'Legendary Box', arD:'جايزة أسطورية.', enD:'A legendary reward.' },
+  { id:'double_xp', kind:'boost', cat:'boosts', price:200, art:'a-xp', ar:'مضاعف XP', en:'Double XP', arD:'يضاعف نقاط الخبرة.', enD:'Doubles your XP.' },
+  { id:'double_coins', kind:'boost', cat:'boosts', price:200, art:'a-coinbag', ar:'مضاعف كوينز', en:'Double Coins', arD:'يضاعف الكوينز.', enD:'Doubles your coins.' },
+  { id:'double_lb', kind:'boost', cat:'boosts', price:250, art:'a-trophy', ar:'مضاعف ليدربورد', en:'Double Leaderboard', arD:'يضاعف نقاط المتصدرين.', enD:'Doubles leaderboard points.' },
+  { id:'starter_bundle', kind:'bundle', cat:'bundles', price:150, art:'a-starter', ar:'حزمة المبتدئين', en:'Starter Bundle', arD:'50/50 + تجميد + تلميح.', enD:'50/50 + Freeze + Hint.' },
+  { id:'survival_kit', kind:'bundle', cat:'bundles', price:450, art:'a-kit', ar:'حقيبة النجاة', en:'Survival Kit', arD:'درع + 50/50 + فرصة تانية.', enD:'Shield + 50/50 + Second Chance.' },
+  { id:'speed_demon', kind:'bundle', cat:'bundles', price:160, art:'a-speed', ar:'شيطان السرعة', en:'Speed Demon', arD:'إضافة 30 ثانية + إيقاف.', enD:'+30 seconds + Stop.' },
+  { id:'ultimate_pack', kind:'bundle', cat:'bundles', price:500, art:'a-ultimate', ar:'الحزمة المطلقة', en:'Ultimate Pack', arD:'مضاعف XP + كوينز + درع.', enD:'Double XP + Coins + Shield.' }
+];
+
+const FRAMES = [
+  { id:'vibrant_synth', ar:'موجة اصطناعية', en:'Synthwave', rarity:'legendary', price:15000 },
+  { id:'vibrant_aurora', ar:'شفق قطبي', en:'Aurora', rarity:'legendary', price:15000 },
+  { id:'vibrant_cosmic', ar:'ألوان كونية', en:'Cosmic Paint', rarity:'epic', price:7500 },
+  { id:'space_nebula', ar:'سديم أزرق', en:'Blue Nebula', rarity:'legendary', price:15000 },
+  { id:'nature_sunset', ar:'غروب دافئ', en:'Warm Sunset', rarity:'epic', price:7500 },
+  { id:'nature_forest', ar:'غابة خضراء', en:'Green Forest', rarity:'rare', price:2500 },
+  { id:'cyber_neon', ar:'مدينة النيون', en:'Neon City', rarity:'legendary', price:15000 },
+  { id:'cyber_tokyo', ar:'شوارع طوكيو', en:'Tokyo Streets', rarity:'epic', price:7500 },
+  { id:'tech_neon', ar:'إضاءة نيون', en:'Neon Lights', rarity:'epic', price:7500 },
+  { id:'fan_magic', ar:'غابة سحرية', en:'Magic Forest', rarity:'epic', price:7500 },
+  { id:'abs_liquid', ar:'ألوان سائلة', en:'Liquid Colors', rarity:'epic', price:7500 },
+  { id:'vibrant_retro', ar:'ريترو 80s', en:'Retro 80s', rarity:'rare', price:2500 },
+  { id:'pastel_dream', ar:'حلم مبهج', en:'Pastel Dream', rarity:'rare', price:2500 },
+  { id:'golden_hour', ar:'الساعة الذهبية', en:'Golden Hour', rarity:'epic', price:7500 },
+  { id:'ocean_blue', ar:'أعماق زرقاء', en:'Deep Blue', rarity:'rare', price:2500 }
+].map(f => ({ ...f, kind:'frame', cat:'frames', art:'frames/' + f.id, arD:'', enD:'' }));
+
+const ALL = ITEMS.concat(FRAMES);
+const BY_ID = Object.fromEntries(ALL.map(i => [i.id, i]));
+
+/* ---------- i18n ---------- */
+const T = {
+  ar: {
+    guest:'زائر', signIn:'سجّل دخولك', level:'المستوى', all:'الكل',
+    loginFirst:'سجّل دخولك الأول عشان تشتري.', notEnough:'كوينزك مش كفاية للشراء ده.',
+    bought:'تم الشراء', boughtMany:'تم شراء السلة كلها', err:'حصل خطأ، جرّب تاني.',
+    owned:'عندك', ownedOne:'مُقتنى', buy:'شراء سريع', buyAgain:'شراء المزيد', addCart:'أضف للسلة',
+    inCart:'في السلة', emptyCart:'السلة فاضية. اضغط + على أي حاجة عشان تضيفها.',
+    emptyNotifs:'مفيش إشعارات جديدة.', remove:'إزالة', checkout:'إتمام الشراء',
+    catAssist:'وسيلة مساعدة', catBox:'صندوق غامض', catBoost:'مضاعف', catBundle:'حزمة',
+    rLegendary:'إطار أسطوري', rEpic:'إطار ملحمي', rRare:'إطار نادر',
+    coin:'عملة', heroKicker:'حزمة الأسبوع', heroIncludes:'تتضمن:', endsIn:'ينتهي العرض خلال:',
+    buyBundle:'شراء الحزمة الآن', sortDefault:'الافتراضي', sortAsc:'الأقل سعراً', sortDesc:'الأكثر سعراً', sortName:'الاسم',
+    price:'السعر', balance:'رصيدك', after:'بعد الشراء', cancel:'إلغاء', confirm:'تأكيد الشراء', notNow:'مش دلوقتي',
+    ok:'تمام', inCartAlready:'الحاجة دي في السلة بالفعل.', cartFull:'السلة وصلت الحد الأقصى.',
+    close:'إغلاق', results:'نتيجة', noResults:'مفيش حاجة بالاسم ده. جرّب كلمة تانية.',
+    cart:'سلة الشراء', notifs:'الإشعارات', yourItems:'اللي في سلتك', total:'الإجمالي',
+    notifAll:'كل الإشعارات', notifSystem:'إشعار', minAgo:'د', hourAgo:'س', dayAgo:'ي', now:'الآن',
+    notifsEmpty:'مفيش إشعارات جديدة.', loginCta:'دخول'
+  },
+  en: {
+    guest:'Guest', signIn:'Sign in', level:'Level', all:'All',
+    loginFirst:'Sign in first to buy anything.', notEnough:'You do not have enough coins for this.',
+    bought:'Purchased', boughtMany:'Cart purchased', err:'Something went wrong, try again.',
+    owned:'Owned', ownedOne:'Owned', buy:'Quick buy', buyAgain:'Buy again', addCart:'Add to cart',
+    inCart:'In cart', emptyCart:'Your cart is empty. Tap + on any item to add it.',
+    emptyNotifs:'No new notifications.', remove:'Remove', checkout:'Checkout',
+    catAssist:'Power-up', catBox:'Mystery box', catBoost:'Multiplier', catBundle:'Bundle',
+    rLegendary:'Legendary frame', rEpic:'Epic frame', rRare:'Rare frame',
+    coin:'coins', heroKicker:'Bundle of the week', heroIncludes:'Includes:', endsIn:'Ends in:',
+    buyBundle:'Buy bundle now', sortDefault:'Default', sortAsc:'Lowest price', sortDesc:'Highest price', sortName:'Name',
+    price:'Price', balance:'Your balance', after:'After purchase', cancel:'Cancel', confirm:'Confirm purchase', notNow:'Not now',
+    ok:'OK', inCartAlready:'That item is already in your cart.', cartFull:'Your cart is full.',
+    close:'Close', results:'results', noResults:'Nothing matches that. Try another word.',
+    cart:'Your cart', notifs:'Notifications', yourItems:'In your cart', total:'Total',
+    notifAll:'All notifications', notifSystem:'Notice', minAgo:'m', hourAgo:'h', dayAgo:'d', now:'now',
+    notifsEmpty:'No new notifications.', loginCta:'Sign in'
+  }
+};
+
+let lang = 'ar';
+const t = (k) => (T[lang] && T[lang][k]) || T.ar[k] || k;
+const nm = (o) => (lang === 'en' ? o.en : o.ar);
+const ds = (o) => (lang === 'en' ? o.enD : o.arD);
+
+/* ---------- state ---------- */
+const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+let coins = 0, xp = 0, inventory = {}, ownedThemes = {}, userName = '', userPic = '';
+let cat = 'all', sort = 'default', query = '';
+let cart = [];
+let featured = null;
+let notifs = [];
+let pending = null;
+
+/* ---------- theme + language ---------- */
+function applyTheme() {
+  const light = document.documentElement.getAttribute('data-theme') === 'light';
+  $('themeBtn').innerHTML = '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-' + (light ? 'moon' : 'sun') + '"/></svg>';
+  $('themeBtn').setAttribute('aria-label', light ? 'Dark theme' : 'Light theme');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', light ? '#F3F1FD' : '#0B0D14');
+}
+function toggleTheme() {
+  const light = document.documentElement.getAttribute('data-theme') !== 'light';
+  document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+  try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+  applyTheme();
+}
+
+function applyLang() {
+  lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
+  document.documentElement.setAttribute('lang', lang);
+  document.documentElement.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+  document.querySelectorAll('[data-ar]').forEach((el) => {
+    const v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = v;
+    else el.textContent = v;
+  });
+  $('langBtn').textContent = lang === 'ar' ? 'EN' : 'AR';
+  $('sortLabel').textContent = t('sort' + ({ default:'Default', 'price-asc':'Asc', 'price-desc':'Desc', name:'Name' }[sort]));
+  renderHero(); renderGrid(); renderCart(); renderNotifs(); paintUser();
+}
+function toggleLang() {
+  localStorage.setItem('lang', lang === 'ar' ? 'en' : 'ar');
+  applyLang();
+}
+
+/* ---------- toasts ---------- */
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'shop-toast' + (kind === 'err' ? ' shop-toast--err' : '');
+  el.innerHTML = '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-' + (kind === 'err' ? 'x' : 'check') + '"/></svg><span></span>';
+  el.querySelector('span').textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ---------- wallet / user ---------- */
+function coinText(c) {
+  if (c >= 1e12) return (c / 1e12).toFixed(1).replace('.0', '') + 'T';
+  if (c >= 1e9) return (c / 1e9).toFixed(1).replace('.0', '') + 'B';
+  if (c >= 1e6) return (c / 1e6).toFixed(1).replace('.0', '') + 'M';
+  return fmt(c);
+}
+function levelOf(v) {
+  const x = Math.max(0, Number(v) || 0);
+  const level = Math.floor(x / 1000) + 1;
+  return { level, pct: Math.min(100, Math.round(((x - (level - 1) * 1000) / 1000) * 100)) };
+}
+function paintWallet() {
+  $('coinValue').textContent = coinText(coins);
+  $('coinPill').title = fmt(coins) + ' ' + t('coin');
+  $('xpValue').textContent = coinText(xp);
+  $('xpPill').title = fmt(xp) + ' XP';
+}
+function paintUser() {
+  const lv = levelOf(xp);
+  const name = me ? (userName || me) : t('guest');
+  $('userName').textContent = name;
+  $('userLvl').textContent = me ? (t('level') + ' ' + lv.level + ' · ' + lv.pct + '%') : t('signIn');
+  $('userBar').style.width = me ? lv.pct + '%' : '0%';
+  const ava = $('userAva');
+  ava.innerHTML = userPic
+    ? '<img src="' + userPic + '" alt="" loading="lazy">'
+    : (name.charAt(0) || '?').toUpperCase();
+  if (me) {
+    const badge = document.createElement('span');
+    badge.className = 'side-user-badge';
+    badge.textContent = lv.level;
+    ava.appendChild(badge);
+  }
+}
+
+/* ---------- cards ---------- */
+function chipOf(it) {
+  if (it.cat === 'frames') {
+    const map = { legendary:['rLegendary','shop-chip--gold'], epic:['rEpic',''], rare:['rRare',''] };
+    const m = map[it.rarity] || ['rRare',''];
+    return { text: t(m[0]), cls: m[1] };
+  }
+  const map = { assist:['catAssist',''], box:['catBox','shop-chip--gold'], boost:['catBoost',''], bundle:['catBundle','shop-chip--gold'] };
+  const m = map[it.kind] || ['catAssist',''];
+  return { text: t(m[0]), cls: m[1] };
+}
+function cardHTML(it) {
+  const chip = chipOf(it);
+  const owned = it.kind === 'frame' ? ownedThemes[it.id] === true : Number(inventory[it.id] || 0) > 0;
+  const qty = Number(inventory[it.id] || 0);
+  const buyLabel = it.kind === 'frame' && owned ? t('ownedOne') : (it.kind !== 'frame' && owned ? t('buyAgain') : t('buy'));
+  const buyIcon = it.kind === 'frame' && owned ? 'check' : 'shopping-cart';
+  const desc = it.cat === 'frames' ? t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) : ds(it);
+  return '' +
+    '<article class="shop-card" data-id="' + it.id + '">' +
+      '<div class="shop-card-art">' +
+        '<img src="' + srcOf(it) + '" alt="" width="132" height="132" loading="lazy" decoding="async"' + artClass(it) + '>' +
+        (it.kind !== 'frame' && qty > 0 ? '<span class="shop-own" title="' + t('owned') + '">×' + qty + '</span>' : '') +
+        '<button type="button" class="shop-add" data-add="' + it.id + '" aria-label="' + t('addCart') + '" title="' + t('addCart') + '">' +
+          '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-plus"/></svg></button>' +
+      '</div>' +
+      '<h3 class="shop-card-title">' + nm(it) + '</h3>' +
+      '<p class="shop-card-desc">' + desc + '</p>' +
+      '<div class="shop-card-meta">' +
+        '<span class="shop-chip ' + chip.cls + '">' + chip.text + '</span>' +
+        '<span class="shop-price"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-coin"/></svg>' +
+          fmt(it.price) + '<span class="cur">' + t('coin') + '</span></span>' +
+      '</div>' +
+      '<button type="button" class="shop-buy' + (it.kind === 'frame' && owned ? ' shop-buy--owned' : '') + '"' +
+        ' data-buy="' + it.id + '"' + (it.kind === 'frame' && owned ? ' disabled' : '') + '>' +
+        '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-' + buyIcon + '"/></svg>' + buyLabel + '</button>' +
+    '</article>';
+}
+function visibleItems() {
+  const q = query.trim().toLowerCase();
+  let list = ALL.filter((it) => (cat === 'all' || it.cat === cat));
+  if (q) {
+    list = list.filter((it) => (it.ar + ' ' + it.en + ' ' + (it.arD || '') + ' ' + (it.enD || '')).toLowerCase().includes(q));
+  }
+  const by = {
+    default: () => 0,
+    'price-asc': (a, b) => a.price - b.price,
+    'price-desc': (a, b) => b.price - a.price,
+    name: (a, b) => nm(a).localeCompare(nm(b), lang)
+  }[sort];
+  return sort === 'default' ? list : list.slice().sort(by);
+}
+function renderGrid() {
+  const list = visibleItems();
+  $('shopGrid').innerHTML = list.map(cardHTML).join('');
+  $('shopEmpty').classList.toggle('is-on', list.length === 0);
+  $('shopGrid').style.display = list.length ? '' : 'none';
+}
+
+/* ---------- featured bundle of the week ---------- */
+const WEEK = 604800000;
+function pickFeatured() {
+  const bundles = ALL.filter((i) => i.kind === 'bundle');
+  const slot = Math.floor(Date.now() / WEEK) % bundles.length;
+  featured = bundles[slot];
+  const end = (Math.floor(Date.now() / WEEK) + 1) * WEEK;
+  return end;
+}
+let weekEnd = 0;
+function renderHero() {
+  if (!featured) return;
+  $('heroTitle').textContent = nm(featured);
+  $('heroSub').textContent = t('heroIncludes') + ' ' + ds(featured);
+  $('heroPrice').textContent = fmt(featured.price);
+  $('heroCta').setAttribute('data-buy', featured.id);
+  tickClock();
+}
+function tickClock() {
+  const left = Math.max(0, weekEnd - Date.now());
+  const s = Math.floor(left / 1000);
+  $('cdH').textContent = String(Math.floor(s / 3600)).padStart(2, '0');
+  $('cdM').textContent = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  $('cdS').textContent = String(s % 60).padStart(2, '0');
+  if (left === 0) { weekEnd = pickFeatured(); renderHero(); renderGrid(); }
+}
+
+/* ---------- cart ---------- */
+const cartKey = () => 'shop_cart_' + (me || 'guest');
+function loadCart() {
+  try { cart = JSON.parse(localStorage.getItem(cartKey()) || '[]') || []; } catch (e) { cart = []; }
+  cart = cart.filter((r) => BY_ID[r.id]).map((r) => ({ id: r.id, qty: Math.max(1, Math.min(99, Number(r.qty) || 1)) }));
+}
+function saveCart() { try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch (e) {} }
+function cartCount() { return cart.reduce((n, r) => n + r.qty, 0); }
+function cartTotal() { return cart.reduce((n, r) => n + BY_ID[r.id].price * r.qty, 0); }
+function addToCart(id) {
+  const row = cart.find((r) => r.id === id);
+  if (row) { if (row.qty >= 99) return toast(t('cartFull'), 'err'); row.qty += 1; }
+  else cart.push({ id, qty: 1 });
+  saveCart(); renderCart(); paintCartDot();
+  toast(t('addCart') + ' · ' + nm(BY_ID[id]));
+}
+function renderCart() {
+  const dot = $('cartDot');
+  const n = cartCount();
+  dot.hidden = n === 0; dot.textContent = n;
+  $('cartTotal').textContent = fmt(cartTotal()) + ' ' + t('coin');
+  $('cartCheckout').disabled = cart.length === 0;
+  $('cartCheckout').textContent = t('checkout');
+  if (!cart.length) {
+    $('cartBody').innerHTML = '<p class="shop-empty is-on" style="padding:26px 12px">' + t('emptyCart') + '</p>';
+    return;
+  }
+  $('cartBody').innerHTML = cart.map((r) => {
+    const it = BY_ID[r.id];
+    return '<div class="cart-row" data-row="' + it.id + '">' +
+      '<img src="' + srcOf(it) + '" alt="" loading="lazy">' +
+      '<div class="info"><span class="name">' + nm(it) + '</span>' +
+      '<span class="unit">' + fmt(it.price) + ' ' + t('coin') + '</span></div>' +
+      '<div class="qty"><button type="button" data-step="-1" aria-label="-" ><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-minus"/></svg></button>' +
+      '<span>' + r.qty + '</span>' +
+      '<button type="button" data-step="1" aria-label="+"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-plus"/></svg></button></div>' +
+      '</div>';
+  }).join('');
+}
+function paintCartDot() {
+  const n = cartCount();
+  const dot = $('cartDot');
+  dot.hidden = n === 0; dot.textContent = n;
+}
+function stepCart(id, dir) {
+  const row = cart.find((r) => r.id === id);
+  if (!row) return;
+  row.qty += dir;
+  if (row.qty < 1) cart = cart.filter((r) => r.id !== id);
+  saveCart(); renderCart();
+}
+
+/* ---------- notifications ---------- */
+function relTime(ms) {
+  const d = Date.now() - Number(ms || 0);
+  if (!ms || d < 60000) return t('now');
+  const one = (n, unit) => (lang === 'en' ? n + ' ' + unit + ' ago' : 'قبل ' + n + ' ' + unit);
+  if (d < 3600000) { const n = Math.floor(d / 60000); return one(n, lang === 'en' ? 'min' : (n === 1 ? 'دقيقة' : 'دقائق')); }
+  if (d < 86400000) { const n = Math.floor(d / 3600000); return one(n, lang === 'en' ? 'h' : (n === 1 ? 'ساعة' : 'ساعات')); }
+  const n = Math.floor(d / 86400000);
+  return one(n, lang === 'en' ? 'd' : (n === 1 ? 'يوم' : 'أيام'));
+}
+const clean = (v) => String(v == null ? '' : v).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').trim();
+function renderNotifs() {
+  const list = notifs.slice().sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 6);
+  const unread = notifs.filter((n) => !n.read).length;
+  const dot = $('bellDot');
+  dot.hidden = unread === 0; dot.textContent = unread > 9 ? '9+' : unread;
+  if (!list.length) {
+    $('notifBody').innerHTML = '<p class="shop-empty is-on" style="padding:26px 12px">' + t('notifsEmpty') + '</p>';
+    return;
+  }
+  $('notifBody').innerHTML = list.map((n) => {
+    return '<div class="notif-row">' +
+      '<span class="ico"><svg class="pt-i" aria-hidden="true"><use href="#pt-ico-' + (n.type === 'warning' || n.type === 'error' ? 'bell' : 'ticket') + '"/></svg></span>' +
+      '<div class="txt"><span class="t">' + (clean(n.title) || t('notifSystem')) + '</span>' +
+      (clean(n.message) ? '<span class="b">' + clean(n.message) + '</span>' : '') +
+      '<span class="when">' + relTime(n.time) + '</span></div></div>';
+  }).join('');
+}
+
+/* ---------- buying ---------- */
+async function purchase(it) {
+  if (!me) throw new Error('login');
+  const res = await runTransaction(ref(db, 'users_data/' + me + '/coins'), (c) => {
+    const cur = Number(c || 0);
+    if (cur < it.price) return;
+    return cur - it.price;
+  });
+  if (!res.committed) throw new Error('insufficient');
+  if (it.kind === 'frame') {
+    await update(ref(db, 'users_data/' + me + '/ownedThemes'), { [it.id]: true });
+  } else {
+    await runTransaction(ref(db, 'users_data/' + me + '/inventory/' + it.id), (c) => Number(c || 0) + 1);
+  }
+}
+
+function openModal(it) {
+  if (!me) return toast(t('loginFirst'), 'err');
+  pending = it;
+  $('buyArt').src = srcOf(it);
+  $('buyName').textContent = nm(it);
+  $('buyDesc').textContent = it.cat === 'frames' ? t({ legendary:'rLegendary', epic:'rEpic', rare:'rRare' }[it.rarity]) : ds(it);
+  $('buyPrice').textContent = fmt(it.price) + ' ' + t('coin');
+  $('buyBalance').textContent = fmt(coins) + ' ' + t('coin');
+  const after = coins - it.price;
+  const afterEl = $('buyAfter');
+  afterEl.textContent = after >= 0 ? fmt(after) + ' ' + t('coin') : t('notEnough');
+  afterEl.className = after >= 0 ? '' : 'warn';
+  $('buyOk').disabled = after < 0;
+  $('buyOk').textContent = t('confirm');
+  $('buyCancel').textContent = t('cancel');
+  $('buyModal').classList.add('is-on');
+  $('buyOk').focus();
+}
+function closeModal() {
+  $('buyModal').classList.remove('is-on');
+  pending = null;
+}
+async function confirmBuy() {
+  if (!pending) return;
+  const it = pending;
+  const ok = $('buyOk');
+  ok.disabled = true;
+  try {
+    await purchase(it);
+    toast(t('bought') + ' · ' + nm(it));
+    closeModal();
+  } catch (e) {
+    ok.disabled = false;
+    toast(e && e.message === 'insufficient' ? t('notEnough') : t('err'), 'err');
+  }
+}
+async function checkoutCart() {
+  if (!me) return toast(t('loginFirst'), 'err');
+  if (!cart.length) return;
+  if (coins < cartTotal()) return toast(t('notEnough'), 'err');
+  const btn = $('cartCheckout');
+  btn.disabled = true;
+  let done = 0;
+  try {
+    for (const row of cart.slice()) {
+      const it = BY_ID[row.id];
+      if (it.kind === 'frame' && ownedThemes[it.id]) continue;
+      for (let i = 0; i < row.qty; i++) { await purchase(it); done++; }
+    }
+    cart = [];
+    saveCart(); renderCart();
+    toast(t('boughtMany') + ' · ' + done);
+    closeDrawers();
+  } catch (e) {
+    toast(e && e.message === 'insufficient' ? t('notEnough') : t('err'), 'err');
+    btn.disabled = false;
+  }
+}
+
+/* ---------- drawers / sidebar ---------- */
+function openDrawer(which) {
+  closeDrawers();
+  const el = which === 'cart' ? $('cartDrawer') : $('notifDrawer');
+  el.classList.add('is-on');
+  el.setAttribute('aria-hidden', 'false');
+  $('scrim').classList.add('is-on');
+  const first = el.querySelector('button, a');
+  if (first) first.focus();
+}
+function closeDrawers() {
+  [$('cartDrawer'), $('notifDrawer')].forEach((el) => { el.classList.remove('is-on'); el.setAttribute('aria-hidden', 'true'); });
+  $('shopSide').classList.remove('is-on');
+  $('scrim').classList.remove('is-on');
+}
+
+/* ---------- wiring ---------- */
+$('themeBtn').addEventListener('click', toggleTheme);
+$('langBtn').addEventListener('click', toggleLang);
+$('menuBtn').addEventListener('click', () => {
+  $('shopSide').classList.toggle('is-on');
+  $('scrim').classList.toggle('is-on', $('shopSide').classList.contains('is-on'));
+});
+$('cartBtn').addEventListener('click', () => openDrawer('cart'));
+$('bellBtn').addEventListener('click', () => openDrawer('notif'));
+$('scrim').addEventListener('click', closeDrawers);
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeDrawers));
+
+$('searchInput').addEventListener('input', (e) => { query = e.target.value || ''; renderGrid(); });
+
+$('shopTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.shop-tab');
+  if (!b) return;
+  cat = b.getAttribute('data-cat');
+  document.querySelectorAll('.shop-tab').forEach((x) => {
+    const on = x === b;
+    x.classList.toggle('is-active', on);
+    x.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  renderGrid();
+});
+
+const sortBtn = $('sortBtn'), sortMenu = $('sortMenu');
+sortBtn.addEventListener('click', () => {
+  const open = sortMenu.hidden;
+  sortMenu.hidden = !open;
+  sortBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+sortMenu.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sort]');
+  if (!b) return;
+  sort = b.getAttribute('data-sort');
+  sortMenu.querySelectorAll('[role="option"]').forEach((o) => o.setAttribute('aria-selected', o === b ? 'true' : 'false'));
+  const map = { default:'sortDefault', 'price-asc':'sortAsc', 'price-desc':'sortDesc', name:'sortName' };
+  $('sortLabel').textContent = t(map[sort]);
+  $('sortLabel').removeAttribute('data-ar');
+  $('sortLabel').removeAttribute('data-en');
+  sortMenu.hidden = true;
+  sortBtn.setAttribute('aria-expanded', 'false');
+  renderGrid();
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.shop-sort')) { sortMenu.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if ($('buyModal').classList.contains('is-on')) closeModal();
+  else closeDrawers();
+});
+
+$('shopGrid').addEventListener('click', (e) => {
+  const add = e.target.closest('[data-add]');
+  if (add) { addToCart(add.getAttribute('data-add')); return; }
+  const buy = e.target.closest('[data-buy]');
+  if (buy && !buy.disabled) openModal(BY_ID[buy.getAttribute('data-buy')]);
+});
+$('heroCta').addEventListener('click', (e) => {
+  const id = e.currentTarget.getAttribute('data-buy');
+  if (id && BY_ID[id]) openModal(BY_ID[id]);
+});
+$('cartBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-step]');
+  if (!b) return;
+  const row = e.target.closest('[data-row]');
+  stepCart(row.getAttribute('data-row'), Number(b.getAttribute('data-step')));
+});
+$('cartCheckout').addEventListener('click', checkoutCart);
+$('buyCancel').addEventListener('click', closeModal);
+$('buyOk').addEventListener('click', confirmBuy);
+$('buyModal').addEventListener('click', (e) => { if (e.target === $('buyModal')) closeModal(); });
+
+/* ---------- firebase ---------- */
+if (me) {
+  onValue(ref(db, 'users_data/' + me), (snap) => {
+    const d = snap.val() || {};
+    coins = Number(d.coins || 0);
+    xp = Number(d.xp || 0);
+    inventory = d.inventory || {};
+    ownedThemes = d.ownedThemes || {};
+    userName = d.displayName || d.username || d.name || '';
+    userPic = (typeof d.profilePic === 'string' && /^https?:/.test(d.profilePic)) ? d.profilePic : '';
+    paintWallet(); paintUser(); renderGrid(); renderCart();
+  }, (err) => console.error('[shop] users_data', err));
+
+  onValue(ref(db, 'user_notifications/' + me), (snap) => {
+    const v = snap.val() || {};
+    notifs = Object.keys(v).map((id) => Object.assign({ id: id }, v[id] || {}));
+    renderNotifs();
+  }, (err) => console.error('[shop] notifications', err));
+}
+
+/* ---------- boot ---------- */
+applyTheme();
+loadCart();
+weekEnd = pickFeatured();
+paintWallet();
+paintUser();
+applyLang();
+renderCart();
+setInterval(tickClock, 1000);
