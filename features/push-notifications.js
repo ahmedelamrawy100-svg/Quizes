@@ -21,7 +21,7 @@ export async function requestPermission() {
     // سجل Service Worker
     if ('serviceWorker' in navigator) {
       try {
-        const reg = await navigator.serviceWorker.register('/service-worker.js');
+        const reg = await navigator.serviceWorker.register('./service-worker.js');
         localStorage.setItem('sw_registered', 'true');
       } catch (e) { console.warn('SW register failed:', e); }
     }
@@ -58,8 +58,8 @@ export function initPushListener() {
       try {
         new Notification(notif.title || 'Plot Twist', {
           body: notif.body || '',
-          icon: '/pic/Logo.png',
-          badge: '/pic/Logo.png',
+          icon: 'pic/Logo.png',
+          badge: 'pic/Logo.png',
           tag: id
         });
       } catch (e) { console.warn(e); }
