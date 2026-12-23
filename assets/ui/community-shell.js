@@ -28,11 +28,14 @@
     return v.toLocaleString('en-US');
   }
 
+  /* the same formula the profile, achievements and inventory use (pt-profile.js levelInfo):
+     level = floor(xp / 1000) + 1. The old square-root version printed a different level
+     from the one on the player's own profile - 17 here against 14 there for the same xp. */
   function levelOf(u) {
     if (!u) return 1;
-    if (u.level) return Number(u.level);
-    var xp = Number(u.xp || u.points || 0);
-    return Math.max(1, Math.floor(Math.sqrt(xp / 50)) + 1);
+    var xp = Number(u.xp || 0);
+    if (!isFinite(xp) || xp < 0) return 1;
+    return Math.floor(xp / 1000) + 1;
   }
 
   function avOf(u) {
@@ -40,7 +43,9 @@
   }
 
   function applyTheme() {
-    var th = localStorage.getItem('pt-theme') === 'light' ? 'light' : 'dark';
+    /* the site's switch writes 'theme' (pt-mode.js and every page read that key);
+       reading 'pt-theme' here left these pages dark while the rest of the site went light */
+    var th = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', th);
     var surf = document.querySelector('.pt-surface');
     if (surf) surf.setAttribute('data-theme', th);
@@ -80,7 +85,7 @@
     };
     var tb = document.getElementById('cmThemeBtn');
     if (tb) tb.onclick = function () {
-      localStorage.setItem('pt-theme', localStorage.getItem('pt-theme') === 'light' ? 'dark' : 'light');
+      localStorage.setItem('theme', localStorage.getItem('theme') === 'light' ? 'dark' : 'light');
       applyTheme();
       document.dispatchEvent(new CustomEvent('cm-theme'));
     };
