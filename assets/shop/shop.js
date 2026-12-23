@@ -5,6 +5,7 @@
    ========================================================================== */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, onValue, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { spendCoins } from '../../features/coin-spend.js';
 
 const CFG = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(CFG);
@@ -377,13 +378,10 @@ function priceOf(it) {
 /* ---------- buying ---------- */
 async function purchase(it) {
   if (!me) throw new Error('login');
-  const res = await runTransaction(ref(db, 'users_data/' + me + '/coins'), (c) => {
-    const cur = Number(c || 0);
-    const cost = priceOf(it);
-    if (cur < cost) return;
-    return cur - cost;
-  });
-  if (!res.committed) throw new Error('insufficient');
+  /* one shared spend: it answers the SDK's cold first call, so a purchase on a
+     page that is not listening to the balance still goes through */
+  const paid = await spendCoins(me, priceOf(it));
+  if (!paid.ok) throw new Error('insufficient');
   if (it.kind === 'frame') {
     await update(ref(db, 'users_data/' + me + '/ownedThemes'), { [it.id]: true });
   } else {
