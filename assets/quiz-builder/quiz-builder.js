@@ -867,7 +867,7 @@ $("#qbBtnTrain").addEventListener("click", async () => {
     const ok = await save("draft");
     if (!ok) return;
   }
-  window.open("play-community-quiz.html?id=" + encodeURIComponent(S.quizId), "_blank");
+  window.open("preview-community-quiz.html?id=" + encodeURIComponent(S.quizId), "_blank");
 });
 
 /* sheet */
