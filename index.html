@@ -900,7 +900,7 @@
   import './features/seasonal-quizzes.js'; 
   import './features/promo-codes.js'; // استدعاء ملف الاكواد
   import { levelInfo } from './assets/ui/pt-level.mjs'; // the site's one level curve
-  import * as PTFirst20 from './features/founder-reward.js'; // مكافأة أول ٥٠ حساب + إطار اللاعبين الأوائل
+  import * as PTFirst20 from './features/founder-reward.js?v=2'; // مكافأة أول ٥٠ حساب + إطار اللاعبين الأوائل (v=2: استثناء الحسابات الموجودة)
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = initializeApp(firebaseConfig); const db = getDatabase(app); const auth = getAuth(app);
@@ -991,8 +991,11 @@
       ['ptFirstReward'].forEach(function (id) {
           const el = document.getElementById(id);
           if (!el || !el.__ptfState) return;
-          el.innerHTML = PTFirst20.bannerHTML(el.__ptfState.state, el.__ptfState.count, localStorage.getItem('lang') || 'ar');
-          el.hidden = false;
+          const html = PTFirst20.bannerHTML(el.__ptfState.state, el.__ptfState.count, localStorage.getItem('lang') || 'ar');
+          /* an exempt account (and one whose age could not be read) has no card:
+             a language switch must not bring one back */
+          el.innerHTML = html;
+          el.hidden = !html;
       });
   }
 
@@ -1016,12 +1019,19 @@
       el.setAttribute('data-mounted-for', who);
       current.replaceWith(el);
       let res = null;
+      /* when this account was born, from the Auth record: the reward is for new
+         players only, and this is the one clock the page cannot set */
+      const authUser = auth.currentUser;
+      const born = authUser && authUser.metadata && authUser.metadata.creationTime
+          ? Date.parse(authUser.metadata.creationTime)
+          : NaN;
       try {
           res = await PTFirst20.mountFirst20({
               fb: PTFB,
               user: username,
               el: el,
               lang: localStorage.getItem('lang') || 'ar',
+              createdAt: born,
               onState: ptFirstRemember(el)
           });
       } catch (e) {
@@ -1706,7 +1716,12 @@
           /* where this account came from, if the link carried it. A hint only:
              the reward and every gate in the site ignore it. */
           const src = window.PTSource && window.PTSource.get ? window.PTSource.get() : '';
-          await window.update(window.ref(window.db, 'users_data/' + u), src ? { gender: selectedGender, src: src } : { gender: selectedGender });
+          /* joinedAt: the account's own signup time, so the site has a creation
+             date for every account from now on (it never stored one before).
+             The first-50 reward does not trust it - it reads the Auth record -
+             but it is the fallback when a browser does not expose that. */
+          const bornAt = { gender: selectedGender, joinedAt: Date.now() };
+          await window.update(window.ref(window.db, 'users_data/' + u), src ? Object.assign(bornAt, { src: src }) : bornAt);
           
           window.showToast('تم إنشاء الحساب بنجاح!');
       } catch(e) { window.showToast('Error: ' + e.message, '', 'error'); }
