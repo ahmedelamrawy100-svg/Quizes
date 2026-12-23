@@ -1,0 +1,165 @@
+/* ==========================================================================
+   Plot Twist — the site's own dialog
+   The one place a question is asked on screen: replaces the browser's
+   alert / confirm / prompt boxes (the grey "quiz-hub says" popups) with a card
+   drawn in the same language as the shop's buy modal and .pt-surface.
+
+   Load it with assets/ui/pt-dialog.js on any page that asks something:
+     <link rel="stylesheet" href="assets/ui/pt-dialog.css">
+     <script src="assets/ui/pt-dialog.js"></script>
+   It reads the site tokens from assets/ui/pt-theme.css when the page has them
+   and falls back to the same colours when it does not.
+
+   API (all promise-based, one dialog on screen at a time, calls queue):
+     ptAlert(message, opts?)          -> Promise<void>
+     ptConfirm(message, opts?)        -> Promise<boolean>
+     ptPrompt(message, value?, opts?) -> Promise<string|null>
+   opts: { title, ok, cancel, danger, dir, inputType, inputDir, placeholder, lang }
+   ========================================================================== */
+
+.pt-dlg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4, 5, 10, 0.74);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  overscroll-behavior: contain;
+}
+.pt-dlg-scrim.is-in { opacity: 1; }
+
+.pt-dlg {
+  position: relative;
+  width: min(400px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 21px 18px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--pt-line-2, rgba(255, 255, 255, 0.14));
+  background-color: var(--pt-panel, #131724);
+  background-image: linear-gradient(180deg, var(--pt-panel-2, #1A1F30), var(--pt-panel, #131724));
+  color: var(--pt-ink, #F2F3F8);
+  font-family: 'Readex Pro', 'Cairo', system-ui, -apple-system, sans-serif;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+  transform: translateY(8px) scale(0.98);
+  transition: transform 0.16s ease;
+}
+.pt-dlg-scrim.is-in .pt-dlg { transform: none; }
+
+/* the accent line the shop cards and .pt-surface carry */
+.pt-dlg::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(90deg, #A855F7, #FF2E54);
+}
+.pt-dlg--danger::before { background: linear-gradient(90deg, #FF2E54, #F5B531); }
+
+.pt-dlg-title {
+  margin: 0;
+  font-family: 'Cairo', 'Readex Pro', system-ui, sans-serif;
+  font-size: 14.5px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: var(--pt-ink, #F2F3F8);
+}
+
+.pt-dlg-msg {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.75;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--pt-ink, #F2F3F8);
+}
+
+.pt-dlg-input {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--pt-line-2, rgba(255, 255, 255, 0.14));
+  background: var(--pt-bg-2, #0B0D14);
+  color: var(--pt-ink, #F2F3F8);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pt-dlg-input:focus {
+  outline: none;
+  border-color: rgba(168, 85, 247, 0.75);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22);
+}
+
+.pt-dlg-actions { display: flex; gap: 9px; margin-top: 2px; }
+.pt-dlg-btn {
+  flex: 1 1 0;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 11px;
+  cursor: pointer;
+  font-family: 'Cairo', 'Readex Pro', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.pt-dlg-btn:active { transform: translateY(1px) scale(0.99); }
+.pt-dlg-btn:focus-visible { outline: 2px solid rgba(168, 85, 247, 0.85); outline-offset: 2px; }
+
+.pt-dlg-cancel {
+  border: 1px solid var(--pt-line-2, rgba(255, 255, 255, 0.14));
+  background: transparent;
+  color: var(--pt-ink, #F2F3F8);
+}
+.pt-dlg-cancel:hover { border-color: rgba(168, 85, 247, 0.6); }
+
+.pt-dlg-ok {
+  border: 0;
+  background: linear-gradient(160deg, #8B5CF6, #6D28D9);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(124, 58, 237, 0.4);
+}
+.pt-dlg-ok:hover { filter: brightness(1.08); }
+.pt-dlg--danger .pt-dlg-ok {
+  background: linear-gradient(160deg, #FF2E54, #C81E40);
+  box-shadow: 0 10px 22px rgba(255, 46, 84, 0.38);
+}
+
+/* light mode: same card, light surfaces */
+html[data-theme="light"] .pt-dlg-scrim,
+body.light-mode .pt-dlg-scrim { background: rgba(23, 18, 48, 0.42); }
+html[data-theme="light"] .pt-dlg,
+body.light-mode .pt-dlg {
+  border-color: rgba(27, 23, 48, 0.12);
+  box-shadow: 0 24px 60px rgba(23, 18, 48, 0.22);
+}
+html[data-theme="light"] .pt-dlg-input,
+body.light-mode .pt-dlg-input {
+  background: var(--pt-panel-2, #F7F4FF);
+  border-color: rgba(27, 23, 48, 0.16);
+  color: var(--pt-ink, #1B1730);
+}
+html[data-theme="light"] .pt-dlg-cancel,
+body.light-mode .pt-dlg-cancel { border-color: rgba(27, 23, 48, 0.18); }
+
+html.pt-dlg-open { overflow: hidden; }
+
+@media (max-width: 420px) {
+  .pt-dlg { padding: 19px 15px 14px; border-radius: 16px; }
+  .pt-dlg-msg { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-dlg-scrim, .pt-dlg { transition: none; }
+  .pt-dlg { transform: none; }
+}
