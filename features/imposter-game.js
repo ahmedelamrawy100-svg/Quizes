@@ -2,7 +2,7 @@
    FEATURE: MOVIE IMPOSTER GAME v3 — مود لعبة الجاسوس الجماعي
    ════════════════════════════════════════════════════════════════════ */
 
-import { db, ref, get, set, update, push, onValue, currentUser, showToast, escapeHtml } from './firebase-shared.js';
+import { db, ref, get, set, update, remove, push, onValue, currentUser, showToast, escapeHtml } from './firebase-shared.js';
 
 /* The page owns the EN/AR switch (window.PTLang). Every interface string goes through T
    so one click moves the shell and the game text together. Movie names, player names and
@@ -111,6 +111,12 @@ function showScreen(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     const el = document.getElementById(id);
     if (el) el.classList.add('active');
+    /* the topbar waiting status and room code belong to the lobby only */
+    const inLobby = id === 'waitingScreen';
+    const status = document.getElementById('lobbyStatus');
+    if (status) status.hidden = !inLobby;
+    const chip = document.getElementById('lobbyRoomChip');
+    if (chip) chip.hidden = !inLobby;
 }
 
 function esc(s) { return escapeHtml(s ?? ''); }
@@ -207,10 +213,93 @@ function _listenRoom(code) {
     });
 }
 
+/* ── lobby seats (reference/spy-game-lobby.jpg) ───────────────────────────
+   The room holds 4-8 players; the reference draws six seats, so six is the
+   floor and the grid grows to eight when more people join. */
+const SEAT_MIN = 6;
+const SEAT_MAX = 8;
+const SEAT_AVATARS = [
+    'assets/ui/av-01.jpg', 'assets/ui/av-02.jpg', 'assets/ui/av-04.jpg',
+    'assets/ui/av-05.jpg', 'assets/ui/pt-av-hacker.jpg', 'assets/ui/pt-av-agent.jpg',
+    'assets/ui/pt-av-reporter.jpg', 'assets/ui/pt-av-detective.jpg'
+];
+const SEAT_FRAME_GOLD = 'assets/ui/avatar-frame-gold.png';
+const SEAT_FRAME_VIOLET = 'assets/ui/avatar-frame-purple.png';
+
+function seatAvatar(uid) {
+    const key = String(uid || '');
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 9973;
+    return SEAT_AVATARS[h % SEAT_AVATARS.length];
+}
+
+function seatCard(uid, p, data) {
+    const isHost = uid === data.host;
+    const isMe = uid === me;
+    const tag = isHost ? T('المضيف', 'Host') : (p.isBot ? T('بوت', 'Bot') : T('لاعب', 'Player'));
+    return `
+        <div class="lobby-seat is-taken${isMe ? ' is-me' : ''}">
+            <span class="lobby-seat-ava">
+                <img class="lobby-seat-img" src="${esc(seatAvatar(uid))}" alt="">
+                <img class="lobby-seat-ring" src="${isHost ? SEAT_FRAME_GOLD : SEAT_FRAME_VIOLET}" alt="">
+            </span>
+            <span class="lobby-seat-body">
+                <b class="lobby-seat-name">${isHost ? '<img src="assets/ui/lb-crown-gold.png" alt="">' : ''}${esc(p.name || T('لاعب', 'Player'))}${isMe ? ' ' + T('(أنت)', '(you)') : ''}</b>
+                <span class="lobby-seat-tag">${tag}</span>
+            </span>
+            <span class="lobby-seat-ready">
+                <svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-check"/></svg>
+                ${T('جاهز', 'Ready')}
+            </span>
+        </div>`;
+}
+
+function emptySeatCard() {
+    return `
+        <div class="lobby-seat is-empty">
+            <span class="lobby-seat-ava">
+                <img class="lobby-seat-img" src="assets/ui/pt-avatar-default.png" alt="">
+                <img class="lobby-seat-ring" src="${SEAT_FRAME_VIOLET}" alt="">
+            </span>
+            <span class="lobby-seat-body">
+                <b class="lobby-seat-name">${T('مقعد فاضي', 'Empty seat')}</b>
+                <span class="lobby-seat-tag">${T('بانتظار لاعب', 'Waiting for a player')}</span>
+            </span>
+            <span class="lobby-seat-ready is-off">—</span>
+        </div>`;
+}
+
+function renderSeats(data) {
+    const listEl = document.getElementById('playersList');
+    const players = data.players || {};
+    const entries = Object.entries(players);
+    const total = Math.max(SEAT_MIN, Math.min(entries.length, SEAT_MAX));
+    if (listEl) {
+        let html = '';
+        for (let i = 0; i < total; i++) {
+            html += entries[i] ? seatCard(entries[i][0], entries[i][1] || {}, data) : emptySeatCard();
+        }
+        listEl.innerHTML = html;
+    }
+
+    const count = entries.length;
+    const capacity = count > SEAT_MIN ? SEAT_MAX : SEAT_MIN;
+    const seatCount = document.getElementById('seatCount');
+    if (seatCount) seatCount.textContent = count + '/' + capacity;
+    const waitCount = document.getElementById('lobbyWaitCount');
+    if (waitCount) waitCount.textContent = '(' + count + '/' + capacity + ')';
+    const subs = document.getElementById('lobbySubs');
+    if (subs) subs.textContent = String(count);
+    const detectives = document.getElementById('compDetectives');
+    if (detectives) detectives.textContent = String(Math.max(0, count - 1));
+    const chip = document.getElementById('lobbyRoomChip');
+    if (chip && data.code) chip.innerHTML = '<b>#PT-' + esc(data.code) + '</b>';
+    return count;
+}
+
 function renderWaitingScreen(data) {
     const codeEl = document.getElementById('roomCodeDisplay');
     const bigEl = document.getElementById('roomCodeBig');
-    const listEl = document.getElementById('playersList');
     const startBtn = document.getElementById('startGameBtn');
     const addBotBtn = document.getElementById('addBotBtn');
 
@@ -219,14 +308,9 @@ function renderWaitingScreen(data) {
     showScreen('waitingScreen');
 
     const players = data.players || {};
-    listEl.innerHTML = Object.values(players).map(p => `
-        <div class="player-item">
-            <span>${esc(p.name)} ${p.isBot ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg>' : ''}</span>
-            <span class="player-role role-player">لاعب</span>
-        </div>
-    `).join('');
+    const count = renderSeats(data);
+    initImposterChat(roomCode);
 
-    const count = Object.keys(players).length;
     const isHost = me === data.host;
     if (startBtn) startBtn.style.display = (isHost && count >= 4) ? 'flex' : 'none';
     if (addBotBtn) addBotBtn.style.display = (isHost && count < 8) ? 'flex' : 'none';
@@ -479,6 +563,29 @@ window._nextImposterRound = async function(auto = false) {
     });
 };
 
+function renderLobbyChat(msgs, players) {
+    const log = document.getElementById('lobbyChatBox');
+    if (!log) return;
+    if (!msgs.length) {
+        log.innerHTML = '<div class="lobby-chat-empty">' + T('لسه مفيش رسايل. ابدأ الكلام مع اللاعبين في الغرفة.', 'No messages yet. Say hi to the room.') + '</div>';
+        return;
+    }
+    log.innerHTML = msgs.map(([id, m]) => {
+        const isMine = (m.uid || '').toLowerCase() === me;
+        const name = (players[m.uid] && players[m.uid].name) || (isBot(m.uid) ? T('بوت', 'Bot') : (m.uid || '?'));
+        return `<div class="lobby-msg${isMine ? ' is-mine' : ''}">
+            <img class="lobby-msg-ava" src="${esc(seatAvatar(m.uid))}" alt="">
+            <div class="lobby-msg-body">
+                <span class="lobby-msg-name">${isMe(m) ? T('أنت', 'You') : esc(name)}</span>
+                <span class="lobby-msg-text">${esc(m.text)}</span>
+            </div>
+        </div>`;
+    }).join('');
+    log.scrollTop = log.scrollHeight;
+}
+
+function isMe(m) { return (m.uid || '').toLowerCase() === me; }
+
 function initImposterChat(code) {
     if (chatUnsubscribe) return;
     const chatRef = ref(db, `imposter_rooms/${code}/chat`);
@@ -488,6 +595,7 @@ function initImposterChat(code) {
         const data = snap.val() || {};
         const msgs = Object.entries(data).sort((a, b) => (a[1].time || 0) - (b[1].time || 0));
         const players = roomData?.players || {};
+        renderLobbyChat(msgs, players);
         box.innerHTML = msgs.map(([id, m]) => {
             const isMine = (m.uid || '').toLowerCase() === me;
             const senderName = players[m.uid]?.name || (isBot(m.uid) ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg> بوت' : m.uid);
@@ -503,6 +611,27 @@ window._sendImposterChat = function() {
     if (!text || !roomCode) return;
     push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: me, text, time: Date.now() });
     input.value = '';
+};
+
+/* the lobby chat box posts to the same room chat node */
+window._sendLobbyChat = function () {
+    const input = document.getElementById('lobbyChatInput');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text || !roomCode) return;
+    push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: me, text, time: Date.now() });
+    input.value = '';
+};
+
+/* leave the room: drop this player from the room, stop listening, back to the hub */
+window._leaveImposterRoom = function () {
+    const code = roomCode;
+    if (chatUnsubscribe) { try { chatUnsubscribe(); } catch (e) {} chatUnsubscribe = null; }
+    if (roomUnsubscribe) { try { roomUnsubscribe(); } catch (e) {} roomUnsubscribe = null; }
+    roomCode = null;
+    roomData = null;
+    if (code && me) { remove(ref(db, `imposter_rooms/${code}/players/${me}`)).catch(() => {}); }
+    window.location.href = 'rooms.html';
 };
 
 function showVotingScreen(data) {
@@ -693,7 +822,7 @@ async function showResultScreen(data) {
     // سجل التصويت (Voting Log)
     const votingLogEl = document.getElementById('votingLogContainer');
     if (votingLogEl && result.votesLog) {
-        let logHtml = '<h4 style="color:#ffd700;margin:20px 0 10px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></svg> ${T('سجل التصويت', 'Voting log')}</h4><div style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;">';
+        let logHtml = `<h4 style="color:#ffd700;margin:20px 0 10px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></svg> ${T('سجل التصويت', 'Voting log')}</h4><div style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;">`;
         const logs = Object.values(result.votesLog).sort((a,b) => a.time - b.time);
         logs.forEach(v => {
             const voterName = data.players[v.voter]?.name || '?';
