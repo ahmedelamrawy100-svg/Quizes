@@ -432,9 +432,12 @@
     for (const user in allUsersNames) {
       if (kind === 'rank') {
         const rank = userRanksData[user];
-        const isOwner = user.toLowerCase() === 'ahmed';
-        const isAdmin = adminsData[user];
-        if ((itemId === 'Owner' && isOwner) || (itemId === 'Admin' && isAdmin) || rank === itemId) names.push(user);
+        const rankHas = function (name) {
+          return window.NFRoles ? window.NFRoles.has(rank, name) : String(rank || '').split(',').some(function (r) { return r.trim().toLowerCase() === String(name).toLowerCase(); });
+        };
+        const isOwner = rankHas('Owner');
+        const isAdmin = adminsData[user] || rankHas('Admin');
+        if ((itemId === 'Owner' && isOwner) || (itemId === 'Admin' && isAdmin) || rankHas(itemId)) names.push(user);
       } else {
         const userBadges = (window.allBadgesData && window.allBadgesData[user]) || {};
         if (userBadges[itemId]) names.push(user);
