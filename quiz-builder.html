@@ -1,1196 +1,334 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>صانع الكويزات - Plot Twist</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>صانع الاختبارات — Plot Twist</title>
+<meta name="description" content="اعمل اختبارك السينمائي على Plot Twist: العنوان، الغلاف، التصنيف، والأسئلة، وانشره للكل يلعبه.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Plot Twist">
+<meta property="og:title" content="Quiz Builder · Plot Twist">
+<meta property="og:description" content="Build your own movie quiz and publish it for everyone.">
+<meta property="og:url" content="https://ahmedelamrawy100-svg.github.io/Quizes/quiz-builder.html">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="pic/Logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="pic/Logo.png">
-<link rel="stylesheet" href="pwa-native.css">
-<link rel="stylesheet" href="subpages.css?v=3">
-<style>
-  /* ── quiz builder page kit ────────────────────────────────────── */
-  .pt-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .pt-ico.sm { width: 15px; height: 15px; }
-
-  .container { max-width: 1000px; }
-
-  /* ── buttons ──────────────────────────────────────────────────── */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 9px 15px; border: 1px solid var(--pt-line-strong); border-radius: 12px;
-    background: rgba(255,255,255,0.04); color: var(--pt-text);
-    font-family: inherit; font-size: 12.5px; font-weight: 900; text-decoration: none; cursor: pointer;
-  }
-  .btn:hover { border-color: rgba(167,139,250,0.55); }
-  .btn-primary { border-color: transparent; background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; }
-  .btn-success { border-color: transparent; background: linear-gradient(135deg, #34D399, #059669); color: #04231A; }
-  .btn-danger { border-color: rgba(255,61,94,0.45); background: rgba(255,61,94,0.14); color: #FF8FA3; }
-  .btn-gold { border-color: rgba(255,209,102,0.5); background: rgba(255,209,102,0.12); color: var(--pt-gold); }
-  .btn-sm { padding: 7px 11px; font-size: 11.5px; border-radius: 10px; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .qb-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-
-  /* ── tabs ─────────────────────────────────────────────────────── */
-  .tabs { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 9px 16px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
-    background: rgba(255,255,255,0.03); color: var(--pt-muted);
-    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
-  }
-  .tab-btn.active { border-color: rgba(167,139,250,0.7); background: linear-gradient(135deg, rgba(124,58,237,0.9), rgba(91,33,182,0.9)); color: #fff; }
-
-  /* ── cards / fields ───────────────────────────────────────────── */
-  .card {
-    margin: 0 0 14px; padding: 16px;
-    border: 1px solid var(--pt-line); border-radius: 16px;
-    background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
-  }
-  .card-title {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--pt-line);
-    color: #fff; font-size: 13.5px; font-weight: 900;
-  }
-  .card-title >span:first-child { display: flex; align-items: center; gap: 8px; }
-
-  .field { margin-bottom: 13px; }
-  .field label { display: block; margin-bottom: 6px; color: var(--pt-muted); font-size: 11.5px; font-weight: 800; }
-  .input {
-    width: 100%; padding: 11px 13px; border: 1px solid var(--pt-line-strong); border-radius: 11px;
-    background: rgba(11,13,20,0.85); color: var(--pt-text); font-family: inherit; font-size: 13px; outline: none;
-  }
-  .input:focus { border-color: rgba(167,139,250,0.6); }
-  textarea.input { resize: vertical; min-height: 62px; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
-
-  /* ── pickers ──────────────────────────────────────────────────── */
-  .icon-picker {
-    display: flex; flex-wrap: wrap; gap: 6px; max-height: 148px; overflow-y: auto;
-    padding: 8px; border: 1px solid var(--pt-line); border-radius: 12px; background: rgba(11,13,20,0.6);
-  }
-  .icon-btn {
-    display: grid; place-items: center; width: 36px; height: 36px;
-    border: 1px solid transparent; border-radius: 9px; background: rgba(255,255,255,0.05);
-    color: var(--pt-muted); font-size: 18px; cursor: pointer;
-  }
-  .icon-btn .pt-ico { width: 19px; height: 19px; }
-  .icon-btn.selected { color: #E9DDFF; }
-  .preview-quiz-icon .pt-ico { width: 40px; height: 40px; color: #E9DDFF; }
-  .my-quiz-thumb .pt-ico { width: 20px; height: 20px; color: var(--pt-muted); }
-  .icon-btn:hover { background: rgba(255,255,255,0.12); }
-  .icon-btn.selected { border-color: rgba(167,139,250,0.75); background: rgba(124,58,237,0.25); }
-
-  .category-picker { display: flex; flex-wrap: wrap; gap: 7px; }
-  .cat-btn {
-    padding: 7px 13px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
-    background: rgba(255,255,255,0.03); color: var(--pt-muted);
-    font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
-  }
-  .cat-btn:hover { border-color: rgba(167,139,250,0.5); }
-  .cat-btn.selected { border-color: rgba(167,139,250,0.75); background: linear-gradient(135deg, rgba(124,58,237,0.85), rgba(91,33,182,0.85)); color: #fff; }
-
-  /* ── cover uploader ───────────────────────────────────────────── */
-  .image-uploader {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 100%; max-width: 176px; aspect-ratio: 3 / 4; margin: 0 auto; padding: 14px;
-    border: 1px dashed rgba(167,139,250,0.45); border-radius: 14px;
-    background: rgba(11,13,20,0.55); color: var(--pt-muted); text-align: center; cursor: pointer;
-  }
-  .image-uploader:hover { border-color: rgba(167,139,250,0.8); background: rgba(124,58,237,0.1); }
-  .image-uploader.has-image { padding: 0; overflow: hidden; border-style: solid; }
-  .image-wrap { position: relative; width: 100%; height: 100%; }
-  .image-preview { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .image-uploader-inner { display: flex; flex-direction: column; align-items: center; gap: 7px; }
-  .image-uploader-inner .icon { display: flex; color: rgba(255,255,255,0.35); }
-  .image-uploader-inner .icon .pt-ico { width: 26px; height: 26px; }
-  .image-uploader-inner .text { font-size: 12px; font-weight: 800; }
-  .image-uploader-inner .hint { font-size: 10.5px; opacity: 0.7; }
-  .image-remove-btn {
-    position: absolute; top: 7px; left: 7px; z-index: 2;
-    display: grid; place-items: center; width: 26px; height: 26px;
-    border: 1px solid rgba(255,61,94,0.5); border-radius: 50%;
-    background: rgba(20,10,14,0.9); color: #FF8FA3; cursor: pointer;
-  }
-  .image-remove-btn .pt-ico { width: 13px; height: 13px; }
-  .image-loading { padding: 26px; color: var(--pt-muted); font-size: 12px; text-align: center; }
-
-  /* ── question blocks ──────────────────────────────────────────── */
-  .question-block {
-    position: relative; margin-bottom: 11px; padding: 14px;
-    border: 1px solid var(--pt-line); border-radius: 14px; background: rgba(255,255,255,0.025);
-  }
-  .question-block.dragging { opacity: 0.5; border-color: rgba(167,139,250,0.7); }
-  .question-block.drag-over { border-style: dashed; border-color: rgba(167,139,250,0.8); }
-  .q-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
-  .q-num {
-    display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
-    background: rgba(124,58,237,0.22); color: #D8CCFF; font-size: 11.5px; font-weight: 900;
-  }
-  .q-num .grip { display: inline-flex; cursor: grab; user-select: none; opacity: 0.75; }
-  .q-actions { display: flex; gap: 5px; }
-
-  .option-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-  .option-letter {
-    display: grid; place-items: center; width: 28px; height: 28px; flex: none;
-    border-radius: 8px; background: rgba(255,255,255,0.07); color: var(--pt-muted);
-    font-size: 12px; font-weight: 900; cursor: pointer;
-  }
-  .option-row.correct .option-letter { background: rgba(52,211,153,0.85); color: #04231A; }
-  .option-input { flex: 1; }
-  .correct-radio { width: 18px; height: 18px; flex: none; cursor: pointer; accent-color: #34D399; }
-
-  .add-question-btn {
-    width: 100%; padding: 13px; border: 1px dashed rgba(167,139,250,0.5); border-radius: 13px;
-    background: rgba(124,58,237,0.08); color: #D8CCFF;
-    font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
-  }
-  .add-question-btn:hover { background: rgba(124,58,237,0.16); }
-
-  /* ── my quizzes ───────────────────────────────────────────────── */
-  .my-quiz-item {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    margin-bottom: 9px; padding: 12px;
-    border: 1px solid var(--pt-line); border-radius: 13px; background: rgba(255,255,255,0.025);
-  }
-  .my-quiz-item:hover { border-color: rgba(167,139,250,0.4); }
-  .my-quiz-thumb {
-    display: grid; place-items: center; width: 42px; height: 56px; flex: none; overflow: hidden;
-    border-radius: 9px; background: rgba(11,13,20,0.8); font-size: 20px;
-  }
-  .my-quiz-thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .my-quiz-info { flex: 1; min-width: 140px; }
-  .my-quiz-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: #fff; font-size: 13px; font-weight: 900; }
-  .my-quiz-meta { margin-top: 4px; color: var(--pt-muted); font-size: 11px; }
-  .status-badge { padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 900; }
-  .status-published { border: 1px solid rgba(52,211,153,0.45); background: rgba(52,211,153,0.13); color: #6EE7B7; }
-  .status-draft { border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.12); color: var(--pt-gold); }
-  .my-quiz-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-
-  .creator-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 9px; margin-bottom: 16px; }
-  .stat-box {
-    padding: 12px; border: 1px solid var(--pt-line); border-radius: 13px; text-align: center;
-    background: linear-gradient(150deg, rgba(30,36,54,0.9), rgba(16,19,30,0.95));
-  }
-  .stat-box .v { color: var(--pt-gold); font-size: 20px; font-weight: 900; direction: ltr; }
-  .stat-box .l { margin-top: 3px; color: var(--pt-muted); font-size: 10.5px; font-weight: 800; }
-
-  /* ── toast ────────────────────────────────────────────────────── */
-  #toast-container { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-  .toast {
-    max-width: 320px; padding: 11px 18px; border-radius: 12px;
-    border: 1px solid rgba(52,211,153,0.5); background: rgba(20,40,32,0.96); color: #6EE7B7;
-    font-family: inherit; font-size: 12.5px; font-weight: 800; text-align: center;
-  }
-  .toast.error { border-color: rgba(255,61,94,0.5); background: rgba(42,14,20,0.96); color: #FF8FA3; }
-  .toast.info { border-color: rgba(167,139,250,0.5); background: rgba(24,20,40,0.96); color: #D8CCFF; }
-  .toast.gold { border-color: rgba(255,209,102,0.5); background: rgba(38,28,10,0.96); color: var(--pt-gold); }
-
-  /* ── modal (no blur: his laptop lags) ─────────────────────────── */
-  .modal {
-    display: none; position: fixed; inset: 0; z-index: 99998;
-    justify-content: center; align-items: center; padding: 16px;
-    background: rgba(5,6,10,0.92);
-  }
-  .modal.active { display: flex; }
-  .modal-box {
-    position: relative; width: 100%; max-width: 580px; max-height: 86vh; overflow-y: auto;
-    padding: 18px; border: 1px solid var(--pt-line-strong); border-radius: 18px;
-    background: linear-gradient(160deg, #1B2134, #101420);
-  }
-  .modal-title { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--pt-line); color: #fff; font-size: 15px; font-weight: 900; }
-  .modal-actions { display: flex; gap: 9px; margin-top: 16px; }
-  .modal-actions .btn { flex: 1; }
-  .modal-close {
-    position: absolute; top: 12px; left: 12px; z-index: 2;
-    display: grid; place-items: center; width: 30px; height: 30px;
-    border: 1px solid var(--pt-line-strong); border-radius: 50%;
-    background: rgba(11,13,20,0.9); color: var(--pt-muted); cursor: pointer;
-  }
-
-  /* ── preview ──────────────────────────────────────────────────── */
-  .preview-quiz-header { margin-bottom: 14px; padding: 16px; border: 1px solid var(--pt-line); border-radius: 14px; background: rgba(11,13,20,0.6); text-align: center; }
-  .preview-quiz-cover { display: block; width: 132px; aspect-ratio: 3/4; margin: 0 auto 10px; border: 1px solid var(--pt-line-strong); border-radius: 10px; object-fit: cover; }
-  .preview-quiz-icon { font-size: 40px; line-height: 1; }
-  .preview-quiz-title { margin-top: 6px; color: #fff; font-size: 17px; font-weight: 900; }
-  .preview-quiz-creator { margin-top: 4px; color: var(--pt-muted); font-size: 11.5px; }
-  .preview-question { margin-bottom: 10px; padding: 13px; border: 1px solid var(--pt-line); border-radius: 13px; background: rgba(255,255,255,0.025); }
-  .preview-q-text { margin-bottom: 9px; color: #fff; font-size: 13px; font-weight: 900; }
-  .preview-q-image { display: block; max-width: 100%; max-height: 190px; margin: 0 auto 9px; border-radius: 9px; object-fit: contain; }
-  .preview-opt { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; padding: 8px 11px; border-radius: 9px; background: rgba(11,13,20,0.65); font-size: 12px; }
-  .preview-opt.correct { border: 1px solid rgba(52,211,153,0.55); background: rgba(52,211,153,0.13); }
-  .preview-opt-letter { color: var(--pt-gold); font-weight: 900; }
-
-  /* ── autosave ─────────────────────────────────────────────────── */
-  .autosave-badge {
-    position: fixed; bottom: 18px; right: 18px; z-index: 999; display: none;
-    padding: 7px 14px; border: 1px solid var(--pt-line-strong); border-radius: 999px;
-    background: rgba(11,13,20,0.94); color: var(--pt-muted); font-size: 11px; font-weight: 800;
-  }
-  .autosave-badge.show { display: block; }
-  .autosave-badge.saving { border-color: rgba(167,139,250,0.6); color: #D8CCFF; }
-  .autosave-badge.saved { border-color: rgba(52,211,153,0.55); color: #6EE7B7; }
-
-  .empty { padding: 34px 16px; color: var(--pt-muted); font-size: 12.5px; text-align: center; }
-  .empty-icon { display: flex; justify-content: center; margin-bottom: 10px; color: rgba(255,255,255,0.22); }
-  .empty-icon .pt-ico { width: 36px; height: 36px; }
-
-  .error-list {
-    display: none; margin-bottom: 13px; padding: 12px;
-    border: 1px solid rgba(255,61,94,0.45); border-radius: 12px;
-    background: rgba(255,61,94,0.09); color: #FF8FA3; font-size: 12px;
-  }
-  .error-list.show { display: block; }
-  .error-list ul { margin: 6px 0 0; padding-inline-start: 18px; }
-  .error-list li { margin-bottom: 3px; }
-
-  @media (max-width: 768px) {
-    .card { padding: 13px; }
-    .question-block { padding: 12px; }
-    .my-quiz-actions { width: 100%; }
-    .my-quiz-actions .btn { flex: 1 1 auto; }
-  }
-</style>
+<link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/quiz-builder/quiz-builder.css">
+<script>
+  /* الثيم واللغة قبل الرسم — نفس مفاتيح الموقع، ومعاهم ?theme= / ?lang= للمعاينة */
+  try {
+    var qs = new URLSearchParams(location.search);
+    var qth = qs.get('theme');
+    var th = (qth === 'light' || qth === 'dark') ? qth : (localStorage.getItem('pt-theme') === 'light' ? 'light' : 'dark');
+    window.__qbTheme = (qth === 'light' || qth === 'dark') ? th : null;
+    document.documentElement.setAttribute('data-theme', th);
+    var qlg = qs.get('lang');
+    var L = (qlg === 'en' || qlg === 'ar') ? qlg : (localStorage.getItem('lang') === 'en' ? 'en' : 'ar');
+    window.__qbLang = (qlg === 'en' || qlg === 'ar') ? L : null;
+    document.documentElement.lang = L;
+    document.documentElement.dir = L === 'en' ? 'ltr' : 'rtl';
+  } catch (e) { }
+</script>
 </head>
-<body class="pt-section-page">
-<div id="toast-container"></div>
-<div class="autosave-badge" id="autosaveBadge"></div>
+<body>
+<div class="pt-surface qb-surface" id="qbSurface">
 
-<div class="pt-topbar">
-  <a class="pt-back" href="index.html" id="btnHome">رجوع للرئيسية</a>
-  <a class="pt-coin" href="shop.html" title="الكوينز"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-coin"></use></svg><span>0</span></a>
-  <span class="pt-brand"><img src="pic/Logo.png" alt="">PLOT TWIST</span>
-</div>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2"/><path d="M12 19.4v2.2"/><path d="M4.2 4.2 5.8 5.8"/><path d="m18.2 18.2 1.6 1.6"/><path d="M2.4 12h2.2"/><path d="M19.4 12h2.2"/><path d="m4.2 19.8 1.6-1.6"/><path d="m18.2 5.8 1.6-1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4"/><path d="M12 2.8c2.4 2.6 3.6 5.7 3.6 9.2s-1.2 6.6-3.6 9.2c-2.4-2.6-3.6-5.7-3.6-9.2s1.2-6.6 3.6-9.2z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2.4 6.8-2.4 6.8h16.8S18 14.2 18 8.6z"/><path d="M13.7 20.1a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5.4 3.6h9.8l4.8 4.8v11a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19.4V5a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M8 3.6v5.2h6.4V3.6"/><rect x="7.6" y="13.4" width="8.8" height="7.4" rx="1"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3.4 8.2a2 2 0 0 1 2-2h13.2a2 2 0 0 1 2 2v2a2 2 0 0 0 0 3.6v2a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-3.6z"/><path d="M9.6 6.4v11.2" stroke-dasharray="2.2 2.6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16.4V4.2"/><path d="m7.6 8.6 4.4-4.4 4.4 4.4"/><path d="M4.2 15.4v3.2a1.8 1.8 0 0 0 1.8 1.8h12a1.8 1.8 0 0 0 1.8-1.8v-3.2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.4"/><circle cx="9" cy="9.6" r="1.7"/><path d="m4.4 17.6 4.8-4.6 3.4 3.2 2.8-2.6 4.2 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.6 12.4 4.8 4.8 10-10.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6"/><path d="M5.2 12h13.6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.6 6.2h16.8"/><path d="M18.4 6.2v13.2a1.8 1.8 0 0 1-1.8 1.8H7.4a1.8 1.8 0 0 1-1.8-1.8V6.2"/><path d="M8.6 6.2V4.4a1.8 1.8 0 0 1 1.8-1.8h3.2a1.8 1.8 0 0 1 1.8 1.8v1.8"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19.4V5"/><path d="m5.6 11.4 6.4-6.4 6.4 6.4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4.6V19"/><path d="m5.6 12.6 6.4 6.4 6.4-6.4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6.2 5.8 12 5.8 21.4 12 21.4 12 17.8 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.6 5 4.6 8.6L14 15.2h-4L7.4 11.6C7.4 8 9 5 12 3z"/><circle cx="12" cy="9.4" r="1.5"/><path d="m9 15.4-2.4 4.8 3.8-1.1"/><path d="m15 15.4 2.4 4.8-3.8-1.1"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2.8" y="4.4" width="18.4" height="11.6" rx="1.8"/><path d="M9 20.2h6"/><path d="M12 16v4.2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.6" y="2.6" width="10.8" height="18.8" rx="2.4"/><path d="M10.8 18.6h2.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="11.8" height="11.8" rx="2"/><path d="M5.4 15.4h-.8a1.8 1.8 0 0 1-1.8-1.8V5.4a1.8 1.8 0 0 1 1.8-1.8h8.2a1.8 1.8 0 0 1 1.8 1.8v.8"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.6 6.2A9.6 9.6 0 0 1 12 6.1c5.8 0 9.4 6.2 9.4 6.2a17 17 0 0 1-2.7 3.5"/><path d="M6.5 8.1A17 17 0 0 0 2.6 12.3s3.6 6.2 9.4 6.2a9 9 0 0 0 3.6-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.4 3.4 17.2 17.2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.6 6.4h11.8"/><path d="M8.6 12h11.8"/><path d="M8.6 17.6h11.8"/><path d="M4.4 6.4h.01"/><path d="M4.4 12h.01"/><path d="M4.4 17.6h.01"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><path d="M9.4 9.2a2.7 2.7 0 1 1 3.6 2.5c-.8.4-1.2 1-1.2 1.9v.6"/><path d="M12 17.4h.01"/><circle cx="12" cy="12" r="9.2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.4 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 10l6.2-.9z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.4V12l3 1.8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.6 21.4 20H2.6z"/><path d="M12 9.4v4.4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M14.8 9.4c0-1.2-1.2-2-2.8-2s-2.8.8-2.8 2 1.2 1.8 2.8 2.1 2.8.9 2.8 2.1-1.2 2-2.8 2-2.8-.8-2.8-2"/><path d="M12 6v12"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.2 8.4 4.6L12 12.4 3.6 7.8z"/><path d="m3.6 12.4 8.4 4.6 8.4-4.6"/><path d="m3.6 16.8 8.4 4.6 8.4-4.6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.4 20.4V4"/><path d="M5.4 4.8h12l-2.4 4 2.4 4h-12z"/></symbol>
+  <symbol id="i-mask" viewBox="0 0 24 24"><path d="M9.6 4.4c-2 0-3.4 1-3.4 2.6 0 3 1.6 5.6 3.4 5.6s3.4-2.6 3.4-5.6c0-1.6-1.4-2.6-3.4-2.6z"/><path d="M14.4 8.2c0 2.4 1.2 4.4 2.6 4.4s2.6-2 2.6-4.4c0-1.2-1-1.9-2.6-1.9"/><path d="M6.4 15.6c1.6 2 3.4 3 5.6 3s4-1 5.6-3"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4.6" width="18" height="14.8" rx="2.2"/><path d="M7.6 4.6v14.8"/><path d="M16.4 4.6v14.8"/><path d="M3 9.6h4.6"/><path d="M3 14.4h4.6"/><path d="M16.4 9.6H21"/><path d="M16.4 14.4H21"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7.6 8h8.8a4.4 4.4 0 0 1 4.3 3.6l1 5.8a2.8 2.8 0 0 1-4.9 2.2l-1.2-1.4H8.4l-1.2 1.4a2.8 2.8 0 0 1-4.9-2.2l1-5.8A4.4 4.4 0 0 1 7.6 8z"/><path d="M8.2 11.4v3.2"/><path d="M6.6 13h3.2"/><circle cx="15.4" cy="12.2" r="1"/><circle cx="17.4" cy="14.4" r="1"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="m12 8 3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3.2v4.8"/><path d="m4.4 9.4 3.6 1.6"/><path d="m19.6 9.4-3.6 1.6"/><path d="m6.8 19.4 2.1-4.9"/><path d="m17.2 19.4-2.1-4.9"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><circle cx="7.2" cy="17.4" r="2.6"/><circle cx="17.4" cy="15.4" r="2.6"/><path d="M9.8 17.4V6.6l10.2-2v10.8"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2"/><path d="M10 3.4v3.2"/><path d="M14 3.4v3.2"/><path d="M10 17.4v3.2"/><path d="M14 17.4v3.2"/><path d="M3.4 10h3.2"/><path d="M3.4 14h3.2"/><path d="M17.4 10h3.2"/><path d="M17.4 14h3.2"/></symbol>
+</defs></svg>
 
-<main class="pt-wrap container">
-  <div class="pt-page-head">
-    <h1 id="pageTitle">صانع الكويزات</h1>
-    <p id="pageSub">اعمل كويزك، ضيف صور، انشر، وخلي الكل يلعبه.</p>
+<!-- ============ الشريط العلوي ============ -->
+<header class="qb-bar">
+  <a class="qb-brand" href="index.html">
+    <img src="pic/Logo.png" alt="Plot Twist">
+    <span class="qb-brand-txt">
+      <span class="qb-brand-name">Plot Twist</span>
+      <span class="qb-brand-sub" data-i18n="brandSub">صناع السينما • صانع الكويزات</span>
+    </span>
+  </a>
+
+  <a class="qb-user" href="profile.html" id="qbUserChip" title="بروفايلك">
+    <img id="qbUserPic" src="assets/ui/pt-avatar-default.png" alt="">
+    <span class="qb-user-txt">
+      <span class="qb-user-name" id="qbUserName">زائر</span>
+      <span class="qb-user-meta"><span data-i18n="level">مستوى</span> <b id="qbUserLevel">1</b></span>
+    </span>
+  </a>
+
+  <div class="qb-head">
+    <h1 data-i18n="pageTitle">صانع الاختبارات</h1>
+    <div class="qb-crumb">
+      <a href="index.html" data-i18n="home">الرئيسية</a>
+      <span>•</span>
+      <span class="is-now" data-i18n="crumbNew">إنشاء اختبار جديد</span>
+    </div>
   </div>
 
   <div class="qb-tools">
-    <a href="community-quizzes.html" class="btn" id="btnCommunity"><svg class="pt-ico sm" aria-hidden="true"><use href="#pt-ico-users"></use></svg><span id="btnCommunityLbl">كويزات المجتمع</span></a>
-    <button class="btn" id="btnLang" onclick="toggleLang()" type="button">EN</button>
+    <span class="qb-demo"><span data-i18n="demoFlag">وضع المعاينة</span></span>
+    <span class="qb-state" id="qbSaveState"><i class="qb-dot"></i><span id="qbSaveStateTxt" data-i18n="unsaved">فيه تغييرات لسه متسجلتش</span></span>
+    <button class="qb-btn qb-btn--ghost" type="button" id="qbBtnMine" title="اختباراتك المحفوظة">
+      <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg>
+      <span data-i18n="mine">اختباراتي</span>
+    </button>
+    <button class="qb-btn qb-btn--ghost" type="button" id="qbBtnTheme">
+      <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon" id="qbThemeIco"/></svg>
+      <span id="qbThemeTxt">الوضع الليلي</span>
+    </button>
+    <button class="qb-btn qb-btn--ghost" type="button" id="qbBtnLang" title="Switch language">
+      <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg>
+      <span id="qbLangTxt">EN</span>
+    </button>
+    <a class="qb-coins" href="shop.html" title="رصيدك من الكوينز">
+      <img src="assets/ui/coin.png" alt="">
+      <span id="qbCoins">0</span>
+    </a>
   </div>
+</header>
 
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="create" id="tabCreateBtn">إنشاء كويز</button>
-    <button class="tab-btn" data-tab="mine" id="tabMineBtn">كويزاتي</button>
-  </div>
-<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
-  <symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 18V6" /></symbol>
-  <symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></symbol>
-  <symbol id="pt-ico-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
-  <symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
-  <symbol id="pt-ico-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="18" r="1" /></symbol>
-  <symbol id="pt-ico-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
-  <symbol id="pt-ico-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
-  <symbol id="pt-ico-trash" viewBox="0 0 24 24"><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
-  <symbol id="pt-ico-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></symbol>
-  <symbol id="pt-ico-clipboard-x" viewBox="0 0 24 24"><path d="M12 5v6"/><path d="M12 15h.01"/></symbol>
-  <symbol id="pt-ico-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></symbol>
-  <symbol id="pt-ico-share" viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m8 7 4-4 4 4" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></symbol>
-  <symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
-  <symbol id="pt-qb-clapper" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" /></symbol>
-  <symbol id="pt-qb-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /><line x1="8" x2="8" y1="9" y2="13" /><line x1="15" x2="15.01" y1="12" y2="12" /><line x1="18" x2="18.01" y1="10" y2="10" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5" /></symbol>
-  <symbol id="pt-qb-pumpkin" viewBox="0 0 24 24"><path d="M12 7V4" /><path d="M12 7c-4.4 0-7 2.7-7 6s2.6 6 7 6 7-2.7 7-6-2.6-6-7-6z" /><path d="M9.5 11.5h.01" /><path d="M14.5 11.5h.01" /><path d="M9.5 15c1.6 1.2 3.4 1.2 5 0" /></symbol>
-  <symbol id="pt-qb-ghost" viewBox="0 0 24 24"><path d="M5 20V11a7 7 0 0 1 14 0v9l-2.4-2-2.3 2-2.3-2-2.3 2z" /><path d="M9.5 11h.01" /><path d="M14.5 11h.01" /></symbol>
-  <symbol id="pt-qb-burst" viewBox="0 0 24 24"><path d="m12 2 2.2 4.6 4.9-1.6-2.6 4.4 4.5 2.6-4.9 1.5 1.4 4.9-4.3-2.9-3 4.3-1-4.9-5 .6 3.4-3.7-3.6-3.5 4.9-1.1z" /></symbol>
-  <symbol id="pt-qb-lens" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.4 15.4 5.1 5.1" /><path d="M8 10.5h5" /></symbol>
-  <symbol id="pt-qb-wave" viewBox="0 0 24 24"><path d="M2 9c2.2-2.2 4.4-2.2 6.6 0s4.4 2.2 6.6 0 4.4-2.2 6.6 0" /><path d="M2 15c2.2-2.2 4.4-2.2 6.6 0s4.4 2.2 6.6 0 4.4-2.2 6.6 0" /></symbol>
-  <symbol id="pt-qb-swords" viewBox="0 0 24 24"><path d="m13 19 6-6" /><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414L17.5 9.5" /><path d="m3 21 6-6" /><path d="m9 15 3-3" /></symbol>
-  <symbol id="pt-qb-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /><path d="M5 21h14" /></symbol>
-  <symbol id="pt-qb-masks" viewBox="0 0 24 24"><path d="M10 11h.01" /><path d="M14 6h.01" /><path d="M18 6h.01" /><path d="M6.5 13.1h.01" /><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /><path d="M17.54 15A11 11 0 0 1 18 16.6C18 19 15 21 12 21s-6-2-6-4.4A11 11 0 0 1 6.46 15" /></symbol>
-  <symbol id="pt-qb-scream" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9 9.5h.01" /><path d="M15 9.5h.01" /><ellipse cx="12" cy="15.5" rx="2.6" ry="3.2" /></symbol>
-  <symbol id="pt-qb-knife" viewBox="0 0 24 24"><path d="M4 20 15 9" /><path d="M14 4l6 6-3 3-6-6z" /><path d="m4 20-1 1" /></symbol>
-  <symbol id="pt-qb-squid" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0v6" /><path d="M8.5 16v4" /><path d="M12 16v5" /><path d="M15.5 16v4" /><path d="M9.5 9h.01" /><path d="M14.5 9h.01" /></symbol>
-  <symbol id="pt-qb-dragon" viewBox="0 0 24 24"><path d="M5 19c0-3 1-5 3-6l-1-4 4 2h3l3-2-1 4c2 1 3 3 3 6z" /><path d="M10 14h.01" /><path d="M14 14h.01" /></symbol>
-  <symbol id="pt-qb-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /><path d="M6 3h12v6a6 6 0 0 1-12 0z" /></symbol>
-  <symbol id="pt-qb-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m12 8 3.5 2.5-1.3 4.1h-4.4L8.5 10.5z" /></symbol>
-  <symbol id="pt-qb-music" viewBox="0 0 24 24"><circle cx="7" cy="17.5" r="2.5" /><circle cx="17" cy="15.5" r="2.5" /><path d="M9.5 17.5V6l10-2v11.5" /></symbol>
-  <symbol id="pt-qb-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="10" rx="1.5" /><path d="M2 19h20" /></symbol>
-  <symbol id="pt-qb-rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.5 5 4.5 8.5L14 15h-4l-2.5-3.5C7.5 8 9 5 12 3z" /><circle cx="12" cy="9.5" r="1.6" /><path d="m9 15-2.5 5 4-1.2" /><path d="m15 15 2.5 5-4-1.2" /></symbol>
-  <symbol id="pt-qb-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-2s-.9-2 0-3 2.6-.8 3.7-1.6S19 11.6 17.6 9 14.6 3 12 3z" /><path d="M8 10h.01" /><path d="M12 8h.01" /><path d="M15.5 11h.01" /></symbol>
-  <symbol id="pt-qb-books" viewBox="0 0 24 24"><path d="M4 5v14" /><path d="M8 4v15" /><rect x="11" y="5" width="9" height="13" rx="1.5" /></symbol>
-  <symbol id="pt-qb-brain" viewBox="0 0 24 24"><path d="M10 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5.6A3 3 0 0 0 8 18a3 3 0 0 0 5 2V4a3 3 0 0 0-3 0z" /><path d="M14 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5.6A3 3 0 0 1 16 18a3 3 0 0 1-5 2" /></symbol>
-  <symbol id="pt-qb-gem" viewBox="0 0 24 24"><path d="M6 4h12l3 5-9 11L3 9z" /><path d="M3 9h18" /><path d="m9 4 3 5 3-5" /></symbol>
-  <symbol id="pt-qb-flame" viewBox="0 0 24 24"><path d="M12 3c3 4 5.5 6.2 5.5 9.5A5.5 5.5 0 0 1 12 18a5.5 5.5 0 0 1-5.5-5.5c0-2.2 1.2-3.6 2.5-4.7.6 1.2 1.6 1.6 2 1 .5-.8 1-3 1-5.8z" /></symbol>
-  <symbol id="pt-qb-star" viewBox="0 0 24 24"><path d="m12 3 2.9 5.9 6.1.9-4.5 4.3 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.8l6.1-.9z" /></symbol>
-  <symbol id="pt-qb-heart" viewBox="0 0 24 24"><path d="M12 20.3S4 15.6 4 10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 8 3.2c0 5.2-8 9.9-8 9.9z" /></symbol>
-  <symbol id="pt-qb-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.4" /></symbol>
-  <symbol id="pt-qb-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M9 9h.01" /><path d="M15 9h.01" /><path d="M9 15h.01" /><path d="M15 15h.01" /></symbol>
-  <symbol id="pt-qb-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
-  <symbol id="pt-qb-flag" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M9 5v14" /><path d="M15 5v14" /></symbol>
-  <symbol id="pt-qb-lion" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.6" /><path d="M10.4 11h.01" /><path d="M13.6 11h.01" /><path d="M12 13.5v1" /></symbol>
-  <symbol id="pt-qb-wolf" viewBox="0 0 24 24"><path d="m4 9 2.5-5L12 7l5.5-3L20 9l-1.8 8.5L12 21l-6.2-3.5z" /><path d="M9.5 12h.01" /><path d="M14.5 12h.01" /></symbol>
-  <symbol id="pt-qb-eagle" viewBox="0 0 24 24"><path d="M4 7c4 0 6.5 2 8 6 1.5-4 4-6 8-6-1.2 5.5-4.4 9-8 9s-6.8-3.5-8-9z" /><path d="M12 13v3" /></symbol>
-  <symbol id="pt-qb-snake" viewBox="0 0 24 24"><path d="M5 19c4 0 4-4.5 8-4.5s4 4.5 8 4.5" /><path d="M5 9c3.5 0 3.5 3 7 3" /><circle cx="17" cy="7.5" r="1.8" /></symbol>
-  <symbol id="pt-qb-pizza" viewBox="0 0 24 24"><path d="M12 3 21.5 20 2.5 20z" /><path d="M9.5 13h.01" /><path d="M14 15h.01" /></symbol>
-  <symbol id="pt-qb-burger" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 16 0z" /><path d="M3.5 13h17" /><path d="M4 17h16a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 17z" /></symbol>
-  <symbol id="pt-qb-cup" viewBox="0 0 24 24"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" /><path d="M16 9h2.2a2 2 0 0 1 0 4H16" /><path d="M4 21h12" /></symbol>
-  <symbol id="pt-qb-castle" viewBox="0 0 24 24"><path d="M10 5V3" /><path d="M14 5V3" /><path d="M15 21v-3a3 3 0 0 0-6 0v3" /><path d="M18 3v8" /><path d="M18 5H6" /><path d="M22 11H2" /><path d="M22 9v12H2V9" /></symbol>
-  <symbol id="pt-qb-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" /></symbol>
-  <symbol id="pt-qb-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></symbol>
-  <symbol id="pt-qb-tent" viewBox="0 0 24 24"><path d="M12 3 3 20h18z" /><path d="M12 3v17" /><path d="m7 20 5-9 5 9" /></symbol>
-  <symbol id="pt-qb-guitar" viewBox="0 0 24 24"><path d="m15 3 6 6" /><circle cx="10" cy="14" r="4.5" /><path d="M12.5 11.5 15 9" /></symbol>
-  <symbol id="pt-qb-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /><path d="M9 21h6" /></symbol>
-</svg>
+<!-- ============ المحتوى ============ -->
+<main class="qb-shell">
 
-<div id="tab-create">
+  <!-- ---------- عمود الفورم ---------- -->
+  <section class="qb-main">
 
-    <div class="card">
-      <div class="card-title"><span id="lblQuizData">بيانات الكويز</span></div>
+    <div class="qb-gate">
+      <svg class="qb-i" viewBox="0 0 24 24" style="font-size:22px;color:var(--pt-gold)" aria-hidden="true"><use href="#i-alert"/></svg>
+      <b data-i18n="gateTitle">محتاج تدخل حسابك الأول</b>
+      <p data-i18n="gateBody">الاختبار بيتسجل باسم صاحبه، فسجل دخولك من الرئيسية وارجع هنا وكل حاجة هتتسجل في حسابك.</p>
+      <a class="qb-btn qb-btn--gold" href="index.html" data-i18n="gateCta">الدخول من الرئيسية</a>
+    </div>
 
-      <div class="field" style="text-align: center;">
-        <label id="lblCover">صورة الغلاف (Portrait - اختياري)</label>
-        <div class="image-uploader" id="coverUploader" onclick="window._pickCover()">
-          <div class="image-uploader-inner">
-            <div class="icon"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-image"></use></svg></div>
-            <div class="text" id="lblPickImg">اضغط لاختيار صورة</div>
-            <div class="hint" id="lblPickImgHint">يفضل طولية (3:4)</div>
+    <div class="qb-errors" id="qbErrors" role="alert" aria-live="polite">
+      <h3><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="errTitle">فيه حاجات محتاجة تتظبط</span></h3>
+      <ul id="qbErrorList"></ul>
+    </div>
+
+    <div class="qb-panel">
+      <div class="qb-panel-head">
+        <h2 data-i18n="formTitle">أنشئ اختبار سينمائي جديد</h2>
+        <p data-i18n="formSub">املأ التفاصيل، وشوف تذكرتك بتتبني على جنب في نفس اللحظة.</p>
+      </div>
+
+      <div class="qb-field">
+        <label class="qb-label" for="qbTitle">
+          <span><span data-i18n="titleLbl">عنوان الاختبار</span> <span class="qb-req">*</span></span>
+          <span class="qb-count" id="qbTitleCount">0/60</span>
+        </label>
+        <input class="qb-input" id="qbTitle" type="text" maxlength="60" autocomplete="off" dir="auto" placeholder="مثال: أسرار أفلام كريستوفر نولان" data-i18n-ph="titlePh">
+        <div class="qb-hint" id="qbTitleHint" data-i18n="titleHint">خليه واضح: اسم الفيلم أو المخرج + نوع التحدي.</div>
+      </div>
+
+      <div class="qb-field">
+        <label class="qb-label" for="qbTitleEn">
+          <span><span data-i18n="titleEnLbl">العنوان بالإنجليزي (اختياري)</span></span>
+          <span class="qb-count" id="qbTitleEnCount">0/60</span>
+        </label>
+        <input class="qb-input" id="qbTitleEn" type="text" maxlength="60" autocomplete="off" dir="ltr" placeholder="e.g. The secrets of Christopher Nolan" data-i18n-ph="titleEnPh">
+        <div class="qb-hint" data-i18n="titleEnHint">بيظهر للاعبين اللي بيتصفحوا الموقع بالإنجليزي.</div>
+      </div>
+
+      <div class="qb-field">
+        <label class="qb-label" for="qbDesc">
+          <span><span data-i18n="descLbl">وصف الاختبار</span></span>
+          <span class="qb-count" id="qbDescCount">0/200</span>
+        </label>
+        <textarea class="qb-area" id="qbDesc" maxlength="200" dir="auto" placeholder="سطرين عن الفكرة: إيه اللي اللاعب هيكتشفه في الاختبار ده؟" data-i18n-ph="descPh"></textarea>
+      </div>
+
+      <div class="qb-field">
+        <div class="qb-label"><span><span data-i18n="coverLbl">غلاف الاختبار (بوستر الفيلم)</span></span></div>
+        <div id="qbDropWrap">
+          <div class="qb-drop" id="qbDrop" role="button" tabindex="0" aria-label="اختار صورة غلاف للاختبار">
+            <span class="qb-drop-ico"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg></span>
+            <span class="qb-drop-txt">
+              <b data-i18n="dropTitle">اسحب بوستر الفيلم هنا أو اضغط للاختيار</b>
+              <span data-i18n="dropSub">PNG أو JPG، لحد 8 ميجا. الغلاف الطولي بيبان أحسن.</span>
+            </span>
           </div>
         </div>
-        <input type="file" id="coverInput" accept="image/*" style="display:none;" onchange="window._handleCover(event)">
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label id="lblTitleAr">العنوان (عربي) *</label>
-          <input type="text" id="quizTitle" class="input" maxlength="60">
+        <div class="qb-cover-row" id="qbCoverRow" style="display:none">
+          <img class="qb-cover-thumb" id="qbCoverThumb" alt="">
+          <div class="qb-cover-info">
+            <span class="qb-cover-name" id="qbCoverName"></span>
+            <div class="qb-cover-actions">
+              <button class="qb-mini" type="button" id="qbCoverChange"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-image"/></svg><span data-i18n="coverChange">غيّر الغلاف</span></button>
+              <button class="qb-mini" type="button" id="qbCoverClear"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="coverClear">شيل الغلاف</span></button>
+            </div>
+          </div>
         </div>
-        <div class="field">
-          <label id="lblTitleEn">العنوان (English)</label>
-          <input type="text" id="quizTitleEn" class="input" maxlength="60">
+        <input type="file" id="qbCoverInput" accept="image/*" hidden>
+        <div class="qb-hint" id="qbCoverHint" data-i18n="coverHint">الغلاف اختياري — لو سيبته فاضي بنحط بوستر السينما الافتراضي.</div>
+      </div>
+
+      <div class="qb-field">
+        <div class="qb-label"><span><span data-i18n="catLbl">تصنيف الفيلم / النوع</span> <span class="qb-req">*</span></span></div>
+        <div class="qb-chips" id="qbChips" role="radiogroup" aria-label="تصنيف الاختبار"></div>
+        <div class="qb-hint" id="qbCatHint" data-i18n="catHint">تصنيف واحد بس — هو اللي بيحدد مكان اختبارك في صفحة كويزات المجتمع.</div>
+      </div>
+
+      <div class="qb-field">
+        <div class="qb-label"><span><span data-i18n="factsLbl">حالة التذكرة</span></span></div>
+        <div class="qb-facts">
+          <div class="qb-fact">
+            <span class="qb-fact-k"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-question"/></svg><span data-i18n="qCountLbl">عدد الأسئلة</span></span>
+            <span class="qb-fact-v" id="qbFactCount">0 <small data-i18n="qUnit">سؤال</small></span>
+          </div>
+          <div class="qb-fact">
+            <span class="qb-fact-k"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span data-i18n="statusLbl">الحالة</span></span>
+            <span class="qb-fact-v is-draft" id="qbFactStatus" data-i18n="statusDraft">مسودة</span>
+          </div>
         </div>
       </div>
+    </div>
 
-      <div class="field">
-        <label id="lblDesc">وصف قصير (اختياري)</label>
-        <textarea id="quizDesc" class="input" maxlength="200"></textarea>
+    <div class="qb-panel">
+      <div class="qb-qhead">
+        <div class="qb-qhead-l">
+          <h2 data-i18n="qsTitle">الأسئلة</h2>
+          <span class="qb-badge" id="qbQBadge">0 / 50</span>
+        </div>
+        <span class="qb-ans-note" data-i18n="ansNote">علّم على <b>الإجابة الصح</b> في كل سؤال</span>
       </div>
 
-      <div class="field">
-        <label id="lblCat">التصنيف *</label>
-        <div class="category-picker" id="categoryPicker"></div>
+      <div class="qb-qlist" id="qbQList"></div>
+
+      <div class="qb-empty" id="qbQEmpty">
+        <span class="qb-empty-ico"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-question"/></svg></span>
+        <b data-i18n="qEmptyTitle">لسه مفيش أسئلة</b>
+        <span data-i18n="qEmptyBody">اضغط "إضافة سؤال" واكتب السؤال واختاراته. الحد الأقصى 50 سؤال في الاختبار.</span>
+        <button class="qb-btn qb-btn--violet" type="button" id="qbQEmptyAdd" style="margin-top:4px">
+          <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="addQuestion">إضافة سؤال</span>
+        </button>
       </div>
 
-      <div class="field">
-        <label id="lblIcon">الأيقونة *</label>
-        <div class="icon-picker" id="iconPicker"></div>
-      </div>
+      <button class="qb-btn" type="button" id="qbAddQ" style="width:100%;margin-top:10px;height:38px">
+        <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="addQuestion">إضافة سؤال</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ---------- عمود المعاينة ---------- -->
+  <aside class="qb-side">
+    <span class="qb-live"><i></i><span data-i18n="livePill">معاينة مباشرة (تذكرة الاختبار)</span></span>
+
+    <div class="qb-stage" id="qbStage">
+      <article class="qb-ticket" id="qbTicket" aria-label="معاينة التذكرة">
+        <div class="qb-ticket-band">
+          <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ticket"/></svg>
+          <span data-i18n="ticketBand">تذكرة اختبار • QUIZ TICKET</span>
+        </div>
+        <div class="qb-ticket-art">
+          <img id="qbTicketArt" src="assets/ui/quiz-cover.jpg" alt="">
+          <div class="qb-ticket-reward"><span id="qbTicketCount">0</span></div>
+        </div>
+        <div class="qb-ticket-body">
+          <div class="qb-ticket-title is-empty" id="qbTicketTitle">عنوان الاختبار هيظهر هنا</div>
+          <div class="qb-ticket-meta" id="qbTicketMeta">
+            <span id="qbTicketMetaCat">—</span>
+          </div>
+          <div class="qb-ticket-tags"><span class="qb-tag" id="qbTicketTag"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="tagDraft">مسودة — لسه متشهرتش</span></span></div>
+          <div class="qb-ticket-rate" id="qbTicketRate">
+            <span class="qb-stars" id="qbTicketStars" hidden>
+              <svg class="qb-i" viewBox="0 0 24 24"><use href="#i-star"/></svg><svg class="qb-i" viewBox="0 0 24 24"><use href="#i-star"/></svg><svg class="qb-i" viewBox="0 0 24 24"><use href="#i-star"/></svg><svg class="qb-i" viewBox="0 0 24 24"><use href="#i-star"/></svg><svg class="qb-i" viewBox="0 0 24 24"><use href="#i-star"/></svg>
+            </span>
+            <b id="qbTicketRateVal" hidden>0</b>
+            <span id="qbTicketRateTxt" data-i18n="noRate">لسه محدش قيّمه</span>
+          </div>
+        </div>
+        <div class="qb-ticket-cut"></div>
+        <div class="qb-ticket-code">
+          <img src="assets/quiz-builder/qb-barcode.png" id="qbBarcode" alt="">
+          <span id="qbTicketCode">—</span>
+        </div>
+      </article>
     </div>
 
-    <div class="card">
-      <div class="card-title">
-        <span><span id="lblQuestions">الأسئلة</span> <span style="font-size:12px;color:var(--text-2);font-weight:normal;" id="qCount"></span></span>
-        <span style="font-size:11px;color:var(--text-2);font-weight:normal;" id="lblDragHint">اسحب من  لتغيير الترتيب</span>
-      </div>
-      <div id="questionsContainer"></div>
-      <button class="add-question-btn" id="btnAddQuestion" onclick="window._addQuestion()">إضافة سؤال جديد</button>
+    <div class="qb-devices" role="group" aria-label="حجم المعاينة">
+      <button class="qb-device is-on" type="button" data-dev="desk"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-monitor"/></svg><span data-i18n="devDesk">شاشة</span></button>
+      <button class="qb-device" type="button" data-dev="phone"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg><span data-i18n="devPhone">موبايل</span></button>
     </div>
 
-    <div class="error-list" id="errorList">
-      <div id="errHeader">في مشاكل محتاجة تتظبط:</div>
-      <ul id="errorItems"></ul>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;gap:12px;flex-wrap:wrap;">
-        <button class="btn btn-primary" id="btnSaveDraft" onclick="window._saveQuiz('draft')" style="flex:1;justify-content:center;">حفظ كمسودة</button>
-        <button class="btn btn-success" id="btnPublish" onclick="window._saveQuiz('published')" style="flex:1;justify-content:center;">نشر الكويز</button>
-        <button class="btn" id="btnPreview" onclick="window._previewQuiz()" style="background:var(--blue);color:#fff;border-color:var(--blue);flex:1;justify-content:center;">معاينة</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- My Quizzes Tab -->
-  <div id="tab-mine" style="display:none;">
-    <div id="creatorStats" class="creator-stats"></div>
-    <div class="card">
-      <div class="card-title"><span id="myQuizzesTitle">كويزاتي</span></div>
-      <div id="myQuizzesList"><div class="empty">جاري التحميل...</div></div>
-    </div>
-  </div>
-
-</div>
-
-<!-- Confirm Modal -->
-<div class="modal" id="confirmModal">
-  <div class="modal-box">
-    <div class="modal-title" id="confirmTitle">تأكيد</div>
-    <p id="confirmMsg" style="color:var(--text-2);font-size:14px;margin-bottom:16px;"></p>
-    <div class="modal-actions">
-      <button class="btn" id="btnCancelModal" onclick="window._closeModal()">إلغاء</button>
-      <button class="btn btn-danger" id="confirmOkBtn">تأكيد</button>
-    </div>
-  </div>
-</div>
-
-<!-- Preview Modal -->
-<div class="modal" id="previewModal">
-  <div class="modal-box">
-    <button class="modal-close" onclick="window._closePreview()" aria-label="close"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-x"></use></svg></button>
-    <div class="modal-title" id="lblPreviewTitle">معاينة الكويز</div>
-    <div id="previewContent"></div>
-    <div class="modal-actions">
-      <button class="btn" id="btnClosePreview" onclick="window._closePreview()">إغلاق</button>
-    </div>
-  </div>
-</div>
-
+    <p class="qb-side-note" data-i18n="sideNote">التذكرة دي هي اللي اللاعب هيشوفها في صفحة كويزات المجتمع. بتتحدث وانت بتكتب.</p>
+  </aside>
 </main>
 
-<script type="module">
-import './features/quiz-builder.js';
+<!-- ============ شريط الأكشن ============ -->
+<footer class="qb-dock">
+  <a class="qb-btn qb-btn--ghost qb-dock-back" href="index.html" title="رجوع إلى لوحة التحكم">
+    <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"/></svg><span class="qb-back-full" data-i18n="back">رجوع للوحة التحكم</span><span class="qb-back-short">رجوع</span>
+  </a>
+  <span class="qb-dock-spacer"></span>
+  <button class="qb-btn" type="button" id="qbBtnTrain">
+    <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="train">معاينة تدريبية</span>
+  </button>
+  <button class="qb-btn qb-btn--gold" type="button" id="qbBtnPublish">
+    <svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rocket"/></svg><span id="qbPublishTxt" data-i18n="publish">نشر الاختبار للجميع</span>
+  </button>
+</footer>
 
-const NF = window.NFQuizBuilder;
-const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-const isAdmin = CU === 'ahmed';
-
-let currentLang = localStorage.getItem('lang') || 'ar';
-
-const T = {
-  ar: {
-    home:'الرئيسية', community:'كويزات المجتمع', title:'صانع الكويزات', sub:'اعمل كويزك، ضيف صور، انشر، وخلي الكل يلعبه',
-    tabCreate:'إنشاء كويز', tabMine:'كويزاتي', quizData:'بيانات الكويز',
-    cover:'صورة الغلاف (Portrait - اختياري)', pickImg:'اضغط لاختيار صورة', pickImgHint:'يفضل طولية (3:4)',
-    titleAr:'العنوان (عربي) *', titleEn:'العنوان (English)', desc:'وصف قصير (اختياري)', cat:'التصنيف *', icon:'الأيقونة *',
-    questions:'الأسئلة', dragHint:'اسحب من  لتغيير الترتيب', addQ:'إضافة سؤال جديد',
-    errHeader:'في مشاكل محتاجة تتظبط:', saveDraft:'حفظ كمسودة', publish:'نشر الكويز', preview:'معاينة',
-    cancel:'إلغاء', confirm:'تأكيد', previewTitle:'معاينة الكويز', close:'إغلاق',
-    qCount:'(0 سؤال)', qText:'السؤال *', qImg:'صورة السؤال (اختياري)', options:'الاختيارات (دوس على الدايرة عشان تحدد الصح) *',
-    opt:'الاختيار', addOpt:'اختيار إضافي', addQ2:'إضافة سؤال جديد',
-    myTitle:'كويزاتي', adminTitle:'كل كويزات الموقع (أدمن)',
-    statQuizzes:'كويزات', statPublished:'منشور', statPlays:'لعب', statAvg:'متوسط', statReviews:'تقييمات',
-    draft:'مسودة', published:'منشور', owner:'صاحبها:', edit:'تعديل', pub:'نشر', play:'▶ العب', copy:'', del:'',
-    noQuizzes:'مفيش كويزات لسه', startFirst:'اعمل أول كويز', editMode:'في وضع التعديل — أي تغيير بيتحفظ تلقائي',
-    saving:'جاري الحفظ...', saved:'اتحفظ تلقائياً', saveFail:'فشل الحفظ التلقائي',
-    confirmDelQ:'هتحذف السؤال ده؟', confirmDelQuiz:'هيحذف نهائياً مع كل الأسئلة والتقييمات. متأكد؟',
-    delQTitle:'حذف سؤال', delQuizTitle:'حذف كويز', unpublishTitle:'إلغاء النشر', unpublishMsg:'هيتخفي من كويزات المجتمع. متأكد؟', unpublishSuccess:'اتحول لمسودة',
-    loading:'جاري التحميل...', notLogged:'سجل دخول الأول', toCreate:'عشان تقدر تعمل كويزات', homeBtn:'الرئيسية',
-    fixedErrors:'ظبط المشاكل الأول', publishedOk:'تم النشر!', updatedOk:'تم التحديث', draftSaved:'تم حفظ المسودة',
-    copySuccess:'اتنسخ كمسودة', delSuccess:'اتحذف', imgUploaded:'تم رفع الصورة', imgUploadedQ:'تم رفع صورة السؤال', linkCopied:'اتنقل الرابط',
-    errInvalidImg:'الملف مش صورة أو كبير أوي', errNoQuiz:'مش موجود', errNotYours:'مش كويزك ومش أدمن'
-  },
-  en: {
-    home:'Home', community:'Community Quizzes', title:'Quiz Builder', sub:'Create, add images, publish, and let everyone play!',
-    tabCreate:'Create Quiz', tabMine:'My Quizzes', quizData:'Quiz Data',
-    cover:'Cover Image (Portrait - Optional)', pickImg:'Click to choose image', pickImgHint:'Portrait (3:4) recommended',
-    titleAr:'Title (Arabic) *', titleEn:'Title (English)', desc:'Short Description (Optional)', cat:'Category *', icon:'Icon *',
-    questions:'Questions', dragHint:'Drag from  to reorder', addQ:'Add New Question',
-    errHeader:'Please fix these errors:', saveDraft:'Save Draft', publish:'Publish Quiz', preview:'Preview',
-    cancel:'Cancel', confirm:'Confirm', previewTitle:'Quiz Preview', close:'Close',
-    qCount:'(0 questions)', qText:'Question *', qImg:'Question Image (Optional)', options:'Options (Click radio for correct) *',
-    opt:'Option', addOpt:'Add Option', addQ2:'Add New Question',
-    myTitle:'My Quizzes', adminTitle:'All Site Quizzes (Admin)',
-    statQuizzes:'Quizzes', statPublished:'Published', statPlays:'Plays', statAvg:'Avg Rating', statReviews:'Reviews',
-    draft:'Draft', published:'Published', owner:'Owner:', edit:'Edit', pub:'Publish', play:'▶ Play', copy:'', del:'',
-    noQuizzes:'No quizzes yet', startFirst:'Create First Quiz', editMode:'Edit Mode — Auto-saving',
-    saving:'Saving...', saved:'Auto-saved', saveFail:'Auto-save failed',
-    confirmDelQ:'Delete this question?', confirmDelQuiz:'Will be deleted permanently with all data. Sure?',
-    delQTitle:'Delete Question', delQuizTitle:'Delete Quiz', unpublishTitle:'Unpublish', unpublishMsg:'Will be hidden from community. Sure?', unpublishSuccess:'Moved to draft',
-    loading:'Loading...', notLogged:'Login first', toCreate:'to create quizzes', homeBtn:'Home',
-    fixedErrors:'Fix errors first', publishedOk:'Published!', updatedOk:'Updated', draftSaved:'Draft Saved',
-    copySuccess:'Duplicated as draft', delSuccess:'Deleted', imgUploaded:'Image uploaded', imgUploadedQ:'Question image uploaded', linkCopied:'Link copied',
-    errInvalidImg:'File is not an image or too large', errNoQuiz:'Not found', errNotYours:'Not your quiz or admin'
-  }
-};
-
-const t = () => T[currentLang];
-
-window.toggleLang = () => {
-  currentLang = currentLang === 'ar' ? 'en' : 'ar';
-  localStorage.setItem('lang', currentLang);
-  applyLang();
-};
-
-function applyLang() {
-  const tr = t();
-  document.documentElement.lang = currentLang;
-  document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-
-  document.getElementById('btnHome').innerText = tr.home;
-  document.getElementById('btnCommunity').innerText = tr.community;
-  document.getElementById('btnLang').innerText = currentLang === 'ar' ? 'EN' : 'AR';
-  document.getElementById('pageTitle').innerText = tr.title;
-  document.getElementById('pageSub').innerText = tr.sub;
-  document.getElementById('tabCreateBtn').innerText = tr.tabCreate;
-  document.getElementById('tabMineBtn').innerText = tr.tabMine;
-  document.getElementById('lblQuizData').innerText = tr.quizData;
-  document.getElementById('lblCover').innerText = tr.cover;
-  document.getElementById('lblPickImg').innerText = tr.pickImg;
-  document.getElementById('lblPickImgHint').innerText = tr.pickImgHint;
-  document.getElementById('lblTitleAr').innerText = tr.titleAr;
-  document.getElementById('lblTitleEn').innerText = tr.titleEn;
-  document.getElementById('lblDesc').innerText = tr.desc;
-  document.getElementById('lblCat').innerText = tr.cat;
-  document.getElementById('lblIcon').innerText = tr.icon;
-  document.getElementById('lblQuestions').innerText = tr.questions;
-  document.getElementById('lblDragHint').innerText = tr.dragHint;
-  document.getElementById('btnAddQuestion').innerText = tr.addQ;
-  document.getElementById('errHeader').innerText = tr.errHeader;
-  document.getElementById('btnSaveDraft').innerText = tr.saveDraft;
-  document.getElementById('btnPublish').innerText = tr.publish;
-  document.getElementById('btnPreview').innerText = tr.preview;
-  document.getElementById('btnCancelModal').innerText = tr.cancel;
-  document.getElementById('confirmOkBtn').innerText = tr.confirm;
-  document.getElementById('lblPreviewTitle').innerText = tr.previewTitle;
-  document.getElementById('btnClosePreview').innerText = tr.close;
-  
-  document.getElementById('quizTitle').placeholder = currentLang === 'ar' ? 'مثال: كويز الأصدقاء' : 'e.g., Friends Quiz';
-  document.getElementById('quizTitleEn').placeholder = 'e.g., Friends Quiz';
-  document.getElementById('quizDesc').placeholder = currentLang === 'ar' ? 'عن إيه الكويز؟' : 'What is it about?';
-
-  renderCategoryPicker();
-  renderQuestions();
-  if (document.getElementById('tab-mine').style.display !== 'none') renderMyQuizzes();
-}
-
-/* ─── Confirm ─── */
-window._closeModal = () => document.getElementById('confirmModal').classList.remove('active');
-function confirmDialog(title, msg, onOk, btnLabel = null, btnClass = 'btn-danger') {
-  document.getElementById('confirmTitle').textContent = title;
-  document.getElementById('confirmMsg').textContent = msg;
-  const okBtn = document.getElementById('confirmOkBtn');
-  okBtn.textContent = btnLabel || t().confirm;
-  okBtn.className = 'btn ' + btnClass;
-  okBtn.onclick = () => { window._closeModal(); onOk(); };
-  document.getElementById('confirmModal').classList.add('active');
-}
-
-/* ─── Tabs ─── */
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('tab-create').style.display = btn.dataset.tab === 'create' ? 'block' : 'none';
-    document.getElementById('tab-mine').style.display = btn.dataset.tab === 'mine' ? 'block' : 'none';
-    if (btn.dataset.tab === 'mine') renderMyQuizzes();
-  });
-});
-
-/* ─── Cover Image ─── */
-window._pickCover = () => document.getElementById('coverInput').click();
-
-window._handleCover = async (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const uploader = document.getElementById('coverUploader');
-  uploader.innerHTML = `<div class="image-loading">${t().loading}</div>`;
-  uploader.classList.add('has-image');
-  uploader.onclick = null;
-
-  const result = await NF.uploadImage(file);
-  if (result.error) {
-    toast(result.error, 'error');
-    resetCoverUploader();
-    event.target.value = '';
-    return;
-  }
-
-  state.coverImage = result.url;
-  renderCover();
-  scheduleAutosave();
-  toast(t().imgUploaded, 'success');
-};
-
-function renderCover() {
-  const uploader = document.getElementById('coverUploader');
-  if (state.coverImage) {
-    uploader.classList.add('has-image');
-    uploader.innerHTML = `
-      <div class="image-wrap">
-        <button class="image-remove-btn" onclick="event.stopPropagation(); window._removeCover();"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-x"></use></svg></button>
-        <img class="image-preview" src="${state.coverImage}" alt="Cover">
-      </div>
-    `;
-    uploader.onclick = null;
-  } else {
-    resetCoverUploader();
-  }
-}
-
-function resetCoverUploader() {
-  const uploader = document.getElementById('coverUploader');
-  uploader.classList.remove('has-image');
-  uploader.innerHTML = `
-    <div class="image-uploader-inner">
-      <div class="icon"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-image"></use></svg></div>
-      <div class="text" id="lblPickImg">${t().pickImg}</div>
-      <div class="hint" id="lblPickImgHint">${t().pickImgHint}</div>
+<!-- ============ شيت اختباراتي ============ -->
+<div class="qb-sheet" id="qbSheet" role="dialog" aria-modal="true" aria-labelledby="qbSheetTitle">
+  <div class="qb-sheet-box">
+    <div class="qb-sheet-head">
+      <h2 id="qbSheetTitle" data-i18n="mineTitle">اختباراتك المحفوظة</h2>
+      <button class="qb-ico-btn" type="button" id="qbSheetClose" aria-label="اقفل" title="اقفل"><svg class="qb-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-  `;
-  uploader.onclick = window._pickCover;
-}
+    <div class="qb-sheet-body" id="qbSheetBody"></div>
+  </div>
+</div>
 
-window._removeCover = () => {
-  state.coverImage = null;
-  renderCover();
-  scheduleAutosave();
-};
-
-/* ─── Pickers ─── */
-function renderCategoryPicker() {
-  const picker = document.getElementById('categoryPicker');
-  picker.innerHTML = Object.entries(NF.QUIZ_CATEGORIES).map(([key, cat]) => `
-    <button class="cat-btn ${state.selectedCategory === key ? 'selected' : ''}" data-cat="${key}">
-      ${currentLang === 'ar' ? cat.nameAr : cat.name}
-    </button>
-  `).join('');
-  picker.querySelectorAll('.cat-btn').forEach(btn => {
-    btn.onclick = () => {
-      state.selectedCategory = btn.dataset.cat;
-      renderCategoryPicker();
-      scheduleAutosave();
-    };
-  });
-}
-
-
-/* ── icon picker glyphs: NF.QUIZ_ICONS ids are stored emoji, so the map is
-   keyed by those exact ids (written as escapes) and rendered as SVG. ── */
-const QB_ICON_GLYPHS = {
-  '\u{1F3AC}': 'pt-qb-clapper',
-  '\u{1F3AE}': 'pt-qb-gamepad',
-  '\u{1F383}': 'pt-qb-pumpkin',
-  '\u{1F47B}': 'pt-qb-ghost',
-  '\u{1F4A5}': 'pt-qb-burst',
-  '\u{1F575}': 'pt-qb-lens',
-  '\u{1F30A}': 'pt-qb-wave',
-  '\u{2694}': 'pt-qb-swords',
-  '\u{1F451}': 'pt-qb-crown',
-  '\u{1F3AD}': 'pt-qb-masks',
-  '\u{1F631}': 'pt-qb-scream',
-  '\u{1F52A}': 'pt-qb-knife',
-  '\u{1F991}': 'pt-qb-squid',
-  '\u{1F409}': 'pt-qb-dragon',
-  '\u{1F3C6}': 'pt-qb-trophy',
-  '\u{26BD}': 'pt-qb-ball',
-  '\u{1F3B5}': 'pt-qb-music',
-  '\u{1F4BB}': 'pt-qb-laptop',
-  '\u{1F680}': 'pt-qb-rocket',
-  '\u{1F3A8}': 'pt-qb-palette',
-  '\u{1F4DA}': 'pt-qb-books',
-  '\u{1F9E0}': 'pt-qb-brain',
-  '\u{1F48E}': 'pt-qb-gem',
-  '\u{1F525}': 'pt-qb-flame',
-  '\u{2B50}': 'pt-qb-star',
-  '\u{2764}': 'pt-qb-heart',
-  '\u{1F3AF}': 'pt-qb-target',
-  '\u{1F3B2}': 'pt-qb-dice',
-  '\u{1F30D}': 'pt-qb-globe',
-  '\u{1F1EA}\u{1F1EC}': 'pt-qb-flag',
-  '\u{1F981}': 'pt-qb-lion',
-  '\u{1F43A}': 'pt-qb-wolf',
-  '\u{1F985}': 'pt-qb-eagle',
-  '\u{1F40D}': 'pt-qb-snake',
-  '\u{1F355}': 'pt-qb-pizza',
-  '\u{1F354}': 'pt-qb-burger',
-  '\u{2615}': 'pt-qb-cup',
-  '\u{1F3F0}': 'pt-qb-castle',
-  '\u{26A1}': 'pt-qb-bolt',
-  '\u{1F31F}': 'pt-qb-sparkles',
-  '\u{1F3AA}': 'pt-qb-tent',
-  '\u{1F3B8}': 'pt-qb-guitar',
-  '\u{1F3A4}': 'pt-qb-mic'
-};
-const QB_ICON_LOOKUP = {};
-Object.keys(QB_ICON_GLYPHS).forEach(function (k) {
-  QB_ICON_LOOKUP[k.replace(/\uFE0F/g, '')] = QB_ICON_GLYPHS[k];
-});
-
-/* display-only: never changes the stored icon id */
-function iconGlyph(id) {
-  const sym = QB_ICON_LOOKUP[String(id == null ? '' : id).replace(/\uFE0F/g, '')];
-  return sym
-    ? '<svg class="pt-ico" aria-hidden="true"><use href="#' + sym + '"></use></svg>'
-    : String(id == null ? '' : id);
-}
-
-function renderIconPicker() {
-  const picker = document.getElementById('iconPicker');
-  picker.innerHTML = NF.QUIZ_ICONS.map(icon => `
-    <button class="icon-btn ${state.selectedIcon === icon ? 'selected' : ''}" data-icon="${icon}" type="button" aria-label="quiz icon">${iconGlyph(icon)}</button>
-  `).join('');
-  picker.querySelectorAll('.icon-btn').forEach(btn => {
-    btn.onclick = () => {
-      state.selectedIcon = btn.dataset.icon;
-      renderIconPicker();
-      scheduleAutosave();
-    };
-  });
-}
-
-/* ─── Questions ─── */
-function renderQuestions() {
-  const container = document.getElementById('questionsContainer');
-  const count = document.getElementById('qCount');
-
-  if (state.questions.length === 0) {
-    container.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-clipboard"></use></svg></div>${t().noQuizzes}</div>`;
-    count.textContent = t().qCount;
-    return;
-  }
-
-  count.textContent = currentLang === 'ar' ? `(${state.questions.length} سؤال)` : `(${state.questions.length} questions)`;
-
-  container.innerHTML = state.questions.map((q, qIdx) => `
-    <div class="question-block" data-qidx="${qIdx}" draggable="true">
-      <div class="q-header">
-        <div class="q-num">
-          <span class="grip" title="Drag"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-grip"></use></svg></span>
-          ${currentLang === 'ar' ? 'سؤال' : 'Question'} ${qIdx + 1}
-        </div>
-        <div class="q-actions">
-          ${qIdx > 0 ? `<button class="btn btn-sm" onclick="window._moveQuestion(${qIdx}, -1)" aria-label="move up"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-arrow-up"></use></svg></button>` : ''}
-          ${qIdx < state.questions.length - 1 ? `<button class="btn btn-sm" onclick="window._moveQuestion(${qIdx}, 1)" aria-label="move down"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-arrow-down"></use></svg></button>` : ''}
-          <button class="btn btn-sm btn-danger" onclick="window._deleteQuestion(${qIdx})" aria-label="delete"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-trash"></use></svg></button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>${t().qText}</label>
-        <textarea class="input q-text" data-qidx="${qIdx}" maxlength="300">${escapeHtml(q.q_ar || '')}</textarea>
-      </div>
-
-      <div class="field">
-        <label>${t().qImg}</label>
-        <div id="qImageUploader_${qIdx}">
-          ${renderQuestionImage(qIdx, q.image)}
-        </div>
-        <input type="file" id="qImageInput_${qIdx}" accept="image/*" style="display:none;" onchange="window._handleQImage(${qIdx}, event)">
-      </div>
-
-      <div class="field">
-        <label>${t().options}</label>
-        ${(q.options_ar || []).map((opt, oIdx) => `
-          <div class="option-row ${q.answer === oIdx ? 'correct' : ''}">
-            <input type="radio" name="correct_${qIdx}" class="correct-radio" ${q.answer === oIdx ? 'checked' : ''} onchange="window._setAnswer(${qIdx}, ${oIdx})">
-            <div class="option-letter" onclick="window._setAnswer(${qIdx}, ${oIdx})">${['أ','ب','ج','د','هـ','و'][oIdx]}</div>
-            <input type="text" class="input option-input" data-qidx="${qIdx}" data-oidx="${oIdx}" placeholder="${t().opt} ${oIdx + 1}" value="${escapeHtml(opt || '')}" maxlength="150">
-            ${q.options_ar.length > 2 ? `<button class="btn btn-sm btn-danger" onclick="window._deleteOption(${qIdx}, ${oIdx})" aria-label="delete"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-x"></use></svg></button>` : ''}
-          </div>
-        `).join('')}
-        ${q.options_ar.length < 6 ? `<button class="btn btn-sm" onclick="window._addOption(${qIdx})" style="margin-top:6px;">${t().addOpt}</button>` : ''}
-      </div>
+<div class="qb-dialog" id="qbDialog" role="alertdialog" aria-modal="true" aria-labelledby="qbDialogTitle" aria-describedby="qbDialogMsg">
+  <div class="qb-dialog-box">
+    <h2 id="qbDialogTitle"></h2>
+    <p id="qbDialogMsg"></p>
+    <div class="qb-dialog-acts">
+      <button class="qb-btn qb-btn--ghost" type="button" id="qbDialogNo"></button>
+      <button class="qb-btn qb-btn--gold" type="button" id="qbDialogYes"></button>
     </div>
-  `).join('');
+  </div>
+</div>
 
-  container.querySelectorAll('.q-text').forEach(el => {
-    el.oninput = (e) => {
-      const idx = Number(e.target.dataset.qidx);
-      state.questions[idx].q_ar = e.target.value;
-      scheduleAutosave();
-    };
-  });
-  container.querySelectorAll('.option-input').forEach(el => {
-    el.oninput = (e) => {
-      const qIdx = Number(e.target.dataset.qidx);
-      const oIdx = Number(e.target.dataset.oidx);
-      state.questions[qIdx].options_ar[oIdx] = e.target.value;
-      scheduleAutosave();
-    };
-  });
+<div class="qb-toast" aria-live="polite"><span id="qbToast"></span></div>
 
-  setupDragDrop();
-}
-
-function renderQuestionImage(qIdx, imageUrl) {
-  if (imageUrl) {
-    return `
-      <div class="image-wrap" style="width:120px; height:120px; margin:0 auto; border-radius:10px;">
-        <button class="image-remove-btn" onclick="window._removeQImage(${qIdx})"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-x"></use></svg></button>
-        <img class="image-preview" src="${imageUrl}" alt="Question image">
-      </div>
-    `;
-  }
-  return `
-    <div class="image-uploader" style="max-width:120px; height:120px; aspect-ratio:1/1; margin:0 auto;" onclick="document.getElementById('qImageInput_${qIdx}').click()">
-      <div class="image-uploader-inner">
-        <div class="icon" style="display:flex;"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-image"></use></svg></div>
-        <div class="text" style="font-size:11px;">${currentLang === 'ar' ? 'ضيف صورة' : 'Add Image'}</div>
-      </div>
-    </div>
-  `;
-}
-
-window._handleQImage = async (qIdx, event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  const uploader = document.getElementById(`qImageUploader_${qIdx}`);
-  uploader.innerHTML = `<div class="image-loading" style="padding:15px;">${t().loading}</div>`;
-
-  const result = await NF.uploadImage(file, 800);
-  if (result.error) {
-    toast(result.error, 'error');
-    uploader.innerHTML = renderQuestionImage(qIdx, state.questions[qIdx].image);
-    event.target.value = '';
-    return;
-  }
-  state.questions[qIdx].image = result.url;
-  uploader.innerHTML = renderQuestionImage(qIdx, result.url);
-  scheduleAutosave();
-  toast(t().imgUploadedQ, 'success');
-};
-
-window._removeQImage = (qIdx) => {
-  state.questions[qIdx].image = null;
-  document.getElementById(`qImageUploader_${qIdx}`).innerHTML = renderQuestionImage(qIdx, null);
-  scheduleAutosave();
-};
-
-function setupDragDrop() {
-  const container = document.getElementById('questionsContainer');
-  let draggedIdx = null;
-  container.querySelectorAll('.question-block').forEach(block => {
-    block.ondragstart = (e) => {
-      draggedIdx = Number(block.dataset.qidx);
-      block.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-    };
-    block.ondragend = () => {
-      block.classList.remove('dragging');
-      container.querySelectorAll('.question-block').forEach(b => b.classList.remove('drag-over'));
-    };
-    block.ondragover = (e) => { e.preventDefault(); block.classList.add('drag-over'); };
-    block.ondragleave = () => { block.classList.remove('drag-over'); };
-    block.ondrop = (e) => {
-      e.preventDefault();
-      block.classList.remove('drag-over');
-      const targetIdx = Number(block.dataset.qidx);
-      if (draggedIdx === null || draggedIdx === targetIdx) return;
-      const [moved] = state.questions.splice(draggedIdx, 1);
-      state.questions.splice(targetIdx, 0, moved);
-      renderQuestions();
-      scheduleAutosave();
-    };
-  });
-}
-
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-}
-
-let state = { editingId: null, selectedIcon: '\u{1F3AC}', selectedCategory: 'general', coverImage: null, questions: [], autosaveTimer: null };
-
-function toast(msg, type = 'success') {
-  const c = document.getElementById('toast-container');
-  const t_el = document.createElement('div');
-  t_el.className = 'toast ' + (type !== 'success' ? type : '');
-  t_el.textContent = msg;
-  c.appendChild(t_el);
-  setTimeout(() => t_el.remove(), 3500);
-}
-
-window._addQuestion = () => {
-  if (state.questions.length >= 50) return toast('Max 50 questions', 'error');
-  state.questions.push({ q_ar: '', q_en: '', image: null, options_ar: ['', '', '', ''], options_en: [], answer: 0, type: 'multiple_choice' });
-  renderQuestions();
-  setTimeout(() => {
-    const blocks = document.querySelectorAll('.question-block');
-    blocks[blocks.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 100);
-};
-
-window._deleteQuestion = (idx) => {
-  confirmDialog(t().delQTitle, t().confirmDelQ, () => {
-    state.questions.splice(idx, 1);
-    renderQuestions();
-    scheduleAutosave();
-  });
-};
-
-window._moveQuestion = (idx, dir) => {
-  const newIdx = idx + dir;
-  if (newIdx < 0 || newIdx >= state.questions.length) return;
-  [state.questions[idx], state.questions[newIdx]] = [state.questions[newIdx], state.questions[idx]];
-  renderQuestions();
-  scheduleAutosave();
-};
-
-window._setAnswer = (qIdx, oIdx) => {
-  state.questions[qIdx].answer = oIdx;
-  renderQuestions();
-  scheduleAutosave();
-};
-
-window._addOption = (qIdx) => {
-  if (state.questions[qIdx].options_ar.length >= 6) return;
-  state.questions[qIdx].options_ar.push('');
-  renderQuestions();
-  scheduleAutosave();
-};
-
-window._deleteOption = (qIdx, oIdx) => {
-  const q = state.questions[qIdx];
-  if (q.options_ar.length <= 2) return;
-  q.options_ar.splice(oIdx, 1);
-  if (q.answer >= q.options_ar.length) q.answer = 0;
-  else if (q.answer === oIdx) q.answer = 0;
-  else if (q.answer > oIdx) q.answer--;
-  renderQuestions();
-  scheduleAutosave();
-};
-
-/* ─── Autosave ─── */
-function scheduleAutosave() {
-  if (!state.editingId) return;
-  clearTimeout(state.autosaveTimer);
-  state.autosaveTimer = setTimeout(async () => {
-    const badge = document.getElementById('autosaveBadge');
-    badge.className = 'autosave-badge saving show';
-    badge.textContent = t().saving;
-
-    const data = {
-      title: document.getElementById('quizTitle').value.trim(),
-      titleEn: document.getElementById('quizTitleEn').value.trim(),
-      description: document.getElementById('quizDesc').value.trim(),
-      icon: state.selectedIcon, category: state.selectedCategory, coverImage: state.coverImage, questions: state.questions
-    };
-
-    const r = await NF.updateQuiz(state.editingId, data, currentLang);
-    if (r.error) {
-      badge.className = 'autosave-badge show';
-      badge.textContent = t().saveFail;
-      badge.style.borderColor = 'var(--red)';
-      badge.style.color = 'var(--red)';
-    } else {
-      badge.className = 'autosave-badge saved show';
-      badge.textContent = t().saved;
-      badge.style.borderColor = '';
-      badge.style.color = '';
-    }
-    setTimeout(() => { badge.classList.remove('show'); }, 2500);
-  }, 3000);
-}
-
-/* ─── Save / Publish ─── */
-window._saveQuiz = async (status) => {
-  if (!CU) return toast(t().notLogged, 'error');
-
-  const data = {
-    title: document.getElementById('quizTitle').value.trim(),
-    titleEn: document.getElementById('quizTitleEn').value.trim(),
-    description: document.getElementById('quizDesc').value.trim(),
-    icon: state.selectedIcon, category: state.selectedCategory, coverImage: state.coverImage, questions: state.questions, status
-  };
-
-  const errors = NF.validateQuiz(data, status === 'published', currentLang);
-  const errorList = document.getElementById('errorList');
-  const errorItems = document.getElementById('errorItems');
-
-  if (errors.length > 0) {
-    errorItems.innerHTML = errors.map(e => `<li>${escapeHtml(e)}</li>`).join('');
-    errorList.classList.add('show');
-    errorList.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    toast(t().fixedErrors, 'error');
-    return;
-  } else { errorList.classList.remove('show'); }
-
-  if (state.editingId) {
-    const result = await NF.updateQuiz(state.editingId, data, currentLang);
-    if (result.error) return toast(result.error, 'error');
-    toast(status === 'published' ? t().publishedOk : t().updatedOk);
-    state.editingId = null;
-  } else {
-    const result = await NF.createQuiz(data, currentLang);
-    if (result.error) return toast(result.error, 'error');
-    toast(status === 'published' ? t().publishedOk : t().draftSaved);
-  }
-
-  resetForm();
-  document.querySelector('.tab-btn[data-tab="mine"]').click();
-};
-
-function resetForm() {
-  state = { editingId: null, selectedIcon: '\u{1F3AC}', selectedCategory: 'general', coverImage: null, questions: [] };
-  document.getElementById('quizTitle').value = '';
-  document.getElementById('quizTitleEn').value = '';
-  document.getElementById('quizDesc').value = '';
-  document.getElementById('errorList').classList.remove('show');
-  renderCover(); renderCategoryPicker(); renderIconPicker(); renderQuestions();
-}
-
-/* ─── Preview ─── */
-window._previewQuiz = () => {
-  const title = document.getElementById('quizTitle').value.trim() || '...';
-  const cat = NF.QUIZ_CATEGORIES[state.selectedCategory];
-  const content = document.getElementById('previewContent');
-  
-  content.innerHTML = `
-    <div class="preview-quiz-header">
-      ${state.coverImage ? `<img class="preview-quiz-cover" src="${state.coverImage}" alt="">` : ''}
-      <div class="preview-quiz-icon">${iconGlyph(state.selectedIcon)}</div>
-      <div class="preview-quiz-title">${escapeHtml(title)}</div>
-      <div class="preview-quiz-creator">${currentLang === 'ar' ? cat.nameAr : cat.name} • ${state.questions.length} ${currentLang === 'ar' ? 'سؤال' : 'questions'}</div>
-    </div>
-    ${state.questions.map((q, i) => `
-      <div class="preview-question">
-        <div class="preview-q-text">${i + 1}. ${escapeHtml(q.q_ar || '...')}</div>
-        ${q.image ? `<img class="preview-q-image" src="${q.image}" alt="">` : ''}
-        ${(q.options_ar || []).map((opt, oi) => `
-          <div class="preview-opt ${q.answer === oi ? 'correct' : ''}">
-            <span class="preview-opt-letter">${['أ','ب','ج','د','هـ','و'][oi]}</span>
-            <span>${escapeHtml(opt || '...')}</span>
-            ${q.answer === oi ? '<span style="color:#6EE7B7;margin-inline-start:auto;display:inline-flex;"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-check"></use></svg></span>' : ''}
-          </div>
-        `).join('')}
-      </div>
-    `).join('')}
-  `;
-  document.getElementById('previewModal').classList.add('active');
-};
-
-window._closePreview = () => document.getElementById('previewModal').classList.remove('active');
-
-/* ─── My Quizzes ─── */
-async function renderMyQuizzes() {
-  const box = document.getElementById('myQuizzesList');
-  const statsBox = document.getElementById('creatorStats');
-  const titleBox = document.getElementById('myQuizzesTitle');
-  
-  titleBox.textContent = isAdmin ? t().adminTitle : t().myTitle;
-  box.innerHTML = `<div class="empty">${t().loading}</div>`;
-
-  const quizzes = await NF.getUserQuizzes(null, isAdmin);
-
-  if (quizzes.length === 0) {
-    statsBox.innerHTML = '';
-    box.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-clipboard"></use></svg></div>${t().noQuizzes}<br><br><button class="btn btn-primary" onclick="document.querySelector('.tab-btn[data-tab=create]').click()">${t().startFirst}</button></div>`;
-    return;
-  }
-
-  const stats = NF.getCreatorStats(quizzes);
-  statsBox.innerHTML = `
-    <div class="stat-box"><div class="v">${stats.total}</div><div class="l">${t().statQuizzes}</div></div>
-    <div class="stat-box"><div class="v">${stats.published}</div><div class="l">${t().statPublished}</div></div>
-    <div class="stat-box"><div class="v">${stats.totalPlays}</div><div class="l">${t().statPlays}</div></div>
-    <div class="stat-box"><div class="v">${stats.avgRating || '—'}</div><div class="l">${t().statAvg}</div></div>
-    <div class="stat-box"><div class="v">${stats.totalReviews}</div><div class="l">${t().statReviews}</div></div>
-  `;
-
-  box.innerHTML = quizzes.map(q => {
-    const cat = NF.QUIZ_CATEGORIES[q.category] || NF.QUIZ_CATEGORIES.general;
-    const isDraft = q.status === 'draft';
-    const thumb = q.coverImage ? `<img src="${q.coverImage}" alt="">` : iconGlyph(q.icon);
-
-    return `
-      <div class="my-quiz-item">
-        <div class="my-quiz-thumb">${thumb}</div>
-        <div class="my-quiz-info">
-          <div class="my-quiz-title">
-            <span>${escapeHtml(q.title)}</span>
-            <span class="status-badge ${isDraft ? 'status-draft' : 'status-published'}">${isDraft ? t().draft : t().published}</span>
-            ${isAdmin && q.creator !== CU ? `<span style="color:#a855f7; font-size:10px; font-weight:900; background:rgba(168,85,247,0.15); padding:2px 6px; border-radius:4px;">${t().owner} ${q.creator}</span>` : ''}
-          </div>
-          <div class="my-quiz-meta">
-            ${currentLang === 'ar' ? cat.nameAr : cat.name} • ${q.questions?.length || 0} ${currentLang === 'ar' ? 'سؤال' : 'Q'} • ${q.plays || 0} ${currentLang === 'ar' ? 'لعب' : 'plays'}${q.avgRating ? ` • ${q.avgRating} (${q.ratingCount})` : ''}
-          </div>
-        </div>
-        <div class="my-quiz-actions">
-          <button class="btn btn-sm btn-primary" onclick="window._editQuiz('${q.id}')">${t().edit}</button>
-          ${isDraft ? `<button class="btn btn-sm btn-success" onclick="window._publishQuiz('${q.id}')">${t().pub}</button>` : `<button class="btn btn-sm" onclick="window._playQuiz('${q.id}')">${t().play}</button>`}
-          <button class="btn btn-sm" onclick="window._shareQuiz('${q.id}')" aria-label="share"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-share"></use></svg></button>
-          <button class="btn btn-sm" onclick="window._duplicateQuiz('${q.id}')" aria-label="duplicate"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-copy"></use></svg></button>
-          <button class="btn btn-sm btn-danger" onclick="window._deleteQuiz('${q.id}')" aria-label="delete"><svg class="pt-ico" aria-hidden="true"><use href="#pt-ico-trash"></use></svg></button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-window._editQuiz = async (id) => {
-  toast('⏳ ' + t().loading, 'info');
-  const quiz = await NF.getQuiz(id);
-  if (!quiz) return toast(t().errNoQuiz, 'error');
-  if (quiz.creator !== CU && !isAdmin) return toast(t().errNotYours, 'error');
-
-  state.editingId = id;
-  state.selectedIcon = quiz.icon || '\u{1F3AC}';
-  state.selectedCategory = quiz.category || 'general';
-  state.coverImage = quiz.coverImage || null;
-  state.questions = (quiz.questions || []).map(q => ({
-    q_ar: q.q_ar || '', q_en: q.q_en || '', image: q.image || null,
-    options_ar: [...(q.options_ar || ['', '', '', ''])], options_en: q.options_en || [],
-    answer: Number(q.answer) || 0, type: 'multiple_choice'
-  }));
-
-  document.getElementById('quizTitle').value = quiz.title || '';
-  document.getElementById('quizTitleEn').value = quiz.titleEn || '';
-  document.getElementById('quizDesc').value = quiz.description || '';
-
-  renderCover(); renderCategoryPicker(); renderIconPicker(); renderQuestions();
-  document.querySelector('.tab-btn[data-tab="create"]').click();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  toast(t().editMode, 'info');
-};
-
-window._publishQuiz = async (id) => {
-  const r = await NF.publishQuiz(id, currentLang);
-  if (r.error) return toast(r.error, 'error');
-  toast(t().publishedOk, 'success');
-  renderMyQuizzes();
-};
-
-window._deleteQuiz = (id) => {
-  confirmDialog(t().delQuizTitle, t().confirmDelQuiz, async () => {
-    const r = await NF.deleteQuiz(id, currentLang);
-    if (r.error) return toast(r.error, 'error');
-    toast(t().delSuccess, 'success');
-    renderMyQuizzes();
-  });
-};
-
-window._duplicateQuiz = async (id) => {
-  const r = await NF.duplicateQuiz(id, currentLang);
-  if (r.error) return toast(r.error, 'error');
-  toast(t().copySuccess, 'success');
-  renderMyQuizzes();
-};
-
-window._playQuiz = (id) => { window.location.href = `play-community-quiz.html?id=${id}`; };
-
-window._shareQuiz = (id) => {
-  const url = `${location.origin}${location.pathname.replace('quiz-builder.html', '')}play-community-quiz.html?id=${id}`;
-  if (navigator.share) navigator.share({ title: 'Plot Twist', url }).catch(() => {});
-  else navigator.clipboard.writeText(url).then(() => toast(t().linkCopied, 'success'));
-};
-
-/* ─── Init ─── */
-function init() {
-  if (!CU) {
-    document.querySelector('.container').innerHTML = `
-      <div style="text-align:center;padding:80px 20px;">
-        <div style="display:flex;justify-content:center;margin-bottom:18px;color:rgba(255,255,255,0.3);"><svg class="pt-ico" style="width:44px;height:44px" aria-hidden="true"><use href="#pt-ico-clipboard"></use></svg></div>
-        <h2 style="color:#fff;margin-bottom:10px;font-size:17px;font-weight:900;">${t().notLogged}</h2>
-        <p style="color:var(--pt-muted);margin-bottom:20px;font-size:12.5px;">${t().toCreate}</p>
-        <a href="index.html" class="btn btn-primary">${t().homeBtn}</a>
-      </div>
-    `;
-    return;
-  }
-
-  renderCover(); renderCategoryPicker(); renderIconPicker(); renderQuestions();
-  applyLang();
-
-  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light-mode');
-
-  const urlParams = new URLSearchParams(location.search);
-  const editId = urlParams.get('edit');
-  if (editId) setTimeout(() => window._editQuiz(editId), 500);
-}
-
-init();
-</script>
-
-<script type="module" src="notifications.js"></script>
-<script src="pwa-manager.js" defer></script>
+</div>
+<script type="module" src="assets/quiz-builder/quiz-builder.js"></script>
 </body>
 </html>
