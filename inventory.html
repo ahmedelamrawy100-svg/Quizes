@@ -99,6 +99,18 @@ const ITEM_ART = id => /^box_|bundle|kit|pack/.test(id) ? 'assets/ui/trophy-gold
 
 const S = { user: {}, kind: 'all', loaded: false };
 
+/* the eleven card tiers, lowest first - the same list the frame pngs and CARDS use */
+const TIERS = ['common', 'rare', 'epic', 'legendary', 'mythic', 'exotic', 'immortal', 'divine', 'secret', 'godly', 'transcendent'];
+
+/* only the cards on screen animate: one observer for the grid, no per-card timers */
+const invLive = ('IntersectionObserver' in window)
+  ? new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('is-live', e.isIntersecting)), { rootMargin: '150px 0px' })
+  : null;
+const watchCards = () => {
+  const cards = document.querySelectorAll('.pt-inv--card');
+  cards.forEach(el => invLive ? invLive.observe(el) : el.classList.add('is-live'));
+};
+
 function rarityOf(kind, id) {
   if (kind === 'theme') { const t = themeOf(id); return t ? t.rarity : 'common'; }
   if (kind === 'card') { const c = CARDS.find(x => x.id === id); return c ? c.rarity : 'common'; }
@@ -146,9 +158,10 @@ function render() {
     const rar = rarityOf(r.kind, r.id);
     const art = artOf(r.kind, r.id);
     const isCard = r.kind === 'card';
-    const safeRar = ['common','rare','epic','legendary','mythic','exotic','immortal','divine','secret','godly','transcendent'].includes(rar) ? rar : 'common';
-    return '<div class="pt-inv' + (isCard ? ' pt-inv--card' : '') + '"' + (isCard ? ' style="background-image:url(assets/ui/card-frame-' + safeRar + '.png)"' : '') + '>' +
-      '<span class="pt-rarity pt-rarity--' + (['common', 'rare', 'epic', 'legendary'].includes(rar) ? rar : 'common') + '">' + esc(PT.t('rarity_' + (['common', 'rare', 'epic', 'legendary'].includes(rar) ? rar : 'common'))) + '</span>' +
+    /* one tier drives both the frame and the word, so the label always names its own frame */
+    const tier = TIERS.includes(rar) ? rar : 'common';
+    return '<div class="pt-inv' + (isCard ? ' pt-inv--card pt-inv--card--' + tier : '') + '"' + (isCard ? ' style="background-image:url(assets/ui/card-frame-' + tier + '.png)"' : '') + '>' +
+      '<span class="pt-rarity pt-rarity--' + tier + '">' + esc(PT.t('rarity_' + tier)) + '</span>' +
       (r.count > 1 ? '<span class="pt-count">×' + fmt(r.count) + '</span>' : '') +
       (isCard ? '<img class="pt-inv-cardart" src="' + esc(art) + '" alt="" loading="lazy" onerror="this.src=\'assets/ui/quiz-card-fallback.jpg\'">' : '') +
       '<img class="pt-inv-art" src="' + esc(art) + '" alt="" loading="lazy" onerror="this.src=\'assets/ui/quiz-card-fallback.jpg\'"' + (isCard ? ' style="display:none"' : '') + '>' +
@@ -156,6 +169,7 @@ function render() {
       (isCard ? '' : '<small>' + (r.kind === 'item' ? PT.t('inv_owned') + ': ' + fmt(r.count) : PT.t('tab_themes')) + '</small>') +
       '</div>';
   }).join('') : '<div class="pt-empty"><img src="assets/ui/coin-gold.png" alt=""><span>' + PT.t('inv_empty') + '</span></div>';
+  watchCards();
 }
 
 document.querySelectorAll('.pt-tab').forEach(b => b.addEventListener('click', () => {
