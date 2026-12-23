@@ -1272,7 +1272,13 @@ function openTier(tierId) {
 
 async function claim(tierId, isVipRow) {
   const res = await claimSeasonReward(String(tierId), !!isVipRow);
-  if (res && res.error) { toast(res.error, 'bad'); return; }
+  if (res && res.error) {
+    /* the reward functions answer with Arabic sentences; show the page's own words
+       for the cases we know instead of Arabic inside an English page */
+    const known = { xp: 'needXp', vip: 'needVip', claimed: 'claimedBtn', retry: 'err', login: 'noLogin', noSeason: 'noSeason' };
+    toast(known[res.code] ? t(known[res.code]) : res.error, 'bad');
+    return;
+  }
   toast(t('claimedOk'), 'ok');
   closeSheet();
 }
@@ -1398,7 +1404,8 @@ async function doBuyVip() {
     return;
   }
   if (res && res.error) {
-    const msg = res.code === 'gems' ? t('vipNoGems') : res.error;
+    const known = { login: 'noLogin', noSeason: 'noSeason', retry: 'err', vip: 'vipAlready', price: 'err' };
+    const msg = res.code === 'gems' ? t('vipNoGems') : (known[res.code] ? t(known[res.code]) : res.error);
     toast(msg, 'bad');
     return;
   }

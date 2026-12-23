@@ -47,16 +47,16 @@ export async function addSeasonXP(amount) {
 }
 
 export async function claimSeasonReward(tierId, isPremium) {
-    if (!isLoggedIn()) return { error: 'سجل دخول الأول' };
+    if (!isLoggedIn()) return { error: 'سجل دخول الأول', code: 'login' };
 
     const seasonSnap = await get(ref(db, 'season_pass/current'));
-    if (!seasonSnap.exists()) return { error: 'لا يوجد موسم نشط' };
+    if (!seasonSnap.exists()) return { error: 'لا يوجد موسم نشط', code: 'noSeason' };
     const season = seasonSnap.val();
     const tier = season.tiers && season.tiers[tierId];
-    if (!tier) return { error: 'المستوى غير موجود' };
+    if (!tier) return { error: 'المستوى غير موجود', code: 'noTier' };
 
     const reward = isPremium ? tier.premium : tier.free;
-    if (!reward) return { error: 'لا توجد جائزة لهذا المسار' };
+    if (!reward) return { error: 'لا توجد جائزة لهذا المسار', code: 'noReward' };
 
     const userRef = ref(db, `users_data/${currentUser}`);
     const warmSnap = await get(userRef);
@@ -108,10 +108,10 @@ export async function claimSeasonReward(tierId, isPremium) {
     });
 
     if (!tx.committed) {
-        if (rejection === 'xp') return { error: 'لم تصل لهذا المستوى بعد' };
-        if (rejection === 'vip') return { error: 'هذه الجايزة للـ VIP فقط' };
-        if (rejection === 'claimed') return { error: 'لقد استلمت هذه الجايزة بالفعل' };
-        return { error: 'تعذر استلام الجائزة، جرب تاني' };
+        if (rejection === 'xp') return { error: 'لم تصل لهذا المستوى بعد', code: 'xp' };
+        if (rejection === 'vip') return { error: 'هذه الجايزة للـ VIP فقط', code: 'vip' };
+        if (rejection === 'claimed') return { error: 'لقد استلمت هذه الجايزة بالفعل', code: 'claimed' };
+        return { error: 'تعذر استلام الجائزة، جرب تاني', code: 'retry' };
     }
 
     notifySelf('season_reward', 'استلمت جايزة الموسم',
