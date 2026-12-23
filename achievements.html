@@ -8,6 +8,11 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
 <link rel="stylesheet" href="assets/ui/pt-profile.css">
+<style>
+  /* gold on the light surface measures 2.7:1; the darker gold is the same colour family at 4.6:1 */
+  [data-theme="light"] #achCount { color: #8A5B00; border-color: rgba(138,91,0,0.45); }
+  [data-theme="light"] .pt-ach.is-done small { color: #8A5B00; }
+</style>
 </head>
 <body>
 <div class="pt-surface" data-theme="dark">
@@ -67,10 +72,16 @@
         <div class="pt-ach-grid" id="achGrid"></div>
       </section>
 
-      <section class="pt-card">
-        <div class="pt-card-head"><h2 data-i18n="frames_title">إطارات الرمز والجوائز</h2></div>
-        <div class="pt-inv-grid" id="frameGrid" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
-      </section>
+      <div class="pt-cols pt-cols--even">
+        <section class="pt-card">
+          <div class="pt-card-head"><h2 data-i18n="titles_title">الألقاب اللي فتحتها</h2><a href="avatars.html" id="studioLink">الاستوديو</a></div>
+          <div class="pt-rows" id="titleRows"></div>
+        </section>
+        <section class="pt-card">
+          <div class="pt-card-head"><h2 data-i18n="themes_title">الثيمات اللي عندك</h2><a href="shop.html" id="shopLink">المتجر</a></div>
+          <div class="pt-rows" id="themeRows"></div>
+        </section>
+      </div>
     </div>
   </div>
 </div>
@@ -81,6 +92,33 @@ import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/
 import { PT, levelInfo, fmt, shortNum, rankTitle } from "./assets/ui/pt-profile.js";
 let ACH = [];
 try { ACH = (await import('./assets/ui/pt-achievements-data.js')).ACH || []; } catch (e) { ACH = []; }
+/* the theme catalogue is the site's own single source of truth for theme names */
+let THEMES = [];
+try { THEMES = (await import('./assets/ui/pt-themes-data.js')).THEMES || []; } catch (e) { THEMES = []; }
+/* title names come from the same table the leaderboard prints */
+const TITLES = {
+  ar: { title_beginner: 'المبتدئ', title_pro: 'المحترف', title_expert: 'الخبير', title_genius: 'العبقري', title_legend: 'الأسطورة',
+    title_coin_king: 'ملك الكوينز', title_millionaire: 'المليونير', title_theme_king: 'ملك الثيمات', title_collector: 'الجامع',
+    title_legendary_lover: 'محب الأسطورية', title_night_star: 'نجم الليل', title_everyone_friend: 'صديق الجميع',
+    title_team_leader: 'قائد التيم', title_comp_champ: 'بطل المسابقات', title_always_first: 'الأول دايماً', title_fast: 'السريع',
+    title_precise: 'الدقيق', title_persistent: 'المثابر', title_constant: 'المستمر', title_loyal: 'المخلص',
+    title_box_king: 'ملك الصناديق', title_smart: 'الذكي', title_creator: 'المبدع', title_designer: 'المصمم',
+    title_adventurer: 'المغامر', title_conqueror: 'الفاتح', title_legendary: 'الأسطوري', title_trophy_hunter: 'صائد الجوائز',
+    title_lb_star: 'نجم الليدر', title_living_legend: 'الأسطورة الحية' },
+  en: { title_beginner: 'Beginner', title_pro: 'Pro', title_expert: 'Expert', title_genius: 'Genius', title_legend: 'Legend',
+    title_coin_king: 'Coin King', title_millionaire: 'Millionaire', title_theme_king: 'Theme King', title_collector: 'Collector',
+    title_legendary_lover: 'Legendary Lover', title_night_star: 'Night Star', title_everyone_friend: "Everyone's Friend",
+    title_team_leader: 'Team Leader', title_comp_champ: 'Contest Champion', title_always_first: 'Always First', title_fast: 'Speedy',
+    title_precise: 'Precise', title_persistent: 'Persistent', title_constant: 'Consistent', title_loyal: 'Loyal',
+    title_box_king: 'Box King', title_smart: 'Smart', title_creator: 'Creator', title_designer: 'Designer',
+    title_adventurer: 'Adventurer', title_conqueror: 'Conqueror', title_legendary: 'Legendary', title_trophy_hunter: 'Trophy Hunter',
+    title_lb_star: 'Leaderboard Star', title_living_legend: 'Living Legend' }
+};
+const titleLabel = id => (TITLES[PT.lang] && TITLES[PT.lang][id]) || TITLES.ar[id] || String(id || '').replace(/^title_/, '').replace(/_/g, ' ');
+const themeLabel = id => {
+  const th = THEMES.find(t => t.id === id);
+  return th ? (PT.lang === 'en' ? th.en : th.ar) : String(id || '').replace(/_/g, ' ');
+};
 
 const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(cfg);
@@ -203,20 +241,26 @@ function render() {
       '</div>';
   }).join('') || '<div class="pt-empty" style="grid-column:1/-1"><span>' + PT.t('inv_empty') + '</span></div>';
 
-  const frames = [
-    { art: 'pt-frame-rare.png', name: PT.lang === 'en' ? 'Rare frame' : 'إطار نادر', need: 10, rarity: 'rare' },
-    { art: 'pt-frame-epic.png', name: PT.lang === 'en' ? 'Epic frame' : 'إطار ملحمي', need: 25, rarity: 'epic' },
-    { art: 'pt-frame-legendary.png', name: PT.lang === 'en' ? 'Legendary frame' : 'إطار أسطوري', need: 50, rarity: 'legendary' }
-  ];
-  $('frameGrid').innerHTML = frames.map(f => {
-    const open = L.level >= f.need;
-    return '<div class="pt-inv"><span class="pt-rarity pt-rarity--' + f.rarity + '">' + PT.t('rarity_' + f.rarity) + '</span>' +
-      '<div style="position:relative;width:96px;height:96px;display:grid;place-items:center;margin-top:6px">' +
-        '<img src="assets/ui/pt-avatar-default.png" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;opacity:.9">' +
-        '<img src="assets/ui/' + f.art + '" alt="" style="position:absolute;inset:0;width:100%;height:100%">' +
-      '</div>' +
-      '<b>' + esc(f.name) + '</b><small>' + (open ? PT.t('frame_open') : PT.t('level') + ' ' + f.need) + '</small></div>';
-  }).join('');
+  /* real owned content only: the titles this player owns and the themes they bought.
+     Nothing here is generated - an empty account shows an honest empty state. */
+  const ownedTitles = Object.keys(u.owned_titles || {}).filter(k => u.owned_titles[k]);
+  const titles = ownedTitles.sort((a, b) => String(a).localeCompare(String(b)));
+  $('titleRows').innerHTML = titles.length ? titles.map(id =>
+    '<div class="pt-row"><span class="pt-status ' + (u.currentTitle === id ? 'pt-status--win' : 'pt-status--info') + '">' +
+      (u.currentTitle === id ? (PT.lang === 'en' ? 'Active' : 'مفعّل') : (PT.lang === 'en' ? 'Owned' : 'مفتوح')) + '</span>' +
+    '<div class="pt-row-main"><b>' + esc(titleLabel(id)) + '</b></div></div>').join('')
+    : '<div class="pt-empty"><span>' + (PT.lang === 'en' ? 'No titles yet.' : 'لسه مفيش ألقاب.') + '</span></div>';
+
+  const ownedThemes = Object.keys(u.ownedThemes || {}).filter(k => u.ownedThemes[k]);
+  $('themeRows').innerHTML = ownedThemes.length ? ownedThemes.map(id =>
+    '<div class="pt-row"><div class="pt-row-main"><b>' + esc(themeLabel(id)) + '</b></div>' +
+    '<a class="pt-btn pt-btn--violet" style="padding:4px 10px;font-size:11px" href="avatars.html">' +
+      (PT.lang === 'en' ? 'Apply' : 'تطبيق') + '</a></div>').join('')
+    : '<div class="pt-empty"><span>' + (PT.lang === 'en' ? 'No themes yet. Buy one from the shop.' : 'لسه مفيش ثيمات. اشتري واحد من المتجر.') + '</span></div>';
+
+  const studio = $('studioLink'), shopLink = $('shopLink');
+  if (studio) studio.textContent = PT.lang === 'en' ? 'Studio' : 'الاستوديو';
+  if (shopLink) shopLink.textContent = PT.lang === 'en' ? 'Shop' : 'المتجر';
 }
 
 document.querySelectorAll('.pt-tab').forEach(b => b.addEventListener('click', () => {
@@ -225,6 +269,14 @@ document.querySelectorAll('.pt-tab').forEach(b => b.addEventListener('click', ()
   S.filter = b.getAttribute('data-filter');
   if (S.loaded) render();
 }));
+
+/* the top search box is a real search: Enter goes to search.html with the query */
+const searchInput = document.querySelector('.pt-search input');
+if (searchInput) searchInput.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const q = String(e.target.value || '').trim();
+  if (q) location.href = 'search.html?q=' + encodeURIComponent(q);
+});
 
 PT.wire();
 render();
