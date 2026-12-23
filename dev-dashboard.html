@@ -334,7 +334,8 @@ const isOwnerRole = (v) => roleList(v).some(r => r.toLowerCase() === 'owner');
 
 const S = { names: [], players: {}, roles: {}, banned: {}, warns: {}, badges: {}, presence: {}, ready: false };
 
-async function pull(path) { try { const s = await get(ref(db, path)); return s.exists() ? s.val() : null; } catch (e) { console.warn('read failed', path, e && e.message); return null; } }
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+async function pull(path) { try { const s = await withTimeout(get(ref(db, path)), 20000); return s.exists() ? s.val() : null; } catch (e) { console.warn('read failed', path, e && e.message); return null; } }
 
 async function loadAll() {
   const [un, ud, rl, bn, wn, bd, pr] = await Promise.all([
@@ -364,11 +365,12 @@ async function boot() {
   $('whoAmI').textContent = CU;
   $('devPanel').classList.add('show');
   applyThemeLabel();
-  await loadAll();
-  renderPlayers();
   renderRoots();
-  renderSettings();
-  renderMonitor();
+  loadAll().then(() => {
+    renderPlayers();
+    renderSettings();
+    renderMonitor();
+  }).catch((e) => { console.warn('loadAll failed', e && e.message); });
 }
 
 /* ───────────── tabs ───────────── */
@@ -715,8 +717,8 @@ let DBALL = null;
 let CURPATH = '';
 
 async function loadDb() {
-  try { const snap = await get(ref(db)); DBALL = snap.val() || {}; }
-  catch (e) { console.warn('db read failed', e && e.message); DBALL = {}; }
+  try { const snap = await withTimeout(get(ref(db)), 25000); DBALL = snap.val() || {}; }
+  catch (e) { console.warn('db read failed', e && e.message); DBALL = null; }
 }
 function walk(path) {
   if (!path) return DBALL;
@@ -735,6 +737,7 @@ function countOf(v) {
 async function renderRoots() {
   const box = $('rootNodes');
   if (!DBALL) { box.innerHTML = '<div class="loading"><div class="spinner"></div>بقرا الداتابيز...</div>'; await loadDb(); }
+  if (!DBALL) { box.innerHTML = '<div class="empty-state">مقدرتش أقرا الداتابيز. اضغط تحديث وجرب تاني.</div>'; return; }
   const roots = Object.keys(DBALL || {}).sort();
   box.innerHTML = roots.length
     ? roots.map(n => `<button class="node-item" type="button" data-n="${esc(n)}"><span class="node-name">${esc(n)}</span><span class="node-badge">${countOf(DBALL[n])}</span></button>`).join('')
