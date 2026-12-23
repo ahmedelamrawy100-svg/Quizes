@@ -41,10 +41,6 @@
   var I18N = {
     ar: {
       'brand.sub': 'محلل السينما بالذكاء الاصطناعي',
-      'top.analyst': 'المحلل: كريم',
-      'top.level': 'مستوى 48',
-      'top.coins': 'عملة <b>14,520</b>',
-      'top.energy': 'طاقة التحليل',
       'pill': 'محلل السينما بالذكاء الاصطناعي',
       'tools.gear': 'الإعدادات',
       'tools.bell': 'الإشعارات',
@@ -74,21 +70,12 @@
       'films.prev': 'السابق', 'films.next': 'التالي', 'films.track': 'الأفلام المحللة',
       'film.cta': 'توليد اختيار فوري',
       'ring': 'ثقة AI',
-      'stats.today': 'اختيارات مولدة اليوم',
-      'stats.of': 'من 2,000',
-      'stats.films': 'أفلام محللة',
-      'stats.conf': 'متوسط الثقة',
       'ai.ready': 'الذكاء الاصطناعي: جاهز للاستخدام',
-      'ai.speed': 'سرعة المعالجة < 1.2 ثانية',
       'hint.analyze': 'واجهة تجريبية: لا يوجد نموذج متصل بهذه الصفحة — التحليل يحتاج خادمًا.',
       'hint.film': 'أضفنا اسم الفيلم إلى مربع الوصف. التوليد نفسه يحتاج نموذجًا متصلًا.'
     },
     en: {
       'brand.sub': 'AI movie analyzer',
-      'top.analyst': 'Analyst: Karim',
-      'top.level': 'Level 48',
-      'top.coins': '<b>14,520</b> coins',
-      'top.energy': 'Analysis energy',
       'pill': 'cinema analyzer',
       'tools.gear': 'Settings',
       'tools.bell': 'Notifications',
@@ -118,12 +105,7 @@
       'films.prev': 'Previous', 'films.next': 'Next', 'films.track': 'Analyzed films',
       'film.cta': 'Generate quiz now',
       'ring': 'AI conf.',
-      'stats.today': 'Quizzes generated today',
-      'stats.of': 'of 2,000',
-      'stats.films': 'Films analyzed',
-      'stats.conf': 'Avg confidence',
       'ai.ready': 'AI: ready',
-      'ai.speed': 'Processing < 1.2s',
       'hint.analyze': 'Demo UI: no model is connected to this page — analysis needs a backend.',
       'hint.film': 'Added the film to the prompt box. Generation itself needs a connected model.'
     }
