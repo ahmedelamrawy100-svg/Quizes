@@ -10,6 +10,13 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
 <link rel="stylesheet" href="assets/ui/pt-profile.css">
+<style>
+  /* rows that lead somewhere look and behave like rows, but keep their focus ring */
+  a.pt-row--link { text-decoration: none; color: inherit; }
+  a.pt-row--link:hover, a.pt-row--link:focus-visible { border-color: var(--pt-violet-2); outline: none; }
+  a.pt-row--link:focus-visible { box-shadow: 0 0 0 2px rgba(168,85,247,0.55); }
+  .pt-row--link .pt-chev { margin-inline-start: auto; }
+</style>
 </head>
 <body>
 <div class="pt-surface" data-theme="dark">
@@ -67,7 +74,7 @@
         </div>
         <div class="pt-hero-side">
           <div class="pt-hero-actions">
-            <a class="pt-btn pt-btn--gold" href="account.html" data-i18n="edit_profile">تعديل الملف الشخصي</a>
+            <a class="pt-btn pt-btn--gold" href="account.html" id="mainAction" data-i18n="edit_profile">تعديل الملف الشخصي</a>
             <button class="pt-btn pt-btn--violet" type="button" id="shareBtn" data-i18n="copy_link">نسخ رابط الملف</button>
           </div>
 
@@ -123,7 +130,7 @@
       </div>
 
       <section class="pt-card">
-        <div class="pt-card-head"><h2 data-i18n="friends_title">الأصدقاء</h2></div>
+        <div class="pt-card-head"><h2 data-i18n="friends_title">الأصدقاء</h2><a href="users.html" id="allFriendsLink">كل اللاعبين</a></div>
         <div class="pt-rows" id="friendRows"></div>
       </section>
 
@@ -136,6 +143,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName, rankOf, rankFrameSrc } from "./assets/ui/pt-profile.js";
+import { planFriendAction } from "./assets/ui/users-directory.friend.js";
 /* the catalogue is optional: if it is missing the page still paints the profile */
 let ACH = [];
 try { ACH = (await import('./assets/ui/pt-achievements-data.js')).ACH || []; } catch (e) { ACH = []; }
@@ -146,8 +154,13 @@ const db = getDatabase(app);
 
 const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 if (!me) location.replace('index.html');
+/* profile.html?user=<name> opens that player's profile - the page reads the player in the
+   URL, never the viewer, so a shared link shows the person it names. */
+const qUser = (new URLSearchParams(location.search).get('user') || '').trim().toLowerCase();
+const target = qUser && qUser !== me ? qUser : me;
+const isMe = target === me;
 
-const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: '', roles: {}, pics: {} };
+const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: '', roles: {}, pics: {}, friend: false, pendingIn: false, pendingOut: false };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -185,7 +198,7 @@ function render() {
   const u = S.user || {};
   const L = levelInfo(u.xp);
   const st = computeStats();
-  const name = me.charAt(0).toUpperCase() + me.slice(1);
+  const name = String(u.displayName || target).replace(/^./, c => c.toUpperCase());
 
   $('userName').textContent = name;
   $('topName').textContent = name;
@@ -201,7 +214,7 @@ function render() {
     ring.setAttribute('title', PT.t('rank_' + rankOf(S.role)));
   }
 
-  const ava = u.profilePic && String(u.profilePic).startsWith('http') ? u.profilePic : 'assets/ui/pt-avatar-default.png';
+  const ava = u.profilePic && /^(https?:|assets\/)/.test(String(u.profilePic)) ? u.profilePic : 'assets/ui/pt-avatar-default.png';
   $('avatarBox').innerHTML = '<img src="' + esc(ava) + '" alt="">';
   $('topAva').src = ava;
   $('lvlChip').textContent = L.level;
@@ -259,14 +272,59 @@ function render() {
           ? '<img class="pt-mini-pic" src="' + esc(pic) + '" alt="" loading="lazy" onerror="var b=this.parentNode;b.textContent=b.getAttribute(\'data-ini\')||\'?\';">'
           : ini;
         const role = (S.roles || {})[n];
-        return '<div class="pt-row"><span class="pt-ava-mini" data-ini="' + ini + '" title="' + esc(PT.t('rank_' + rankOf(role))) + '">' +
+        return '<a class="pt-row pt-row--link" href="profile.html?user=' + encodeURIComponent(n) + '"><span class="pt-ava-mini" data-ini="' + ini + '" title="' + esc(PT.t('rank_' + rankOf(role))) + '">' +
           '<img class="pt-mini-frame" src="' + rankFrameSrc(role) + '" alt="">' + face + '</span>' +
           '<div class="pt-row-main"><b>' + esc(n) + '</b><small>' + esc(PT.t('player')) + '</small></div>' +
-          '<span class="pt-chev" aria-hidden="true"></span></div>';
+          '<span class="pt-chev" aria-hidden="true"></span></a>';
       }).join('')
     : '<div class="pt-empty"><span>' + PT.t('no_friends') + '</span></div>';
 
   renderBoxButton();
+  renderViewerChrome();
+}
+
+/* ---------- what changes when you are looking at someone else ---------- */
+function renderViewerChrome() {
+  const link = $('allFriendsLink');
+  if (link) link.textContent = PT.lang === 'en' ? 'All players' : 'كل اللاعبين';
+  const box = $('boxBtn');
+  if (box) {
+    const holder = box.parentNode;
+    if (holder) holder.style.display = isMe ? '' : 'none';
+  }
+  const action = $('mainAction');
+  if (!action) return;
+  if (isMe) {
+    action.href = 'account.html';
+    action.textContent = PT.t('edit_profile');
+    action.onclick = null;
+    return;
+  }
+  /* someone else's profile: the only write this page offers is the friend request,
+     and it goes through the same planner the players directory uses */
+  const state = { me, them: target, friend: S.friend, pendingIn: S.pendingIn, pendingOut: S.pendingOut };
+  const plan = planFriendAction(state);
+  const label = S.friend ? (PT.lang === 'en' ? 'You are friends' : 'أنتوا أصدقاء')
+    : plan.kind === 'accept' ? (PT.lang === 'en' ? 'Accept friend request' : 'اقبل طلب الصداقة')
+    : plan.kind === 'pending' ? (PT.lang === 'en' ? 'Request sent' : 'الطلب اتبعت')
+    : (PT.lang === 'en' ? 'Add friend' : 'أضف صديق');
+  action.textContent = label;
+  action.href = '#';
+  action.onclick = async (ev) => {
+    ev.preventDefault();
+    const now = planFriendAction({ me, them: target, friend: S.friend, pendingIn: S.pendingIn, pendingOut: S.pendingOut });
+    if (!now.ops.length) return;
+    const updates = {};
+    now.ops.forEach(op => { updates[op.path] = op.remove ? null : op.value; });
+    action.textContent = PT.lang === 'en' ? 'Sending…' : 'جاري الإرسال…';
+    try {
+      await update(ref(db), updates);
+      if (now.kind === 'accept') { S.friend = true; } else { S.pendingOut = true; }
+      renderViewerChrome();
+    } catch (e) {
+      action.textContent = PT.lang === 'en' ? 'Try again' : 'حاول تاني';
+    }
+  };
 }
 
 /* ---------- daily box ---------- */
@@ -311,20 +369,18 @@ $('boxBtn').addEventListener('click', async () => {
   const btn = $('boxBtn');
   btn.disabled = true;
   btn.textContent = PT.t('box_opening');
+  /* coins and XP only: those two are the rewards this page can actually pay out and show.
+     A frame prize used to write a value nothing on the site renders, so it is gone. */
   const rewards = [
     { type: 'coins', amount: 50 }, { type: 'coins', amount: 100 },
-    { type: 'xp', amount: 100 }, { type: 'xp', amount: 200 }, { type: 'frame' }
+    { type: 'xp', amount: 100 }, { type: 'xp', amount: 200 }
   ];
-  let pick = rewards[Math.floor(Math.random() * 4)];
-  if (Math.random() > 0.7) pick = rewards[4];
-  /* a box never takes a frame away: if he already has one set, a frame win is not offered */
-  if (pick.type === 'frame' && String(S.user.profileFrame || '').trim()) pick = rewards[Math.floor(Math.random() * 4)];
+  const pick = rewards[Math.floor(Math.random() * rewards.length)];
   const updates = {};
   updates['users_data/' + me + '/lastLootBox'] = Date.now();
   updates['mystery_boxes/' + me + '/totalOpened'] = (Number(S.boxes) || 0) + 1;
   if (pick.type === 'coins') updates['users_data/' + me + '/coins'] = (Number(S.user.coins) || 0) + pick.amount;
   if (pick.type === 'xp') updates['users_data/' + me + '/xp'] = (Number(S.user.xp) || 0) + pick.amount;
-  if (pick.type === 'frame') updates['users_data/' + me + '/profileFrame'] = 'gold';
   try {
     await update(ref(db), updates);
     S.boxes = (Number(S.boxes) || 0) + 1;
@@ -333,7 +389,6 @@ $('boxBtn').addEventListener('click', async () => {
        and would otherwise be counted twice, showing more than the database took */
     if (pick.type === 'coins') S.user.coins = updates['users_data/' + me + '/coins'];
     if (pick.type === 'xp') S.user.xp = updates['users_data/' + me + '/xp'];
-    if (pick.type === 'frame') S.user.profileFrame = 'gold';
     S.user.lastLootBox = updates['users_data/' + me + '/lastLootBox'];
     render();
     showReward(pick);
@@ -345,7 +400,7 @@ $('boxBtn').addEventListener('click', async () => {
 });
 
 function shareTarget() {
-  return location.origin + location.pathname + '?user=' + encodeURIComponent(me);
+  return location.origin + location.pathname + '?user=' + encodeURIComponent(target);
 }
 document.querySelectorAll('[data-share]').forEach(a => {
   a.addEventListener('click', ev => {
@@ -364,9 +419,17 @@ document.querySelectorAll('[data-share]').forEach(a => {
 });
 
 $('shareBtn').addEventListener('click', async () => {
-  const url = location.origin + location.pathname + '?user=' + encodeURIComponent(me);
+  const url = location.origin + location.pathname + '?user=' + encodeURIComponent(target);
   try { await navigator.clipboard.writeText(url); $('shareBtn').textContent = '✓'; setTimeout(() => { $('shareBtn').textContent = PT.t('share_profile'); }, 1600); } catch (e) {}
 });
+/* the top search box is a real search: Enter goes to search.html with the query */
+const searchInput = document.querySelector('.pt-search input');
+if (searchInput) searchInput.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const q = String(e.target.value || '').trim();
+  if (q) location.href = 'search.html?q=' + encodeURIComponent(q);
+});
+
 $('logoutLink').addEventListener('click', e => {
   e.preventDefault();
   try { localStorage.removeItem('loggedInUser'); } catch (err) {}
@@ -380,12 +443,18 @@ document.addEventListener('pt:lang', () => { if (S.loaded) render(); });
 
 const safe = p => p.catch(() => null);
 (async () => {
-  const [fr, vf, rl, bx] = await Promise.all([
-    safe(get(ref(db, 'friends/' + me))),
-    safe(get(ref(db, 'verified_users/' + me))),
-    safe(get(ref(db, 'roles/users/' + me))),
-    safe(get(ref(db, 'mystery_boxes/' + me + '/totalOpened')))
+  const [fr, vf, rl, bx, frMe, reqIn, reqOut] = await Promise.all([
+    safe(get(ref(db, 'friends/' + target))),
+    safe(get(ref(db, 'verified_users/' + target))),
+    safe(get(ref(db, 'roles/users/' + target))),
+    safe(get(ref(db, 'mystery_boxes/' + target + '/totalOpened'))),
+    isMe ? Promise.resolve(null) : safe(get(ref(db, 'friends/' + me + '/' + target))),
+    isMe ? Promise.resolve(null) : safe(get(ref(db, 'friend_requests/' + target + '/' + me))),
+    isMe ? Promise.resolve(null) : safe(get(ref(db, 'friend_requests/' + me + '/' + target)))
   ]);
+  S.friend = !!(frMe && frMe.exists());
+  S.pendingIn = !!(reqIn && reqIn.exists());
+  S.pendingOut = !!(reqOut && reqOut.exists());
   if (fr) S.friends = fr.val() || {};   /* a failed read keeps the previous list, it never wipes it */
   S.verified = !!(vf && vf.exists());
   if (rl) S.role = String(rl.val() || '');
@@ -408,9 +477,9 @@ const safe = p => p.catch(() => null);
   names.forEach((n, i) => { const snap = roleSnaps[i]; if (snap && snap.exists()) roles[n] = String(snap.val() || ''); });
   S.roles = roles;
 
-  const sc = await safe(get(ref(db, 'scores/' + me)));
+  const sc = await safe(get(ref(db, 'scores/' + target)));
   S.scores = sc ? (sc.val() || {}) : {};
-  onValue(ref(db, 'users_data/' + me), snap => {
+  onValue(ref(db, 'users_data/' + target), snap => {
     S.user = snap.val() || {};
     S.loaded = true;
     render();
