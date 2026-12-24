@@ -88,10 +88,13 @@ Most systems are a strip over an existing page (`overlay`). A system that owns
 a page of its own — every game, every region, the Advent calendar, the market
 — registers `surface: 'page'` and a `page` path. On that page the engine
 mounts it into `[data-xm-mount="<id>"]` if the page provides one, and into a
-plain block otherwise. A page-surface module mounts on its own page even out
-of season, so the page can say the season is closed instead of being blank;
-it reads `ctx.state.active` and `ctx.state.systems[id]` and decides what to
-render.
+plain block otherwise. A page-surface module mounts on its own page even when the
+season is not running, so the page can say the season is closed instead of
+being blank; it reads `ctx.state.active` and `ctx.state.systems[id]` and
+decides what to render. The master switch is the exception: with
+`enabled: false` at the top of the config nothing mounts anywhere, which is how
+this package ships. One rule decides all of it — `wanted()` in the engine — so
+the sync pass, the script's onload and `register()` cannot disagree.
 
 ## Loading
 

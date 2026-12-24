@@ -34,8 +34,11 @@
                 out of season, because it has to switch its layer off too
      surface  — 'overlay' (default: a strip over the page) or 'page' (the system
                 owns a page of its own; `page` names it, and it mounts into
-                [data-xm-mount="<id>"] on that page even out of season, so the
-                page can say the season is closed instead of being blank)
+                [data-xm-mount="<id>"] on that page even when the season is not
+                running, so the page can say the season is closed instead of
+                being blank). The one exception is the master switch: with
+                enabled:false at the top of this file nothing mounts anywhere,
+                which is how this ships.
    ========================================================================== */
 window.CHRISTMAS_CONFIG = {
   version: 1,

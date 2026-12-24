@@ -286,7 +286,7 @@
     el.async = true;
     el.onload = function () {
       loaded[id] = 'ready';
-      if (state && state.systems[id]) { mount(id); }
+      if (wanted(id)) { mount(id); update(id); }
     };
     el.onerror = function () {
       loaded[id] = 'failed';
@@ -333,6 +333,18 @@
     if (host && host.parentNode) { host.parentNode.removeChild(host); }
   }
 
+  /* Should this system be mounted here, right now? One rule, used by the sync
+     pass, by the script's onload and by register(), so the three can never
+     disagree: the season is running it, or it is an `always` system that is
+     switched on, or this document is the system's own page. */
+  function wanted(id) {
+    if (!state) { return false; }
+    if (state.systems[id]) { return true; }
+    var own = shipped(id);
+    if (own.always === true && own.enabled === true) { return true; }
+    return onItsPage(own);
+  }
+
   /* is this module's own page the one we are on? */
   function onItsPage(s) {
     if (!s || s.surface !== 'page' || !s.page) { return false; }
@@ -347,9 +359,7 @@
       /* `always` systems are the ones that own a layer and have to switch it
          off as well as on — the atmosphere cannot fall back to the normal
          theme if it is only ever called while the season is live. */
-      var on = !!st.systems[id] || (s.always === true && s.enabled === true);
-      var ownPage = onItsPage(s);
-      if (!on && !ownPage) { unmount(id); return; }
+      if (!wanted(id)) { unmount(id); return; }
       if (own.status !== 'live' || !own.module) { return; }
       if (loaded[id] === 'ready') { mount(id); update(id); return; }
       if (loaded[id]) { return; }
@@ -445,10 +455,7 @@
     },
     register: function (id, mod) {
       modules[id] = mod || {};
-      var s = state && state.cfg.systems[id];
-      if (state && (state.systems[id] || (s && s.always === true && s.enabled === true))) {
-        mount(id); update(id);
-      }
+      if (wanted(id)) { mount(id); update(id); }
     },
 
     /* Where a system's own page lives, for anything that needs to link to it
