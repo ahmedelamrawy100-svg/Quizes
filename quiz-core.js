@@ -2330,13 +2330,21 @@ window.initQuiz = function(config) {
                 if (activeBoosts.double_xp) xpGain *= 2;
 
                 /* ── payout ─────────────────────────────────────────────────────
-                   The numbers live in quiz-payout.js and nowhere else: 75 coins
-                   and 5 gems for a finished quiz, 112 and 7 for a speedrun, and
-                   no scaling by score. Only the coin multipliers the result
-                   screen already prints (seasonal event × Double Coins) are
-                   handed over here; gems are premium currency and never
-                   multiplied. */
+                   The numbers and the scaling live in quiz-payout.js and nowhere
+                   else: 75 coins and 5 gems at 70% of the questions or better,
+                   both scaled by score/70 below that, gems zero under 20%, and a
+                   speedrun 50% on top of the scaled amount. The score handed over
+                   is the same count of right answers the result card prints over
+                   the size of the set, so the note and the card can never
+                   disagree; twists move XP and the leaderboard, not the payout.
+                   Only the coin multipliers the result screen already prints
+                   (seasonal event × Double Coins) are handed over here; gems are
+                   premium currency and are never multiplied. */
+                const payoutTotal = currentQuestions.length || 1;
+                const payoutCorrect = Math.max(0, Math.min(correctAnswers, payoutTotal));
                 const payout = window.PTQuizPayout.compute({
+                    score: payoutCorrect,
+                    total: payoutTotal,
                     speedrun: isSpeedrun,
                     coinMultiplier: seasonalMultiplier * (activeBoosts.double_coins ? 2 : 1)
                 });
@@ -2429,7 +2437,7 @@ window.initQuiz = function(config) {
                     <p class="ptv-sub">${verdictSub}</p>
 
                     <div class="ptv-score" dir="ltr"><b>${correctCount}</b><span>/</span><i>${totalQ}</i></div>
-                    <div class="ptv-score-label">${V('النقاط الإجمالية', 'Total score')}</div>
+                    <div class="ptv-score-label">${V('إجابات صح', 'Correct answers')}</div>
                     ${bonus > 0 && !IS_GUEST ? `<div class="ptv-bonus">+${bonus} ${V('مكافأة الماتش', 'match bonus')}</div>` : ''}
                     ${IS_GUEST ? `<div class="ptv-guest" style="margin:16px auto 6px;padding:16px;border-radius:16px;border:1px solid rgba(255,215,0,.45);background:rgba(255,215,0,.08);text-align:center;max-width:460px;">
                         <p style="font-size:15px;font-weight:900;color:#ffd700;margin:0 0 8px;">${V('النتيجة دي مش محفوظة', 'This score is not saved')}</p>
@@ -2452,6 +2460,7 @@ window.initQuiz = function(config) {
                         <div class="ptv-chip">${IC.coin}<b>+${coinGain}</b><small>${V('عملة', 'coins')}</small></div>
                         <div class="ptv-chip">${IC.gem}<b>+${gemGain}</b><small>${V('جوهرة', 'gem')}</small></div>
                         ${lbScore > 0 ? `<div class="ptv-chip">${IC.trophySmall}<b>+${lbScore}</b><small>${V('نقاط الصدارة', 'leaderboard')}</small></div>` : ''}
+                        ${payout.scaled ? `<div class="ptv-payout-note" style="margin-top:10px;font-size:13px;font-weight:800;color:#ffd700;text-align:center;">${V('الدفعة اتحسبت على ' + Math.round(payout.pct) + '% من النتيجة (الحد الكامل ' + payout.fullPct + '%)', 'Payout scaled to ' + Math.round(payout.pct) + '% of the score (full payout at ' + payout.fullPct + '%)')}</div>` : ''}
                     </div>`}
 
                     <div class="ptv-stats">

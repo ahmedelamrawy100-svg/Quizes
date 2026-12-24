@@ -2,17 +2,24 @@
    Boss Rush — the quiz payout. One calculation, every quiz that pays.
 
    The numbers are the owner's, and this file is the only place they exist:
-     normal completion   75 coins + 5 gems
-     speedrun            50% more = 112 coins + 7 gems (rounded down)
+     normal completion   75 coins + 5 gems at 70% of the questions or better
+     below 70%           both scale by score/70: coins floor(75 x pct/70) and
+                         never below 1 coin, gems floor(5 x pct/70) and zero
+                         under 20%
+     speedrun            the scaled payout, then 50% more: 112 coins + 7 gems
+                         at a full score, floored after both steps
+
+   The owner's worked examples, which the rounding has to keep: 50% pays 53
+   coins (floor(75 x 50/70), not 54) and 30% pays 32.
 
    What still multiplies, and what never does:
      - coins are multiplied by the seasonal event, the Double Coins boost and
        the equipped character's perk, in that order, the same multipliers the
        result screen prints;
-     - gems are premium currency and are never multiplied, the same rule the
-       shop uses for a gem-priced item;
-     - nothing is scaled down for a low score: a finished quiz pays the full
-       amount, and a speedrun pays the speedrun amount.
+     - gems are premium currency and are never multiplied by a season or a
+       boost; the speedrun multiplier is the one thing that lifts them, and it
+       is applied before the score scaling is rounded;
+     - the score scaling above is the only thing that cuts a payout down.
 
    Loaded two ways, which is why it writes to window instead of exporting:
    quiz-core.js imports it as a module (every *Quiz.html page), and quiz.html
@@ -24,7 +31,7 @@
   /* the numbers live in assets/data/quiz-rewards.js. These are the fallbacks
      for the case where that file did not load, never a second definition: every
      value below is read from the file when it is there. */
-  var FALLBACK = { coins: 75, gems: 5, speedrunMultiplier: 1.5 };
+  var FALLBACK = { coins: 75, gems: 5, speedrunMultiplier: 1.5, fullPct: 70, gemCutoff: 20 };
 
   function rewards() {
     var R = (root && root.PT_QUIZ_REWARDS) || {};
@@ -32,10 +39,13 @@
       var n = Number(R[key]);
       return isFinite(n) && n > 0 ? n : FALLBACK[key];
     };
+    var cutoff = Number(R.gemCutoff);
     return {
       coins: pick('coins'),
       gems: pick('gems'),
-      speedrunMultiplier: pick('speedrunMultiplier')
+      speedrunMultiplier: pick('speedrunMultiplier'),
+      fullPct: pick('fullPct'),
+      gemCutoff: isFinite(cutoff) && cutoff >= 0 ? cutoff : FALLBACK.gemCutoff
     };
   }
 
@@ -45,19 +55,45 @@
     return Math.floor(n);
   }
 
-  /* compute({ speedrun, coinMultiplier }) -> { coins, gems, speedrun }
-     coinMultiplier is the product of the coin-only multipliers (seasonal
-     event × Double Coins). Missing or nonsense values count as 1. */
+  /* compute({ score, total, speedrun, coinMultiplier }) ->
+       { coins, gems, speedrun, pct, fullPct, scaled }
+     score is the run's points and total is how many questions it had; a run
+     with no total (a challenge, an old caller) counts as a full score, which is
+     the pre-scaling behaviour. coinMultiplier is the product of the coin-only
+     multipliers (seasonal event x Double Coins). Missing or nonsense values
+     count as 1. */
   function compute(opts) {
     opts = opts || {};
     var R = rewards();
-    var speed = opts.speedrun ? R.speedrunMultiplier : 1;
     var mult = Number(opts.coinMultiplier);
     if (!isFinite(mult) || mult <= 0) mult = 1;
+
+    var total = Number(opts.total);
+    var score = Number(opts.score);
+    var pct = 100;
+    if (isFinite(total) && total > 0 && isFinite(score)) {
+      pct = Math.max(0, Math.min(score, total)) / total * 100;
+    }
+
+    var scale = pct >= R.fullPct ? 1 : Math.max(0, pct) / R.fullPct;
+    /* a finished quiz never pays nothing: the floor is one coin */
+    var coins = scale >= 1 ? R.coins : Math.max(1, Math.floor(R.coins * scale));
+    var gems = pct < R.gemCutoff ? 0 : Math.floor(R.gems * scale);
+
+    /* the speedrun bonus sits on top of the scaled payout and is floored after
+       it, so a full-score speedrun still pays the 112 and 7 it always did */
+    if (opts.speedrun) {
+      coins = Math.floor(coins * R.speedrunMultiplier);
+      gems = Math.floor(gems * R.speedrunMultiplier);
+    }
+
     return {
-      coins: whole(R.coins * speed * mult),
-      gems: whole(R.gems * speed),
-      speedrun: !!opts.speedrun
+      coins: whole(coins * mult),
+      gems: whole(gems),
+      speedrun: !!opts.speedrun,
+      pct: Math.round(pct * 10) / 10,
+      fullPct: R.fullPct,
+      scaled: scale < 1
     };
   }
 

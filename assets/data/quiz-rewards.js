@@ -16,13 +16,16 @@
 (function (root) {
   'use strict';
   root.PT_QUIZ_REWARDS = {
-    /* a finished quiz, whatever the score */
+    /* a finished quiz at 70% of the questions or better */
     coins: 75,
     gems: 5,
-    /* a speedrun pays 50% more: 112 coins and 7 gems, rounded down */
+    /* a speedrun pays 50% more on top of the scaled payout: 112 coins and 7 gems
+       at a full score, rounded down after both steps */
     speedrunMultiplier: 1.5,
-    /* kept for the pages that describe the payout in words */
+    /* below this share of the questions both rewards scale by pct/fullPct; the
+       payout calculation reads both values, they are not decoration */
     fullPct: 70,
+    /* under this share of the questions a run pays no gems at all */
     gemCutoff: 20
   };
 })(typeof window !== 'undefined' ? window : this);
