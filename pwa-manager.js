@@ -75,209 +75,359 @@
   }
   
   // ═══════════════════════════════════════════════════════════════════
-  // 2. INSTALL PROMPT
+  // 2. INSTALL APP
   // ═══════════════════════════════════════════════════════════════════
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    console.log('[PWA] Install prompt ready');
-    showInstallButton();
-  });
-  
-  window.addEventListener('appinstalled', () => {
-    console.log('[PWA] App installed!');
-    deferredPrompt = null;
-    hideInstallButton();
-    showToast('تم تثبيت التطبيق بنجاح!');
-  });
-  
-  // ═══════════════════════════════════════════════════════════════════
-  // 3. INSTALL BUTTON (يظهر في كل صفحة)
-  // ═══════════════════════════════════════════════════════════════════
-  // ═══ Install button: follow the page language ═══
-  // The site toggles language by writing localStorage 'lang' plus html lang/dir and body dir
-  // (see applyLanguage in the pages). The install button used to be hardcoded Arabic, so an
-  // English visitor got an Arabic call to action. Read the state the same way the pages write it.
+  /* One install control, and it is only ever drawn when there is something real
+     behind it:
+
+       · Android Chrome / Edge / Samsung fire `beforeinstallprompt` when the app
+         can actually be installed. We keep that event and show the bar; the bar
+         is never drawn without it, so it can never be a button that does nothing.
+       · iPhone and iPad never fire it. There the bar is one line telling the
+         visitor how to add the app from the share sheet, with a close button that
+         is remembered, instead of a dead install button.
+       · Once the app is installed - running standalone, or `appinstalled` fired
+         on this device - nothing is shown again on any later visit.
+
+     The control belongs to the home page: index.html is the only page with the
+     bottom tab bar it docks on, and subpages.css / quiz-theme.css already keep it
+     off every other page. */
+  var INSTALL_ID = 'pwa-install-btn';
+  var INSTALL_DONE_KEY = 'pt_app_installed';
+  var INSTALL_HINT_KEY = 'pt_install_hint_closed';
+  var INSTALL_MAX_WIDTH = 768;   // installing is a phone action, the same rule pt-home.css carries
+  var INSTALL_GAP = 10;          // clear space between the bar and whatever it docks on
+
+  var INSTALL_TEXT = {
+    ar: {
+      label: 'ثبّت التطبيق',
+      hint: 'للتثبيت: مشاركة ← إضافة للشاشة الرئيسية',
+      close: 'إغلاق'
+    },
+    en: {
+      label: 'Install app',
+      hint: 'To install: Share → Add to Home Screen',
+      close: 'Close'
+    }
+  };
+  var INSTALL_ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+  var HINT_ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 16V4"/><path d="m8 8 4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>';
+
+  /* The site toggles language by writing localStorage 'lang' plus html lang/dir and
+     body dir (see applyLanguage in the pages). Read the state the same way the pages
+     write it, so the bar is Arabic on an Arabic page and English on an English one. */
   function pageLang() {
+    var hl = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    if (hl.indexOf('en') === 0) return 'en';
+    if (hl.indexOf('ar') === 0) return 'ar';
     try {
       var saved = localStorage.getItem('lang');
       if (saved === 'en' || saved === 'ar') return saved;
     } catch (e) {}
-    var hl = (document.documentElement.getAttribute('lang') || '').toLowerCase();
-    if (hl.indexOf('en') === 0) return 'en';
-    if (hl.indexOf('ar') === 0) return 'ar';
     if (document.body && document.body.dir === 'ltr') return 'en';
     if (document.documentElement.dir === 'ltr') return 'en';
     return 'ar';
   }
-  var INSTALL_LABEL = { ar: 'ثبّت التطبيق', en: 'Install app' };
-  var INSTALL_LABEL_SHORT = { ar: 'ثبّت', en: 'Install' };
-  var INSTALL_ICON = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M21 3 10.4 13.6"/><path d="M21 3 14.6 21l-4.2-7.4L3 9.4z"/></svg>';
-  function installLabel(short) {
-    var L = pageLang();
-    return (short ? INSTALL_LABEL_SHORT : INSTALL_LABEL)[L];
-  }
-  function paintInstallButton(btn, short) {
-    if (!btn) return;
-    var text = installLabel(short);
-    btn.innerHTML = INSTALL_ICON + ' ' + text;
-    btn.setAttribute('aria-label', text);
-    btn.setAttribute('title', text);
-    btn.setAttribute('dir', pageLang() === 'en' ? 'ltr' : 'rtl');
-  }
-  function watchInstallLanguage() {
-    var btn = document.getElementById('pwa-install-btn');
-    if (!btn) return;
-    var last = null;
-    function sync() {
-      var L = pageLang();
-      if (L === last) return;
-      last = L;
-      // the auto-hide step swaps to the short label; keep whatever state the button is in
-      paintInstallButton(btn, btn.dataset.short === '1');
-    }
-    sync();
+
+  function isStandalone() {
     try {
-      new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
-      if (document.body) new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['dir', 'class'] });
-      window.addEventListener('storage', sync);
+      if (window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
     } catch (e) {}
-    // a page that swaps language without touching lang/dir still gets picked up
-    var iv = setInterval(function () {
-      if (!document.body.contains(btn)) { clearInterval(iv); return; }
-      sync();
-    }, 1500);
+    return window.navigator.standalone === true;
   }
 
-  // Installing is a phone action. index.html already hid this pill on desktop and looked
-  // right; doing it here means no page has to remember, and the pill can never float over
-  // a card or a control at desktop widths.
-  var INSTALL_MAX_WIDTH = 768;
-  function showInstallButton() {
-    if (document.getElementById('pwa-install-btn')) return;
-    if (window.innerWidth > INSTALL_MAX_WIDTH) return;
-    
-    const btn = document.createElement('button');
-    btn.id = 'pwa-install-btn';
-    paintInstallButton(btn, false);
-    btn.onclick = promptInstall;
-    btn.style.cssText = `
-      position: fixed;
-      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-      right: 14px;
-      z-index: 9990;
-      padding: 11px 18px;
-      background: linear-gradient(135deg, #7C3AED, #5B21B6);
-      color: #fff;
-      border: 1px solid rgba(167, 139, 250, 0.55);
-      border-radius: 999px;
-      font-family: 'Cairo', sans-serif;
-      font-weight: 900;
-      font-size: 13.5px;
-      cursor: pointer;
-      box-shadow: 0 10px 26px rgba(91, 33, 182, 0.42);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      animation: pwaPulse 2.6s infinite;
-    `;
-    
-    // إضافة الأنيميشن
-    if (!document.getElementById('pwa-style')) {
-      const style = document.createElement('style');
-      style.id = 'pwa-style';
-      style.textContent = `
-        @keyframes pwaPulse {
-          0%, 100% { transform: scale(1); box-shadow: 0 10px 26px rgba(91, 33, 182, 0.42); }
-          50% { transform: scale(1.04); box-shadow: 0 14px 34px rgba(124, 58, 237, 0.6); }
-        }
-        #pwa-install-btn:hover {
-          transform: scale(1.06) !important;
-        }
-        @media (min-width: 769px) {
-          #pwa-install-btn { bottom: 20px; right: 24px; }
-        }
-        /* On a phone the button is a full-width bar docked on top of the tab bar, the same
-           shape index.html has always had. A floating lozenge sat over whatever scrolled
-           underneath it, and taps in that corner hit the pill instead of the card behind it.
-           !important is deliberate: page stylesheets in the wild style this id too. */
-        @media (max-width: 768px) {
-          #pwa-install-btn {
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            bottom: calc(var(--pwa-tabbar, 0px) + env(safe-area-inset-bottom, 0px)) !important;
-            border-radius: 14px 14px 0 0 !important;
-            border-width: 1px 0 0 0 !important;
-            justify-content: center !important;
-            padding: 10px 16px !important;
-            box-sizing: border-box !important;
-            animation: none !important;
-            transform: none !important;
-            box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.35) !important;
-          }
-          #pwa-install-btn:hover { transform: none !important; }
-        }
-        #pwa-install-btn.dismissed {
-          display: none !important;
-        }
-      `;
-      document.head.appendChild(style);
-    }
-    
-    // the dock sits on top of the tab bar, whatever height this page's tab bar is
-    function syncTabbarHeight() {
-      var bar = document.querySelector('.mobile-tabbar');
-      var h = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
-      if (h > 0) document.documentElement.style.setProperty('--pwa-tabbar', h + 'px');
-      else document.documentElement.style.removeProperty('--pwa-tabbar');
-    }
-    syncTabbarHeight();
-    window.addEventListener('resize', syncTabbarHeight);
-    document.body.appendChild(btn);
-    watchInstallLanguage();
-    if (!window.__pwaInstallResize) {
-      window.__pwaInstallResize = true;
-      window.addEventListener('resize', function () {
-        if (window.innerWidth > INSTALL_MAX_WIDTH) hideInstallButton();
-        else if (deferredPrompt) showInstallButton();
-      });
-    }
-    
-    // Auto-hide بعد 30 ثانية لو المستخدم مادوسش
-    setTimeout(() => {
-      if (btn && !btn.classList.contains('dismissed')) {
-        btn.style.opacity = '0.7';
-        btn.dataset.short = '1';
-        paintInstallButton(btn, true);
-      }
-    }, 30000);
+  function alreadyInstalled() {
+    if (isStandalone()) return true;
+    try { return localStorage.getItem(INSTALL_DONE_KEY) === '1'; } catch (e) { return false; }
   }
-  
-  function hideInstallButton() {
-    const btn = document.getElementById('pwa-install-btn');
-    if (btn) btn.remove();
+
+  /* iPadOS reports a Mac platform, so the touch count is what tells the two apart. */
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
   }
-  
-  async function promptInstall() {
-    if (!deferredPrompt) {
-      showToast('التثبيت مش متاح — جرب من قائمة المتصفح', 'warn');
+
+  /* the home page is the only page that carries the bottom tab bar */
+  function installPage() {
+    return !!document.querySelector('.mobile-tabbar');
+  }
+
+  function control() {
+    return document.getElementById(INSTALL_ID);
+  }
+
+  function installStyle() {
+    if (document.getElementById('pwa-install-style')) return;
+    var style = document.createElement('style');
+    style.id = 'pwa-install-style';
+    /* Colour comes from the site's own tokens, so light mode, the theme manager and
+       a seasonal repaint all carry it without a second copy of the palette here.
+       The z-index clears the Christmas layer (#xm-root sits at 2147481500) and stays
+       under the update bar, which is the one thing allowed to sit on top. */
+    style.textContent = [
+      '#pwa-install-btn {',
+      '  position: fixed;',
+      '  inset-inline: 10px;',
+      '  bottom: 86px;',
+      '  z-index: 2147481600;',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: center;',
+      '  gap: 8px;',
+      '  box-sizing: border-box;',
+      '  width: auto;',
+      '  max-width: none;',
+      '  min-height: 44px;',
+      '  margin: 0;',
+      '  padding: 10px 14px;',
+      '  border: 1px solid var(--pt-line, rgba(255, 255, 255, 0.14));',
+      '  border-radius: 14px;',
+      '  background: var(--pt-glass, rgba(18, 18, 21, 0.94));',
+      '  color: var(--pt-text, #F6F7FB);',
+      '  font-family: "Cairo", sans-serif;',
+      '  font-weight: 800;',
+      '  font-size: 13px;',
+      '  line-height: 1.25;',
+      '  text-align: center;',
+      '  cursor: pointer;',
+      '  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);',
+      '  -webkit-backdrop-filter: blur(12px);',
+      '  backdrop-filter: blur(12px);',
+      '  animation: none;',
+      '  transform: none;',
+      '  transition: opacity 160ms ease;',
+      '}',
+      '#pwa-install-btn .pwa-install-ico { flex: none; display: inline-flex; font-size: 16px; color: var(--pt-purple, #E11D48); }',
+      '#pwa-install-btn .pwa-install-label { flex: 0 1 auto; min-width: 0; }',
+      '#pwa-install-btn[data-mode="hint"] { padding-inline-end: 44px; font-size: 12.5px; }',
+      '#pwa-install-btn .pwa-install-x {',
+      '  position: absolute; inset-inline-end: 9px; top: 50%; transform: translateY(-50%);',
+      '  flex: none; width: 26px; height: 26px; display: grid; place-items: center;',
+      '  padding: 0; border: 1px solid var(--pt-line, rgba(255, 255, 255, 0.14)); border-radius: 50%;',
+      '  background: transparent; color: var(--pt-muted, #A6ACBA); font: inherit; cursor: pointer;',
+      '}',
+      '#pwa-install-btn[hidden] { display: none !important; }'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
+  /* How tall the bottom of this screen already is: the tab bar, and the Christmas
+     layer when the season is running. Whichever reaches higher is what the bar
+     docks on, so it can never sit on top of either. */
+  function dockHeight() {
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    var stack = 0;
+    var els = [document.querySelector('.mobile-tabbar'), document.getElementById('xm-root')];
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el) continue;
+      var cs = window.getComputedStyle(el);
+      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') continue;
+      var r = el.getBoundingClientRect();
+      if (r.height <= 0) continue;
+      var fromBottom = vh - r.top;
+      if (fromBottom > stack) stack = fromBottom;
+    }
+    return stack;
+  }
+
+  function placeControl() {
+    var el = control();
+    if (!el) return;
+    el.style.bottom = (dockHeight() + INSTALL_GAP) + 'px';
+  }
+
+  /* the side menu slides over the whole phone screen, so the bar steps out of its way */
+  function menuOpen() {
+    var menu = document.getElementById('sideMenu');
+    return !!(menu && menu.classList && menu.classList.contains('open'));
+  }
+
+  function paintControl() {
+    var el = control();
+    if (!el) return;
+    var L = pageLang();
+    var t = INSTALL_TEXT[L] || INSTALL_TEXT.ar;
+    var label = el.querySelector('.pwa-install-label');
+    if (!label) return;
+    var hint = el.getAttribute('data-mode') === 'hint';
+    label.textContent = hint ? t.hint : t.label;
+    if (hint) {
+      el.setAttribute('aria-label', t.hint);
+      var x = el.querySelector('.pwa-install-x');
+      if (x) x.setAttribute('aria-label', t.close);
+    } else {
+      el.setAttribute('aria-label', t.label);
+      el.setAttribute('title', t.label);
+    }
+    el.setAttribute('dir', L === 'en' ? 'ltr' : 'rtl');
+  }
+
+  function syncControl() {
+    var el = control();
+    if (!el) return;
+    if (alreadyInstalled() || !installPage() || window.innerWidth > INSTALL_MAX_WIDTH) {
+      removeControl();
       return;
     }
-    
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    console.log('[PWA] Install choice:', outcome);
-    
-    if (outcome === 'accepted') {
-      showToast('جاري تثبيت التطبيق...');
-    }
-    
-    deferredPrompt = null;
-    hideInstallButton();
+    el.hidden = menuOpen();
+    placeControl();
   }
-  
+
+  function removeControl() {
+    var el = control();
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    stopWatching();
+  }
+
+  function buildControl(mode) {
+    installStyle();
+    var L = pageLang();
+    var t = INSTALL_TEXT[L] || INSTALL_TEXT.ar;
+    var el;
+    if (mode === 'hint') {
+      /* a note, not a button: there is nothing to press, so nothing pretends to be pressable */
+      el = document.createElement('div');
+      el.setAttribute('role', 'note');
+      el.innerHTML = '<span class="pwa-install-ico">' + HINT_ICON + '</span>' +
+        '<span class="pwa-install-label"></span>' +
+        '<button type="button" class="pwa-install-x" aria-label="' + t.close + '">' +
+        '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' +
+        '</button>';
+      el.querySelector('.pwa-install-x').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { localStorage.setItem(INSTALL_HINT_KEY, '1'); } catch (e) {}
+        removeControl();
+      });
+    } else {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.innerHTML = '<span class="pwa-install-ico">' + INSTALL_ICON + '</span>' +
+        '<span class="pwa-install-label"></span>';
+      el.addEventListener('click', promptInstall);
+    }
+    el.id = INSTALL_ID;
+    el.setAttribute('data-mode', mode);
+    document.body.appendChild(el);
+    paintControl();
+    el.hidden = menuOpen();
+    placeControl();
+    startWatching();
+  }
+
+  function showInstall() {
+    if (alreadyInstalled() || !installPage() || window.innerWidth > INSTALL_MAX_WIDTH) return;
+    if (control()) return;
+    buildControl('install');
+  }
+
+  function showInstallHint() {
+    if (alreadyInstalled() || !installPage() || window.innerWidth > INSTALL_MAX_WIDTH) return;
+    if (control()) return;
+    try { if (localStorage.getItem(INSTALL_HINT_KEY) === '1') return; } catch (e) {}
+    buildControl('hint');
+  }
+
+  /* Everything that can move the bar: a resize, the Christmas layer mounting or
+     growing, the tab bar appearing once the sign-in card goes, the side menu
+     opening, and a language switch. */
+  var watching = false;
+  var watcherRO = null;
+  var watcherMO = null;
+
+  function watchTargets() {
+    if (!watcherRO) return;
+    watcherRO.disconnect();
+    var els = [document.querySelector('.mobile-tabbar'), document.getElementById('xm-root')];
+    for (var i = 0; i < els.length; i++) {
+      if (els[i]) { try { watcherRO.observe(els[i]); } catch (e) {} }
+    }
+  }
+
+  function startWatching() {
+    if (watching) return;
+    watching = true;
+    window.addEventListener('resize', syncControl);
+    window.addEventListener('orientationchange', syncControl);
+    if (window.ResizeObserver) {
+      watcherRO = new ResizeObserver(function () { syncControl(); });
+      watchTargets();
+    }
+    if (window.MutationObserver) {
+      watcherMO = new MutationObserver(function () {
+        watchTargets();
+        paintControl();   // the site's language switch writes html lang/dir, so repaint on the same tick
+        syncControl();
+      });
+      try {
+        watcherMO.observe(document.body, { childList: true, attributes: true, attributeFilter: ['class', 'dir'] });
+        var menu = document.getElementById('sideMenu');
+        if (menu) watcherMO.observe(menu, { attributes: true, attributeFilter: ['class'] });
+        watcherMO.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir', 'data-xm'] });
+      } catch (e) {}
+      document.addEventListener('click', function (ev) {
+        /* the side menu opens and closes from taps, and its class change is caught
+           above; this covers a page that animates it some other way */
+        if (ev.target && ev.target.closest && ev.target.closest('#sideMenu, #menuOverlay, .menu-open-button, .mobile-tabbar button')) {
+          setTimeout(syncControl, 0);
+          setTimeout(syncControl, 320);
+        }
+      }, true);
+    }
+  }
+
+  function stopWatching() {
+    if (!watching) return;
+    watching = false;
+    window.removeEventListener('resize', syncControl);
+    window.removeEventListener('orientationchange', syncControl);
+    if (watcherRO) { try { watcherRO.disconnect(); } catch (e) {} watcherRO = null; }
+    if (watcherMO) { try { watcherMO.disconnect(); } catch (e) {} watcherMO = null; }
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    console.log('[PWA] Install prompt ready');
+    showInstall();
+  });
+
+  window.addEventListener('appinstalled', function () {
+    console.log('[PWA] App installed!');
+    deferredPrompt = null;
+    try { localStorage.setItem(INSTALL_DONE_KEY, '1'); } catch (e) {}
+    removeControl();
+  });
+
+  async function promptInstall() {
+    if (!deferredPrompt) {
+      /* the event is spent after one prompt, and the bar goes with it */
+      removeControl();
+      return;
+    }
+    var prompt = deferredPrompt;
+    deferredPrompt = null;
+    try {
+      prompt.prompt();
+      await prompt.userChoice;
+    } catch (e) {
+      console.warn('[PWA] Install prompt failed:', e);
+    }
+    removeControl();
+  }
+
+  /* iPhone and iPad get the one-line instruction instead of a button that could
+     never work. It waits for the first paint, and it stays closed once closed. */
+  if (isIOS() && !alreadyInstalled()) {
+    window.addEventListener('load', function () {
+      setTimeout(showInstallHint, 2500);
+    });
+  }
+
   // ═══════════════════════════════════════════════════════════════════
   // 4. UPDATE BANNER
   // ═══════════════════════════════════════════════════════════════════
