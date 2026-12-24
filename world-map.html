@@ -1125,9 +1125,11 @@ function starsHtml(stars) {
 }
 
 function nodeState(st) {
+  /* القفل الأول: مرحلة مقفولة تفضل مقفولة على الخريطة حتى لو ليها نجوم قديمة،
+     بنفس القاعدة اللي كارت المهمة وبانل البوس بيستخدموها (isUnlocked) */
+  if (!isUnlocked(st)) return 'is-locked';
   if (isCleared(st)) return 'is-done';
-  if (isUnlocked(st)) return 'is-next';
-  return 'is-locked';
+  return 'is-next';
 }
 
 function buildMap() {
@@ -1156,7 +1158,7 @@ function buildMap() {
 
   const mini = $('#miniMap');
   mini.innerHTML = STAGES.map(st => {
-    const cls = isCleared(st) ? 'is-done' : isUnlocked(st) ? 'is-next' : '';
+    const cls = !isUnlocked(st) ? '' : isCleared(st) ? 'is-done' : 'is-next';
     return `<span class="wm-mini-dot ${cls}" style="--x:${st.x}%;--y:${st.y}%"></span>`;
   }).join('');
 
@@ -1444,9 +1446,9 @@ function renderTicketsPanel(body) {
     const cleared = best.stars >= 1;
     const claimed = stageClaimed(st.n);
     const worth = cleared ? RULES.ticketFirst + (best.stars === 3 ? RULES.ticketPerfect : 0) : RULES.ticketFirst + RULES.ticketPerfect;
-    const tag = claimed ? `<span class="wm-tag is-done">${t('claimedNote')}</span>`
+    const tag = !isUnlocked(st) ? `<span class="wm-tag">${t('locked')}</span>`
+      : claimed ? `<span class="wm-tag is-done">${t('claimedNote')}</span>`
       : cleared ? `<button class="wm-btn is-gold" data-claim="${st.n}" type="button">${t('claimBtn')}</button>`
-      : !isUnlocked(st) ? `<span class="wm-tag">${t('locked')}</span>`
       : `<span class="wm-tag is-wait">${t('ticketsPending')}</span>`;
     return `<div class="wm-row">
       <span class="wm-row-art"><img src="assets/ui/wm/ticket.png" alt=""></span>
