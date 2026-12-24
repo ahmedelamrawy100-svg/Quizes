@@ -1,0 +1,3901 @@
+From 5314b072aebe849ed8ac3f4d9341a5b62a118ce8 Mon Sep 17 00:00:00 2001
+From: Instinct <agent@instinct.local>
+Date: Thu, 24 Dec 2026 03:31:37 +0200
+Subject: [PATCH] =?UTF-8?q?feat(christmas):=20Christmas=20World=20foundati?=
+ =?UTF-8?q?on=20=E2=80=94=20season=20engine,=20config,=20Control=20Center?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The spine every seasonal system hangs off, not the season's content.
+
+assets/christmas/
+  config.js    season window, master switch, 34 system flags in his six groups,
+               9 events as anchors (no literal dates), the 7 regions; pure data
+               and the only source
+  christmas.js engine: resolves live/pre/post from the window, derives every
+               event window from its anchor, writes data-xm / data-xm-phase /
+               data-xm-<id> on <html>, loads each enabled system's module and
+               stylesheet on demand — resolved against the engine's own URL so
+               a page at any depth works — re-checks at the next boundary
+               instead of polling, and previews any date without touching the
+               real one
+  christmas.css tokens (colour, spacing, radius, motion) + the mount points;
+               an empty slot is display:contents and leaves no trace
+  control.js   the Control Center: master switch, dates, every system flag,
+               event and region schedule, preview frame
+  README.md    the contract other module owners build against
+
+systems/
+  atmosphere   drives the seasonal layer that already ships (assets/ui/pt-season)
+               on and off, and hands it back untouched when the module is off
+  events       the live-event strip with a countdown; the reference module
+
+Mounting shapes, one config, no special cases: overlay, inline (a slot the page
+provides), page (the system owns a page and mounts on it even out of season),
+decorate (dresses markup the page already has, and can also fill a slot).
+
+No remote config and no network of any kind: module paths are literals in the
+shipped config, clamp() rebuilds every id from it, and an override can flip a
+flag or move a date but never name a script. Nothing writes to the database.
+
+admin.html gets one sidebar item and one tab. 99 player pages get the two-line
+include at the end of head, after the seasonal layer. index.html gets four home
+slots at the end of body; leaderboard, inbox, shop and profile one each. No
+existing markup is edited: the brand refresh's share cards and the removal of
+plot-twist-demo.html are untouched.
+---
+ Ahmed Wa Ahmed Quiz.html                |   2 +
+ Akhy Fok El Shagara Quiz.html           |   2 +
+ Annabelle Quiz.html                     |   2 +
+ Avatar Quiz.html                        |   2 +
+ Avengers Quiz.html                      |   2 +
+ Bahebak Quiz.html                       |   2 +
+ Barshama Quiz.html                      |   2 +
+ Beit El Ruby Quiz.html                  |   2 +
+ Birds of Prey Quiz.html                 |   2 +
+ Cartoon Quiz.html                       |   2 +
+ Conjuring Quiz.html                     |   2 +
+ El Aref Quiz.html                       |   2 +
+ El Eskandarany Quiz.html                |   2 +
+ El Harifa Quiz.html                     |   2 +
+ El Mamar Quiz.html                      |   2 +
+ El Mashroa X Quiz.html                  |   2 +
+ El Serb Quiz.html                       |   2 +
+ El Shater Quiz.html                     |   2 +
+ FNAF Quiz.html                          |   2 +
+ Fall Quiz.html                          |   2 +
+ Fasel Quiz.html                         |   2 +
+ Fol El Seen Quiz.html                   |   2 +
+ Knives Out Quiz.html                    |   2 +
+ Maze Runner Quiz.html                   |   2 +
+ Meraty W Zegty Quiz.html                |   2 +
+ Meraty X Quiz.html                      |   2 +
+ Mister X Quiz.html                      |   2 +
+ Nadi El Regal Quiz.html                 |   2 +
+ Quiz Template.html                      |   2 +
+ Rambo Quiz.html                         |   2 +
+ Restart Quiz.html                       |   2 +
+ Rocky El Ghalaba Quiz.html              |   2 +
+ Scream Quiz.html                        |   2 +
+ Shako Quiz.html                         |   2 +
+ Shalaby Quiz.html                       |   2 +
+ Siko Siko Quiz.html                     |   2 +
+ Sound Test 2.html                       |   2 +
+ Spider-Man Quiz.html                    |   2 +
+ Squid Game Quiz.html                    |   2 +
+ Tag Quiz.html                           |   2 +
+ The Blue Elephant Quiz.html             |   2 +
+ The Nun Quiz.html                       |   2 +
+ Train to Busan Quiz.html                |   2 +
+ Venom Quiz.html                         |   2 +
+ Wednesday Quiz.html                     |   2 +
+ Wesh X Wesh Quiz.html                   |   2 +
+ account.html                            |   2 +
+ achievements.html                       |   2 +
+ admin.html                              |  14 +
+ assets/christmas/README.md              | 145 ++++++
+ assets/christmas/christmas.css          | 118 +++++
+ assets/christmas/christmas.js           | 609 ++++++++++++++++++++++++
+ assets/christmas/config.js              | 350 ++++++++++++++
+ assets/christmas/control.css            | 133 ++++++
+ assets/christmas/control.js             | 569 ++++++++++++++++++++++
+ assets/christmas/systems/atmosphere.css |   5 +
+ assets/christmas/systems/atmosphere.js  |  71 +++
+ assets/christmas/systems/events.css     | 104 ++++
+ assets/christmas/systems/events.js      | 179 +++++++
+ assistant.html                          |   2 +
+ auctions.html                           |   2 +
+ avatars.html                            |   2 +
+ backup.html                             |   2 +
+ badges.html                             |   2 +
+ banned.html                             |   2 +
+ bomb.html                               |   2 +
+ boss.html                               |   2 +
+ bot.html                                |   2 +
+ card-battle.html                        |   2 +
+ card-shop.html                          |   2 +
+ chat.html                               |   2 +
+ co-op.html                              |   2 +
+ comments.html                           |   2 +
+ community-quizzes.html                  |   2 +
+ daily-quests.html                       |   2 +
+ detective.html                          |   2 +
+ escape-room.html                        |   2 +
+ imposter.html                           |   2 +
+ inbox.html                              |   4 +
+ index.html                              |   9 +
+ inventory.html                          |   2 +
+ leaderboard.html                        |   6 +
+ library.html                            |   2 +
+ live-auction.html                       |   2 +
+ market.html                             |   2 +
+ messages.html                           |   2 +
+ movie-analyzer.html                     |   2 +
+ movie-genie.html                        |   2 +
+ mystery-quiz.html                       |   2 +
+ notifications.html                      |   2 +
+ play-community-quiz.html                |   2 +
+ player-dna.html                         |   2 +
+ preview-community-quiz.html             |   2 +
+ profile.html                            |   4 +
+ promo-generator.html                    |   2 +
+ quiz-builder.html                       |   2 +
+ quiz.html                               |   2 +
+ quizzes.html                            |   2 +
+ restricted.html                         |   2 +
+ rooms.html                              |   2 +
+ search.html                             |   2 +
+ season-pass.html                        |   2 +
+ shop.html                               |   5 +
+ spot-the-lie.html                       |   2 +
+ story.html                              |   2 +
+ teams.html                              |   2 +
+ turn-battle.html                        |   2 +
+ users.html                              |   2 +
+ wheel.html                              |   2 +
+ world-map.html                          |   2 +
+ 110 files changed, 2513 insertions(+)
+ create mode 100644 assets/christmas/README.md
+ create mode 100644 assets/christmas/christmas.css
+ create mode 100644 assets/christmas/christmas.js
+ create mode 100644 assets/christmas/config.js
+ create mode 100644 assets/christmas/control.css
+ create mode 100644 assets/christmas/control.js
+ create mode 100644 assets/christmas/systems/atmosphere.css
+ create mode 100644 assets/christmas/systems/atmosphere.js
+ create mode 100644 assets/christmas/systems/events.css
+ create mode 100644 assets/christmas/systems/events.js
+
+diff --git a/Ahmed Wa Ahmed Quiz.html b/Ahmed Wa Ahmed Quiz.html
+index 8d24071..71fa075 100644
+--- a/Ahmed Wa Ahmed Quiz.html	
++++ b/Ahmed Wa Ahmed Quiz.html	
+@@ -45,6 +45,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Akhy Fok El Shagara Quiz.html b/Akhy Fok El Shagara Quiz.html
+index fb381b4..e7590c0 100644
+--- a/Akhy Fok El Shagara Quiz.html	
++++ b/Akhy Fok El Shagara Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Annabelle Quiz.html b/Annabelle Quiz.html
+index 68fcb9a..2c3771b 100644
+--- a/Annabelle Quiz.html	
++++ b/Annabelle Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Avatar Quiz.html b/Avatar Quiz.html
+index 595a8e1..311a6e2 100644
+--- a/Avatar Quiz.html	
++++ b/Avatar Quiz.html	
+@@ -50,6 +50,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Avengers Quiz.html b/Avengers Quiz.html
+index 17fae56..84abe91 100644
+--- a/Avengers Quiz.html	
++++ b/Avengers Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Bahebak Quiz.html b/Bahebak Quiz.html
+index 7c0e51a..968dc72 100644
+--- a/Bahebak Quiz.html	
++++ b/Bahebak Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Barshama Quiz.html b/Barshama Quiz.html
+index 8bceb7c..5836dba 100644
+--- a/Barshama Quiz.html	
++++ b/Barshama Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Beit El Ruby Quiz.html b/Beit El Ruby Quiz.html
+index 51da7af..619115c 100644
+--- a/Beit El Ruby Quiz.html	
++++ b/Beit El Ruby Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Birds of Prey Quiz.html b/Birds of Prey Quiz.html
+index bc7b0be..d6a2301 100644
+--- a/Birds of Prey Quiz.html	
++++ b/Birds of Prey Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Cartoon Quiz.html b/Cartoon Quiz.html
+index bd99d0d..1e80f55 100644
+--- a/Cartoon Quiz.html	
++++ b/Cartoon Quiz.html	
+@@ -30,6 +30,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Conjuring Quiz.html b/Conjuring Quiz.html
+index 28d07a4..b0fccaf 100644
+--- a/Conjuring Quiz.html	
++++ b/Conjuring Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/El Aref Quiz.html b/El Aref Quiz.html
+index 995b22a..23a710f 100644
+--- a/El Aref Quiz.html	
++++ b/El Aref Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/El Eskandarany Quiz.html b/El Eskandarany Quiz.html
+index cf5f808..c91389b 100644
+--- a/El Eskandarany Quiz.html	
++++ b/El Eskandarany Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/El Harifa Quiz.html b/El Harifa Quiz.html
+index 4019f2e..9b7ad44 100644
+--- a/El Harifa Quiz.html	
++++ b/El Harifa Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/El Mamar Quiz.html b/El Mamar Quiz.html
+index 1551092..efddb9a 100644
+--- a/El Mamar Quiz.html	
++++ b/El Mamar Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/El Mashroa X Quiz.html b/El Mashroa X Quiz.html
+index ce9e9c9..7d65ef1 100644
+--- a/El Mashroa X Quiz.html	
++++ b/El Mashroa X Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/El Serb Quiz.html b/El Serb Quiz.html
+index f02a23f..299d17b 100644
+--- a/El Serb Quiz.html	
++++ b/El Serb Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/El Shater Quiz.html b/El Shater Quiz.html
+index dcb1670..ca46f2b 100644
+--- a/El Shater Quiz.html	
++++ b/El Shater Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/FNAF Quiz.html b/FNAF Quiz.html
+index 594bebb..4c2b017 100644
+--- a/FNAF Quiz.html	
++++ b/FNAF Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Fall Quiz.html b/Fall Quiz.html
+index 2007deb..fbc27b0 100644
+--- a/Fall Quiz.html	
++++ b/Fall Quiz.html	
+@@ -58,6 +58,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Fasel Quiz.html b/Fasel Quiz.html
+index 675f4b3..b3adbad 100644
+--- a/Fasel Quiz.html	
++++ b/Fasel Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Fol El Seen Quiz.html b/Fol El Seen Quiz.html
+index 00b4cf4..c27e50e 100644
+--- a/Fol El Seen Quiz.html	
++++ b/Fol El Seen Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Knives Out Quiz.html b/Knives Out Quiz.html
+index 9416f6f..732e0b6 100644
+--- a/Knives Out Quiz.html	
++++ b/Knives Out Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Maze Runner Quiz.html b/Maze Runner Quiz.html
+index 6a99c00..47c962c 100644
+--- a/Maze Runner Quiz.html	
++++ b/Maze Runner Quiz.html	
+@@ -98,6 +98,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Meraty W Zegty Quiz.html b/Meraty W Zegty Quiz.html
+index e72eeaa..24bfae9 100644
+--- a/Meraty W Zegty Quiz.html	
++++ b/Meraty W Zegty Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Meraty X Quiz.html b/Meraty X Quiz.html
+index c737f21..a06cd24 100644
+--- a/Meraty X Quiz.html	
++++ b/Meraty X Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Mister X Quiz.html b/Mister X Quiz.html
+index 18d2c22..f1ba479 100644
+--- a/Mister X Quiz.html	
++++ b/Mister X Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Nadi El Regal Quiz.html b/Nadi El Regal Quiz.html
+index be7aed7..25fcb86 100644
+--- a/Nadi El Regal Quiz.html	
++++ b/Nadi El Regal Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Quiz Template.html b/Quiz Template.html
+index a4922d1..b546b18 100644
+--- a/Quiz Template.html	
++++ b/Quiz Template.html	
+@@ -46,6 +46,8 @@
+ 
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ 
+diff --git a/Rambo Quiz.html b/Rambo Quiz.html
+index 369208c..d7cd5b2 100644
+--- a/Rambo Quiz.html	
++++ b/Rambo Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Restart Quiz.html b/Restart Quiz.html
+index 1de9d4d..5b55c33 100644
+--- a/Restart Quiz.html	
++++ b/Restart Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Rocky El Ghalaba Quiz.html b/Rocky El Ghalaba Quiz.html
+index 255ed39..8a0c902 100644
+--- a/Rocky El Ghalaba Quiz.html	
++++ b/Rocky El Ghalaba Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Scream Quiz.html b/Scream Quiz.html
+index d8986a3..920203a 100644
+--- a/Scream Quiz.html	
++++ b/Scream Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Shako Quiz.html b/Shako Quiz.html
+index 5117875..8a05703 100644
+--- a/Shako Quiz.html	
++++ b/Shako Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Shalaby Quiz.html b/Shalaby Quiz.html
+index 8796183..d1514aa 100644
+--- a/Shalaby Quiz.html	
++++ b/Shalaby Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Siko Siko Quiz.html b/Siko Siko Quiz.html
+index dde3b67..d1a8938 100644
+--- a/Siko Siko Quiz.html	
++++ b/Siko Siko Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Sound Test 2.html b/Sound Test 2.html
+index f34d86d..39fb771 100644
+--- a/Sound Test 2.html	
++++ b/Sound Test 2.html	
+@@ -44,6 +44,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+diff --git a/Spider-Man Quiz.html b/Spider-Man Quiz.html
+index a5cd561..8906f3d 100644
+--- a/Spider-Man Quiz.html	
++++ b/Spider-Man Quiz.html	
+@@ -92,6 +92,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Squid Game Quiz.html b/Squid Game Quiz.html
+index 4c02ca3..c241cfb 100644
+--- a/Squid Game Quiz.html	
++++ b/Squid Game Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Tag Quiz.html b/Tag Quiz.html
+index dbd8b6e..9fea510 100644
+--- a/Tag Quiz.html	
++++ b/Tag Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/The Blue Elephant Quiz.html b/The Blue Elephant Quiz.html
+index eb6d5d3..899ca2a 100644
+--- a/The Blue Elephant Quiz.html	
++++ b/The Blue Elephant Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/The Nun Quiz.html b/The Nun Quiz.html
+index 17b74b9..85384ad 100644
+--- a/The Nun Quiz.html	
++++ b/The Nun Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Train to Busan Quiz.html b/Train to Busan Quiz.html
+index f976c1b..e188e38 100644
+--- a/Train to Busan Quiz.html	
++++ b/Train to Busan Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Venom Quiz.html b/Venom Quiz.html
+index 78c05af..8b63822 100644
+--- a/Venom Quiz.html	
++++ b/Venom Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Wednesday Quiz.html b/Wednesday Quiz.html
+index f4437cf..125b08d 100644
+--- a/Wednesday Quiz.html	
++++ b/Wednesday Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/Wesh X Wesh Quiz.html b/Wesh X Wesh Quiz.html
+index 940ea37..ccf1b57 100644
+--- a/Wesh X Wesh Quiz.html	
++++ b/Wesh X Wesh Quiz.html	
+@@ -44,6 +44,8 @@
+ <link rel="stylesheet" href="quiz-theme.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div id="stars-bg"></div>
+diff --git a/account.html b/account.html
+index 0064a57..633d422 100644
+--- a/account.html
++++ b/account.html
+@@ -17,6 +17,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div class="pt-surface" data-theme="dark">
+diff --git a/achievements.html b/achievements.html
+index 98bfcf6..551fb3d 100644
+--- a/achievements.html
++++ b/achievements.html
+@@ -21,6 +21,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div class="pt-surface" data-theme="dark">
+diff --git a/admin.html b/admin.html
+index f707308..b2a5fa3 100644
+--- a/admin.html
++++ b/admin.html
+@@ -34,6 +34,10 @@
+ <link rel="stylesheet" href="pwa-native.css">
+ <!-- Control deck (server strip, KPI cards, user table, interventions, console) -->
+ <link rel="stylesheet" href="assets/ui/ops-deck.css">
++<!-- Christmas World: the season's config and its Control Center -->
++<link rel="stylesheet" href="assets/christmas/control.css">
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/control.js" defer></script>
+ <script src="assets/ui/pt-mode.js"></script>
+ <script src="assets/ui/ops-deck.js" defer></script>
+ <style>
+@@ -594,6 +598,9 @@
+         <button class="nav-item" onclick="window.switchTab('my-log', this)">
+           <span class="nav-icon"><svg class="ico" aria-hidden="true"><use href="#ico-list"></use></svg></span><span class="nav-label" data-ar="سجل إجراءاتي" data-en="My log">سجل إجراءاتي</span>
+         </button>
++        <button class="nav-item" onclick="window.switchTab('christmas', this)">
++          <span class="nav-icon"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h17v3.2h-17z"/><path d="M5 11.7h14v8.8H5z"/><path d="M12 8.5v12"/><path d="M12 8.5C10 8.5 7.3 8 7.3 6a2.4 2.4 0 0 1 4.7-.5A2.4 2.4 0 0 1 16.7 6c0 2-2.7 2.5-4.7 2.5z"/></svg></span><span class="nav-label" data-ar="عالم الكريسماس" data-en="Christmas World">عالم الكريسماس</span>
++        </button>
+       </nav>
+     </aside>
+ 
+@@ -758,6 +765,12 @@
+         </div>
+       </div>
+ 
++
++      <!-- ========== Christmas World ========== -->
++      <div id="tab-christmas" class="tab-pane">
++        <div id="xmControl"></div>
++      </div>
++
+     </main>
+   </div>
+ </div>
+@@ -864,6 +877,7 @@
+     if (key === 'admin-messages') renderChatRooms();
+     if (key === 'player-inbox') renderPlayerInbox();
+     if (key === 'my-log') renderMyLog();
++    if (key === 'christmas' && window.XMControl) window.XMControl.render();
+   };
+ 
+   /* ===== Access Check ===== */
+diff --git a/assets/christmas/README.md b/assets/christmas/README.md
+new file mode 100644
+index 0000000..81599cb
+--- /dev/null
++++ b/assets/christmas/README.md
+@@ -0,0 +1,145 @@
++# Christmas World — the season layer
++
++Boss Rush's Christmas season is a layer inside the site, not a second site.
++Accounts, friends, the base shop, ranks, quizzes and the base games stay
++exactly as they are; the world, the content and the visual experience change
++over. The same pattern is meant to carry Ramadan, Halloween and summer later,
++which is why nothing in here is Christmas-specific except the config values.
++
++## Shipped state
++
++`enabled: false`, `force: 'off'`, every system and every event `enabled: false`.
++Applying this package changes nothing a visitor can see: the engine loads, finds
++the season off, writes no attribute, fetches no module and injects no stylesheet.
++Turning the season on is an edit to `config.js` (or the Control Center) followed
++by a deploy. `status: 'live'` on a system means its module is ready; it does not
++mean it is running.
++
++## Files
++
++    assets/christmas/config.js          the data — season dates, system flags, events, regions
++    assets/christmas/christmas.js       the engine — one include per player page
++    assets/christmas/christmas.css      tokens and gates, fetched only while the season is on
++    assets/christmas/systems/<id>.js    one file per system
++    assets/christmas/systems/<id>.css   that system's styles, optional
++    assets/christmas/control.js         the Control Center (admin.html only)
++    assets/christmas/control.css        its styles (admin.html only)
++
++A system file may not edit any file outside `assets/christmas/`. It gets its
++own element and writes only inside it. It never edits a site page, never
++touches another system's element, and removes every listener and timer in
++`unmount`.
++
++## The interface
++
++```js
++window.PTChristmas.register('games', {
++  mount(ctx),      // build inside ctx.el
++  update(ctx),     // the season state changed — redraw from ctx.state
++  unmount(),       // remove listeners and timers; the engine removes ctx.el
++  page: 'xmas/games/trivia.html',   // optional, see "surface" below
++  surface: 'overlay'                // 'overlay' (default) or 'page'
++});
++```
++
++`ctx` is `{ el, state, config, now, preview, surface, lang() }`. `el` is an
++element the engine made for you. `lang()` returns `'ar'` or `'en'`.
++
++Read-only API:
++
++```js
++PTChristmas.state()   // { active, phase, now, systems, preview, start, end }
++PTChristmas.config()  // the merged config the engine is running
++PTChristmas.on(fn)    // subscribe to state changes; returns an unsubscribe
++PTChristmas.refresh() // re-read the clock and redraw everything
++PTChristmas.page(id)  // the page a system registered, or ''
++PTChristmasGames.list() // the rotating games: [{ id, page, ar, en, order }]
++```
++
++`PTChristmasGames.list()` returns only systems that carry `listed: true` in the
++shipped config, so a game that is deliberately out of rotation (`listed: false`)
++can never be picked by anything that builds a play link from that list. A new
++game is out of the list until it says otherwise.
++
++DOM contract, written on `<html>`:
++
++    data-xm="on|off"                 the season, after the master switch and the dates
++    data-xm-phase="pre|live|post|off"
++    data-xm-<id>="on"                one per running system
++    data-xm-page="<id>"              this document is that system's own page
++    data-xm-preview="1"              a preview, never the real dates
++    data-xm-motion="full|reduced"
++
++A module's CSS gates on `html[data-xm-<id>="on"]`. `document` also gets an
++`xm:state` event carrying the same object.
++
++### decorate + mount in one id
++
++A system may register `surface: 'decorate'` and still implement `mount(ctx)`.
++The engine calls `mount` and then `decorate` on the same id: `mount` fills the
++page's `[data-xm-mount="<id>"]` slot if there is one (otherwise `ctx.el` is a
++detached node and nothing is drawn), and `decorate` dresses markup that is
++already on the page. `unmount()` tears both down. Check `ctx.hasSlot` before
++assuming there is somewhere to draw.
++
++### surface: 'page'
++
++Most systems are a strip over an existing page (`overlay`). A system that owns
++a page of its own — every game, every region, the Advent calendar, the market
++— registers `surface: 'page'` and a `page` path. On that page the engine
++mounts it into `[data-xm-mount="<id>"]` if the page provides one, and into a
++plain block otherwise. A page-surface module mounts on its own page even out
++of season, so the page can say the season is closed instead of being blank;
++it reads `ctx.state.active` and `ctx.state.systems[id]` and decides what to
++render.
++
++## Loading
++
++No module file appears in any page's HTML. The engine reads the config,
++decides which systems are on, and only then injects
++`<script src="<module>">` for those ids. Off season, off flag, or
++`status:'planned'` means zero requests. A module fetches its own images and
++sounds after mount, never at import time.
++
++The include on a player page is two lines, config first:
++
++```html
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
++```
++
++## Config
++
++`assets/christmas/config.js` sets `window.CHRISTMAS_CONFIG`:
++
++    enabled, force ('auto'|'on'|'off')
++    season: { start, end }            ISO strings with an offset
++    systems: { <id>: { order, group, enabled, status, module, surface, page, ar, en, note } }
++    events: [ { id, enabled, start, end, page, ar, en } ]
++    regions: [ { id, enabled, unlockAt, ar, en } ]
++
++The shipped file is the only source. There is no remote config: the database
++is world-writable, and a config that can arrive over the wire is a config that
++can arrive from anyone — including the `module` path that becomes a `<script
++src>`. What decides *what code runs* is read only from the shipped file; a
++preview draft can flip a flag, never name a script. Changing the season means
++editing `config.js` and deploying.
++
++## Preview
++
++    ?xm=preview                 use the Control Center's unsaved draft
++    ?xm_at=<ISO date>           pretend it is that moment
++    ?xm=on | ?xm=off            force the master switch for this load
++    ?xm_systems=a,b             only these systems, to look at one in isolation
++
++A preview is client-side only. It writes nothing anywhere except this
++browser's localStorage, so it cannot reach a player.
++
++## Money
++
++`PTChristmas.reward(claim)` is the only door to a currency change and it writes
++nothing. It hands the claim to the trusted writer, which re-derives the result
++and is the only thing allowed to write a balance. The writer does not exist
++yet, so the call returns `{ ok: false, reason: 'trusted-writer-not-configured' }`.
++No module can pay itself, and the economy flags stay off until that writer is
++live.
+diff --git a/assets/christmas/christmas.css b/assets/christmas/christmas.css
+new file mode 100644
+index 0000000..9d76023
+--- /dev/null
++++ b/assets/christmas/christmas.css
+@@ -0,0 +1,118 @@
++/* ==========================================================================
++   Boss Rush — Christmas World · foundation styles
++   --------------------------------------------------------------------------
++   Loaded by christmas.js only when the season is actually on, so out of
++   season this file costs nothing. Everything is scoped under the attributes
++   the engine writes on <html>:
++
++     [data-xm="on"]              the season is live
++     [data-xm-<id>="on"]         one per running system
++
++   Each system brings its own stylesheet (assets/christmas/systems/<id>.css)
++   and the engine loads it with the module, so this file holds only the tokens
++   and the places a module can mount. No backdrop-filter, no animated
++   box-shadow, no large images: his laptop is a dual-core i7 with integrated
++   graphics and his connection is metered.
++   ========================================================================== */
++
++:root[data-xm="on"] {
++  --xm-crimson: #b3243b;
++  --xm-crimson-deep: #7d1526;
++  --xm-pine: #1f5c43;
++  --xm-pine-deep: #12382a;
++  --xm-snow: #f4f8ff;
++  --xm-gold: #e8b64c;
++  --xm-gold-soft: #f3d68d;
++  --xm-ink: #08120f;
++  --xm-ink-soft: rgba(8, 18, 15, 0.72);
++  --xm-line: rgba(232, 182, 76, 0.42);
++
++  /* spacing, radius, motion — a module uses these instead of its own numbers */
++  --xm-gap-1: 6px;
++  --xm-gap-2: 10px;
++  --xm-gap-3: 16px;
++  --xm-gap-4: 24px;
++  --xm-radius-sm: 10px;
++  --xm-radius: 14px;
++  --xm-radius-lg: 20px;
++  --xm-dur-fast: 140ms;
++  --xm-dur: 220ms;
++  --xm-dur-slow: 380ms;
++  --xm-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
++
++  --xm-z-banner: 2147481500;   /* under the season chip, over the page */
++  --xm-font: 'Cairo', 'Segoe UI', system-ui, -apple-system, sans-serif;
++}
++
++/* one switch for motion: a module that reads these tokens is accessible by
++   default, and nothing has to re-implement the media query */
++@media (prefers-reduced-motion: reduce) {
++  :root[data-xm="on"] {
++    --xm-dur-fast: 0ms;
++    --xm-dur: 0ms;
++    --xm-dur-slow: 0ms;
++  }
++}
++
++:root[data-xm="on"][data-xm-motion="reduced"] {
++  --xm-dur-fast: 0ms;
++  --xm-dur: 0ms;
++  --xm-dur-slow: 0ms;
++}
++
++/* ------------------------- the floating layer (overlay) ------------------ */
++#xm-root {
++  position: fixed;
++  inset-block-end: 14px;
++  inset-inline-end: 14px;
++  z-index: var(--xm-z-banner, 2147481500);
++  display: flex;
++  flex-direction: column;
++  align-items: flex-end;
++  gap: var(--xm-gap-2, 10px);
++  pointer-events: none;
++  max-width: min(420px, calc(100vw - 28px));
++}
++
++#xm-root .xm-host {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-end;
++  gap: var(--xm-gap-2, 10px);
++  width: 100%;
++}
++
++#xm-root .xm-host > * { pointer-events: auto; }
++
++@media (max-width: 560px) {
++  #xm-root {
++    inset-inline: 10px;
++    inset-block-end: 56px;      /* clears the season chip in the corner */
++    align-items: stretch;
++    max-width: none;
++  }
++  #xm-root .xm-host { align-items: stretch; }
++}
++
++/* --------------------- in the page flow (page / inline) ------------------ */
++.xm-page,
++.xm-inline {
++  position: static;
++  display: block;
++  width: 100%;
++  max-width: none;
++  box-sizing: border-box;
++  pointer-events: auto;
++  font-family: var(--xm-font);
++}
++
++/* A slot the site provides is not a box: it generates no background, no border,
++   no padding and no height, and it collapses to nothing while it is empty.
++   Most systems are off most of the time, and an empty dark panel on a page
++   that is otherwise fine reads as broken layout. `display: contents` also
++   stops the page's own `section` styling from landing on the slot: the only
++   box that ever appears is the one the mounted module draws for itself. */
++[data-xm-mount],
++.xm-home-slots {
++  display: contents;
++}
+diff --git a/assets/christmas/christmas.js b/assets/christmas/christmas.js
+new file mode 100644
+index 0000000..81436bc
+--- /dev/null
++++ b/assets/christmas/christmas.js
+@@ -0,0 +1,609 @@
++/* ==========================================================================
++   Boss Rush — Christmas World · engine
++   --------------------------------------------------------------------------
++   One script per player page, after the config:
++
++     <script src="assets/christmas/config.js" defer></script>
++     <script src="assets/christmas/christmas.js" defer></script>
++
++   What it does, in order:
++     1. works out whether the season is live right now — from the dates in
++        config.js — the file that ships with the site, and the only source of
++        the season's data. A preview draft in this browser's localStorage may
++        override flags and dates when the URL asks for one, but never a module
++        path: see clamp() and shipped() below;
++     2. writes the answer on <html>: data-xm="on|off", data-xm-phase, and one
++        data-xm-<system>="on" per system that is actually on;
++     3. mounts each enabled system from its own module file, loaded only now
++        and only for the systems that are on, and unmounts it when it goes off;
++     4. re-checks itself at the next boundary (season start, season end, event
++        start, event end) instead of polling.
++
++   Preview, without touching the real dates:
++     ?xm=preview          use the Control Center's unsaved draft
++     ?xm_at=<ISO date>    pretend it is that moment
++     ?xm=on / ?xm=off     force the master switch for this page load
++     ?xm_systems=a,b      only these systems, for looking at one in isolation
++
++   With enabled:false in the config nothing here touches the page at all — no
++   attributes, no stylesheet, no modules — so the site is exactly what it was
++   before this file existed.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var CFG = window.CHRISTMAS_CONFIG;
++  if (!CFG || !CFG.systems) { return; }
++
++  var FILE = CFG;
++  var DRAFT_KEY = 'pt_xm_draft_v1';     /* unsaved draft, preview only */
++  var CSS_HREF = 'assets/christmas/christmas.css';
++
++  /* Where this file was loaded from, so every module and stylesheet path is
++     resolved against the site root instead of against the document. A relative
++     'assets/...' on a page two directories down would otherwise request
++     xmas/games/assets/... and 404 while the file sits right there. The URL API
++     also keeps it correct under the /Quizes/ Pages subpath, which a leading
++     slash would break. */
++  var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
++  if (!SELF_SRC) {
++    var tag = document.querySelector('script[src*="christmas/christmas.js"]');
++    SELF_SRC = tag ? tag.src : '';
++  }
++
++  function siteRoot() {
++    if (!SELF_SRC) { return ''; }
++    try {
++      var u = new URL(SELF_SRC);
++      var i = u.pathname.indexOf('/assets/christmas/');
++      if (i > -1) { return u.origin + u.pathname.slice(0, i + 1); }
++      return new URL('../../', SELF_SRC).href;
++    } catch (e) { return ''; }
++  }
++
++  var ROOT = siteRoot();
++
++  /* an absolute URL, from a path written in the config, at any page depth */
++  function abs(path) {
++    if (!path) { return ''; }
++    if (/^https?:/i.test(path)) { return path; }
++    try { return new URL(String(path).replace(/^\.?\//, ''), ROOT || location.href).href; }
++    catch (e) { return path; }
++  }
++
++  var reduced = false;
++  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
++
++  var html = document.documentElement;
++  var state = null;
++  var modules = {};   /* id -> { mount, update, unmount } */
++  var loaded = {};    /* id -> 'loading' | 'ready' | 'failed' */
++  var mounted = {};   /* id -> true */
++  var container = null;
++  var listeners = [];
++  var timer = null;
++
++  /* ------------------------------ small helpers ---------------------------- */
++  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
++  function num(v) { var n = typeof v === 'number' ? v : Date.parse(v); return isFinite(n) ? n : NaN; }
++  function clone(v) { return JSON.parse(JSON.stringify(v)); }
++  function read(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
++  function warn(msg) { if (window.console && console.warn) { console.warn('[christmas] ' + msg); } }
++
++  function merge(base, over) {
++    var out = clone(base || {});
++    if (!isObj(over)) { return out; }
++    Object.keys(over).forEach(function (k) {
++      var v = over[k];
++      if (v === undefined || v === null) { return; }
++      if (isObj(v) && isObj(out[k])) { out[k] = merge(out[k], v); }
++      else { out[k] = clone(v); }
++    });
++    return out;
++  }
++
++  function params() {
++    try { return new URLSearchParams(window.location.search); }
++    catch (e) { return { get: function () { return null; } }; }
++  }
++
++  /* --------------------------- what time is it here ------------------------ */
++  function resolve() {
++    var p = params();
++    var forced = p.get('xm');
++    var at = num(p.get('xm_at'));
++    var preview = forced === 'preview' || isFinite(at);
++
++    /* The season's data comes from the file that ships with the site and
++       nowhere else. There is no remote config: the database is world-writable,
++       and a config that can arrive over the wire is a config that can arrive
++       from anyone. Changing the season means editing config.js and deploying.
++       A preview draft is read here, but only for its flags and dates — see
++       shipped() below, which is the only source of a module path. */
++    var cfg = merge(FILE, null);
++    if (preview) {
++      var draft = read(DRAFT_KEY);
++      if (isObj(draft)) { cfg = merge(cfg, draft); }
++    }
++    cfg = resolveEvents(clamp(cfg));
++    if (forced === 'on' || forced === 'off') { cfg.force = forced; }
++
++    var only = (p.get('xm_systems') || '').split(',').filter(Boolean);
++    return { cfg: cfg, now: isFinite(at) ? at : Date.now(), preview: preview, only: only };
++  }
++
++  function compute(r) {
++    var cfg = r.cfg;
++    var start = num(cfg.season && cfg.season.start);
++    var end = num(cfg.season && cfg.season.end);
++    var inside = isFinite(start) && isFinite(end) && r.now >= start && r.now <= end;
++    var active = !!cfg.enabled && (cfg.force === 'on' || (cfg.force === 'auto' && inside));
++    var phase = (!cfg.enabled || cfg.force === 'off') ? 'off'
++      : inside ? 'live'
++      : (isFinite(start) && r.now < start ? 'pre' : 'post');
++
++    var systems = {};
++    Object.keys(cfg.systems).forEach(function (id) {
++      var on = active && !!(cfg.systems[id] || {}).enabled;
++      if (r.only.length) { on = on && r.only.indexOf(id) > -1; }
++      systems[id] = on;
++    });
++
++    return {
++      active: active, phase: phase, now: r.now, systems: systems,
++      cfg: cfg, preview: r.preview, start: start, end: end,
++      only: r.only
++    };
++  }
++
++  /* the next moment the answer can change, so we never poll */
++  function nextBoundary(st) {
++    var times = [st.start, st.end].filter(function (t) { return isFinite(t) && t > st.now; });
++    (st.cfg.events || []).forEach(function (ev) {
++      [num(ev.start), num(ev.end)].forEach(function (t) {
++        if (isFinite(t) && t > st.now) { times.push(t); }
++      });
++    });
++    return times.length ? Math.min.apply(null, times) : null;
++  }
++
++  /* -------------------------------- stylesheet ----------------------------- */
++  function ensureCss() {
++    if (document.querySelector('link[href*="christmas.css"]')) { return; }
++    var l = document.createElement('link');
++    l.rel = 'stylesheet';
++    l.href = abs(CSS_HREF);
++    document.head.appendChild(l);
++  }
++
++  /* --------------------------------- modules ------------------------------- */
++  /* A page-surface module owns a page of its own instead of a floating strip.
++     It mounts into [data-xm-mount="<id>"] when that page provides one, and
++     otherwise into a plain block element in the page flow. */
++  function surfaceOf(id) {
++    var mod = modules[id] || {};
++    return mod.surface || shipped(id).surface || 'overlay';
++  }
++
++  function pageSurface(id) { return surfaceOf(id) === 'page'; }
++
++  /* an inline system sits in the page flow: the page may give it a slot with
++     [data-xm-mount="<id>"], otherwise it gets a block at the end of <body> */
++  function inlineHost(id) {
++    var slot = document.querySelector('[data-xm-mount="' + id + '"]');
++    if (slot) { return slot; }
++    var el = document.getElementById('xm-' + id);
++    if (!el) {
++      el = document.createElement('div');
++      el.id = 'xm-' + id;
++      el.className = 'xm-inline';
++      document.body.appendChild(el);
++    }
++    return el;
++  }
++
++  function ctx(id) {
++    if (surfaceOf(id) === 'decorate') {
++      /* A decorate system dresses markup that is already on the page. If the
++         page also gives it a slot, mount() fills that slot too, so one id can
++         do both jobs: decorate for the dressing, mount for its own block.
++         Without a slot, el is a detached node and mount() has nowhere to draw. */
++      var slot = document.querySelector('[data-xm-mount="' + id + '"]');
++      return {
++        id: id, el: slot || document.createElement('div'),
++        hasSlot: !!slot,
++        state: state, config: state.cfg, now: state.now, preview: state.preview,
++        surface: 'decorate',
++        lang: function () { return (html.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar'; }
++      };
++    }
++    if (surfaceOf(id) === 'inline') {
++      var inlineEl = inlineHost(id);
++      return {
++        id: id, el: inlineEl, state: state, config: state.cfg, now: state.now,
++        preview: state.preview, surface: 'inline',
++        lang: function () { return (html.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar'; }
++      };
++    }
++    if (pageSurface(id)) {
++      var mount = document.querySelector('[data-xm-mount="' + id + '"]');
++      if (!mount) {
++        mount = document.getElementById('xm-' + id);
++        if (!mount) {
++          mount = document.createElement('div');
++          mount.id = 'xm-' + id;
++          mount.className = 'xm-page';
++          document.body.appendChild(mount);
++        }
++      }
++      return {
++        id: id, el: mount, state: state, config: state.cfg, now: state.now,
++        preview: state.preview, surface: 'page',
++        lang: function () { return (html.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar'; }
++      };
++    }
++    if (!container || !container.parentNode) {
++      container = document.getElementById('xm-root');
++      if (!container) {
++        container = document.createElement('div');
++        container.id = 'xm-root';
++        document.body.appendChild(container);
++      }
++    }
++    var host = document.getElementById('xm-' + id);
++    if (!host) {
++      host = document.createElement('div');
++      host.id = 'xm-' + id;
++      host.className = 'xm-host';
++      container.appendChild(host);
++    }
++    return {
++      id: id, el: host, state: state, config: state.cfg, now: state.now,
++      preview: state.preview, surface: 'overlay',
++      lang: function () { return (html.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar'; }
++    };
++  }
++
++  /* a system's stylesheet is its sibling file, loaded with the module and only
++     when that module is actually wanted */
++  function loadCss(src, id) {
++    var href = '';
++    try { href = new URL(id + '.css', new URL('.', src)).href; }
++    catch (e) { href = src.replace(/[^/]+$/, '') + id + '.css'; }
++    if (document.querySelector('link[href="' + href + '"]')) { return; }
++    var l = document.createElement('link');
++    l.rel = 'stylesheet';
++    l.href = href;
++    document.head.appendChild(l);
++  }
++
++  function loadScript(src, id) {
++    loaded[id] = 'loading';
++    var url = abs(src);
++    loadCss(url, id);
++    var el = document.createElement('script');
++    el.src = url;
++    el.async = true;
++    el.onload = function () {
++      loaded[id] = 'ready';
++      if (state && state.systems[id]) { mount(id); }
++    };
++    el.onerror = function () {
++      loaded[id] = 'failed';
++      warn('system "' + id + '" could not load: ' + src);
++    };
++    document.head.appendChild(el);
++  }
++
++  function mount(id) {
++    if (mounted[id] || !document.body) { return; }
++    var mod = modules[id];
++    if (!mod) { return; }
++    var hasMount = typeof mod.mount === 'function';
++    var hasDecorate = typeof mod.decorate === 'function';
++    if (!hasMount && !hasDecorate) { return; }
++    mounted[id] = true;
++    try {
++      if (hasMount) { mod.mount(ctx(id)); }
++      /* decorate() is for a system that dresses markup the page already has
++         (a profile header, a leaderboard row) instead of mounting a block.
++         It must be safe to call again, and unmount() must take back every
++         class and attribute it added. */
++      if (hasDecorate) { mod.decorate(ctx(id)); }
++    } catch (e) { mounted[id] = false; warn('system "' + id + '" failed to mount: ' + e); }
++  }
++
++  function update(id) {
++    if (!mounted[id]) { return; }
++    var mod = modules[id];
++    if (!mod) { return; }
++    try {
++      if (typeof mod.update === 'function') { mod.update(ctx(id)); }
++      else if (typeof mod.decorate === 'function') { mod.decorate(ctx(id)); }
++    } catch (e) { warn('system "' + id + '" failed to update: ' + e); }
++  }
++
++  function unmount(id) {
++    if (!mounted[id]) { return; }
++    mounted[id] = false;
++    var mod = modules[id];
++    try { if (mod && typeof mod.unmount === 'function') { mod.unmount(); } }
++    catch (e) { warn('system "' + id + '" failed to unmount: ' + e); }
++    var host = document.getElementById('xm-' + id);
++    if (host && host.parentNode) { host.parentNode.removeChild(host); }
++  }
++
++  /* is this module's own page the one we are on? */
++  function onItsPage(s) {
++    if (!s || s.surface !== 'page' || !s.page) { return false; }
++    var here = location.pathname.split('/').pop();
++    return s.page.split('/').pop() === here;
++  }
++
++  function syncModules(st) {
++    Object.keys(st.cfg.systems).forEach(function (id) {
++      var s = st.cfg.systems[id] || {};
++      var own = shipped(id);
++      /* `always` systems are the ones that own a layer and have to switch it
++         off as well as on — the atmosphere cannot fall back to the normal
++         theme if it is only ever called while the season is live. */
++      var on = !!st.systems[id] || (s.always === true && s.enabled === true);
++      var ownPage = onItsPage(s);
++      if (!on && !ownPage) { unmount(id); return; }
++      if (own.status !== 'live' || !own.module) { return; }
++      if (loaded[id] === 'ready') { mount(id); update(id); return; }
++      if (loaded[id]) { return; }
++      loadScript(own.module, id);
++    });
++  }
++
++  /* -------------------------------- the paint ------------------------------ */
++  function fire() {
++    for (var i = 0; i < listeners.length; i++) {
++      try { listeners[i](api.state()); } catch (e) {}
++    }
++    try {
++      document.dispatchEvent(new CustomEvent('xm:state', { detail: api.state() }));
++    } catch (e) {}
++  }
++
++  function clearAttrs() {
++    html.removeAttribute('data-xm');
++    html.removeAttribute('data-xm-phase');
++    html.removeAttribute('data-xm-preview');
++    html.removeAttribute('data-xm-motion');
++    Object.keys(FILE.systems).forEach(function (id) { html.removeAttribute('data-xm-' + id); });
++  }
++
++  function applyState() {
++    var r = resolve();
++    state = compute(r);
++    var st = state;
++
++    if (!st.cfg.enabled) {
++      /* the world is off: put the page back exactly as it was */
++      clearAttrs();
++      Object.keys(mounted).forEach(unmount);
++      if (timer) { clearTimeout(timer); timer = null; }
++      fire();
++      return;
++    }
++
++    html.setAttribute('data-xm', st.active ? 'on' : 'off');
++    html.setAttribute('data-xm-phase', st.phase);
++    html.setAttribute('data-xm-motion', reduced ? 'reduced' : 'full');
++    if (st.preview) { html.setAttribute('data-xm-preview', '1'); }
++    else { html.removeAttribute('data-xm-preview'); }
++
++    if (st.active) { ensureCss(); }
++
++    Object.keys(st.systems).forEach(function (id) {
++      if (st.systems[id]) { html.setAttribute('data-xm-' + id, 'on'); }
++      else { html.removeAttribute('data-xm-' + id); }
++      if (onItsPage(shipped(id))) { html.setAttribute('data-xm-page', id); }
++    });
++
++    syncModules(st);
++    schedule(st);
++    fire();
++  }
++
++  function schedule(st) {
++    if (timer) { clearTimeout(timer); timer = null; }
++    if (st.preview) { return; }            /* a preview is frozen on purpose */
++    var next = nextBoundary(st);
++    if (!next) { return; }
++    var wait = Math.min(next - st.now + 1500, 2147483000);
++    if (wait < 1000) { wait = 1000; }
++    timer = window.setTimeout(applyState, wait);
++  }
++
++  /* ---------------------------------- API ---------------------------------- */
++  var api = {
++    version: 1,
++    state: function () {
++      if (!state) { return null; }
++      return {
++        active: state.active, phase: state.phase, now: state.now,
++        systems: clone(state.systems), preview: state.preview,
++        start: state.start, end: state.end
++      };
++    },
++    config: function () { return state ? clone(state.cfg) : clone(FILE); },
++    refresh: applyState,
++    /* what clamp() refused to take from an override, so a dropped event leaves
++       a trace instead of a season with a missing finale and no idea why */
++    dropped: function () { return dropped.slice(); },
++    on: function (fn) {
++      if (typeof fn !== 'function') { return function () {}; }
++      listeners.push(fn);
++      if (state) { try { fn(api.state()); } catch (e) {} }
++      return function () {
++        var i = listeners.indexOf(fn);
++        if (i > -1) { listeners.splice(i, 1); }
++      };
++    },
++    register: function (id, mod) {
++      modules[id] = mod || {};
++      var s = state && state.cfg.systems[id];
++      if (state && (state.systems[id] || (s && s.always === true && s.enabled === true))) {
++        mount(id); update(id);
++      }
++    },
++
++    /* Where a system's own page lives, for anything that needs to link to it
++       (the Control Center, the season map later). Empty until the module
++       registers a `page`. */
++    page: function (id) {
++      var m = modules[id];
++      return m && m.page ? m.page : '';
++    },
++
++    /* The only way a system asks for a currency change. It never writes a
++       balance: it hands the claim to the trusted writer, which re-derives the
++       result and is the only thing allowed to write. Until that writer is
++       configured this refuses, loudly, and writes nothing anywhere. */
++    reward: function (claim) {
++      var c = claim || {};
++      warn('reward claim refused — no trusted writer configured (' + (c.source || '?') + ')');
++      return { ok: false, reason: 'trusted-writer-not-configured' };
++    }
++  };
++  window.PTChristmas = api;
++
++  /* The rotating list of seasonal games, for anything that builds a play link.
++     Membership is opt-in and comes from the shipped config only: a game has to
++     say listed:true, so a game that is deliberately out of rotation is never
++     picked up by accident. */
++  window.PTChristmasGames = {
++    list: function () {
++      return Object.keys(FILE.systems)
++        .filter(function (id) { return FILE.systems[id].listed === true; })
++        .sort(function (a, b) { return (FILE.systems[a].order || 99) - (FILE.systems[b].order || 99); })
++        .map(function (id) {
++          var s = FILE.systems[id];
++          return { id: id, page: s.page || '', ar: s.ar || id, en: s.en || id, order: s.order || 99 };
++        });
++    }
++  };
++
++  /* An override may only change values on keys the shipped file already has.
++     It can flip a flag or move a date; it cannot invent a system, an event or a
++     region, and it cannot rename one. */
++  var dropped = [];
++  var warnedDropped = {};
++  var DAY = 86400000;
++
++  /* 'YYYY-MM-DDThh:mm:ss+02:00' -> the offset, so a calendar day lands at
++     midnight in the season's own timezone and not in the visitor's */
++  function seasonParts(iso) {
++    var m = /^(\d{4})-(\d{2})-(\d{2})T(.*)$/.exec(String(iso || ''));
++    if (!m) { return null; }
++    var rest = m[4];
++    var off = '';
++    var sign = rest.lastIndexOf('+') > -1 ? rest.lastIndexOf('+') : rest.lastIndexOf('-');
++    if (sign > -1) { off = rest.slice(sign); }
++    return { y: +m[1], mm: +m[2], dd: +m[3], off: off };
++  }
++
++  function calendarDay(seasonStartIso, md, hour) {
++    var p = seasonParts(seasonStartIso);
++    if (!p) { return NaN; }
++    var mm = +md.slice(0, 2), dd = +md.slice(3, 5);
++    var year = p.y;
++    if (mm * 100 + dd < p.mm * 100 + p.dd) { year += 1; }
++    var hh = hour ? (hour < 10 ? '0' + hour : '' + hour) : '00';
++    return Date.parse(year + '-' + md + 'T' + hh + ':00:00' + p.off);
++  }
++
++  /* every event that carries an anchor and no explicit dates gets them here,
++     from the season window and nothing else */
++  function resolveEvents(cfg) {
++    var start = num(cfg.season && cfg.season.start);
++    var end = num(cfg.season && cfg.season.end);
++    (cfg.events || []).forEach(function (ev) {
++      var a = ev.anchor;
++      if (!a || (isFinite(num(ev.start)) && isFinite(num(ev.end)))) { return; }
++      var s = NaN, e = NaN;
++      if (a.rel) { s = start + a.rel[0] * DAY; e = start + a.rel[1] * DAY; }
++      else if (a.relEnd) { s = end - a.relEnd[0] * DAY; e = end - a.relEnd[1] * DAY; }
++      else if (a.md) {
++        s = calendarDay(cfg.season.start, a.md, a.hour || 0);
++        if (isFinite(s)) {
++          e = a.exact ? s + (a.span || 1) * 3600000 : s + (a.span || 1) * DAY - 1000;
++        }
++      }
++      if (isFinite(s) && isFinite(e)) {
++        ev.start = new Date(s).toISOString();
++        ev.end = new Date(e).toISOString();
++      }
++    });
++    return cfg;
++  }
++
++  function clamp(cfg) {
++    dropped = [];
++    Object.keys(cfg.systems || {}).forEach(function (id) {
++      if (!FILE.systems[id]) { dropped.push('system:' + id); }
++    });
++    function keep(list, shippedList, kind) {
++      var byId = {};
++      (shippedList || []).forEach(function (item) { byId[item.id] = item; });
++      (list || []).forEach(function (item) {
++        if (item && item.id && !byId[item.id]) { dropped.push(kind + ':' + item.id); }
++      });
++      return (list || []).filter(function (item) { return item && byId[item.id]; })
++        .map(function (item) {
++          var out = clone(item);
++          out.id = item.id;                       /* the shipped id, always */
++          if (byId[item.id].page !== undefined) { out.page = byId[item.id].page; }
++          return out;
++        });
++    }
++    var sys = {};
++    Object.keys(FILE.systems).forEach(function (id) {
++      var merged = cfg.systems && cfg.systems[id];
++      sys[id] = merged ? merged : clone(FILE.systems[id]);
++      sys[id].module = FILE.systems[id].module;   /* never from an override */
++      sys[id].status = FILE.systems[id].status;
++      sys[id].page = FILE.systems[id].page;
++      sys[id].listed = FILE.systems[id].listed;
++    });
++    cfg.systems = sys;
++    cfg.events = keep(cfg.events, FILE.events, 'event');
++    cfg.regions = keep(cfg.regions, FILE.regions, 'region');
++    if (dropped.length) {
++      var fresh = dropped.filter(function (k) { return !warnedDropped[k]; });
++      fresh.forEach(function (k) { warnedDropped[k] = true; });
++      if (fresh.length) {
++        warn('dropped from the override, not in the shipped config: ' + fresh.join(', '));
++        html.setAttribute('data-xm-dropped', fresh.join(','));
++      }
++    }
++    return cfg;
++  }
++
++  /* Everything that decides *what code runs* is read from the shipped file,
++     never from the merged config. A draft can flip a flag; it cannot name a
++     script. An id that is not in the shipped config has no module at all. */
++  function shipped(id) {
++    return (FILE.systems && FILE.systems[id]) || {};
++  }
++
++  /* --------------------------------- boot ---------------------------------- */
++  applyState();
++
++  if (document.readyState === 'loading') {
++    document.addEventListener('DOMContentLoaded', applyState, { once: true });
++  } else {
++    applyState();
++  }
++
++  document.addEventListener('visibilitychange', function () {
++    if (!document.hidden && !(state && state.preview)) { applyState(); }
++  });
++
++  window.addEventListener('storage', function (e) {
++    if (e.key === DRAFT_KEY) { applyState(); }
++  });
++})();
+diff --git a/assets/christmas/config.js b/assets/christmas/config.js
+new file mode 100644
+index 0000000..dad03d0
+--- /dev/null
++++ b/assets/christmas/config.js
+@@ -0,0 +1,350 @@
++/* ==========================================================================
++   Boss Rush — Christmas World · config
++   --------------------------------------------------------------------------
++   Pure data, no logic. The engine is assets/christmas/christmas.js; the
++   Control Center (admin.html → عالم الكريسماس) reads and writes this shape.
++
++   This file is the only source of the season. Nothing is fetched: the
++   database is open, and a config that can arrive over the wire is a config
++   that can arrive from anyone — including the `module` path that becomes a
++   <script src>. Changing the season means editing this file and deploying.
++
++   A preview may override flags and dates from a draft in the browser's own
++   localStorage. It cannot add a system, rename one, or name a script: the
++   engine rebuilds every id from this file and takes module, status and page
++   from here only.
++
++   Dates are ISO strings. Keep an explicit offset in this file (+02:00 in
++   December and January in Cairo) or use a Z timestamp; a bare wall clock
++   would be read in the visitor's own timezone.
++
++   Every entry in `systems` is an independent unit:
++     enabled  — the switch the Control Center flips
++     status   — 'live' (a module file exists) or 'planned' (reserved, no file yet)
++     page     — for surface 'page' only, and it must be the file that actually
++                exists. The engine compares the last path segment against the
++                current page, so a guessed path is a dead page. Empty means the
++                module mounts wherever the season puts it.
++     listed   — games only, and opt-in: only listed:true appears in the rotating
++                games list (PTChristmasGames.list()). A game that is out of
++                rotation says listed:false and can never be picked by a link
++                builder that reads that list.
++     module   — loaded only when that system is on and the season is live
++     always   — true means the module mounts whenever its own flag is on, even
++                out of season, because it has to switch its layer off too
++     surface  — 'overlay' (default: a strip over the page) or 'page' (the system
++                owns a page of its own; `page` names it, and it mounts into
++                [data-xm-mount="<id>"] on that page even out of season, so the
++                page can say the season is closed instead of being blank)
++   ========================================================================== */
++window.CHRISTMAS_CONFIG = {
++  version: 1,
++  label: { ar: 'عالم الكريسماس', en: 'Christmas World' },
++
++  /* The shipped state is off: enabled:false and force:'off' leave every page
++     exactly as it was, which is how this ships. Turning the season on is a
++     deliberate act — edit this file, or use the Control Center, and deploy.
++     `status` is about readiness and is untouched by this switch; `enabled` is
++     about whether a system runs. */
++  enabled: false,
++  /* 'auto' follows the dates · 'on' forces the season · 'off' kills it */
++  force: 'off',
++
++  season: {
++    start: '2026-12-01T00:00:00+02:00',
++    end: '2027-01-08T00:00:00+02:00'
++  },
++
++  /* Every system is an independent unit behind its own flag, grouped the way
++     he ordered the build: Foundation, Gameplay, Progression, Social,
++     Immersion, Live Operations. `status:'live'` means a module file exists and
++     the engine loads it when the flag is on; `planned` reserves the entry for
++     whoever builds it and the engine never asks for a file that is not there.
++     The engine's own primitives (season state, event schedule, world unlock
++     dates, asset loading, language, motion) are not toggles: they are what
++     these systems hang off, and they live in christmas.js. */
++  systems: {
++    /* ---- Foundation ---- */
++    atmosphere: {
++      order: 1, group: 'foundation', enabled: false, status: 'live', always: true,
++      module: 'assets/christmas/systems/atmosphere.js',
++      ar: 'الأجواء الشتوية', en: 'Winter atmosphere',
++      note: 'الثلج والزينة والهوية الموسمية اللي على كل صفحة'
++    },
++    identity: {
++      order: 2, group: 'foundation', enabled: false, status: 'planned', module: '',
++      ar: 'الهوية البصرية الكاملة', en: 'Visual identity',
++      note: 'أزرار وكروت ونوافذ وأيقونات وحركات انتقال خاصة بالموسم'
++    },
++    world: {
++      order: 3, group: 'foundation', enabled: false, status: 'planned', module: '',
++      surface: 'page',
++      ar: 'العالم والمناطق والخريطة', en: 'World, regions & map',
++      note: 'سبع مناطق وخريطة عالم، كل منطقة صفحة بأجوائها'
++    },
++    weather: {
++      order: 4, group: 'foundation', enabled: false, status: 'planned', module: '',
++      ar: 'الطقس والوقت', en: 'Weather & time of day',
++      note: 'ثلج ورياح وليل ونهار بيتغيروا على المنطقة والوقت'
++    },
++
++    'christmas-cast': {
++      order: 40, group: 'foundation', enabled: false, status: 'planned', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-cast.js',
++      ar: 'طاقم الكريسماس', en: 'Christmas cast',
++      note: 'شخصيات الموسم وزعماؤه'
++    },
++
++    /* ---- Gameplay ---- */
++    'christmas-quests': {
++      order: 5, group: 'gameplay', enabled: false, status: 'live', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-quests.js',
++      ar: 'القصة والمهام', en: 'Story and quests',
++      note: 'قصة الموسم والمهام اليومية والأسبوعية — التقدم بيتحفظ مع موديول المهام'
++    },
++    games: {
++      order: 7, group: 'gameplay', enabled: false, status: 'planned', module: '',
++      surface: 'page',
++      ar: 'الألعاب الموسمية', en: 'Seasonal games',
++      note: 'عشر ألعاب، كل واحدة بنقاط ونتيجة ومكافأة'
++    },
++    bosses: {
++      order: 8, group: 'gameplay', enabled: false, status: 'planned', module: '',
++      surface: 'page',
++      ar: 'الزعماء والشخصيات', en: 'Bosses & characters',
++      note: 'زعماء الموسم وشخصياته ومواجهاتهم'
++    },
++    advent: {
++      order: 9, group: 'gameplay', enabled: false, status: 'planned', module: '',
++      surface: 'page',
++      ar: 'تقويم الكريسماس', en: 'Advent calendar',
++      note: 'باب كل يوم بهدية، والمحتوى بيتفتح بالتاريخ'
++    },
++    exploration: {
++      order: 10, group: 'gameplay', enabled: false, status: 'planned', module: '',
++      ar: 'الاستكشاف', en: 'Exploration',
++      note: 'هدايا مخفية وأسرار في المناطق'
++    },
++
++    /* the three games with pages of their own: page-bound, so they mount on
++       their page even out of season and can say the season is closed */
++    'christmas-trivia': {
++      order: 10, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/trivia.html',
++      module: 'assets/christmas/systems/christmas-trivia.js',
++      ar: 'ترافيا الكريسماس', en: 'Christmas Trivia',
++      note: 'أسئلة كريسماس بنقاط ووقت'
++    },
++    'christmas-memory': {
++      order: 11, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/memory.html',
++      module: 'assets/christmas/systems/christmas-memory.js',
++      ar: 'ذاكرة سانتا', en: "Santa's Memory",
++      note: 'لعبة ذاكرة بكروت موسمية'
++    },
++    'christmas-gifthunt': {
++      order: 12, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/gift-hunt.html',
++      module: 'assets/christmas/systems/christmas-gifthunt.js',
++      ar: 'البحث عن الهدايا', en: 'Gift Hunt',
++      note: 'هدايا مخفية في الصفحة'
++    },
++
++    'christmas-snowball': {
++      order: 13, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/snowball.html',
++      module: 'assets/christmas/systems/christmas-snowball.js',
++      ar: 'معركة كرات التلج', en: 'Snowball Fight',
++      note: 'معركة كرات تلج'
++    },
++    'christmas-reindeer': {
++      order: 14, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/reindeer.html',
++      module: 'assets/christmas/systems/christmas-reindeer.js',
++      ar: 'سباق الرنة', en: 'Reindeer Race',
++      note: 'سباق رنة'
++    },
++    'christmas-icepuzzle': {
++      order: 15, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/ice-puzzle.html',
++      module: 'assets/christmas/systems/christmas-icepuzzle.js',
++      ar: 'لغز التلج', en: 'Ice Puzzle',
++      note: 'لغز جليد'
++    },
++    'christmas-riddles': {
++      order: 16, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/riddles.html',
++      module: 'assets/christmas/systems/christmas-riddles.js',
++      ar: 'ألغاز الكريسماس', en: 'Christmas Riddles',
++      note: 'ألغاز موسمية'
++    },
++    'christmas-song': {
++      order: 17, group: 'gameplay', enabled: false, status: 'planned',
++      listed: true,
++      surface: 'page', page: 'xmas/games/guess-the-song.html',
++      module: 'assets/christmas/systems/christmas-song.js',
++      ar: 'خمّن الترنيمة', en: 'Guess the Song',
++      note: 'خمّن الترنيمة من مقطع'
++    },
++
++    'christmas-spotdiff': {
++      order: 18, group: 'gameplay', enabled: false, status: 'planned',
++      listed: false,     /* deliberately out of the rotating games list */
++      surface: 'page', page: 'xmas/games/find-the-difference.html',
++      module: 'assets/christmas/systems/christmas-spotdiff.js',
++      ar: 'لاقي الفرق', en: 'Find the Difference',
++      note: 'لاقي الفرق بين صورتين'
++    },
++
++    /* ---- Progression ---- */
++    economy: {
++      order: 11, group: 'progression', enabled: false, status: 'planned', module: '',
++      surface: 'page',
++      ar: 'الاقتصاد الموسمي', en: 'Seasonal economy',
++      note: 'عملة الموسم (ثلج) — مش هتشتغل قبل مسار كتابة موثوق'
++    },
++    collectibles: {
++      order: 12, group: 'progression', enabled: false, status: 'planned', module: '',
++      ar: 'المقتنيات والمجموعات', en: 'Collectibles & collections',
++      note: 'كروت وشخصيات ومجموعات موسمية'
++    },
++    crafting: {
++      order: 13, group: 'progression', enabled: false, status: 'planned', module: '',
++      ar: 'التصنيع', en: 'Crafting',
++      note: 'تجميع مواد الموسم وتصنيع حاجات منها'
++    },
++    winterpass: {
++      order: 14, group: 'progression', enabled: false, status: 'planned', module: '',
++      surface: 'page',
++      ar: 'Winter Pass', en: 'Winter Pass',
++      note: 'مسار موسمي بمكافآت متدرجة'
++    },
++
++    /* ---- Social ---- */
++    /* these four arrive from the social module: one file each under
++       assets/christmas/systems/, mounted inline into the slot the page gives
++       them ([data-xm-mount="<id>"]), and off until their pages carry the slot */
++    'christmas-factions': {
++      order: 14, group: 'social', enabled: false, status: 'live', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-factions.js',
++      ar: 'الفرق الموسمية', en: 'Christmas factions',
++      note: 'فرق الموسم والتنافس بينها'
++    },
++    'christmas-mail': {
++      order: 15, group: 'social', enabled: false, status: 'live', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-mail.js',
++      ar: 'البريد الموسمي', en: 'Christmas mail',
++      note: 'رسائل من الشخصيات وبطاقات تهنئة'
++    },
++    'christmas-gifts': {
++      order: 16, group: 'social', enabled: false, status: 'live', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-gifts.js',
++      ar: 'الهدايا', en: 'Gifting',
++      note: 'إهداء بين اللاعبين وحدود واضحة للاستغلال'
++    },
++    'christmas-leaderboard': {
++      order: 17, group: 'social', enabled: false, status: 'live', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-leaderboard.js',
++      ar: 'المتصدرين', en: 'Season leaderboard',
++      note: 'ترتيب الموسم على مستوى الموقع'
++    },
++
++    /* ---- Immersion ---- */
++    music: {
++      order: 19, group: 'immersion', enabled: false, status: 'planned', module: '',
++      ar: 'الموسيقى والإذاعة', en: 'Music & radio',
++      note: 'موسيقى موسمية وإذاعة بأخبار العالم'
++    },
++    'christmas-identity': {
++      order: 34, group: 'social', enabled: false, status: 'live', surface: 'decorate',
++      module: 'assets/christmas/systems/christmas-identity.js',
++      ar: 'الهوية الشتوية للاعب', en: 'Winter identity',
++      note: 'إطار وخلفية وتاج موسمي على البروفايل والتعليقات'
++    },
++
++    /* ---- Immersion, from the immersion module ---- */
++    'christmas-objects': {
++      order: 40, group: 'immersion', enabled: false, status: 'planned', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-objects.js',
++      ar: 'قرية الشتاء', en: 'Winter Village',
++      note: 'قرية الشتاء ومقتنياتها في البيت'
++    },
++    'christmas-radio': {
++      order: 41, group: 'immersion', enabled: false, status: 'planned', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-radio.js',
++      ar: 'إذاعة القطب الشمالي', en: 'North Pole Radio',
++      note: 'إذاعة موسمية وأخبار العالم'
++    },
++
++    /* ---- Live operations ---- */
++    events: {
++      order: 21, group: 'liveops', enabled: false, status: 'live',
++      module: 'assets/christmas/systems/events.js',
++      ar: 'الأحداث الحية', en: 'Live events',
++      note: 'شريط الحدث الشغال دلوقتي وعداد للحدث اللي جاي'
++    },
++    'christmas-events': {
++      order: 50, group: 'liveops', enabled: false, status: 'planned', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-events.js',
++      ar: 'أحداث الموسم', en: 'Season events',
++      note: 'كروت أحداث الموسم ومواعيدها'
++    },
++    'christmas-archive': {
++      order: 51, group: 'liveops', enabled: false, status: 'planned', surface: 'inline',
++      module: 'assets/christmas/systems/christmas-archive.js',
++      ar: 'أرشيف الموسم', en: 'Season archive',
++      note: 'أرشيف المواسم اللي فاتت'
++    }
++
++  },
++
++  /* The season's own events. Each has a start and an end and can be switched
++     off; `page` stays empty until that event's page exists, and an empty page
++     means the banner shows the countdown without a link.
++     Nine events, one id per event, no id meaning two things. None of them
++     carries a date: each carries an anchor and the engine resolves it from the
++     season window, so the two can never disagree. Anchor shapes:
++       rel:    [from, to]   days from the season start
++       relEnd: [from, to]   days back from the season end
++       md:     'MM-DD'      that calendar day, 00:00 to the next midnight
++       md + span: N         N whole days from that day
++       md + hour + span     a clock-anchored window (the countdown)
++     An override may carry an explicit start and end; that wins. The banner counts down to the end of the event that is
++     running, not to the end of the season. These dates are a first pass — set
++     them in the Control Center. */
++  events: [
++    /* Anchors, not dates. Every window is derived from the season window above,
++       by this file's own rules, so a date exists in exactly one place and the
++       season can move without a second list to keep in step. An admin override
++       that carries a start and an end still wins — see the Control Center. */
++    { id: 'winter-arrival',     enabled: false, anchor: { rel: [0, 5] },      page: '', ar: 'وصول الشتاء', en: 'Winter Arrival' },
++    { id: 'santas-arrival',     enabled: false, anchor: { rel: [6, 11] },     page: '', ar: 'وصول سانتا', en: "Santa's Arrival" },
++    { id: 'gift-hunt',          enabled: false, anchor: { rel: [12, 17] },    page: '', ar: 'أسبوع البحث عن الهدايا', en: 'Gift Hunt Week' },
++    { id: 'krampus-night',      enabled: false, anchor: { rel: [18, 19] },    page: '', ar: 'حدث مواجهة كرامبوس', en: 'Krampus Night' },
++    { id: 'christmas-eve',      enabled: false, anchor: { md: '12-24' },      page: '', ar: 'ليلة الكريسماس', en: 'Christmas Eve' },
++    { id: 'christmas-day',      enabled: false, anchor: { md: '12-25' },      page: '', ar: 'احتفال يوم الكريسماس', en: 'Christmas Day' },
++    { id: 'new-year',           enabled: false, anchor: { md: '12-31', span: 3 },            page: '', ar: 'أيام السنة الجديدة', en: 'New Year' },
++    { id: 'new-year-countdown', enabled: false, anchor: { md: '12-31', hour: 18, span: 8, exact: true }, page: '', ar: 'العد التنازلي للسنة الجديدة', en: 'New Year Countdown' },
++    { id: 'winter-finale',      enabled: false, anchor: { relEnd: [3, 1] },   page: '', ar: 'ختام الموسم', en: 'Winter Finale' }
++  ],
++
++  /* The seven regions. `id` and `unlockAt` are what the engine and the region
++     pages will use; `ar`/`en` are editable labels until the region names from
++     the spec land. */
++  regions: [
++    { id: 'christmas-village', enabled: false, unlockAt: '2026-12-01T00:00:00+02:00', ar: 'قرية الكريسماس', en: 'Christmas Village' },
++    { id: 'santas-workshop',   enabled: false, unlockAt: '2026-12-04T00:00:00+02:00', ar: 'ورشة سانتا', en: "Santa's Workshop" },
++    { id: 'frozen-forest',     enabled: false, unlockAt: '2026-12-08T00:00:00+02:00', ar: 'الغابة المتجمدة', en: 'Frozen Forest' },
++    { id: 'ice-castle',        enabled: false, unlockAt: '2026-12-12T00:00:00+02:00', ar: 'قلعة الجليد', en: 'Ice Castle' },
++    { id: 'reindeer-stable',   enabled: false, unlockAt: '2026-12-16T00:00:00+02:00', ar: 'إسطبل الرنة', en: 'Reindeer Stable' },
++    { id: 'christmas-market',  enabled: false, unlockAt: '2026-12-20T00:00:00+02:00', ar: 'سوق الكريسماس', en: 'Christmas Market' },
++    { id: 'north-pole',        enabled: false, unlockAt: '2026-12-26T00:00:00+02:00', ar: 'القطب الشمالي', en: 'The North Pole' }
++  ]
++};
+diff --git a/assets/christmas/control.css b/assets/christmas/control.css
+new file mode 100644
+index 0000000..55ebae4
+--- /dev/null
++++ b/assets/christmas/control.css
+@@ -0,0 +1,133 @@
++/* ==========================================================================
++   Christmas World · Control Center (admin.html → عالم الكريسماس)
++   Rides on the admin panel's own variables so it follows its dark/light mode.
++   Logical properties only: it reads right in Arabic RTL and English LTR.
++   ========================================================================== */
++
++#xmControl { display: flex; flex-direction: column; gap: 16px; }
++
++.xmc-head {
++  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
++  gap: 12px; padding: 16px 18px;
++  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
++}
++.xmc-title { font-size: 19px; font-weight: 900; color: var(--text); }
++.xmc-title small { font-size: 12px; font-weight: 600; color: var(--text-2); margin-inline-start: 8px; }
++.xmc-status { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); }
++.xmc-status b { color: var(--text); font-weight: 700; }
++.xmc-pill {
++  display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
++  border: 1px solid var(--border);
++}
++.xmc-pill.live { color: #34D399; border-color: rgba(52, 211, 153, 0.45); }
++.xmc-pill.off { color: var(--danger); border-color: rgba(255, 61, 94, 0.45); }
++.xmc-pill.wait { color: var(--warning); border-color: rgba(255, 209, 102, 0.45); }
++
++.xmc-master { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text); }
++
++.xmc-card {
++  padding: 16px 18px; background: var(--surface);
++  border: 1px solid var(--border); border-radius: var(--radius);
++}
++.xmc-card > h3 {
++  margin: 0 0 12px; font-size: 14.5px; font-weight: 800; color: var(--text);
++  display: flex; align-items: center; gap: 8px;
++}
++.xmc-card > h3 span { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
++
++.xmc-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
++@media (min-width: 720px) { .xmc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
++
++.xmc-field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-2); }
++.xmc-field input, .xmc-field select {
++  width: 100%; box-sizing: border-box; padding: 9px 10px;
++  background: rgba(0, 0, 0, 0.22); color: var(--text);
++  border: 1px solid var(--border); border-radius: 10px;
++  font-family: inherit; font-size: 13px;
++}
++body.light-mode .xmc-field input, body.light-mode .xmc-field select { background: rgba(0, 0, 0, 0.04); }
++.xmc-field input:focus, .xmc-field select:focus { outline: 2px solid var(--primary-light); outline-offset: 1px; }
++
++/* switches */
++.xmc-switch { position: relative; display: inline-flex; width: 42px; height: 24px; flex: 0 0 auto; }
++.xmc-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
++.xmc-switch span {
++  position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14);
++  border: 1px solid var(--border); transition: background 0.15s ease;
++}
++.xmc-switch span::after {
++  content: ''; position: absolute; inset-block-start: 2px; inset-inline-start: 2px;
++  width: 18px; height: 18px; border-radius: 50%; background: var(--text-2); transition: transform 0.15s ease, background 0.15s ease;
++}
++.xmc-switch input:checked + span { background: rgba(52, 211, 153, 0.28); border-color: rgba(52, 211, 153, 0.5); }
++.xmc-switch input:checked + span::after { transform: translateX(18px); background: #34D399; }
++html[dir="rtl"] .xmc-switch input:checked + span::after { transform: translateX(-18px); }
++.xmc-switch input:focus-visible + span { outline: 2px solid var(--primary-light); outline-offset: 2px; }
++
++/* systems */
++.xmc-group { margin-block-end: 14px; }
++.xmc-group:last-child { margin-block-end: 0; }
++.xmc-group-title {
++  font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
++  color: var(--text-2); margin-block-end: 8px;
++}
++.xmc-sys {
++  display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-block-end: 8px;
++  border: 1px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, 0.02);
++}
++.xmc-sys.is-off { opacity: 0.62; }
++.xmc-sys-txt { flex: 1 1 auto; min-width: 0; }
++.xmc-sys-name { font-size: 13.5px; font-weight: 700; color: var(--text); }
++.xmc-sys-note { font-size: 12px; color: var(--text-2); margin-block-start: 2px; }
++.xmc-tag {
++  font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
++  border: 1px solid var(--border); color: var(--text-2); white-space: nowrap;
++}
++.xmc-tag.live { color: #34D399; border-color: rgba(52, 211, 153, 0.4); }
++
++/* rows (events, regions) */
++.xmc-row {
++  display: grid; gap: 10px; align-items: end; padding: 10px 0;
++  border-block-end: 1px solid var(--border);
++  grid-template-columns: 1fr;
++}
++@media (min-width: 860px) { .xmc-row { grid-template-columns: 1.1fr 1.1fr 1fr 1fr auto auto; } }
++.xmc-row:last-child { border-block-end: 0; }
++.xmc-row .xmc-field input { padding: 7px 9px; font-size: 12.5px; }
++
++.xmc-btn {
++  display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px;
++  border-radius: 10px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
++  color: var(--text); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
++  transition: background 0.15s ease, border-color 0.15s ease;
++}
++.xmc-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
++.xmc-btn.primary { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.5); color: #6EE7B7; }
++.xmc-btn.danger { color: #FF8FA3; border-color: rgba(255, 61, 94, 0.35); }
++.xmc-btn[disabled] { opacity: 0.5; cursor: default; }
++.xmc-mini { padding: 5px 9px; font-size: 12px; }
++
++.xmc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
++.xmc-note { font-size: 12px; color: var(--text-2); }
++.xmc-note.ok { color: #34D399; }
++.xmc-note.err { color: #FF8FA3; }
++
++/* preview */
++.xmc-preview-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 12px; }
++.xmc-preview-sys { display: flex; flex-wrap: wrap; gap: 8px; }
++.xmc-chk {
++  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
++  border: 1px solid var(--border); border-radius: 999px; font-size: 12px; color: var(--text-2); cursor: pointer;
++}
++.xmc-chk input { accent-color: var(--primary-light); }
++.xmc-chk.on { color: var(--text); border-color: var(--border-strong); }
++.xmc-frame {
++  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
++  background: #05070c; height: 560px; display: flex; justify-content: center;
++}
++.xmc-frame iframe { border: 0; width: 100%; height: 100%; background: #05070c; }
++.xmc-frame.is-mobile iframe { width: 390px; max-width: 100%; }
++
++@media (prefers-reduced-motion: reduce) {
++  .xmc-switch span, .xmc-switch span::after, .xmc-btn { transition: none; }
++}
+diff --git a/assets/christmas/control.js b/assets/christmas/control.js
+new file mode 100644
+index 0000000..ee0e4f6
+--- /dev/null
++++ b/assets/christmas/control.js
+@@ -0,0 +1,569 @@
++/* ==========================================================================
++   Christmas World · Control Center
++   --------------------------------------------------------------------------
++   The admin face of the season: switch the whole world on and off, set the
++   season dates, flip each system, edit the event and region schedule, and
++   preview any date without changing the real one.
++
++   Loaded by admin.html only. It reads the config the site reads
++   (assets/christmas/config.js) plus whatever this browser saved, and it talks
++   to nothing else: no database read, no database write, no log write. Nothing
++   here runs on a player page.
++
++   Two rules worth knowing before editing:
++     · Save stores the edit in this browser, for preview. It does not publish.
++       What changes the season for players is editing assets/christmas/config.js
++       and deploying it, and the panel says exactly that next to the button.
++     · Preview writes a draft into this browser's localStorage and opens the
++       site with ?xm=preview, so a preview can never leak to players. The draft
++       can flip a flag or move a date; it cannot name a script.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var FILE = window.CHRISTMAS_CONFIG;
++  if (!FILE || !FILE.systems) { return; }
++
++  var REMOTE_KEY = 'pt_xm_remote_v1';
++  var DRAFT_KEY = 'pt_xm_draft_v1';
++
++  /* OFF until the database is safe to write to. The RTDB root is world-writable
++     right now, so anything saved here could be rewritten by any player from a
++     console — flags, season dates, unlock dates, prices. While this is false
++     Save stores the config in this browser only and the panel says so; the way
++     to change the live season today is to edit assets/christmas/config.js and
++     deploy it. Flip it back only when the rules are fixed or the trusted
++     writer exists. */
++  var PUBLISH_ENABLED = false;
++  var GROUPS = [
++    { id: 'foundation', ar: 'الأساس', en: 'Foundation' },
++    { id: 'gameplay', ar: 'اللعب', en: 'Gameplay' },
++    { id: 'progression', ar: 'التقدم', en: 'Progression' },
++    { id: 'social', ar: 'الاجتماعي', en: 'Social' },
++    { id: 'immersion', ar: 'الانغماس', en: 'Immersion' },
++    { id: 'liveops', ar: 'التشغيل الحيّ', en: 'Live operations' }
++  ];
++
++  /* the site root, from this file's own URL, so a URL built here works no
++     matter where the page sits */
++  var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
++  if (!SELF_SRC) {
++    var tag = document.querySelector('script[src*="christmas/control.js"]');
++    SELF_SRC = tag ? tag.src : '';
++  }
++  function siteRoot() {
++    if (!SELF_SRC) { return ''; }
++    try {
++      var u = new URL(SELF_SRC);
++      var i = u.pathname.indexOf('/assets/christmas/');
++      if (i > -1) { return u.origin + u.pathname.slice(0, i + 1); }
++      return new URL('../../', SELF_SRC).href;
++    } catch (e) { return ''; }
++  }
++  var ROOT = siteRoot();
++  function abs(path) {
++    try { return new URL(String(path).replace(/^\.?\//, ''), ROOT || location.href).href; }
++    catch (e) { return path; }
++  }
++
++  var cfg = null;
++  var source = 'file';
++  var built = false;
++  var el = null;
++
++  /* ------------------------------- utilities ------------------------------- */
++  function lang() { return (document.documentElement.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar'; }
++  function esc(s) {
++    return String(s == null ? '' : s)
++      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
++      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
++  }
++  /* plain text in the current language, for places that take a string */
++  function t(ar, en) { return lang() === 'en' ? en : ar; }
++
++  function L(ar, en) {
++    return '<span data-ar="' + esc(ar) + '" data-en="' + esc(en) + '">' + esc(lang() === 'en' ? en : ar) + '</span>';
++  }
++  function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
++  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
++  function clone(v) { return JSON.parse(JSON.stringify(v)); }
++  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
++  function merge(base, over) {
++    var out = clone(base || {});
++    if (!isObj(over)) { return out; }
++    Object.keys(over).forEach(function (k) {
++      var v = over[k];
++      if (v === undefined || v === null) { return; }
++      if (isObj(v) && isObj(out[k])) { out[k] = merge(out[k], v); }
++      else { out[k] = clone(v); }
++    });
++    return out;
++  }
++  function ms(v) { var n = typeof v === 'number' ? v : Date.parse(v); return isFinite(n) ? n : NaN; }
++
++  function pad(n) { return (n < 10 ? '0' : '') + n; }
++  function toInput(v) {
++    var n = ms(v);
++    if (!isFinite(n)) { return ''; }
++    var d = new Date(n);
++    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
++      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
++  }
++  function fromInput(v) {
++    if (!v) { return ''; }
++    var d = new Date(v);
++    return isFinite(d.getTime()) ? d.toISOString() : '';
++  }
++
++  /* the same rule the engine uses, so the panel never lies about the state */
++  function compute(c) {
++    var now = Date.now();
++    var start = ms(c.season && c.season.start), end = ms(c.season && c.season.end);
++    var inside = isFinite(start) && isFinite(end) && now >= start && now <= end;
++    var active = !!c.enabled && (c.force === 'on' || (c.force === 'auto' && inside));
++    var phase = (!c.enabled || c.force === 'off') ? 'off'
++      : inside ? 'live' : (isFinite(start) && now < start ? 'pre' : 'post');
++    return { active: active, phase: phase, start: start, end: end, now: now };
++  }
++
++  function dayText(n) {
++    var d = new Date(n);
++    if (!isFinite(n)) { return '—'; }
++    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
++      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
++  }
++
++  /* ------------------------------- the markup ------------------------------ */
++  function skeleton() {
++    el.innerHTML = ''
++      + '<div class="xmc-head">'
++      +   '<div>'
++      +     '<div class="xmc-title">' + L('عالم الكريسماس', 'Christmas World') + '<small>BOSS RUSH · SEASON MODULE</small></div>'
++      +     '<p class="xmc-status" id="xmcStatus">…</p>'
++      +   '</div>'
++      +   '<label class="xmc-master">'
++      +     '<span class="xmc-switch"><input type="checkbox" id="xmcEnabled"><span></span></span>'
++      +     L('الموسم شغال', 'Season on')
++      +   '</label>'
++      + '</div>'
++
++      + '<section class="xmc-card">'
++      +   '<h3>' + L('المواعيد', 'Dates') + '</h3>'
++      +   '<div class="xmc-grid">'
++      +     '<label class="xmc-field">' + L('بداية الموسم', 'Season start') + '<input type="datetime-local" id="xmcStart"></label>'
++      +     '<label class="xmc-field">' + L('نهاية الموسم', 'Season end') + '<input type="datetime-local" id="xmcEnd"></label>'
++      +     '<label class="xmc-field">' + L('طريقة التشغيل', 'Activation')
++      +       '<select id="xmcForce">'
++      +         '<option value="auto">' + L('تلقائي بالتاريخ', 'Automatic by date') + '</option>'
++      +         '<option value="on">' + L('تشغيل دائم', 'Force on') + '</option>'
++      +         '<option value="off">' + L('إيقاف', 'Force off') + '</option>'
++      +       '</select></label>'
++      +   '</div>'
++      + '</section>'
++
++      + '<section class="xmc-card">'
++      +   '<h3>' + L('الأنظمة', 'Systems') + '<span id="xmcSysCount"></span></h3>'
++      +   '<div id="xmcSystems"></div>'
++      + '</section>'
++
++      + '<section class="xmc-card">'
++      +   '<h3>' + L('الأحداث', 'Events') + '<span>' + L('المواعيد بتتحسب من الموسم', 'dates follow the season') + '</span></h3>'
++      +   '<p class="xmc-note">'
++      +     L('مفيش تاريخ مكتوب هنا: كل حدث بيتحسب من بداية الموسم ونهايته. لو حطيت تاريخ، بيثبت ومش بيتحرك مع الموسم.',
++      +       'No dates are written here: every event is derived from the season window. A date typed here pins that event and it stops following the season.')
++      +   '</p>'
++      +   '<div id="xmcEvents"></div>'
++      +   '<div style="margin-block-start:12px"><button class="xmc-btn" id="xmcAddEvent">+ ' + L('حدث جديد', 'New event') + '</button></div>'
++      + '</section>'
++
++      + '<section class="xmc-card">'
++      +   '<h3>' + L('الأبواب والأسعار', 'Advent doors & prices') + '<span>' + L('من موديول الاقتصاد', 'from the economy module') + '</span></h3>'
++      +   '<div id="xmcAdvent"></div>'
++      +   '<div id="xmcPrices"></div>'
++      +   '<p class="xmc-note" id="xmcEconomyNote"></p>'
++      + '</section>'
++
++      + '<section class="xmc-card">'
++      +   '<h3>' + L('المناطق', 'Regions') + '</h3>'
++      +   '<div id="xmcRegions"></div>'
++      + '</section>'
++
++      + '<section class="xmc-card">'
++      +   '<h3>' + L('معاينة', 'Preview') + '<span>' + L('بدون ما تغير التاريخ الحقيقي', 'without changing the real dates') + '</span></h3>'
++      +   '<div class="xmc-preview-bar">'
++      +     '<label class="xmc-field">' + L('اعرض الموسم كأنه', 'Preview as if it is')
++      +       '<input type="datetime-local" id="xmcPreviewAt"></label>'
++      +     '<label class="xmc-field">' + L('الشاشة', 'Screen')
++      +       '<select id="xmcPreviewDevice">'
++      +         '<option value="1280">' + L('كمبيوتر', 'Desktop') + '</option>'
++      +         '<option value="390">' + L('موبايل', 'Mobile') + '</option>'
++      +       '</select></label>'
++      +     '<button class="xmc-btn primary" id="xmcPreviewBtn">' + L('معاينة', 'Preview') + '</button>'
++      +     '<button class="xmc-btn" id="xmcPreviewOff">' + L('شوفه من غير الموسم', 'Preview without the season') + '</button>'
++      +   '</div>'
++      +   '<div class="xmc-preview-sys" id="xmcPreviewSys"></div>'
++      +   '<div class="xmc-frame" id="xmcFrameWrap"><iframe id="xmcFrame" title="Christmas World preview"></iframe></div>'
++      + '</section>'
++
++      + '<section class="xmc-card">'
++      +   '<div class="xmc-foot">'
++      +     '<button class="xmc-btn primary" id="xmcSave">' + L('حفظ في المتصفح', 'Save in browser') + '</button>'
++      +     '<button class="xmc-btn" id="xmcReset">' + L('رجوع لملف الإعدادات', 'Reset to config file') + '</button>'
++      +     '<button class="xmc-btn" id="xmcCopy">' + L('نسخ JSON', 'Copy JSON') + '</button>'
++      +     '<span class="xmc-note" id="xmcNote"></span>'
++      +   '</div>'
++      +   '<p class="xmc-note" style="margin-block-start:10px">'
++      +     L('كل اللي هنا بيتخزن في المتصفح ده للمعاينة. اللي بيغيّر الموسم عند اللاعبين هو تعديل assets/christmas/config.js ورفعه.',
++      +       'Everything here is stored in this browser for preview. What changes the season for players is editing assets/christmas/config.js and deploying it.')
++      +   + '</p>'
++      + '</section>';
++  }
++
++  /* --------------------------------- paint --------------------------------- */
++  function paintStatus() {
++    var st = compute(cfg);
++    var label, cls;
++    if (!cfg.enabled) { label = L('الموديول مقفول — الموقع زي ما هو', 'Module off — site untouched'); cls = 'off'; }
++    else if (st.phase === 'off') { label = L('متوقف بالإعداد', 'Switched off by hand'); cls = 'off'; }
++    else if (st.phase === 'live') { label = L('الموسم شغال دلوقتي', 'Season is live now'); cls = 'live'; }
++    else if (st.phase === 'pre') { label = L('الموسم لسه ما بدأش', 'Season has not started yet'); cls = 'wait'; }
++    else { label = L('الموسم خلص', 'Season is over'); cls = 'wait'; }
++
++    var src = source === 'browser'
++      ? L('المحفوظ في المتصفح ده', 'saved in this browser')
++      : L('ملف الإعدادات', 'config file');
++    var nextTxt = '';
++    var next = [st.start, st.end].filter(function (t) { return isFinite(t) && t > st.now; });
++    if (next.length) {
++      nextTxt = ' · ' + L('الحد الجاي', 'next boundary') + ': <b>' + dayText(Math.min.apply(null, next)) + '</b>';
++    }
++    document.getElementById('xmcStatus').innerHTML =
++      '<span class="xmc-pill ' + cls + '">' + label + '</span> · ' +
++      L('المصدر', 'source') + ': <b>' + src + '</b>' + nextTxt;
++  }
++
++  function paintDates() {
++    document.getElementById('xmcEnabled').checked = !!cfg.enabled;
++    document.getElementById('xmcForce').value = cfg.force || 'auto';
++    document.getElementById('xmcStart').value = toInput(cfg.season && cfg.season.start);
++    document.getElementById('xmcEnd').value = toInput(cfg.season && cfg.season.end);
++  }
++
++  function paintSystems() {
++    var st = compute(cfg);
++    var ids = Object.keys(cfg.systems).sort(function (a, b) {
++      return (cfg.systems[a].order || 99) - (cfg.systems[b].order || 99);
++    });
++    var live = 0;
++    var html = '';
++    /* Any group id that is not in GROUPS still renders, under its own name, so
++       a system filed under a group the panel has never heard of can never
++       disappear from the list. */
++    var known = GROUPS.map(function (g) { return g.id; });
++    var extra = [];
++    ids.forEach(function (id) {
++      var gid = cfg.systems[id].group || 'foundation';
++      if (known.indexOf(gid) === -1 && extra.indexOf(gid) === -1) { extra.push(gid); }
++    });
++    var groups = GROUPS.concat(extra.map(function (gid) { return { id: gid, ar: gid, en: gid }; }));
++
++    groups.forEach(function (g) {
++      var rows = ids.filter(function (id) { return (cfg.systems[id].group || 'foundation') === g.id; });
++      if (!rows.length) { return; }
++      html += '<div class="xmc-group"><div class="xmc-group-title">' + L(g.ar, g.en) + '</div>';
++      rows.forEach(function (id) {
++        var s = cfg.systems[id];
++        var on = !!s.enabled;
++        var isLive = s.status === 'live';
++        if (isLive && on && st.active) { live++; }
++        html += '<div class="xmc-sys' + (on ? '' : ' is-off') + '">'
++          + '<label class="xmc-switch"><input type="checkbox" data-sys="' + esc(id) + '"' + (on ? ' checked' : '') + '><span></span></label>'
++          + '<div class="xmc-sys-txt">'
++          +   '<div class="xmc-sys-name">' + L(s.ar || id, s.en || id) + '</div>'
++          +   '<div class="xmc-sys-note">' + L(s.note || '', s.noteEn || s.note || '') + '</div>'
++          + '</div>'
++          + '<span class="xmc-tag' + (isLive ? ' live' : '') + '">'
++          +   (isLive ? L('جاهز', 'live') : L('قيد البناء', 'not built yet')) + '</span>'
++          + '</div>';
++      });
++      html += '</div>';
++    });
++    document.getElementById('xmcSystems').innerHTML = html;
++    document.getElementById('xmcSysCount').textContent = lang() === 'en'
++      ? live + ' systems running now'
++      : live + ' نظام شغال دلوقتي';
++  }
++
++  function paintEvents() {
++    var list = cfg.events || [];
++    var html = '';
++    list.forEach(function (ev, i) {
++      html += '<div class="xmc-row" data-ev="' + i + '">'
++        + '<label class="xmc-field">' + L('الاسم (عربي)', 'Name (Arabic)')
++        +   '<input data-k="ar" value="' + esc(ev.ar || '') + '"></label>'
++        + '<label class="xmc-field">' + L('الاسم (إنجليزي)', 'Name (English)')
++        +   '<input data-k="en" value="' + esc(ev.en || '') + '"></label>'
++        + '<label class="xmc-field">' + L('البداية', 'Start')
++        +   '<input type="datetime-local" data-k="start" value="' + esc(toInput(ev.start)) + '"></label>'
++        + '<label class="xmc-field">' + L('النهاية', 'End')
++        +   '<input type="datetime-local" data-k="end" value="' + esc(toInput(ev.end)) + '"></label>'
++        + '<label class="xmc-field">' + L('مفعّل', 'On')
++        +   '<select data-k="enabled"><option value="1"' + (ev.enabled !== false ? ' selected' : '') + '>' + L('نعم', 'Yes') + '</option>'
++        +   '<option value="0"' + (ev.enabled === false ? ' selected' : '') + '>' + L('لا', 'No') + '</option></select></label>'
++        + '<button class="xmc-btn danger xmc-mini" data-del-ev="' + i + '">' + L('حذف', 'Delete') + '</button>'
++        + '</div>';
++    });
++    if (!list.length) {
++      html = '<p class="xmc-note">' + L('مفيش أحداث.', 'No events.') + '</p>';
++    }
++    document.getElementById('xmcEvents').innerHTML = html;
++  }
++
++  function paintRegions() {
++    var list = cfg.regions || [];
++    var html = '';
++    list.forEach(function (rg, i) {
++      html += '<div class="xmc-row" data-rg="' + i + '">'
++        + '<label class="xmc-field">' + L('الاسم (عربي)', 'Name (Arabic)')
++        +   '<input data-k="ar" value="' + esc(rg.ar || '') + '"></label>'
++        + '<label class="xmc-field">' + L('الاسم (إنجليزي)', 'Name (English)')
++        +   '<input data-k="en" value="' + esc(rg.en || '') + '"></label>'
++        + '<label class="xmc-field">' + L('بتتفتح في', 'Unlocks at')
++        +   '<input type="datetime-local" data-k="unlockAt" value="' + esc(toInput(rg.unlockAt)) + '"></label>'
++        + '<label class="xmc-field">' + L('مفعّلة', 'On')
++        +   '<select data-k="enabled"><option value="1"' + (rg.enabled ? ' selected' : '') + '>' + L('نعم', 'Yes') + '</option>'
++        +   '<option value="0"' + (rg.enabled ? '' : ' selected') + '>' + L('لا', 'No') + '</option></select></label>'
++        + '</div>';
++    });
++    document.getElementById('xmcRegions').innerHTML = html
++      || '<p class="xmc-note">' + L('مفيش مناطق.', 'No regions.') + '</p>';
++  }
++
++  function paintPreviewSys() {
++    var ids = Object.keys(cfg.systems).filter(function (id) { return cfg.systems[id].status === 'live'; });
++    document.getElementById('xmcPreviewSys').innerHTML = ids.map(function (id) {
++      var s = cfg.systems[id];
++      return '<label class="xmc-chk on"><input type="checkbox" value="' + esc(id) + '" checked>'
++        + L(s.ar || id, s.en || id) + '</label>';
++    }).join('');
++    if (!document.getElementById('xmcPreviewAt').value) {
++      document.getElementById('xmcPreviewAt').value = toInput(Date.now());
++    }
++  }
++
++  function paintAll() {
++    paintStatus(); paintDates(); paintSystems(); paintEvents(); paintRegions(); paintPreviewSys();
++  }
++
++  /* -------------------------------- actions -------------------------------- */
++  function note(kind, text) {
++    var n = document.getElementById('xmcNote');
++    if (!n) { return; }
++    n.className = 'xmc-note' + (kind ? ' ' + kind : '');
++    n.textContent = text || '';
++  }
++
++  /* Nothing here writes to the database, log included. The audit trail comes
++     back with the trusted writer. */
++  function log() {}
++
++  function save() {
++    var payload = clone(cfg);
++    payload.updatedAt = Date.now();
++    payload.updatedBy = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
++
++    function local() { write(REMOTE_KEY, { at: Date.now(), cfg: payload }); }
++
++    if (!PUBLISH_ENABLED) {
++      local();
++      note('err', t('الحفظ في المتصفح ده بس. النشر مقفول لحد ما قاعدة البيانات تتأمّن — ' +
++        'التغيير اللي بيوصل للاعبين دلوقتي هو تعديل assets/christmas/config.js ورفعه.',
++        'Saved in this browser only. Publishing is off until the database is secured — ' +
++        'what reaches players today is editing assets/christmas/config.js and deploying it.'));
++      paintStatus();
++      return;
++    }
++
++    /* No publish path. When the database is closed, what comes back here may
++       carry data only — never a module path — and every key it returns has to
++       be checked against the ids compiled into the shipped config. */
++    note('', t('مفيش مسار نشر. تعديل assets/christmas/config.js ورفعه هو الطريقة.',
++      'No publish path. Editing assets/christmas/config.js and deploying is the way.'));
++  }
++
++  function resetToFile() {
++    cfg = clone(FILE);
++    source = 'file';
++    try { localStorage.removeItem(REMOTE_KEY); } catch (e) {}
++    paintAll();
++    note('', t('رجع لملف الإعدادات. لسه محتاج تحفظ.', 'Back to the config file. Save to publish.'));
++  }
++
++  function copyJson() {
++    var text = JSON.stringify(cfg, null, 2);
++    try {
++      if (navigator.clipboard && navigator.clipboard.writeText) {
++        navigator.clipboard.writeText(text);
++        note('ok', t('الـ JSON اتنسخ.', 'JSON copied.'));
++        return;
++      }
++    } catch (e) {}
++    note('', t('انسخه من الكونسول: XMControl.json()', 'Read it with XMControl.json() in the console.'));
++  }
++
++  function preview() {
++    var at = fromInput(document.getElementById('xmcPreviewAt').value) || new Date().toISOString();
++    var picked = Array.prototype.slice
++      .call(document.querySelectorAll('#xmcPreviewSys input:checked'))
++      .map(function (i) { return i.value; });
++    write(DRAFT_KEY, clone(cfg));
++    var url = 'index.html?xm=preview&xm_at=' + encodeURIComponent(at)
++      + '&xm_systems=' + encodeURIComponent(picked.length ? picked.join(',') : 'none');
++    var frame = document.getElementById('xmcFrame');
++    frame.src = abs(url);
++    note('', t('معاينة على ', 'Previewing ') + at.slice(0, 16).replace('T', ' '));
++  }
++
++  function previewOff() {
++    write(DRAFT_KEY, clone(cfg));
++    document.getElementById('xmcFrame').src = abs('index.html?xm=off');
++    note('', t('معاينة من غير الموسم.', 'Previewing without the season.'));
++  }
++
++  function setDevice() {
++    var wrap = document.getElementById('xmcFrameWrap');
++    wrap.classList.toggle('is-mobile', document.getElementById('xmcPreviewDevice').value === '390');
++  }
++
++  function addEvent() {
++    var n = (cfg.events || []).length + 1;
++    var start = new Date(Date.now() + 86400000);
++    var end = new Date(Date.now() + 3 * 86400000);
++    cfg.events = cfg.events || [];
++    cfg.events.push({
++      id: 'event-' + Date.now().toString(36), enabled: false,
++      start: start.toISOString(), end: end.toISOString(), page: '',
++      ar: 'حدث ' + n, en: 'Event ' + n
++    });
++    paintEvents();
++  }
++
++  /* -------------------------------- bindings ------------------------------- */
++  function bind() {
++    document.getElementById('xmcEnabled').addEventListener('change', function () {
++      cfg.enabled = this.checked; paintStatus(); paintSystems();
++    });
++    document.getElementById('xmcForce').addEventListener('change', function () {
++      cfg.force = this.value; paintStatus(); paintSystems();
++    });
++    document.getElementById('xmcStart').addEventListener('change', function () {
++      cfg.season = cfg.season || {};
++      cfg.season.start = fromInput(this.value); paintStatus(); paintSystems();
++    });
++    document.getElementById('xmcEnd').addEventListener('change', function () {
++      cfg.season = cfg.season || {};
++      cfg.season.end = fromInput(this.value); paintStatus(); paintSystems();
++    });
++
++    document.getElementById('xmControl').addEventListener('change', function (e) {
++      var t = e.target;
++      if (t.getAttribute && t.getAttribute('data-sys')) {
++        var id = t.getAttribute('data-sys');
++        cfg.systems[id].enabled = t.checked;
++        paintStatus(); paintSystems();
++      }
++    });
++
++    document.getElementById('xmControl').addEventListener('input', function (e) {
++      var t = e.target;
++      var row = t.closest ? t.closest('[data-ev],[data-rg]') : null;
++      if (!row || !t.getAttribute('data-k')) { return; }
++      var k = t.getAttribute('data-k');
++      var val = t.value;
++      if (k === 'start' || k === 'end' || k === 'unlockAt') { val = fromInput(val); }
++      if (k === 'enabled') { val = val === '1'; }
++      if (row.hasAttribute('data-ev')) {
++        var ev = cfg.events[+row.getAttribute('data-ev')];
++        if (ev) { ev[k] = val; paintStatus(); }
++      } else {
++        var rg = cfg.regions[+row.getAttribute('data-rg')];
++        if (rg) { rg[k] = val; }
++      }
++    });
++
++    document.getElementById('xmControl').addEventListener('click', function (e) {
++      var del = e.target.closest ? e.target.closest('[data-del-ev]') : null;
++      if (del) {
++        cfg.events.splice(+del.getAttribute('data-del-ev'), 1);
++        paintEvents(); paintStatus();
++      }
++    });
++
++    document.getElementById('xmcAddEvent').addEventListener('click', addEvent);
++    document.getElementById('xmcSave').addEventListener('click', save);
++    document.getElementById('xmcReset').addEventListener('click', resetToFile);
++    document.getElementById('xmcCopy').addEventListener('click', copyJson);
++    document.getElementById('xmcPreviewBtn').addEventListener('click', preview);
++    document.getElementById('xmcPreviewOff').addEventListener('click', previewOff);
++    document.getElementById('xmcPreviewDevice').addEventListener('change', setDevice);
++    document.getElementById('xmcPreviewSys').addEventListener('change', function (e) {
++      var lab = e.target.closest ? e.target.closest('.xmc-chk') : null;
++      if (lab) { lab.classList.toggle('on', e.target.checked); }
++    });
++  }
++
++  /* The economy module owns its own controls and writes through a season_admin
++     account; the Control Center only gives it a place to render. Nothing here
++     touches a price or a door directly. */
++  function mountEconomy() {
++    var advent = document.getElementById('xmcAdvent');
++    var prices = document.getElementById('xmcPrices');
++    var note = document.getElementById('xmcEconomyNote');
++    if (!advent || !prices) { return; }
++    import(abs('js/admin.js')).then(function (m) {
++      var seasonId = (cfg.season && cfg.season.start) ? String(cfg.season.start).slice(0, 10) : '';
++      try { if (m.mountAdventControls) { m.mountAdventControls(advent, { seasonId: seasonId }); } } catch (e) {}
++      try { if (m.mountPriceControls) { m.mountPriceControls(prices, { seasonId: seasonId }); } } catch (e) {}
++      if (note) { note.textContent = ''; }
++    }).catch(function () {
++      if (note) {
++        note.textContent = lang() === 'en'
++          ? 'The economy module (js/admin.js) is not in this build yet.'
++          : 'موديول الاقتصاد (js/admin.js) لسه مش في البيلد ده.';
++      }
++    });
++  }
++
++  /* ---------------------------------- boot --------------------------------- */
++  /* The panel reads the shipped config plus what this browser saved. It does
++     not read the database: nothing that arrives over the wire is allowed to
++     become a flag, a date or a module path. */
++  function loadRemote() {
++    var cached = read(REMOTE_KEY);
++    cfg = merge(FILE, cached && cached.cfg);
++    source = cached && cached.cfg ? 'browser' : 'file';
++    return Promise.resolve();
++  }
++
++  function render() {
++    el = document.getElementById('xmControl');
++    if (!el) { return; }
++    if (!built) {
++      skeleton();
++      bind();
++      built = true;
++    }
++    var first = !cfg;
++    (first ? loadRemote() : Promise.resolve()).then(function () {
++      paintAll();
++      if (first) { preview(); mountEconomy(); }     /* open the panel with the real site in view */
++    });
++  }
++
++  window.XMControl = {
++    render: render,
++    json: function () { return JSON.stringify(cfg, null, 2); },
++    save: save,
++    reload: function () { cfg = null; built = false; render(); }
++  };
++})();
+diff --git a/assets/christmas/systems/atmosphere.css b/assets/christmas/systems/atmosphere.css
+new file mode 100644
+index 0000000..7014cb9
+--- /dev/null
++++ b/assets/christmas/systems/atmosphere.css
+@@ -0,0 +1,5 @@
++/* Christmas World · system "atmosphere"
++   The look of this system lives in assets/ui/pt-season.css, which the site
++   already ships and which this module only switches on and off. This file
++   exists so every live system has its sibling stylesheet; keep it empty of
++   seasonal art so there is one place to change how winter looks. */
+diff --git a/assets/christmas/systems/atmosphere.js b/assets/christmas/systems/atmosphere.js
+new file mode 100644
+index 0000000..97f546b
+--- /dev/null
++++ b/assets/christmas/systems/atmosphere.js
+@@ -0,0 +1,71 @@
++/* ==========================================================================
++   Christmas World · system "atmosphere"
++   --------------------------------------------------------------------------
++   The seasonal atmosphere — snow, lights, the winter scene behind the hero —
++   already exists as assets/ui/pt-season.js and its stylesheet. This system
++   does not redraw any of it: it decides whether that layer should be on while
++   the season is on, and it hands the look back when the season is off.
++
++   Two rules keep it from fighting the layer it drives:
++
++     1. A visitor who switched the atmosphere off with its own corner chip
++        (localStorage 'pt_season' = 'off') is never overridden. Turning the
++        season off is a comfort setting; turning it on is the season's call.
++     2. Nothing is written to that key for longer than the page load. The
++        layer's own calendar stays the default, so removing this module puts
++        the site back exactly where it was.
++
++   If the layer is not on the page at all, this does nothing — the season
++   still works, it just has no weather.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var X = window.PTChristmas;
++  if (!X) { return; }
++
++  var KEY = 'pt_season';
++
++  function pref() {
++    try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; }
++  }
++
++  /* a forced state must not survive the page: put the layer's default back */
++  function releaseKey() {
++    try { localStorage.setItem(KEY, 'auto'); } catch (e) {}
++  }
++
++  function on() {
++    var S = window.PTSeason;
++    if (!S) { return; }
++    if (pref() === 'off') { return; }        /* the visitor's own switch wins */
++    if (S.occasion()) { return; }            /* already on, whatever it picked */
++    S.set('auto');                           /* let the layer's calendar decide */
++    if (!S.occasion()) { S.set('christmas'); }  /* season on, calendar disagrees */
++    releaseKey();
++  }
++
++  function off() {
++    var S = window.PTSeason;
++    if (!S) { return; }
++    if (S.occasion()) { S.set('off'); }
++    releaseKey();
++  }
++
++  /* the engine says whether the season is live; this system is the one place
++     that decides what the atmosphere layer does about it */
++  function sync(ctx) {
++    if (ctx && ctx.state && ctx.state.active) { on(); } else { off(); }
++  }
++
++  /* when the module itself is switched off, hand the layer back to its own
++     calendar so the site is exactly what it was before this module existed */
++  function release() {
++    var S = window.PTSeason;
++    if (!S) { return; }
++    S.set('auto');
++    releaseKey();
++  }
++
++  X.register('atmosphere', { mount: sync, update: sync, unmount: release });
++})();
+diff --git a/assets/christmas/systems/events.css b/assets/christmas/systems/events.css
+new file mode 100644
+index 0000000..c984b74
+--- /dev/null
++++ b/assets/christmas/systems/events.css
+@@ -0,0 +1,104 @@
++/* Christmas World · system "events" — the live-event strip */
++
++.xm-event {
++  display: flex;
++  align-items: center;
++  gap: var(--xm-gap-2, 10px);
++  width: 100%;
++  box-sizing: border-box;
++  padding: 9px 10px 9px 12px;
++  border: 1px solid var(--xm-line);
++  border-radius: var(--xm-radius);
++  background: rgba(9, 20, 16, 0.94);
++  color: var(--xm-snow);
++  font-family: var(--xm-font);
++  font-size: 13px;
++  line-height: 1.35;
++  text-align: start;
++}
++
++.xm-event-dot {
++  flex: 0 0 auto;
++  width: 8px;
++  height: 8px;
++  border-radius: 50%;
++  background: var(--xm-gold);
++}
++
++.xm-event.is-live .xm-event-dot {
++  background: var(--xm-crimson);
++  animation: xm-pulse 2.4s ease-in-out infinite;
++}
++
++@keyframes xm-pulse {
++  0%, 100% { opacity: 1; }
++  50% { opacity: 0.35; }
++}
++
++.xm-event-txt {
++  flex: 1 1 auto;
++  min-width: 0;
++  display: flex;
++  flex-direction: column;
++  gap: 1px;
++}
++
++.xm-event-name {
++  font-weight: 700;
++  font-size: 13.5px;
++  color: var(--xm-gold-soft);
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++
++.xm-event-when { font-size: 12px; color: rgba(244, 248, 255, 0.72); }
++
++.xm-event-x {
++  flex: 0 0 auto;
++  width: 26px;
++  height: 26px;
++  display: grid;
++  place-items: center;
++  padding: 0;
++  border: 0;
++  border-radius: 50%;
++  background: transparent;
++  color: rgba(244, 248, 255, 0.55);
++  font-size: 17px;
++  line-height: 1;
++  cursor: pointer;
++  transition: background var(--xm-dur-fast) var(--xm-ease), color var(--xm-dur-fast) var(--xm-ease);
++}
++
++.xm-event-x:hover,
++.xm-event-x:focus-visible {
++  background: rgba(244, 248, 255, 0.12);
++  color: var(--xm-snow);
++  outline: none;
++}
++
++.xm-event-x:focus-visible { box-shadow: 0 0 0 2px var(--xm-gold); }
++
++/* light theme on the site: keep it readable on cream pages */
++html.light-mode .xm-event {
++  background: rgba(255, 255, 255, 0.96);
++  color: #1b2320;
++  border-color: rgba(125, 21, 38, 0.28);
++}
++html.light-mode .xm-event-name { color: var(--xm-crimson-deep); }
++html.light-mode .xm-event-when { color: rgba(27, 35, 32, 0.68); }
++html.light-mode .xm-event-x { color: rgba(27, 35, 32, 0.5); }
++html.light-mode .xm-event-x:hover { background: rgba(27, 35, 32, 0.08); color: #1b2320; }
++
++@media (max-width: 560px) {
++  .xm-event { font-size: 12.5px; padding: 8px 8px 8px 10px; }
++  .xm-event-name { font-size: 13px; }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .xm-event.is-live .xm-event-dot { animation: none; }
++  .xm-event-x { transition: none; }
++}
++
++html[data-xm-motion="reduced"] .xm-event.is-live .xm-event-dot { animation: none; }
+diff --git a/assets/christmas/systems/events.js b/assets/christmas/systems/events.js
+new file mode 100644
+index 0000000..951b72d
+--- /dev/null
++++ b/assets/christmas/systems/events.js
+@@ -0,0 +1,179 @@
++/* ==========================================================================
++   Christmas World · system "events"
++   --------------------------------------------------------------------------
++   The live-events face of the season, and the reference module for every
++   system that comes after it. It reads the event schedule out of the config,
++   shows the event that is running now (or the next one, when it is close),
++   counts down to the end of it, and disappears the moment the season or the
++   system is switched off.
++
++   Module contract, in full:
++
++     window.PTChristmas.register('events', {
++       mount(ctx)    // build the UI inside ctx.el
++       update(ctx)   // the season state changed; redraw from ctx.state
++       unmount()     // remove listeners and timers; the engine removes ctx.el
++     })
++
++   ctx gives you: el (your own empty element), state (active, phase, now,
++   systems, preview), config (the whole merged config), now, preview and
++   lang() which returns 'ar' or 'en'. Nothing else on the page is yours.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var X = window.PTChristmas;
++  if (!X) { return; }
++
++  var DISMISS_KEY = 'pt_xm_dismissed_v1';
++  var ticker = null;
++
++  function dismissed() {
++    try { return JSON.parse(localStorage.getItem(DISMISS_KEY) || '{}'); } catch (e) { return {}; }
++  }
++  function dismiss(id, end) {
++    var d = dismissed();
++    d[id] = end;
++    try { localStorage.setItem(DISMISS_KEY, JSON.stringify(d)); } catch (e) {}
++  }
++
++  function ms(v) { var n = typeof v === 'number' ? v : Date.parse(v); return isFinite(n) ? n : NaN; }
++
++  /* the event running now, else the next one that has not started */
++  function pick(cfg, now) {
++    var live = null, next = null;
++    (cfg.events || []).forEach(function (ev) {
++      if (!ev || ev.enabled === false) { return; }
++      var s = ms(ev.start), e = ms(ev.end);
++      if (!isFinite(s) || !isFinite(e)) { return; }
++      if (now >= s && now <= e) {
++        if (!live || s > ms(live.start)) { live = ev; }
++      } else if (s > now) {
++        if (!next || s < ms(next.start)) { next = ev; }
++      }
++    });
++    return { live: live, next: next };
++  }
++
++  function span(millis, lang) {
++    var m = Math.max(0, Math.round(millis / 60000));
++    var d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
++    if (lang === 'en') {
++      if (d) { return d + 'd ' + h + 'h'; }
++      if (h) { return h + 'h ' + mi + 'm'; }
++      return mi + 'm';
++    }
++    if (d) { return d + ' يوم و' + h + ' ساعة'; }
++    if (h) { return h + ' ساعة و' + mi + ' دقيقة'; }
++    return mi + ' دقيقة';
++  }
++
++  function days(millis, lang) {
++    var d = Math.max(0, Math.round(millis / 86400000));
++    if (lang === 'en') { return d + (d === 1 ? ' day' : ' days'); }
++    return d + ' يوم';
++  }
++
++  function label(ev, lang) {
++    var ar = ev.ar || ev.en || ev.id;
++    var en = ev.en || ev.ar || ev.id;
++    return lang === 'en' ? en : ar;
++  }
++
++  var mod = {
++    mount: function (ctx) { this.draw(ctx); },
++    update: function (ctx) { this.draw(ctx); },
++    unmount: function () {
++      if (ticker) { clearInterval(ticker); ticker = null; }
++    },
++
++    draw: function (ctx) {
++      if (ticker) { clearInterval(ticker); ticker = null; }
++      ctx.el.innerHTML = '';
++
++      var now = ctx.state ? ctx.state.now : Date.now();
++      var found = pick(ctx.config, now);
++      var ev = found.live || found.next;
++      if (!ev) { return; }
++
++      /* a dismissed event stays dismissed until it ends */
++      var id = ev.id || label(ev, 'en');
++      var end = ms(ev.end);
++      var d = dismissed();
++      if (d[id] && now < d[id]) { return; }
++
++      var isLive = !!found.live;
++      var lang = ctx.lang();
++
++      var box = document.createElement('aside');
++      box.className = 'xm-event' + (isLive ? ' is-live' : '');
++      box.setAttribute('role', 'status');
++
++      var dot = document.createElement('span');
++      dot.className = 'xm-event-dot';
++      dot.setAttribute('aria-hidden', 'true');
++
++      var txt = document.createElement('div');
++      txt.className = 'xm-event-txt';
++
++      var name = document.createElement('span');
++      name.className = 'xm-event-name';
++      name.textContent = label(ev, lang);
++
++      var when = document.createElement('span');
++      when.className = 'xm-event-when';
++
++      txt.appendChild(name);
++      txt.appendChild(when);
++
++      var close = document.createElement('button');
++      close.type = 'button';
++      close.className = 'xm-event-x';
++      close.setAttribute('aria-label', lang === 'en' ? 'Dismiss' : 'إغلاق');
++      close.innerHTML = '&times;';
++      close.addEventListener('click', function () {
++        dismiss(id, end);
++        box.parentNode && box.parentNode.removeChild(box);
++      });
++
++      box.appendChild(dot);
++      box.appendChild(txt);
++      box.appendChild(close);
++      ctx.el.appendChild(box);
++
++      /* What the countdown is counting has to be on screen: the number is the
++         event, not the season, and the season's own end sits beside it so
++         nobody reads fourteen hours as the whole thing. */
++      var seasonEnd = ms(ctx.config && ctx.config.season && ctx.config.season.end);
++
++      function paintWhen() {
++        var t = Date.now();
++        if (ctx.preview) { t = now; }
++        var left = (isLive ? ms(ev.end) : ms(ev.start)) - t;
++        var head = isLive
++          ? (lang === 'en' ? 'event ends in ' : 'باقي على نهاية الحدث: ')
++          : (lang === 'en' ? 'event starts in ' : 'باقي على بداية الحدث: ');
++        var line = left > 0 ? head + span(left, lang)
++          : (lang === 'en' ? 'event is live now' : 'الحدث شغال دلوقتي');
++        if (isFinite(seasonEnd)) {
++          var seasonLeft = seasonEnd - t;
++          if (seasonLeft > 0) {
++            line += (lang === 'en' ? ' · season ' : ' · الموسم: ') + days(seasonLeft, lang);
++          }
++        }
++        when.textContent = line;
++      }
++      paintWhen();
++
++      /* one cheap timer, once a minute, and never in a frozen preview */
++      if (!ctx.preview) {
++        ticker = setInterval(function () {
++          if (document.hidden) { return; }
++          paintWhen();
++        }, 60000);
++      }
++    }
++  };
++
++  X.register('events', mod);
++})();
+diff --git a/assistant.html b/assistant.html
+index 70d9ed3..49350f9 100644
+--- a/assistant.html
++++ b/assistant.html
+@@ -139,6 +139,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+diff --git a/auctions.html b/auctions.html
+index 41b9ec3..f7327dd 100644
+--- a/auctions.html
++++ b/auctions.html
+@@ -112,6 +112,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+diff --git a/avatars.html b/avatars.html
+index a26246a..e0c2244 100644
+--- a/avatars.html
++++ b/avatars.html
+@@ -1005,6 +1005,8 @@ html[data-theme="dark"] body.as-body::before {
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+   <script src="assets/character-perks.js"></script>
+   <script src="assets/card-poster-fill.js" defer></script>
+ </head>
+diff --git a/backup.html b/backup.html
+index a274002..43d858a 100644
+--- a/backup.html
++++ b/backup.html
+@@ -123,6 +123,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ 
+diff --git a/badges.html b/badges.html
+index 43c7d74..81c9e85 100644
+--- a/badges.html
++++ b/badges.html
+@@ -147,6 +147,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+diff --git a/banned.html b/banned.html
+index 8cb3bd5..d7d27d5 100644
+--- a/banned.html
++++ b/banned.html
+@@ -77,6 +77,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+diff --git a/bomb.html b/bomb.html
+index 742dd1b..47effa6 100644
+--- a/bomb.html
++++ b/bomb.html
+@@ -554,6 +554,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-bomb" viewBox="0 0 24 24"><circle cx="10.6" cy="14.2" r="6.6"/><path d="m14.4 7.4 1.9-1.9a1.9 1.9 0 0 1 2.7 0l1.4 1.4a1.9 1.9 0 0 1 0 2.7l-1.9 1.9"/><path d="m21.4 2.6-1.4 1.4"/></symbol><symbol id="pi-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></symbol><symbol id="pi-burst" viewBox="0 0 24 24"><path d="m12 2.6 2 6.2 6-2.4-4.2 5.4 5.6 3.4-6.5.6.9 6.4-3.8-5.2-3.8 5.2.9-6.4-6.5-.6 5.6-3.4L4 6.4l6 2.4z"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-door" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z"/><circle cx="15.2" cy="12" r="1"/></symbol><symbol id="pi-flame" viewBox="0 0 24 24"><path d="M12 3c3.2 4 5.6 6.2 5.6 9.7A5.6 5.6 0 0 1 6.4 12.7C6.4 9.6 8 7.6 9.4 5.6c.4 2 1.4 3 2.5 3.6.7-2 .4-4.1.1-6.2z"/></symbol><symbol id="pi-gamepad" viewBox="0 0 24 24"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></symbol><symbol id="pi-home" viewBox="0 0 24 24"><path d="M3.6 10.2 12 3.4l8.4 6.8V20a1.4 1.4 0 0 1-1.4 1.4H5a1.4 1.4 0 0 1-1.4-1.4z"/><path d="M9.4 21.4v-7h5.2v7"/></symbol><symbol id="pi-hourglass" viewBox="0 0 24 24"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></symbol><symbol id="pi-refresh" viewBox="0 0 24 24"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.4 4.2v4.6h-4.6"/></symbol><symbol id="pi-speaker" viewBox="0 0 24 24"><path d="M4 9.6h3.2L12.6 5v14L7.2 14.4H4z"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8"/><path d="M19 6a8.4 8.4 0 0 1 0 12"/></symbol></svg>
+diff --git a/boss.html b/boss.html
+index f190599..e8d6156 100644
+--- a/boss.html
++++ b/boss.html
+@@ -251,6 +251,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-monster" viewBox="0 0 24 24"><path d="M5.2 9.2 3 4.2l4.8 1.5"/><path d="M18.8 9.2 21 4.2l-4.8 1.5"/><path d="M4.8 11.8a7.2 7.2 0 0 1 14.4 0c0 4.6-2.7 8.6-7.2 8.6s-7.2-4-7.2-8.6z"/><circle cx="9.4" cy="11.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11.6" r="1.1" fill="currentColor" stroke="none"/><path d="M9.2 15.6h5.6"/></symbol><symbol id="pi-swords" viewBox="0 0 24 24"><path d="M14.6 4.2 20 3l-1.2 5.4-8 8-1.2-1.2z"/><path d="m9.4 19.8-5.4 1.2 1.2-5.4 8-8 1.2 1.2z"/><path d="m11.6 12.4-1.2 1.2"/><path d="m3 21 2.4-2.4"/><path d="m18.6 15.6 2.4 2.4"/></symbol></svg>
+diff --git a/bot.html b/bot.html
+index f76041a..744143f 100644
+--- a/bot.html
++++ b/bot.html
+@@ -150,6 +150,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ 
+diff --git a/card-battle.html b/card-battle.html
+index 95561fa..4bcbed2 100644
+--- a/card-battle.html
++++ b/card-battle.html
+@@ -481,6 +481,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+diff --git a/card-shop.html b/card-shop.html
+index ba3ef7a..31b0102 100644
+--- a/card-shop.html
++++ b/card-shop.html
+@@ -37,6 +37,8 @@
+ </script>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ 
+diff --git a/chat.html b/chat.html
+index c0f10ec..ed1d9b6 100644
+--- a/chat.html
++++ b/chat.html
+@@ -64,6 +64,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <div class="pt-topbar">
+diff --git a/co-op.html b/co-op.html
+index 47876f2..d75d32c 100644
+--- a/co-op.html
++++ b/co-op.html
+@@ -121,6 +121,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-door" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z"/><circle cx="15.2" cy="12" r="1"/></symbol><symbol id="pi-gamepad" viewBox="0 0 24 24"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></symbol><symbol id="pi-hourglass" viewBox="0 0 24 24"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></symbol><symbol id="pi-party" viewBox="0 0 24 24"><path d="M3.2 20.8 8.4 7.2l8.4 8.4z"/><path d="M13.8 3.2c1.2 1.6 1.2 3.8 0 5.4"/><path d="M18.6 4.8c1.7 1.2 2.3 3.4 1.2 5.6"/><path d="M16.2 12.4c1.7-.6 3.9 0 5 1.7"/></symbol><symbol id="pi-play" viewBox="0 0 24 24"><path d="M8 5.2 18.6 12 8 18.8z"/></symbol><symbol id="pi-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></symbol><symbol id="pi-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20.4v-1.6A5 5 0 0 1 7.6 13.8h2.8a5 5 0 0 1 5 5v1.6"/><path d="M16.4 4.9a3.4 3.4 0 0 1 0 6.4"/><path d="M17.4 14.2a5 5 0 0 1 4 4.9v1.3"/></symbol></svg>
+diff --git a/comments.html b/comments.html
+index d9f08ad..9533df5 100644
+--- a/comments.html
++++ b/comments.html
+@@ -179,6 +179,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol><symbol id="pt-ico-message-square" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></symbol><symbol id="pt-ico-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/> <path d="M9 18h6"/> <path d="M10 22h4"/></symbol><symbol id="pt-ico-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956" /> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> <path d="m6.18 5.276 3.1 3.899" /></symbol><symbol id="pt-ico-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol><symbol id="pt-ico-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol><symbol id="pt-ico-reply" viewBox="0 0 24 24"><polyline points="9 17 4 12 9 7"/> <path d="M20 18v-2a4 4 0 0 0-4-4H4"/></symbol><symbol id="pt-ico-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/> <path d="m21.854 2.147-10.94 10.939"/></symbol><symbol id="pt-ico-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/> <path d="m9 12 2 2 4-4"/></symbol><symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /> <path d="M5 21h14" /></symbol><symbol id="pt-ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol></svg>
+diff --git a/community-quizzes.html b/community-quizzes.html
+index 3fc52d0..d1416bf 100644
+--- a/community-quizzes.html
++++ b/community-quizzes.html
+@@ -66,6 +66,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <div class="pt-topbar">
+diff --git a/daily-quests.html b/daily-quests.html
+index d0339d9..4479725 100644
+--- a/daily-quests.html
++++ b/daily-quests.html
+@@ -194,6 +194,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+diff --git a/detective.html b/detective.html
+index ad3dd2b..9aeb8ac 100644
+--- a/detective.html
++++ b/detective.html
+@@ -582,6 +582,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div class="pt-surface" id="app" data-theme="dark">
+diff --git a/escape-room.html b/escape-room.html
+index fd66544..e292941 100644
+--- a/escape-room.html
++++ b/escape-room.html
+@@ -149,6 +149,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false">
+diff --git a/imposter.html b/imposter.html
+index 220f17c..4e461d7 100644
+--- a/imposter.html
++++ b/imposter.html
+@@ -542,6 +542,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-arrow-left" viewBox="0 0 24 24"><path d="M19.4 12H5.2"/><path d="m10.8 6.4-5.6 5.6 5.6 5.6"/></symbol><symbol id="pi-ballot" viewBox="0 0 24 24"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></symbol><symbol id="pi-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-detective" viewBox="0 0 24 24"><path d="M3.4 17.6h17.2"/><path d="M6.6 17.6c-.6-3.4-.2-5.7 1.1-7.4h8.6c1.3 1.7 1.7 4 1.1 7.4"/><path d="M9.4 10.2V7.4A1.4 1.4 0 0 1 10.8 6h2.4a1.4 1.4 0 0 1 1.4 1.4v2.8"/></symbol><symbol id="pi-door" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z"/><circle cx="15.2" cy="12" r="1"/></symbol><symbol id="pi-film" viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></symbol><symbol id="pi-flag" viewBox="0 0 24 24"><path d="M5.4 21V3.4"/><path d="M5.4 4h12.4v8H5.4z"/><path d="M11.6 4v8"/><path d="M5.4 8h12.4"/></symbol><symbol id="pi-gamepad" viewBox="0 0 24 24"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></symbol><symbol id="pi-hourglass" viewBox="0 0 24 24"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></symbol><symbol id="pi-refresh" viewBox="0 0 24 24"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.4 4.2v4.6h-4.6"/></symbol><symbol id="pi-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></symbol><symbol id="pi-send" viewBox="0 0 24 24"><path d="M20.6 3.4 3.6 10.2l7 2.9 2.9 7z"/><path d="M20.6 3.4 10.6 13.1"/></symbol><symbol id="pi-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.2a4.4 4.4 0 0 0 6.8 0"/><circle cx="9.3" cy="9.8" r="0.9"/><circle cx="14.7" cy="9.8" r="0.9"/></symbol><symbol id="pi-mic" viewBox="0 0 24 24"><rect x="9.2" y="3" width="5.6" height="10.6" rx="2.8"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0"/><path d="M12 17.6V21"/></symbol><symbol id="pi-check" viewBox="0 0 24 24"><path d="m5 12.4 4.6 4.6L19 6.6"/></symbol><symbol id="pi-users" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.4"/><path d="M2.9 19.8c0-3.3 2.7-5.5 6.1-5.5s6.1 2.2 6.1 5.5"/><path d="M16.4 5.6a3.2 3.2 0 0 1 0 6"/><path d="M18.2 14.8c1.9.8 3 2.5 3 4.6"/></symbol></svg>
+diff --git a/inbox.html b/inbox.html
+index d988adb..2134689 100644
+--- a/inbox.html
++++ b/inbox.html
+@@ -121,6 +121,8 @@
+ <link rel="stylesheet" href="assets/ui/community.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol><symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="pt-ico-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol><symbol id="pt-ico-user-plus" viewBox="0 0 24 24"><path d="M2 21a8 8 0 0 1 13.292-6"/> <circle cx="10" cy="8" r="5"/> <path d="M19 16v6"/> <path d="M22 19h-6"/></symbol><symbol id="pt-ico-swords" viewBox="0 0 24 24"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></symbol><symbol id="pt-ico-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /> <path d="M5 21h14" /></symbol><symbol id="pt-ico-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol><symbol id="pt-ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol><symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="pt-ico-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/> <path d="m21.854 2.147-10.94 10.939"/></symbol><symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <polyline points="12 6 12 12 16 14"/></symbol></svg>
+@@ -194,6 +196,8 @@
+     <h2 class="pt-sub-head" id="myReqTitle">طلباتك السابقة</h2>
+     <div class="pt-list" id="myReqsList"></div>
+   </section>
++        <!-- Christmas World: this system mounts here while its flag is on -->
++        <section class="xm-slot" data-xm-mount="christmas-mail"></section>
+       </main>
+     </div>
+   </div>
+diff --git a/index.html b/index.html
+index 7d6c05c..b18cb32 100644
+--- a/index.html
++++ b/index.html
+@@ -457,6 +457,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="is-guest pt-auth-view">
+ <!-- First paint: the homepage shows a skeleton until the auth check resolves. -->
+@@ -1823,6 +1825,13 @@
+ <script type="module" src="theme-engine.js"></script>
+ <script type="module" src="geo-detect.js"></script>
+ <script src="assets/ui/pt-notif.js" defer></script>
++  <!-- Christmas World: the home-page systems mount here while their flags are on -->
++  <div id="xmHomeSlots" class="xm-home-slots">
++    <section class="xm-slot" data-xm-mount="christmas-objects"></section>
++    <section class="xm-slot" data-xm-mount="christmas-radio"></section>
++    <section class="xm-slot" data-xm-mount="christmas-events"></section>
++    <section class="xm-slot" data-xm-mount="christmas-archive"></section>
++  </div>
+   <script src="pwa-manager.js" defer></script>
+ <script type="module">
+     import { listenToWorldBoss } from './world_boss.js';
+diff --git a/inventory.html b/inventory.html
+index dde8531..4c83423 100644
+--- a/inventory.html
++++ b/inventory.html
+@@ -16,6 +16,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div class="pt-surface" data-theme="dark">
+diff --git a/leaderboard.html b/leaderboard.html
+index e2e7807..1f088b9 100644
+--- a/leaderboard.html
++++ b/leaderboard.html
+@@ -493,6 +493,8 @@ button{font-family:inherit}
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div class="pt-surface lb-bg" aria-hidden="true"></div>
+@@ -601,6 +603,10 @@ button{font-family:inherit}
+       <section class="lb-view" id="viewSpeed">
+         <div id="speedBody"></div>
+       </section>
++        <!-- Christmas World: this system mounts here while its flag is on -->
++        <section class="xm-slot" data-xm-mount="christmas-factions"></section>
++        <!-- Christmas World: this system mounts here while its flag is on -->
++        <section class="xm-slot" data-xm-mount="christmas-leaderboard"></section>
+     </main>
+   </div>
+ </div>
+diff --git a/library.html b/library.html
+index ec9a553..763bb85 100644
+--- a/library.html
++++ b/library.html
+@@ -49,6 +49,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-check" viewBox="0 0 24 24"><path d="M20 6.5 9.2 17.3 4 12.1"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-dice" viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor" stroke="none"/></symbol><symbol id="pi-flame" viewBox="0 0 24 24"><path d="M12 3c3.2 4 5.6 6.2 5.6 9.7A5.6 5.6 0 0 1 6.4 12.7C6.4 9.6 8 7.6 9.4 5.6c.4 2 1.4 3 2.5 3.6.7-2 .4-4.1.1-6.2z"/></symbol><symbol id="pi-play" viewBox="0 0 24 24"><path d="M8 5.2 18.6 12 8 18.8z"/></symbol></svg>
+diff --git a/live-auction.html b/live-auction.html
+index 09f955f..bddc03c 100644
+--- a/live-auction.html
++++ b/live-auction.html
+@@ -49,6 +49,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-surface la-body">
+ <div class="la-shell la">
+diff --git a/market.html b/market.html
+index 91fb28e..4c0d70e 100644
+--- a/market.html
++++ b/market.html
+@@ -180,6 +180,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+diff --git a/messages.html b/messages.html
+index 4412124..05f0bea 100644
+--- a/messages.html
++++ b/messages.html
+@@ -37,6 +37,8 @@
+ </script>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="msg-page" data-theme="dark">
+ 
+diff --git a/movie-analyzer.html b/movie-analyzer.html
+index 7d45b54..2192534 100644
+--- a/movie-analyzer.html
++++ b/movie-analyzer.html
+@@ -24,6 +24,8 @@
+ <script src="assets/ui/movie-analyzer/mode-boot.js"></script>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="ma-body">
+ 
+diff --git a/movie-genie.html b/movie-genie.html
+index c688553..63e615e 100644
+--- a/movie-genie.html
++++ b/movie-genie.html
+@@ -140,6 +140,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+diff --git a/mystery-quiz.html b/mystery-quiz.html
+index edf04f8..85406f4 100644
+--- a/mystery-quiz.html
++++ b/mystery-quiz.html
+@@ -141,6 +141,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false">
+diff --git a/notifications.html b/notifications.html
+index e2f1cd4..345f5fa 100644
+--- a/notifications.html
++++ b/notifications.html
+@@ -117,6 +117,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol><symbol id="pt-ico-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="pt-ico-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol><symbol id="pt-ico-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="pt-ico-gavel" viewBox="0 0 24 24"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" /> <path d="m16 16 6-6" /> <path d="m21.5 10.5-8-8" /> <path d="m8 8 6-6" /> <path d="m8.5 7.5 8 8" /></symbol><symbol id="pt-ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="pt-ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <polyline points="12 6 12 12 16 14"/></symbol><symbol id="pt-ico-trash" viewBox="0 0 24 24"><path d="M3 6h18"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/> <line x1="10" x2="10" y1="11" y2="17"/> <line x1="14" x2="14" y1="11" y2="17"/></symbol><symbol id="pt-ico-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="pt-ico-user-plus" viewBox="0 0 24 24"><path d="M2 21a8 8 0 0 1 13.292-6"/> <circle cx="10" cy="8" r="5"/> <path d="M19 16v6"/> <path d="M22 19h-6"/></symbol><symbol id="pt-ico-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol></svg>
+diff --git a/play-community-quiz.html b/play-community-quiz.html
+index 37710cf..22bc1f0 100644
+--- a/play-community-quiz.html
++++ b/play-community-quiz.html
+@@ -66,6 +66,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <div class="pt-topbar">
+diff --git a/player-dna.html b/player-dna.html
+index 53d4d05..3047cb8 100644
+--- a/player-dna.html
++++ b/player-dna.html
+@@ -82,6 +82,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+diff --git a/preview-community-quiz.html b/preview-community-quiz.html
+index a8e9a49..20af46b 100644
+--- a/preview-community-quiz.html
++++ b/preview-community-quiz.html
+@@ -210,6 +210,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+diff --git a/profile.html b/profile.html
+index ed6d47d..2b73e3a 100644
+--- a/profile.html
++++ b/profile.html
+@@ -26,6 +26,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div class="pt-surface" data-theme="dark">
+@@ -546,6 +548,8 @@ const safe = p => p.catch(() => null);
+ })();
+ setInterval(renderBoxButton, 30000);
+ </script>
++        <!-- Christmas World: this system mounts here while its flag is on -->
++        <section class="xm-slot" data-xm-mount="christmas-identity"></section>
+ <script src="pwa-manager.js" defer></script>
+   <script src="assets/ui/pt-gems.js" defer></script>
+ </body>
+diff --git a/promo-generator.html b/promo-generator.html
+index faf3be2..b5d1da6 100644
+--- a/promo-generator.html
++++ b/promo-generator.html
+@@ -104,6 +104,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+diff --git a/quiz-builder.html b/quiz-builder.html
+index e7852ee..a4784bd 100644
+--- a/quiz-builder.html
++++ b/quiz-builder.html
+@@ -42,6 +42,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+ <div class="pt-surface qb-surface" id="qbSurface">
+diff --git a/quiz.html b/quiz.html
+index 3a8a191..9b680e6 100644
+--- a/quiz.html
++++ b/quiz.html
+@@ -79,6 +79,8 @@
+ <link rel="stylesheet" href="quiz-play.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+   <script src="assets/character-perks.js"></script>
+ </head>
+ <body>
+diff --git a/quizzes.html b/quizzes.html
+index 8a84da6..67e65fa 100644
+--- a/quizzes.html
++++ b/quizzes.html
+@@ -63,6 +63,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body>
+   <div class="pt-jump">
+diff --git a/restricted.html b/restricted.html
+index 4afda3b..be7241c 100644
+--- a/restricted.html
++++ b/restricted.html
+@@ -112,6 +112,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+diff --git a/rooms.html b/rooms.html
+index ba1e8ad..e7953f6 100644
+--- a/rooms.html
++++ b/rooms.html
+@@ -200,6 +200,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="ptb-page">
+ 
+diff --git a/search.html b/search.html
+index 717727e..d19ceb7 100644
+--- a/search.html
++++ b/search.html
+@@ -105,6 +105,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pt-ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/> <circle cx="12" cy="12" r="4"/></symbol><symbol id="pt-ico-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="m12 5 7 7-7 7"/></symbol><symbol id="pt-ico-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="pt-ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="pt-ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="pt-ico-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956" /> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> <path d="m6.18 5.276 3.1 3.899" /></symbol><symbol id="pt-ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></symbol><symbol id="pt-ico-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol></svg>
+diff --git a/season-pass.html b/season-pass.html
+index 6d59c0e..ef83316 100644
+--- a/season-pass.html
++++ b/season-pass.html
+@@ -573,6 +573,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-surface sp">
+ 
+diff --git a/shop.html b/shop.html
+index 783c83e..f21c74e 100644
+--- a/shop.html
++++ b/shop.html
+@@ -44,6 +44,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="shop-body">
+ <div class="pt-surface">
+@@ -195,6 +197,9 @@
+     </div>
+ 
+     <div class="shop-grid" id="shopGrid" aria-live="polite"></div>
++        <!-- Christmas World: this system mounts here while its flag is on -->
++        <section class="xm-slot" data-xm-mount="christmas-gifts"></section>
++
+     <div class="shop-empty" id="shopEmpty">
+       <img src="assets/shop/a-box-silver.png" alt="">
+       <span>مفيش حاجة بالاسم ده. جرّب كلمة تانية.</span>
+diff --git a/spot-the-lie.html b/spot-the-lie.html
+index fcedf98..6e3a369 100644
+--- a/spot-the-lie.html
++++ b/spot-the-lie.html
+@@ -125,6 +125,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-arrow-left" viewBox="0 0 24 24"><path d="M19.4 12H5.2"/><path d="m10.8 6.4-5.6 5.6 5.6 5.6"/></symbol><symbol id="pi-ballot" viewBox="0 0 24 24"><path d="M3.5 11.5h17v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8.5 11.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v5.5"/><path d="m9.6 7.4 1.5 1.5 2.8-2.8"/></symbol><symbol id="pi-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></symbol><symbol id="pi-check" viewBox="0 0 24 24"><path d="M20 6.5 9.2 17.3 4 12.1"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-door" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z"/><circle cx="15.2" cy="12" r="1"/></symbol><symbol id="pi-flag" viewBox="0 0 24 24"><path d="M5.4 21V3.4"/><path d="M5.4 4h12.4v8H5.4z"/><path d="M11.6 4v8"/><path d="M5.4 8h12.4"/></symbol><symbol id="pi-gamepad" viewBox="0 0 24 24"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 6a3 3 0 0 1-5.3 2.4l-1.2-1.5H8.6l-1.2 1.5a3 3 0 0 1-5.3-2.4l1-6a4.5 4.5 0 0 1 4.4-3.6z"/><path d="M8 11v3.2"/><path d="M6.4 12.6h3.2"/><circle cx="15.6" cy="11.8" r="1"/><circle cx="17.6" cy="14" r="1"/></symbol><symbol id="pi-ghost" viewBox="0 0 24 24"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="pi-hourglass" viewBox="0 0 24 24"><path d="M6.8 3h10.4"/><path d="M6.8 21h10.4"/><path d="M7.6 3c0 4.2 4.4 5.6 4.4 9s-4.4 4.8-4.4 9"/><path d="M16.4 3c0 4.2-4.4 5.6-4.4 9s4.4 4.8 4.4 9"/></symbol><symbol id="pi-lock" viewBox="0 0 24 24"><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6"/><path d="M8.2 10.4V7.4a3.8 3.8 0 0 1 7.6 0v3"/></symbol><symbol id="pi-pen" viewBox="0 0 24 24"><path d="M4 20.2h4L20.2 8l-4-4L4 16.2z"/><path d="m14 6.2 4 4"/></symbol><symbol id="pi-play" viewBox="0 0 24 24"><path d="M8 5.2 18.6 12 8 18.8z"/></symbol><symbol id="pi-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.6 15.6 4.6 4.6"/></symbol><symbol id="pi-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.8"/><path d="M9.6 2.6h4.8"/><path d="M12 2.6v2.4"/><path d="m17.9 7.2 1.5-1.5"/></symbol><symbol id="pi-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.9"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol><symbol id="pi-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol></svg>
+diff --git a/story.html b/story.html
+index 5bd1436..40faa23 100644
+--- a/story.html
++++ b/story.html
+@@ -127,6 +127,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg class="pt-sprite" aria-hidden="true" focusable="false">
+diff --git a/teams.html b/teams.html
+index 120081c..060a42b 100644
+--- a/teams.html
++++ b/teams.html
+@@ -213,6 +213,8 @@
+ <link rel="stylesheet" href="assets/ui/community.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+diff --git a/turn-battle.html b/turn-battle.html
+index 74a5741..eee1117 100644
+--- a/turn-battle.html
++++ b/turn-battle.html
+@@ -501,6 +501,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="ptb-page">
+ 
+diff --git a/users.html b/users.html
+index eabe910..4c14254 100644
+--- a/users.html
++++ b/users.html
+@@ -39,6 +39,8 @@
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="ud-page">
+ 
+diff --git a/wheel.html b/wheel.html
+index 9ecebbf..e2b4f16 100644
+--- a/wheel.html
++++ b/wheel.html
+@@ -92,6 +92,8 @@
+ </style>
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="pt-section-page">
+ <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+diff --git a/world-map.html b/world-map.html
+index dd62c5e..e16f507 100644
+--- a/world-map.html
++++ b/world-map.html
+@@ -663,6 +663,8 @@ html[data-theme="light"] body.wm {
+   <link rel="stylesheet" href="assets/ui/pt-gems.css">
+ <link rel="stylesheet" href="assets/ui/pt-season.css">
+ <script src="assets/ui/pt-season.js" defer></script>
++<script src="assets/christmas/config.js" defer></script>
++<script src="assets/christmas/christmas.js" defer></script>
+ </head>
+ <body class="wm">
+ 
+-- 
+2.34.1
+
