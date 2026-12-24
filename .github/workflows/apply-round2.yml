@@ -1,0 +1,27 @@
+name: Apply round 2 fixes
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-round2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply round 2
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          test -f fixes-round2.mbox || { echo "fixes-round2.mbox missing at repo root"; exit 1; }
+          git am --keep-cr --3way fixes-round2.mbox
+          git log --oneline -18
+          git push origin HEAD:main
