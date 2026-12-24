@@ -160,6 +160,11 @@
   .dq-tips li { display: flex; gap: 8px; color: var(--pt-muted); font-size: 12px; line-height: 1.7; }
   .dq-tips li::before { content: ''; flex: 0 0 auto; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: rgba(167, 139, 250, 0.75); }
 
+  /* the notification toast (notifications.js) is fixed 20px from the top, which
+     puts it straight over this page's Back to home button on a phone; it starts
+     below the header instead */
+  #nf-toast-container { top: 84px !important; }
+  @media (min-width: 561px) { #nf-toast-container { top: 78px !important; } }
   .dq-toast { position: fixed; inset-inline: 0; bottom: 22px; z-index: 999; display: flex; justify-content: center; pointer-events: none; }
   .dq-toast span {
     padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(167, 139, 250, 0.4);
@@ -427,6 +432,20 @@
   };
   const t = () => T[currentLang] || T.ar;
 
+  /* the streak count and its unit are one phrase, so the unit is chosen from the
+     number: 1 يوم / 1 day, 2 يومين, 3-10 أيام, 11+ يوم */
+  function dayWord(n) {
+    n = Math.max(0, Number(n) || 0);
+    if (currentLang === 'en') return n === 1 ? 'day' : 'days';
+    if (n === 1) return 'يوم';
+    if (n === 2) return 'يومين';
+    return (n >= 3 && n <= 10) ? 'أيام' : 'يوم';
+  }
+  function paintStreak() {
+    el('streakCount').textContent = currentStreak;
+    el('daysLbl').textContent = dayWord(currentStreak);
+  }
+
   /* أيقونة لكل مهمة بدل الإيموجي اللي جاي من ملف المهام */
   const QUEST_ICONS = {
     play_3: 'pt-ico-gamepad', unique_quizzes_3: 'pt-ico-layers', speedrun_2: 'pt-ico-zap',
@@ -634,7 +653,6 @@
     el('heroTitle').textContent = tr.heroTitle;
     el('heroDesc').textContent = tr.heroDesc;
     el('streakLabel').textContent = tr.streakLabel;
-    el('daysLbl').textContent = tr.days;
     el('dailyResetLabel').textContent = tr.dailyResetLabel;
     el('weeklyResetLabel').textContent = tr.weeklyResetLabel;
     el('statClaimedTodayLbl').textContent = tr.statClaimedToday;
@@ -650,7 +668,7 @@
     el('tipsTitle').textContent = tr.tipsTitle;
     el('tipsList').innerHTML = tr.tips.map(function (tip) { return '<li>' + tip + '</li>'; }).join('');
     el('refreshBtn').title = tr.refresh;
-    el('streakCount').textContent = currentStreak;
+    paintStreak();
     renderDaily();
     renderWeekly();
     renderMilestones();
@@ -694,7 +712,7 @@
       currentDaily = res.quests || {};
       currentStreak = res.streak || 0;
       if (currentStreak > currentBestStreak) currentBestStreak = currentStreak;
-      el('streakCount').textContent = currentStreak;
+      paintStreak();
       renderDaily();
       renderMilestones();
       updateStats();
@@ -730,7 +748,7 @@
         currentDaily = data.quests;
         currentStreak = data.streak || 0;
         if (currentStreak > currentBestStreak) currentBestStreak = currentStreak;
-        el('streakCount').textContent = currentStreak;
+        paintStreak();
         renderDaily();
         renderMilestones();
         updateStats();

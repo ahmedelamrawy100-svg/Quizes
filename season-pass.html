@@ -105,13 +105,18 @@
 
   .sp-cur {
     display: flex; align-items: center; gap: 7px;
-    height: 38px; padding: 0 11px 0 6px; border-radius: 11px;
+    /* min-height, not height: the number sits over its label inside the pill, and
+       a fixed height let the label hang out under the bottom border once the
+       phone stylesheet shrank everything */
+    min-height: 38px; padding: 4px 11px 4px 6px; border-radius: 11px;
+    box-sizing: border-box;
     background: rgba(255, 255, 255, 0.05); border: 1px solid var(--pt-line);
   }
   [data-theme="light"] .sp-cur { background: #fff; }
   .sp-cur img { width: 22px; height: 22px; }
   .sp-cur b { font: 900 13px/1 var(--pt-font-head); font-variant-numeric: tabular-nums; }
-  .sp-cur small { display: block; margin-top: 3px; font: 800 8.5px/1 var(--pt-font-head); color: var(--pt-muted); }
+  .sp-cur b, .sp-cur small { white-space: nowrap; }
+  .sp-cur small { display: block; margin-top: 3px; font: 800 8.5px/1.2 var(--pt-font-head); color: var(--pt-muted); }
   .sp-plus {
     width: 24px; height: 24px; border: 0; border-radius: 7px; padding: 0; cursor: pointer;
     background: linear-gradient(180deg, #FFE0A0, #E39B12); display: grid; place-items: center;
@@ -545,7 +550,7 @@
     .sp-top { padding: 6px 10px; gap: 6px; }
     .sp-brand img { width: 32px; height: 32px; }
     .sp-brand b { font-size: 16px; }
-    .sp-cur { height: 32px; padding: 0 8px 0 5px; }
+    .sp-cur { min-height: 32px; padding: 3px 8px 3px 5px; }
     .sp-cur b { font-size: 11.5px; }
     .sp-cur small { font-size: 8px; }
     .sp-vip { height: 32px; padding: 0 8px 0 4px; }
@@ -1214,7 +1219,9 @@ function itemHtml(it, wide) {
   return '<article class="sp-item' + (wide ? ' wide' : '') + (featured ? ' is-featured' : '') + '">' +
     '<div class="sp-item-txt">' +
       '<h3 class="sp-item-name">' + esc(en ? it.en : it.ar) + '</h3>' +
-      '<p class="sp-item-en">' + esc(en ? it.ar : it.en) + '</p>' +
+      /* the second line is the other-language name; on an English page an Arabic
+         line is the leak that was measured, so English mode leaves it out */
+      (en ? '' : '<p class="sp-item-en">' + esc(it.en) + '</p>') +
       '<p class="sp-item-desc">' + esc(en ? it.de : it.da) + '</p>' +
     '</div>' +
     '<img class="sp-item-art" src="assets/ui/sp-ic-' + it.art + '.png" alt="" width="58" height="58" loading="lazy">' +
@@ -1320,7 +1327,7 @@ function openBuy(id) {
       '<button class="sp-buy is-owned" type="button" data-close style="background:rgba(255,255,255,.06);color:var(--pt-ink);box-shadow:none">' + t('cancel') + '</button>' +
       '<button class="sp-buy" type="button" data-confirm-buy="' + it.id + '">' + t('confirmBtn') + '</button>' +
     '</div>';
-  openSheet(t('confirmTitle'), en ? it.ar : it.en, body);
+  openSheet(t('confirmTitle'), en ? '' : it.en, body);
 }
 
 async function doBuy(it) {
@@ -1453,6 +1460,7 @@ function applyTheme() {
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'en' ? 'ltr' : 'rtl';
+  document.title = state.lang === 'en' ? 'Season Pass - Boss Rush' : 'تذكرة الموسم - Boss Rush';
   try { localStorage.setItem('lang', state.lang); } catch (e) {}
 }
 function renderAll() { renderTop(); renderPass(); renderShop(); }

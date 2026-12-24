@@ -8,7 +8,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/Quizes/icons/apple-touch-icon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>كويز تعاوني - Boss Rush</title>
+<title data-ar="كويز تعاوني - Boss Rush" data-en="Co-op quiz - Boss Rush">كويز تعاوني - Boss Rush</title>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Boss Rush">
   <meta property="og:title" content="Co-op · Boss Rush">
@@ -243,6 +243,7 @@
       b.setAttribute('title', lang === 'en' ? 'Switch language' : 'تبديل اللغة');
     });
     try { localStorage.setItem(KEY, lang); } catch (e) {}
+    document.title = lang === 'en' ? 'Co-op quiz - Boss Rush' : 'كويز تعاوني - Boss Rush';
     document.dispatchEvent(new CustomEvent('pt-lang-change', { detail: { lang: lang } }));
   }
   window.PTLang = { current: current, get: current, apply: apply,
@@ -258,6 +259,7 @@
 })();
 </script>
 <script src="questions.js"></script>
+<script src="assets/data/quiz-catalog.js"></script>
 <script type="module">
 import { db, ref, get, set, update, onValue, remove } from './firebase-shared.js';
 
@@ -279,6 +281,26 @@ const quizNames = {
  meratywzegty: 'مراتي وزوجتي', nadielregal: 'نادي الرجال', elaref: 'العارف',
  elmamar: 'الممر', ahmedwaahmed: 'أحمد وأحمد', bahebak: 'بحبك', fasel: 'فاصل',
  akhyfok: 'أخي فوق الشجرة', restart: 'ريستارت', tag: 'تاج'
+};
+
+/* the site's one quiz list (assets/data/quiz-catalog.js) carries an English name
+   for every quiz, so the picker can read English in English mode instead of
+   listing Arabic names on an English page */
+const CATALOG = {};
+(window.PT_QUIZ_CATALOG || []).forEach(q => { if (q && q.key) CATALOG[String(q.key).toLowerCase()] = q; });
+const quizLabel = (k) => {
+  const c = CATALOG[String(k).toLowerCase()];
+  if (c) return isEn() ? (c.en || c.ar || k) : (c.ar || c.en || k);
+  return quizNames[k] || k;
+};
+const fillQuizSelect = () => {
+  const select = $('coopQuizSelect');
+  if (!select) return;
+  if (typeof allQuizzesData !== 'undefined' && allQuizzesData) {
+    select.innerHTML = Object.keys(allQuizzesData).map(k => `<option value="${k}">${esc(quizLabel(k))}</option>`).join('');
+  } else {
+    select.innerHTML = '<option value="">' + esc(T('خطأ في تحميل الكويزات', 'Could not load the quizzes')) + '</option>';
+  }
 };
 
 const ICO = (n) => '<svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#pi-' + n + '"/></svg>';
@@ -321,12 +343,7 @@ function buildQuestionPool(quizKey) {
 }
 
 window.addEventListener('load', () => {
-  const select = $('coopQuizSelect');
-  if (typeof allQuizzesData !== 'undefined' && allQuizzesData) {
-    select.innerHTML = Object.keys(allQuizzesData).map(k => `<option value="${k}">${quizNames[k] || k}</option>`).join('');
-  } else {
-    select.innerHTML = '<option value="">' + esc(T('خطأ في تحميل الكويزات', 'Could not load the quizzes')) + '</option>';
-  }
+  fillQuizSelect();
   const nameInput = $('playerName');
   if (nameInput) nameInput.value = localStorage.getItem('coop_playerName') || localStorage.getItem('loggedInUser') || '';
   paintShare();
@@ -410,6 +427,7 @@ function listen() {
    drawn from room state, so a re-render is all it takes. The options grid is
    rebuilt by clearing its question stamp first. */
 document.addEventListener('pt-lang-change', () => {
+  fillQuizSelect();
   if (!roomData) return;
   if (roomData.status === 'waiting') renderWaiting();
   else if (roomData.status === 'playing') {

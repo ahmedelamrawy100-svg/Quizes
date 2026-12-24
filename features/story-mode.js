@@ -22,7 +22,7 @@ export const STORY_CHAPTERS = [
       { quizKey: 'TheNun', part: 'part1', file: 'The Nun Quiz.html', title: 'The Nun (2018)', target: 5 },
       { quizKey: 'FNAF', part: 'part1', file: 'FNAF Quiz.html', title: 'FNAF (2023)', target: 6 }
     ],
-    reward: { coins: 2000, xp: 500, badge: '🎃 Horror Hero' }
+    reward: { coins: 2000, xp: 500, badge: '🎃 Horror Hero', badgeAr: 'بطل الرعب' }
   },
   {
     id: 'ch2_action',
@@ -37,7 +37,7 @@ export const STORY_CHAPTERS = [
       { quizKey: 'venom', part: 'part1', file: 'Venom Quiz.html', title: 'Venom (2018)', target: 6 },
       { quizKey: 'SquidGame', part: 'part1', file: 'Squid Game Quiz.html', title: 'Squid Game (2021)', target: 6 }
     ],
-    reward: { coins: 2500, xp: 600, badge: '💥 Action Hero' }
+    reward: { coins: 2500, xp: 600, badge: '💥 Action Hero', badgeAr: 'بطل الأكشن' }
   },
   {
     id: 'ch3_egyptian',
@@ -52,7 +52,7 @@ export const STORY_CHAPTERS = [
       { quizKey: 'beitelruby', part: 'all', file: 'Beit El Ruby Quiz.html', title: 'Beit El Ruby', target: 5 },
       { quizKey: 'ahmedwaahmed', part: 'all', file: 'Ahmed Wa Ahmed Quiz.html', title: 'Ahmed Wa Ahmed', target: 5 }
     ],
-    reward: { coins: 2000, xp: 500, badge: '🇪🇬 Comedy Hero' }
+    reward: { coins: 2000, xp: 500, badge: '🇪🇬 Comedy Hero', badgeAr: 'بطل الكوميدي' }
   },
   {
     id: 'ch4_mystery',
@@ -66,7 +66,7 @@ export const STORY_CHAPTERS = [
       { quizKey: 'knivesout', part: 'part1', file: 'Knives Out Quiz.html', title: 'Knives Out', target: 5 },
       { quizKey: 'blueelephant', part: 'part1', file: 'The Blue Elephant Quiz.html', title: 'The Blue Elephant', target: 6 }
     ],
-    reward: { coins: 3000, xp: 700, badge: '🕵️ Mystery Hero' }
+    reward: { coins: 3000, xp: 700, badge: '🕵️ Mystery Hero', badgeAr: 'بطل الغموض' }
   },
   {
     id: 'ch5_scifi',
@@ -79,7 +79,7 @@ export const STORY_CHAPTERS = [
       { quizKey: 'avatar', part: 'part1', file: 'Avatar Quiz.html', title: 'Avatar (2009)', target: 5 },
       { quizKey: 'mazerunner', part: 'part1', file: 'Maze Runner Quiz.html', title: 'The Maze Runner', target: 6 }
     ],
-    reward: { coins: 1500, xp: 400, badge: '🚀 Sci-Fi Hero' }
+    reward: { coins: 1500, xp: 400, badge: '🚀 Sci-Fi Hero', badgeAr: 'بطل الخيال العلمي' }
   }
 ];
 

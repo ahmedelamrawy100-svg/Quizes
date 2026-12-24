@@ -10,8 +10,8 @@
   var guest = !me || me === 'زائر' || me === 'unknown';
 
   var L = {
-    ar: { home: 'رجوع للرئيسية', level: 'المستوى', coins: 'كوينز', friends: 'أصدقاء', me: 'أنت', guest: 'زائر', signin: 'سجّل دخولك', theme: 'الوضع', lang: 'EN' },
-    en: { home: 'Back to home', level: 'Level', coins: 'Coins', friends: 'Friends', me: 'You', guest: 'Guest', signin: 'Sign in', theme: 'Theme', lang: 'ع' }
+    ar: { home: 'رجوع للرئيسية', level: 'المستوى', coins: 'كوينز', friends: 'أصدقاء', me: 'أنت', guest: 'زائر', signin: 'سجّل دخولك', theme: 'الوضع', lang: 'EN', sub: 'المجتمع والصندوق' },
+    en: { home: 'Back to home', level: 'Level', coins: 'Coins', friends: 'Friends', me: 'You', guest: 'Guest', signin: 'Sign in', theme: 'Theme', lang: 'ع', sub: 'Community & Inbox' }
   };
   function lang() { return localStorage.getItem('lang') === 'en' ? 'en' : 'ar'; }
   function t(k) { return (L[lang()] || L.ar)[k]; }
@@ -63,7 +63,7 @@
     bar.innerHTML =
       '<a class="cm-brand" href="index.html" title="' + t('home') + '">' +
         '<img src="pic/Logo.png" alt="">' +
-        '<span><b>Boss Rush</b><small>Community &amp; Inbox</small></span>' +
+        '<span><b>Boss Rush</b><small>' + t('sub') + '</small></span>' +
       '</a>' +
       /* a guest has no level, coins or friends: the stat row would be three zeros
          standing in for a record that does not exist, so it is not drawn at all */

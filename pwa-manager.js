@@ -473,6 +473,10 @@
   // ═══════════════════════════════════════════════════════════════════
   function updateOnlineStatus() {
     const isOnline = navigator.onLine;
+    /* the pill is read, so it is read in the language the page is in: it used to
+       say "متصل بالإنترنت" on an English page */
+    let en = false;
+    try { en = localStorage.getItem('lang') === 'en'; } catch (e) {}
     
     let indicator = document.getElementById('pwa-online-indicator');
     if (!indicator) {
@@ -510,7 +514,7 @@
       indicator.style.background = 'linear-gradient(135deg, #10b981, #059669)';
       indicator.style.color = '#fff';
       indicator.style.border = '2px solid #fff';
-      indicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> متصل بالإنترنت';
+      indicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> ' + (en ? 'Online' : 'متصل بالإنترنت');
       indicator.style.display = 'block';
       setTimeout(() => indicator.style.display = 'none', 2500);
       
@@ -520,7 +524,7 @@
       indicator.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
       indicator.style.color = '#000';
       indicator.style.border = '2px solid #fff';
-      indicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M10.6 6.2a2 2 0 0 1 3.2 0l1.4 1.6a2 2 0 0 0 1.6.7l2.2-.2a1.6 1.6 0 0 1 1.6 1.9l-.3 1.6a2 2 0 0 1-2.2 1.6"/><path d="M6.4 6.6a2 2 0 0 0-.6 2.6l1 1.6a2 2 0 0 1-.2 2.3l-1.4 1.5a1.6 1.6 0 0 0 .5 2.4l1.4.8a2 2 0 0 0 2.4-.6"/><path d="m3 3 18 18"/></svg> أوفلاين — الكويزات شغالة';
+      indicator.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M10.6 6.2a2 2 0 0 1 3.2 0l1.4 1.6a2 2 0 0 0 1.6.7l2.2-.2a1.6 1.6 0 0 1 1.6 1.9l-.3 1.6a2 2 0 0 1-2.2 1.6"/><path d="M6.4 6.6a2 2 0 0 0-.6 2.6l1 1.6a2 2 0 0 1-.2 2.3l-1.4 1.5a1.6 1.6 0 0 0 .5 2.4l1.4.8a2 2 0 0 0 2.4-.6"/><path d="m3 3 18 18"/></svg> ' + (en ? 'Offline — quizzes still work' : 'أوفلاين — الكويزات شغالة');
       indicator.style.display = 'block';
       // متخفيهاش لما يبقى أوفلاين
     }

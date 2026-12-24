@@ -157,6 +157,7 @@ function applyLang() {
   lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar';
   document.documentElement.setAttribute('lang', lang);
   document.documentElement.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+  document.title = lang === 'en' ? 'Shop - Boss Rush' : 'المتجر - Boss Rush';
   document.querySelectorAll('[data-ar]').forEach((el) => {
     const v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = v;

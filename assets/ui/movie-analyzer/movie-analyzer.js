@@ -64,8 +64,6 @@
       'genres.label': 'التصنيفات',
       'g1': 'أفلام تاريخية', 'g2': 'خيال علمي', 'g3': 'إثارة وغموض',
       'g4': 'السينما المصرية', 'g5': 'عصف ذهني', 'g6': 'نهاية صادمة',
-      'g1x': 'Historical', 'g2x': 'Sci-Fi', 'g3x': 'Thriller',
-      'g4x': 'Egyptian Cinema', 'g5x': 'Mind-Bending', 'g6x': 'Plot Twist Ending',
       'films.title': 'أحدث الأفلام المحللة وجاهزة للاختبارات',
       'films.prev': 'السابق', 'films.next': 'التالي', 'films.track': 'الأفلام المحللة',
       'film.cta': 'توليد اختيار فوري',
@@ -99,8 +97,6 @@
       'genres.label': 'Genres',
       'g1': 'Historical', 'g2': 'Sci-Fi', 'g3': 'Thriller',
       'g4': 'Egyptian Cinema', 'g5': 'Mind-Bending', 'g6': 'Plot Twist Ending',
-      'g1x': 'أفلام تاريخية', 'g2x': 'خيال علمي', 'g3x': 'إثارة وغموض',
-      'g4x': 'السينما المصرية', 'g5x': 'عصف ذهني', 'g6x': 'نهاية صادمة',
       'films.title': 'Latest analyzed films, ready for quizzes',
       'films.prev': 'Previous', 'films.next': 'Next', 'films.track': 'Analyzed films',
       'film.cta': 'Generate quiz now',
@@ -192,8 +188,10 @@
   function renderCards() {
     var track = $('#track');
     if (!track) return;
+    /* the card shows the film's name in the page's language only: the second line
+       used to print the other language, which put English titles on the Arabic
+       page and Arabic titles on the English one */
     var primary = state.lang === 'en' ? 'en' : 'ar';
-    var secondary = state.lang === 'en' ? 'ar' : 'en';
     var out = '';
 
     FILMS.forEach(function (f, i) {
@@ -215,7 +213,7 @@
           '</div>' +
           '<div class="ma-perf" aria-hidden="true"></div>' +
           '<div class="ma-card__body">' +
-            '<h3 class="ma-card__title"><b>' + f[primary] + '</b><span>' + f[secondary] + '</span></h3>' +
+            '<h3 class="ma-card__title"><b>' + f[primary] + '</b></h3>' +
             '<ul class="ma-card__tags">' + tags + '</ul>' +
             '<button class="ma-card__cta" type="button" data-film="' + i + '">' +
               '<img src="' + POSTERS + 'ico-spark-fill.png" alt="" width="14" height="14">' +
