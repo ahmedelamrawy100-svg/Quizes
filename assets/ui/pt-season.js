@@ -13,10 +13,12 @@
    the site is exactly what it was before.
 
    The calendar follows the seasonal theme windows in
-   assets/ui/pt-themes-data.js (christmas 1 Dec – 6 Jan, new year 20 Dec – 12
-   Jan, winter 10 Dec – 20 Feb). Where those windows overlap, the atmosphere
-   picks one, in this order: Christmas until the 26th, New Year until the 8th,
-   then plain winter.
+   assets/ui/pt-themes-data.js (christmas 1 Dec – 26 Dec, new year 27 Dec – 8
+   Jan, winter 9 Jan – 20 Feb). It is the global Christmas and New Year, not a
+   local one: the season closes at the turn of the year, on 26 December, where
+   the New Year theme takes over, and no local feast day extends it. Where
+   windows overlap the atmosphere picks one, in this order: Christmas until the
+   26th, New Year until the 8th, then plain winter.
 
    Switching it off:
      · the chip in the bottom corner of the page, or
@@ -41,7 +43,7 @@
   /* ---------- the calendar ---------- */
   function occasionFor(d) {
     var n = (d.getMonth() + 1) * 100 + d.getDate();
-    if (n >= 1120 && n <= 1226) { return 'christmas'; }
+    if (n >= 1201 && n <= 1226) { return 'christmas'; }
     if (n >= 1227 || n <= 108) { return 'newyear'; }
     if (n >= 109 && n <= 228) { return 'winter'; }
     return '';

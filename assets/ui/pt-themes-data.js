@@ -75,7 +75,7 @@ export const SEASONAL_THEMES = [
     bg: "assets/ui/themes/eid_adha.webp" },
   { id: "mawlid", ar: "المولد النبوي", en: "Mawlid", rarity: "rare", price: 2500, color: "#ffe08a", bgColor: "#07140f", season: { hijri: "mawlid", before: 3, after: 3 },
     bg: "assets/ui/themes/mawlid.webp" },
-  { id: "christmas", ar: "الكريسماس", en: "Christmas", rarity: "legendary", price: 15000, color: "#ff5d5d", bgColor: "#05121a", season: { from: 1201, to: 106 },
+  { id: "christmas", ar: "الكريسماس", en: "Christmas", rarity: "legendary", price: 15000, color: "#ff5d5d", bgColor: "#05121a", season: { from: 1201, to: 1226 },
     bg: "assets/ui/themes/christmas.webp" },
   { id: "new_year", ar: "رأس السنة", en: "New Year", rarity: "legendary", price: 15000, color: "#ffd166", bgColor: "#050514", season: { from: 1220, to: 112 },
     bg: "assets/ui/themes/new_year.webp" },
@@ -120,7 +120,7 @@ export const LEGACY_THEMES = [
    Two kinds of window, both inclusive at each end:
 
    solar    season: { from, to } as MMDD numbers. Wraps the new year when
-            from > to (Christmas 1201 -> 0106). Solar holidays do not drift.
+            from > to (New Year 1220 -> 0112). Solar holidays do not drift.
    hijri    season: { hijri: <anchor>, before, until?, untilOffset? }. The anchor
             is a real Hijri date read from the browser's own calendar
             (Intl.DateTimeFormat, islamic-umalqura) - no library, no network.
