@@ -1,0 +1,27 @@
+name: Apply season and wheel fixes
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-season-wheel.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply season and wheel patch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          test -f fixes-season-wheel.patch || { echo "fixes-season-wheel.patch missing at repo root"; exit 1; }
+          git am --keep-cr --3way fixes-season-wheel.patch
+          git log --oneline -8
+          git push origin HEAD:main
