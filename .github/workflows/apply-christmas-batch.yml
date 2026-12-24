@@ -27,6 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           base='953a3255c857ab44ee29186aac77bb3ed331e0bf'
+          stage_commit='217d0234deeb1cb16ac5b5a34258ba9fc54ad5f3'
           expected_p1_tree='a9b1e888bfdeaf8bd62495436b4547c7166ef643'
           expected_p2_tree='972e965ae6ff1c59cc362f88b3ce6818ff508342'
           expected_final_tree='77dea0be3df3df3af9d6823dad88c9c01c2062de'
@@ -42,9 +43,13 @@ jobs:
             echo "Checkout $actual_head is not upload commit $UPLOAD_SHA" >&2
             exit 1
           fi
-          upload_parent="$(git rev-parse "$actual_head^")"
-          if [[ "$upload_parent" != "$base" ]]; then
-            echo "Upload commit parent must be $base, got $upload_parent" >&2
+          stage_parent="$(git rev-parse "$stage_commit^")"
+          if [[ "$stage_parent" != "$base" ]]; then
+            echo "Initial staging commit parent must be $base, got $stage_parent" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$stage_commit" "$actual_head"; then
+            echo "Corrected workflow commit is not descended from staging commit $stage_commit" >&2
             exit 1
           fi
           expected_upload_paths="$(printf '%s\n' "${stage_paths[@]}" | sort)"
@@ -61,6 +66,9 @@ jobs:
               exit 1
             fi
           fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
           check_one_commit() {
             local before="$1"
