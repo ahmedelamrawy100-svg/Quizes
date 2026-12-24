@@ -2078,14 +2078,20 @@ window.initQuiz = function(config) {
                 //   10+ correct → 1 gem + 20 coins | 5–9 → 5 coins | under 5 → 1 coin
                 // Gems are a premium currency: they are never multiplied by the
                 // seasonal multiplier or the double-coins boost.
-                const REWARD_TIERS = [
-                    { min: 10, coins: 20, gems: 1 },
-                    { min: 5,  coins: 5,  gems: 0 },
-                    { min: 0,  coins: 1,  gems: 0 }
-                ];
-                const rewardTier = REWARD_TIERS.find(t => score >= t.min) || REWARD_TIERS[REWARD_TIERS.length - 1];
-                let coinGain = rewardTier.coins;
-                const gemGain = rewardTier.gems;
+                // ── payout ─────────────────────────────────────────────────────
+                // 75 coins and 5 gems at 70% or better. Below 70% both scale by
+                // score/70: coins floored to the whole coin, gems floored and zero
+                // under 20%. Ahmed's two worked examples decide the rounding — 50%
+                // pays 53 and 30% pays 32, which is floor(75 × pct/70), not the
+                // nearest integer (that would pay 54 at 50%). A finished quiz never
+                // pays 0 coins: the floor is one coin.
+                const PAYOUT_COINS = 75, PAYOUT_GEMS = 5, PAYOUT_FULL_PCT = 70, PAYOUT_GEM_CUTOFF = 20;
+                const scorePct = currentQuestions.length ? (score / currentQuestions.length) * 100 : 0;
+                const payoutScale = scorePct >= PAYOUT_FULL_PCT ? 1 : Math.max(0, scorePct) / PAYOUT_FULL_PCT;
+                let coinGain = payoutScale >= 1 ? PAYOUT_COINS : Math.max(1, Math.floor(PAYOUT_COINS * payoutScale));
+                const gemGain = scorePct < PAYOUT_GEM_CUTOFF ? 0 : Math.floor(PAYOUT_GEMS * payoutScale);
+                const payoutReduced = payoutScale < 1;
+                const payoutPctShown = Math.round(scorePct);
                 let lbScore = score;
 
                 let seasonalMultiplier = 1;
@@ -2206,7 +2212,8 @@ window.initQuiz = function(config) {
 
                     ${IS_GUEST ? '' : `<div class="ptv-rewards">
                         <div class="ptv-chip">${IC.coin}<b>+${coinGain}</b><small>${V('عملة', 'coins')}</small></div>
-                        ${gemGain > 0 ? `<div class="ptv-chip">${IC.gem}<b>+${gemGain}</b><small>${V('جوهرة', 'gem')}</small></div>` : ''}
+                        <div class="ptv-chip">${IC.gem}<b>+${gemGain}</b><small>${V('جوهرة', 'gem')}</small></div>
+                        ${payoutReduced ? `<div class="ptv-payout-note" style="margin-top:10px;font-size:13px;font-weight:800;color:#ffd700;text-align:center;">${V('الدفعة اتحسبت على ' + payoutPctShown + '% من النتيجة (الحد الكامل 70%)', 'Payout scaled to ' + payoutPctShown + '% of the score (full payout at 70%)')}</div>` : ''}
                         ${lbScore > 0 ? `<div class="ptv-chip">${IC.trophySmall}<b>+${lbScore}</b><small>${V('نقاط الصدارة', 'leaderboard')}</small></div>` : ''}
                     </div>`}
 
