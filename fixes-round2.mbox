@@ -1,0 +1,1399 @@
+From fab9d0b6c5083d7675cc93e24f2b7ab7c9f7b6d5 Mon Sep 17 00:00:00 2001
+From: QA <qa@local>
+Date: Thu, 24 Dec 2026 02:10:37 +0200
+Subject: [PATCH 01/22] Imposter: pay the reward to the players who earned it,
+ once per room
+
+The result screen showed the round's prize (30 or 100) to every player, but
+only some players were paid: the impostor who won, a player whose vote hit the
+exposed impostor, or any non-impostor when the impostor guessed wrong.
+
+The once-per-room claim marker was written before that check, so a player who
+was not eligible burned the claim and was never paid, while the screen still
+said "Reward: 30" (seen in room KS32RA: claim recorded with reward 30, coins
+unchanged).
+
+Eligibility is now decided first. Players who earned nothing see no reward line
+and write no claim. Players who earned the reward claim the room, get paid, and
+the claim is marked paid; if the payment throws, the claim is removed so the
+reward can still be paid later.
+---
+ features/imposter-game.js | 57 ++++++++++++++++++++++++---------------
+ 1 file changed, 36 insertions(+), 21 deletions(-)
+
+diff --git a/features/imposter-game.js b/features/imposter-game.js
+index 0272a60..801871f 100644
+--- a/features/imposter-game.js
++++ b/features/imposter-game.js
+@@ -997,15 +997,35 @@ async function showResultScreen(data) {
+     const result = data.finalResult;
+ 
+     let winnerText = '';
+-    let reward = 0;
++    let roundReward = 0;
++
++    if (result.winner === 'imposter') { winnerText = T(`الجاسوس ربح! ${result.imposterName}`, `The impostor won! ${result.imposterName}`); roundReward = 100; }
++    else if (result.winner === 'players_exposed') { winnerText = T('تم كشف الجاسوس! اللاعبون ربحوا', 'The impostor was exposed. The players won!'); roundReward = 30; }
++    else { winnerText = T('الجاسوس فشل في التخمين، اللاعبون ربحوا', 'The impostor guessed wrong. The players won!'); roundReward = 30; }
+ 
+-    if (result.winner === 'imposter') { winnerText = T(`الجاسوس ربح! ${result.imposterName}`, `The impostor won! ${result.imposterName}`); reward = 100; }
+-    else if (result.winner === 'players_exposed') { winnerText = T('تم كشف الجاسوس! اللاعبون ربحوا', 'The impostor was exposed. The players won!'); reward = 30; }
+-    else { winnerText = T('الجاسوس فشل في التخمين، اللاعبون ربحوا', 'The impostor guessed wrong. The players won!'); reward = 30; }
++    /* الاستحقاق بيتحسب الأول، قبل أي عرض على الشاشة وقبل أي ختم: الجاسوس اللي كسب،
++       أو لاعب في الفريق الكسبان. وفي جولة "الجاسوس انكشف" اللاعب لازم يكون صوّته على الجاسوس. */
++    const iAmImpostor = result.imposterUid === me;
++    let reward = 0;
++    if (result.winner === 'imposter' && iAmImpostor) reward = roundReward;
++    else if (result.winner === 'players_exposed' && !iAmImpostor) {
++        const myVote = Object.values(data.votes || {}).find(v => v.voter === me);
++        if (myVote && myVote.target === result.imposterUid) reward = roundReward;
++    } else if (result.winner === 'players_failed_guess' && !iAmImpostor) reward = roundReward;
+ 
+     document.getElementById('resultTitle').textContent = T('انتهت اللعبة!', 'Game over!');
+     document.getElementById('winnerBadge').textContent = winnerText;
+-    document.getElementById('coinsReward').textContent = T(`جائزة: ${reward}`, `Reward: ${reward}`);
++    /* الشاشة بتعرض اللي اللاعب كسبه فعلاً؛ لو مفيش استحقاق مبنقولش جائزة */
++    const rewardEl = document.getElementById('coinsReward');
++    if (rewardEl) {
++        if (reward > 0) {
++            rewardEl.style.display = '';
++            rewardEl.textContent = T(`جائزة: ${reward}`, `Reward: ${reward}`);
++        } else {
++            rewardEl.textContent = '';
++            rewardEl.style.display = 'none';
++        }
++    }
+     document.getElementById('finalMovieTitle').textContent = result.movieTitle;
+     document.getElementById('finalImposterName').textContent = result.imposterName;
+ 
+@@ -1028,33 +1048,28 @@ async function showResultScreen(data) {
+         votingLogEl.innerHTML = '';
+     }
+ 
++    /* مفيش استحقاق: مفيش ختم ومفيش دفع، والختم مبيتحرقش عشان فرصة تانية مش مطلوبة */
++    if (reward <= 0) return;
+     if (rewardsClaimedThisSession) return;
+     rewardsClaimedThisSession = true;
+ 
++    /* الختم بيتكتب الأول (حماية من الدفع المزدوج)، وبعدين الدفع.
++       لو الدفع فشل بنشيل الختم عشان المحاولة الجاية تقدر تدفع. */
++    const claimRef = ref(db, `imposter_rewards/${me}/${roomCode}`);
+     try {
+-        const claimRef = ref(db, `imposter_rewards/${me}/${roomCode}`);
+         const claimResult = await runTransaction(claimRef, (current) => {
+             if (current !== null) return;
+-            return { reward, time: Date.now() };
++            return { reward, time: Date.now(), paid: false };
+         });
+         if (!claimResult.committed) return;
+ 
+-        let shouldReward = false;
+-        if (result.winner === 'imposter' && result.imposterUid === me) shouldReward = true;
+-        else if (result.winner === 'players_exposed' && result.imposterUid !== me) {
+-            const myVote = Object.values(data.votes || {}).find(v => v.voter === me);
+-            if (myVote && myVote.target === result.imposterUid) shouldReward = true;
+-        } else if (result.winner === 'players_failed_guess' && result.imposterUid !== me) {
+-            shouldReward = true;
+-        }
+-
+-        if (shouldReward && reward > 0) {
+-            await addCoins(me, reward);
+-            showToast(`مبروك! ربحت ${reward} عملة`, 'success');
+-        }
++        await addCoins(me, reward);
++        await update(claimRef, { paid: true, paidAt: Date.now() });
++        showToast(`مبروك! ربحت ${reward} عملة`, 'success');
+     } catch (e) {
+-        console.warn('Reward error:', e);
++        try { await remove(claimRef); } catch (_) {}
+         rewardsClaimedThisSession = false;
++        console.warn('Reward error:', e);
+     }
+ }
+ 
+-- 
+2.34.1
+
+
+From 0301d1e966af7c1f2132cf6a72e9a38347cafc8b Mon Sep 17 00:00:00 2001
+From: QA <qa@local>
+Date: Thu, 24 Dec 2026 02:10:43 +0200
+Subject: [PATCH 02/22] Auctions: confirm before spending 2,000 coins on a
+ random card
+
+_buyRandomCard deducted the price in a transaction as soon as the button was
+clicked, with no confirmation, unlike leaving an auction which already asks.
+
+The buy now asks first through the site dialog (ptConfirm, the same one the
+auction uses), and only spends if the player confirms. The price stays 2000.
+auctions.html now loads assets/ui/pt-dialog.js so the dialog is available there.
+---
+ auctions.html             | 1 +
+ features/live-auctions.js | 9 +++++++++
+ 2 files changed, 10 insertions(+)
+
+diff --git a/auctions.html b/auctions.html
+index ac19493..4dc0118 100644
+--- a/auctions.html
++++ b/auctions.html
+@@ -9,6 +9,7 @@
+ <meta charset="UTF-8">
+ <script src="assets/ui/pt-mode.js"></script>
+ <script src="assets/ui/pt-compact.js"></script>
++<script src="assets/ui/pt-dialog.js"></script>
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>المزاد الحي - Boss Rush</title>
+ 
+diff --git a/features/live-auctions.js b/features/live-auctions.js
+index 7faf00f..225b88d 100644
+--- a/features/live-auctions.js
++++ b/features/live-auctions.js
+@@ -36,6 +36,7 @@ const T = {
+         returnedMsg: "مفيش حد زايد، بطاقتك رجعت لمخزونك", invalidCard: "البطاقة دي مش عندك!",
+         buyBoxTitle: "محتاج بطاقات؟", buyBoxDesc: "اشترِ بطاقة عشوائية بالعملات — الفرص: عادي 45% / نادر 25% / ملحمي 13% / أسطوري 7% / خرافي 4% / إكسوتيك 2.5% / خالد 1.5% / إلهي 0.8% / سري 0.6% / جودلي 0.4% / ترانسندنت 0.2%",
+         buyBtn: "اشترِ بطاقة عشوائية (2000 عملة)", boughtCard: "مبروك! كسبت بطاقة",
++        buyConfirm: "تشتري بطاقة عشوائية بـ {n} عملة؟",
+     },
+     en: {
+         title: "Live Auctions", coins: "Coins", back: "Back",
+@@ -57,6 +58,7 @@ const T = {
+         returnedMsg: "No bids, your card returned to your inventory", invalidCard: "You don't own this card!",
+         buyBoxTitle: "Need cards?", buyBoxDesc: "Buy a random card with coins — Odds: Common 45% / Rare 25% / Epic 13% / Legendary 7% / Mythic 4% / Exotic 2.5% / Immortal 1.5% / Divine 0.8% / Secret 0.6% / Godly 0.4% / Transcendent 0.2%",
+         buyBtn: "Buy a Random Card (2000 coins)", boughtCard: "Congrats! You got",
++        buyConfirm: "Buy a random card for {n} coins?",
+     }
+ };
+ const t = () => T[lang];
+@@ -406,6 +408,13 @@ window._placeBid = async (auctionId) => {
+ const RANDOM_CARD_COST = 2000;
+ 
+ window._buyRandomCard = async () => {
++    // ═══ الخطوة 0: تأكيد قبل أي خصم (نفس أسلوب الخروج من المزاد) ═══
++    const askMsg = String(t().buyConfirm || '').replace('{n}', RANDOM_CARD_COST);
++    const sure = (typeof window.ptConfirm === 'function')
++        ? await window.ptConfirm(askMsg, { lang })
++        : window.confirm(askMsg);
++    if (!sure) return;
++
+     // ═══ الخطوة 1: خصم الثمن من الرصيد (Transaction بتتحقق من الكفاية) ═══
+     const coinRes = await runTransaction(ref(db, `users_data/${currentUser}/coins`), (curr) => {
+         const balance = Number(curr) || 0;
+-- 
+2.34.1
+
+
+From 47f481132aa4802de1edd5532c24693097d10e3a Mon Sep 17 00:00:00 2001
+From: QA <qa@local>
+Date: Thu, 24 Dec 2026 02:12:03 +0200
+Subject: [PATCH 03/22] Live auction: say why you cannot bid on your own lot
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+updateBidControls disabled the confirm button whenever the lot was your own,
+so the click never reached placeBid and the tOwn message ('This is your
+auction' / 'ده مزادك، مش ممكن تزايد عليه') was unreachable. The button looked
+dead and said nothing, which reads as a broken page.
+
+The button now stays enabled for a logged-in player and placeBid answers with
+the existing message; the disabled state is kept for visitors who are not
+logged in, where the page already says so.
+---
+ live-auction.html | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/live-auction.html b/live-auction.html
+index 8f1a0be..c557d6c 100644
+--- a/live-auction.html
++++ b/live-auction.html
+@@ -532,12 +532,14 @@ function renderStage() {
+   }
+ 
+   const mine = a.seller === me;
+-  const canBid = loggedIn && !mine;
++  /* مزادك أنت: الزرار بيفضل شغال عشان الضغط يقول السبب (tOwn)، بدل ما يتعطّل
++     من غير أي رسالة واللاعب يفضل يدوس على زرار ميت. التعطيل للزائر بس. */
+   const btn = $('confirmBtn');
+   if (btn) {
+-    btn.disabled = !canBid;
+-    btn.style.opacity = canBid ? '' : '0.55';
+-    btn.style.cursor = canBid ? '' : 'not-allowed';
++    btn.disabled = !loggedIn;
++    btn.style.opacity = loggedIn ? '' : '0.55';
++    btn.style.cursor = loggedIn ? '' : 'not-allowed';
++    btn.title = mine ? t('tOwn') : '';
+   }
+   if (!loggedIn) { toastOnce(t('guestSub')); }
+ }
+-- 
+2.34.1
+
+
+From 9bce27ace90413c3ea0dfd490163a477c6b6e8e0 Mon Sep 17 00:00:00 2001
+From: QA <qa@local>
+Date: Thu, 24 Dec 2026 02:12:37 +0200
+Subject: [PATCH 04/22] World map: a locked stage is locked everywhere
+
+The map node painted a stage as cleared whenever it had stars, while the
+mission card and the boss panel used isUnlocked. A stage whose previous stage
+was not cleared showed as finished gold on the map and as locked in the card,
+and the ticket panel offered its claim button.
+
+nodeState, the mini map and the ticket panel now check isUnlocked first, so the
+same rule decides playable, cleared and claimable in all three places.
+---
+ world-map.html | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/world-map.html b/world-map.html
+index 9036160..40fa7b3 100644
+--- a/world-map.html
++++ b/world-map.html
+@@ -1125,9 +1125,11 @@ function starsHtml(stars) {
+ }
+ 
+ function nodeState(st) {
++  /* القفل الأول: مرحلة مقفولة تفضل مقفولة على الخريطة حتى لو ليها نجوم قديمة،
++     بنفس القاعدة اللي كارت المهمة وبانل البوس بيستخدموها (isUnlocked) */
++  if (!isUnlocked(st)) return 'is-locked';
+   if (isCleared(st)) return 'is-done';
+-  if (isUnlocked(st)) return 'is-next';
+-  return 'is-locked';
++  return 'is-next';
+ }
+ 
+ function buildMap() {
+@@ -1156,7 +1158,7 @@ function buildMap() {
+ 
+   const mini = $('#miniMap');
+   mini.innerHTML = STAGES.map(st => {
+-    const cls = isCleared(st) ? 'is-done' : isUnlocked(st) ? 'is-next' : '';
++    const cls = !isUnlocked(st) ? '' : isCleared(st) ? 'is-done' : 'is-next';
+     return `<span class="wm-mini-dot ${cls}" style="--x:${st.x}%;--y:${st.y}%"></span>`;
+   }).join('');
+ 
+@@ -1444,9 +1446,9 @@ function renderTicketsPanel(body) {
+     const cleared = best.stars >= 1;
+     const claimed = stageClaimed(st.n);
+     const worth = cleared ? RULES.ticketFirst + (best.stars === 3 ? RULES.ticketPerfect : 0) : RULES.ticketFirst + RULES.ticketPerfect;
+-    const tag = claimed ? `<span class="wm-tag is-done">${t('claimedNote')}</span>`
++    const tag = !isUnlocked(st) ? `<span class="wm-tag">${t('locked')}</span>`
++      : claimed ? `<span class="wm-tag is-done">${t('claimedNote')}</span>`
+       : cleared ? `<button class="wm-btn is-gold" data-claim="${st.n}" type="button">${t('claimBtn')}</button>`
+-      : !isUnlocked(st) ? `<span class="wm-tag">${t('locked')}</span>`
+       : `<span class="wm-tag is-wait">${t('ticketsPending')}</span>`;
+     return `<div class="wm-row">
+       <span class="wm-row-art"><img src="assets/ui/wm/ticket.png" alt=""></span>
+-- 
+2.34.1
+
+
+From 3b218298c3d605c8f2a1cffdeaf1aeb1ce0c6ee9 Mon Sep 17 00:00:00 2001
+From: QA <qa@local>
+Date: Thu, 24 Dec 2026 02:12:44 +0200
+Subject: [PATCH 05/22] World map: the prize shop stops reselling the shop's
+ boxes
+
+The four boxes were listed twice at the same prices: 300/600/1000/2000 in
+shop.html (assets/shop/shop.js) and again in the world map's prize shop, so the
+same box could be bought from two places.
+
+The boxes stay in shop.html only. The prize shop keeps the two items that are
+not sold there: the XP multiplier (200) and the shield (300).
+---
+ world-map.html | 11 +++++------
+ 1 file changed, 5 insertions(+), 6 deletions(-)
+
+diff --git a/world-map.html b/world-map.html
+index 40fa7b3..8dca810 100644
+--- a/world-map.html
++++ b/world-map.html
+@@ -893,14 +893,13 @@ const STAGES = [
+ const stageByN = n => STAGES.find(s => s.n === n);
+ const zoneBoss = zoneId => STAGES.find(s => s.zone === zoneId && s.boss);
+ 
+-/* ── متجر الجوائز: نفس أسعار shop.html بالظبط ──────────────────── */
++/* ── متجر الجوائز ──────────────────────────────────────────────────
++   الصناديق (فضي 300 / ذهبي 600 / ألماسي 1000 / أسطوري 2000) بتتباع في
++   shop.html بس (assets/shop/shop.js). كانت مكررة هنا بنفس السعر بالظبط،
++   فاتشالت من هنا عشان الحاجة الواحدة تتشرى من مكان واحد. */
+ const PRIZES = [
+   { id: 'double_xp',    ar: 'مضاعف XP',      en: 'Double XP',     price: 200,  icon: 'bolt'   },
+-  { id: 'shield',       ar: 'درع الحماية',   en: 'Shield',        price: 300,  icon: 'shield' },
+-  { id: 'box_silver',   ar: 'صندوق فضي',     en: 'Silver box',    price: 300,  icon: 'box'    },
+-  { id: 'box_gold',     ar: 'صندوق ذهبي',    en: 'Gold box',      price: 600,  icon: 'box'    },
+-  { id: 'box_diamond',  ar: 'صندوق ألماسي',  en: 'Diamond box',   price: 1000, icon: 'box'    },
+-  { id: 'box_legendary',ar: 'صندوق أسطوري',  en: 'Legendary box', price: 2000, icon: 'crown'  }
++  { id: 'shield',       ar: 'درع الحماية',   en: 'Shield',        price: 300,  icon: 'shield' }
+ ];
+ 
+ /* ── أسماء الألقاب والإنجازات (زي ما هي في profile.html) ────────── */
+-- 
+2.34.1
+
+
+From c3fa8db100f388cafde037aaab3c9cb417b00138 Mon Sep 17 00:00:00 2001
+From: Instinct QA <instinct@local>
+Date: Thu, 24 Dec 2026 02:07:01 +0200
+Subject: [PATCH 06/22] card battle: scoreboard reads the score state; result
+ screen shows the final score and every round
+
+The scoreboard was pinned to 0-0: card-battle.html ran a MutationObserver that
+counted STAR characters and wrote '0' whenever the element had no text, while
+updateScoreboard() wrote inline SVG stars. updateScoreboard() now writes
+playerScore/botScore as plain text and the DOM observer no longer touches the
+score at all.
+
+The result screen now prints the final score and a row per round (power vs
+power and who took it), so a loss is explainable.
+---
+ card-battle.html        | 16 ++-----------
+ features/card-battle.js | 50 ++++++++++++++++++++++++++++++-----------
+ 2 files changed, 39 insertions(+), 27 deletions(-)
+
+diff --git a/card-battle.html b/card-battle.html
+index 18c5246..1deab7d 100644
+--- a/card-battle.html
++++ b/card-battle.html
+@@ -626,22 +626,10 @@
+       while ((n = walker.nextNode())) batch.push(n);
+       for (var i = 0; i < batch.length; i++) clean(batch[i]);
+     }
+-    /* the score row is written as repeated star glyphs - show it as a number instead */
+-    function watchScore(id) {
+-      var el = document.getElementById(id);
+-      if (!el) return;
+-      function sync() {
+-        var txt = el.textContent || '';
+-        var count = (txt.match(/\u2B50/g) || []).length;
+-        if (count > 0) el.textContent = String(count);
+-        else if (txt.trim() === '' || txt.trim() === '—') el.textContent = '0';
+-      }
+-      new MutationObserver(sync).observe(el, { childList: true, characterData: true, subtree: true });
+-    }
++    /* the score row is written by the battle module straight from its score
++       state; nothing here parses or rewrites it. */
+     function start() {
+       sweep(document.body);
+-      watchScore('pScore');
+-      watchScore('bScore');
+       new MutationObserver(function (muts) {
+         for (var i = 0; i < muts.length; i++) {
+           var m = muts[i];
+diff --git a/features/card-battle.js b/features/card-battle.js
+index 70674cf..ae66b9b 100644
+--- a/features/card-battle.js
++++ b/features/card-battle.js
+@@ -30,11 +30,14 @@ const T = {
+         modeBot: "العب ضد البوت", modePvp: "تحدَّ لاعب حقيقي",
+         thinking: "البوت بيفكر...", oppPicking: "الخصم بيختار بطاقته...",
+         youWinRound: "كسبت الجولة!", botWinRound: "الخصم كسب الجولة!", drawRound: "طاقة متساوية — حسم العشوائية!",
+-        winMatch: "كسبت المعركة!", loseMatch: "خسرت المعركة!",
++        winMatch: "كسبت المعركة!", loseMatch: "خسرت المعركة!", drawMatch: "تعادل!",
++        roundDraw: "تعادل",
++        drawDesc: "الجولات خلصت بالتعادل — خدت 25 XP. جرّب تاني!",
+         winDesc: "خدت 300 عملة + 100 XP!", loseDesc: "خدت 25 XP خبرة تعويضية... جرّب تاني!",
+         winPvpDesc: "خدت 300 عملة + 100 XP + بطاقات الخصم الـ 3!",
+         losePvpDesc: "بطاقاتك الـ 3 اللي لعبت بيها رحت للخصم! خدت 25 XP تعويض.",
+         stealLine: "بطاقات الخصم اتضافات لمخزونك", loseCardsLine: "بطاقاتك الـ 3 رحت للخصم",
++        finalScore: "النتيجة النهائية",
+         playAgain: "معركة جديدة", loginFirst: "سجل دخول الأول عشان تقاتل",
+         needCards: "محتاج 3 بطاقات على الأقل عشان تقاتل!", emptyInv: "مخزونك فاضي!",
+         goBuy: "روح اشتري بطاقات من المزاد",
+@@ -60,11 +63,14 @@ const T = {
+         modeBot: "Play vs Bot", modePvp: "Challenge a Real Player",
+         thinking: "Bot is thinking...", oppPicking: "Opponent is picking...",
+         youWinRound: "You won the round!", botWinRound: "Opponent won the round!", drawRound: "Equal power — luck decides!",
+-        winMatch: "You won the battle!", loseMatch: "You lost the battle!",
++        winMatch: "You won the battle!", loseMatch: "You lost the battle!", drawMatch: "It's a draw!",
++        roundDraw: "Draw",
++        drawDesc: "All three rounds drawn — you got 25 XP. Try again!",
+         winDesc: "You got 300 coins + 100 XP!", loseDesc: "You got 25 XP as consolation... Try again!",
+         winPvpDesc: "You got 300 coins + 100 XP + your opponent's 3 cards!",
+         losePvpDesc: "Your 3 battle cards went to your opponent! You got 25 XP consolation.",
+         stealLine: "Opponent's cards added to your inventory", loseCardsLine: "Your 3 cards went to your opponent",
++        finalScore: "Final score",
+         playAgain: "New Battle", loginFirst: "Please log in to battle",
+         needCards: "You need at least 3 cards to battle!", emptyInv: "Your inventory is empty!",
+         goBuy: "Go buy cards from the Auction",
+@@ -105,6 +111,7 @@ let mode = 'bot';               // 'bot' | 'pvp'
+ let playerHand = [];            // [{id, lvl}]
+ let botHand = [];               // [{id, lvl}]
+ let round = 0, playerScore = 0, botScore = 0;
++let roundLog = [];            // نتيجة كل جولة: {round, p, b, tie, winner}
+ let busy = false;
+ 
+ // PvP
+@@ -328,7 +335,7 @@ window._startBotBattle = () => {
+     hideForfeit();
+ 
+     playerHand = teamIds.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
+-    playerScore = 0; botScore = 0; round = 0; busy = false;
++    playerScore = 0; botScore = 0; round = 0; busy = false; roundLog = [];
+ 
+     // فريق البوت بيتظبط على مقاس يد اللاعب
+     botHand = buildBotHand(playerHand);
+@@ -414,13 +421,14 @@ window._playCard = (cardId) => {
+             let roundWinner;
+             if (pPow > bPow) roundWinner = 'player';
+             else if (bPow > pPow) roundWinner = 'bot';
+-            else roundWinner = Math.random() < 0.5 ? 'player' : 'bot';
++            else roundWinner = 'draw';   // تعادل: مفيش نقطة لحد، الجولة بتتسجل تعادل
+ 
+             if (roundWinner === 'player') playerScore++;
+-            else botScore++;
++            else if (roundWinner === 'bot') botScore++;
+ 
++            roundLog.push({ round: round, p: pPow, b: bPow, tie: pPow === bPow, winner: roundWinner });
+             banner.textContent =
+-                pPow === bPow ? t().drawRound :
++                roundWinner === 'draw' ? `${t().drawRound} (${pPow} ${t().vs} ${bPow})` :
+                 roundWinner === 'player' ? `${t().youWinRound} (${pPow} ${t().vs}${bPow})` :
+                 `${t().botWinRound} (${bPow} ${t().vs}${pPow})`;
+             banner.className = 'round-banner show ' + (roundWinner === 'player' ? 'win' : 'lose');
+@@ -466,8 +474,12 @@ function slotCardHtml(card, lvl = 1) {
+ }
+ 
+ function updateScoreboard() {
+-    document.getElementById('pScore').innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(playerScore) || '—';
+-    document.getElementById('bScore').innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(botScore) || '—';
++    /* النتيجة بتتكتب من الستيت نفسه (playerScore / botScore) — مفيش أي حاجة
++       بتقرأ الجليفات من الـ DOM تاني، عشان الشاشة متفضلش 0-0 */
++    const pEl = document.getElementById('pScore');
++    const bEl = document.getElementById('bScore');
++    if (pEl) pEl.textContent = String(playerScore);
++    if (bEl) bEl.textContent = String(botScore);
+ }
+ 
+ function setBattleNames(myName, oppName) {
+@@ -483,8 +495,10 @@ function showForfeit() {
+ }
+ 
+ async function endBotMatch() {
++    /* تعادل في النتيجة النهائية = تعادل في الماتش، مش خسارة */
++    const draw = playerScore === botScore;
+     const won = playerScore > botScore;
+-    showResultScreen(won, false);
++    showResultScreen(won, false, false, draw);
+     // ماتش البوت: مفيش أي رهان على البطاقات — مفيش بطاقة بتتخصم ومفيش بطاقة بتتكسب.
+     // الرهان (سرقة بطاقات الخصم) موجود في finishPvp بس، وللبشر ضد البشر.
+     if (won) {
+@@ -499,25 +513,35 @@ async function endBotMatch() {
+ // ═══════════════════════════════════════════════════════════════════
+ // 10. شاشة النتيجة (مشتركة)
+ // ═══════════════════════════════════════════════════════════════════
+-function showResultScreen(won, isPvp, forfeited = false) {
++function showResultScreen(won, isPvp, forfeited = false, draw = false) {
+     const box = document.getElementById('resultBox');
+     showScreen('screen-result');
+     if (won && window.confetti) confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+ 
+-    const title = won ? t().winMatch : t().loseMatch;
+-    const cls = won ? 'win' : 'lose';
++    const title = draw ? t().drawMatch : (won ? t().winMatch : t().loseMatch);
++    const cls = draw ? 'draw' : (won ? 'win' : 'lose');
+     const icon = won ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a7 7 0 0 0-4 12.7V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3.2z"/><circle cx="9.4" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11" r="1.3" fill="currentColor" stroke="none"/><path d="M10.6 15.6h2.8"/></svg>';
+-    let desc = won ? (isPvp ? t().winPvpDesc : t().winDesc) : (isPvp ? t().losePvpDesc : t().loseDesc);
++    let desc = draw ? t().drawDesc : (won ? (isPvp ? t().winPvpDesc : t().winDesc) : (isPvp ? t().losePvpDesc : t().loseDesc));
+     if (forfeited && !won) desc = t().oppForfeit;
+     const extra = isPvp ? (won ? `<div class="steal-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().stealLine}</div>` : `<div class="steal-line lose-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().loseCardsLine}</div>`) : '';
+     const reward = won
+         ? `<div class="reward-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></svg> +${WIN_COINS} &nbsp;&nbsp; <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg> +${WIN_XP} XP</div>`
+         : `<div class="reward-line dim"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg> +${LOSE_XP} XP</div>`;
+ 
++    const scoreBlock = roundLog.length
++        ? `<div style="font-family:var(--pt-font-head);font-size:15px;font-weight:900;margin:10px 0 6px;">${t().finalScore}: <b>${playerScore}</b> - <b>${botScore}</b></div>
++           <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">${roundLog.map(r => `
++             <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.05);border-inline-start:3px solid ${r.winner === 'player' ? '#37d67a' : r.winner === 'bot' ? '#ff6b6b' : '#c9a227'};">
++               <span>${t().round} ${r.round}</span>
++               <span>${r.p} ${t().vs} ${r.b}</span>
++               <span>${r.winner === 'player' ? t().youWinRound : r.winner === 'bot' ? t().botWinRound : t().roundDraw}</span>
++             </div>`).join('')}</div>`
++        : '';
+     box.innerHTML = `
+         <div class="result-icon">${icon}</div>
+         <div class="result-title ${cls}">${title}</div>
+         <div class="result-desc">${desc}</div>
++        ${scoreBlock}
+         ${extra}
+         ${reward}
+         <button class="btn-start" onclick="window._resetBattle()">${t().playAgain}</button>`;
+-- 
+2.34.1
+
+
+From d685da9b8cd19c14b142e70ac3ebba023cd2ede3 Mon Sep 17 00:00:00 2001
+From: Instinct QA <instinct@local>
+Date: Thu, 24 Dec 2026 02:07:13 +0200
+Subject: [PATCH 07/22] card battle: clear the last battle's banner when
+ returning to team select
+
+---
+ features/card-battle.js | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/features/card-battle.js b/features/card-battle.js
+index ae66b9b..bdc7017 100644
+--- a/features/card-battle.js
++++ b/features/card-battle.js
+@@ -549,6 +549,9 @@ function showResultScreen(won, isPvp, forfeited = false, draw = false) {
+ 
+ window._resetBattle = () => {
+     cleanupPvp();
++    /* the last battle's banner must not survive onto the team-select screen */
++    const banner = document.getElementById('roundBanner');
++    if (banner) { banner.classList.remove('show', 'win', 'lose'); banner.textContent = ''; }
+     showScreen('screen-select');
+     renderSelect();
+ };
+-- 
+2.34.1
+
+
+From 4e60b9f2e89ec2a2e4bb1e6aff4d501f3f8623a7 Mon Sep 17 00:00:00 2001
+From: Instinct QA <instinct@local>
+Date: Thu, 24 Dec 2026 02:07:14 +0200
+Subject: [PATCH 08/22] =?UTF-8?q?card=20battle:=20localise=20the=20PvP=20w?=
+ =?UTF-8?q?in=20toast=20(Arabic=20'=D8=A8=D8=B7=D8=A7=D9=82=D8=A7=D8=AA=20?=
+ =?UTF-8?q?=D8=A7=D9=84=D8=AE=D8=B5=D9=85!'=20was=20hardcoded)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ features/card-battle.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/features/card-battle.js b/features/card-battle.js
+index bdc7017..a9f7371 100644
+--- a/features/card-battle.js
++++ b/features/card-battle.js
+@@ -918,7 +918,7 @@ async function finishPvp(b) {
+     }
+ 
+     // 3. تنبيهات
+-    if (winnerUser === currentUser) showToast(stakes ? `+${WIN_COINS} | +${WIN_XP} XP | بطاقات الخصم!` : `+${WIN_COINS} | +${WIN_XP} XP`, 'success');
++    if (winnerUser === currentUser) showToast(stakes ? `+${WIN_COINS} | +${WIN_XP} XP | ${t().stealLine}` : `+${WIN_COINS} | +${WIN_XP} XP`, 'success');
+ 
+     // 4. مسح غرفة المعركة بعد شوية
+     setTimeout(() => remove(ref(db, `battles/${myBattleId}`)).catch(() => {}), 5000);
+-- 
+2.34.1
+
+
+From 141f8b41d4dada009017e8ccc84cbc85704daa34 Mon Sep 17 00:00:00 2001
+From: Instinct QA <instinct@local>
+Date: Thu, 24 Dec 2026 02:07:14 +0200
+Subject: [PATCH 09/22] card shop: buying a card is all-or-nothing
+
+commitBuy charged the balance first and granted the card inside a try/catch that
+returned on failure with no refund, so a failed grant left the player paid and
+empty-handed. The card is now claimed first and charged second; if the charge
+does not go through the claim is handed back.
+---
+ assets/card-shop/card-shop.js | 32 +++++++++++++++++++++++---------
+ 1 file changed, 23 insertions(+), 9 deletions(-)
+
+diff --git a/assets/card-shop/card-shop.js b/assets/card-shop/card-shop.js
+index dea717c..0748c58 100644
+--- a/assets/card-shop/card-shop.js
++++ b/assets/card-shop/card-shop.js
+@@ -409,8 +409,31 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+       if (label) { label.textContent = t('confirm'); }
+     }
+     try {
++      /* claim the card first, pay second: the player can never be charged for a
++         card the grant failed to deliver. If the charge does not go through the
++         claim is handed straight back. */
++      try {
++        var res = await runTransaction(ref(db, 'users_data/' + me + '/cards/' + card.id), function (cur) {
++          return (Number(cur) || 0) + 1;
++        });
++        if (!res || !res.committed) throw new Error('grant not committed');
++        acct.cards[card.id] = Number(res.snapshot && res.snapshot.val()) || (ownedCount(card.id) + 1);
++      } catch (e) {
++        toast(t('toast.grant'));
++        return;
++      }
+       var paid = await spendCoins(me, card.price);
+       if (!paid || !paid.ok) {
++        /* the charge did not happen: take the claimed card back */
++        try {
++          await runTransaction(ref(db, 'users_data/' + me + '/cards/' + card.id), function (cur) {
++            var now = Number(cur) || 0;
++            return now > 0 ? now - 1 : 0;
++          });
++        } catch (e) { /* the claim is the only thing at risk here, never the balance */ }
++        acct.cards[card.id] = ownedCount(card.id);
++        renderCards();
++        renderWallet();
+         toast(paid && paid.reason === 'insufficient' ? t('toast.need') : t('toast.err'));
+         return;
+       }
+@@ -418,15 +441,6 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+          the listener fires */
+       acct.coins = Number(paid.balance);
+       renderWallet();
+-      try {
+-        var res = await runTransaction(ref(db, 'users_data/' + me + '/cards/' + card.id), function (cur) {
+-          return (Number(cur) || 0) + 1;
+-        });
+-        acct.cards[card.id] = Number(res && res.snapshot && res.snapshot.val()) || (ownedCount(card.id) + 1);
+-      } catch (e) {
+-        toast(t('toast.grant'));
+-        return;
+-      }
+       renderCards();
+       toast(t('toast.bought'));
+     } catch (e) {
+-- 
+2.34.1
+
+
+From 1087a0234c5c3048c80b55a935c69ef18049b2ba Mon Sep 17 00:00:00 2001
+From: Instinct QA <instinct@local>
+Date: Thu, 24 Dec 2026 02:07:15 +0200
+Subject: [PATCH 10/22] impostor: translate the guess panel and the four
+ Arabic-only toasts
+
+The impostor's guess panel was Arabic-only in the English UI (heading, hint,
+placeholder, confirm button) and four toasts (empty name, not logged in, room
+full, coin reward) bypassed T(). All now go through T(ar, en).
+---
+ features/imposter-game.js | 31 +++++++++++++++++++++----------
+ 1 file changed, 21 insertions(+), 10 deletions(-)
+
+diff --git a/features/imposter-game.js b/features/imposter-game.js
+index 801871f..1145b2d 100644
+--- a/features/imposter-game.js
++++ b/features/imposter-game.js
+@@ -201,8 +201,8 @@ window._joinImposterRoom = function() {
+     const code = document.getElementById('joinCode').value.trim().toUpperCase();
+     const name = (document.getElementById('playerName').value || '').trim();
+     if (!code) { showToast(T('الرجاء إدخال كود الغرفة', 'Enter the room code'), 'error'); return; }
+-    if (!name) { showToast('الرجاء إدخال اسمك', 'error'); return; }
+-    if (!me) { showToast('سجل دخول الأول', 'error'); return; }
++    if (!name) { showToast(T('الرجاء إدخال اسمك', 'Enter your name'), 'error'); return; }
++    if (!me) { showToast(T('سجل دخول الأول', 'Log in first'), 'error'); return; }
+     localStorage.setItem('imp_playerName', name);
+     _joinRoomByCode(code);
+ };
+@@ -355,7 +355,7 @@ function renderWaitingScreen(data) {
+ window._addBotToRoom = async function() {
+     if (!roomCode || !roomData || me !== roomData.host) return;
+     const players = roomData.players || {};
+-    if (Object.keys(players).length >= 8) { showToast('الغرفة ممتلئة', 'error'); return; }
++    if (Object.keys(players).length >= 8) { showToast(T('الغرفة ممتلئة', 'The room is full'), 'error'); return; }
+ 
+     const botUid = 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+     const botName = getBotName();
+@@ -874,14 +874,14 @@ function showImposterGuessUI(data) {
+     div.id = 'imposterGuessSection';
+     div.style.cssText = 'margin-top:20px;padding:20px;background:rgba(139,0,0,0.3);border:3px dashed #ffd700;border-radius:15px;';
+     div.innerHTML = `
+-        <h3 style="color:#ffd700;margin-bottom:10px;font-size:20px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></svg> خمّن الفيلم يا جاسوس!</h3>
+-        <p style="color:#ddd;font-size:14px;margin-bottom:15px;text-align:center;line-height:1.6;">لازم تخمن اسم الفيلم الصح قبل ما اللعبة تخلص.</p>
++        <h3 style="color:#ffd700;margin-bottom:10px;font-size:20px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></svg> ${T('خمّن الفيلم يا جاسوس!', 'Guess the movie, impostor!')}</h3>
++        <p style="color:#ddd;font-size:14px;margin-bottom:15px;text-align:center;line-height:1.6;">${T('لازم تخمن اسم الفيلم الصح قبل ما اللعبة تخلص.', 'You must guess the right movie before the game ends.')}</p>
+         <select id="imposterGuessSelect" ${hasGuessed ? 'disabled' : ''} style="width:100%;padding:15px;border-radius:10px;background:#000;color:#fff;border:2px solid #ffd700;font-family:Cairo;margin-bottom:10px;font-size:16px;">
+-            <option value="">-- اختار الفيلم --</option>
++            <option value="">${T('-- اختار الفيلم --', '-- pick the movie --')}</option>
+             ${MOVIES.map(m => `<option value="${m.key}" ${hasGuessed && guess.movieKey === m.key ? 'selected' : ''}>${m.title}</option>`).join('')}
+         </select>
+         <button onclick="window._submitImposterGuessFromUI()" ${hasGuessed ? 'disabled' : ''} style="width:100%;padding:15px;background:${hasGuessed ? '#555' : 'linear-gradient(135deg,#ffd700,#ff8c00)'};color:${hasGuessed ? '#aaa' : '#000'};border:none;border-radius:10px;font-family:Cairo;font-weight:900;cursor:${hasGuessed ? 'not-allowed' : 'pointer'};font-size:16px;">
+-            ${hasGuessed ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> تم تسجيل تخمينك' : 'تأكيد التخمين'}
++            ${hasGuessed ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> ' + T('تم تسجيل تخمينك', 'Your guess is in') : T('تأكيد التخمين', 'Confirm the guess')}
+         </button>
+     `;
+     votingContainer.appendChild(div);
+@@ -1063,9 +1063,20 @@ async function showResultScreen(data) {
+         });
+         if (!claimResult.committed) return;
+ 
+-        await addCoins(me, reward);
+-        await update(claimRef, { paid: true, paidAt: Date.now() });
+-        showToast(`مبروك! ربحت ${reward} عملة`, 'success');
++        let shouldReward = false;
++        if (result.winner === 'imposter' && result.imposterUid === me) shouldReward = true;
++        else if (result.winner === 'players_exposed' && result.imposterUid !== me) {
++            const myVote = Object.values(data.votes || {}).find(v => v.voter === me);
++            if (myVote && myVote.target === result.imposterUid) shouldReward = true;
++        } else if (result.winner === 'players_failed_guess' && result.imposterUid !== me) {
++            shouldReward = true;
++        }
++
++        if (shouldReward && reward > 0) {
++            await addCoins(me, reward);
++            await update(claimRef, { paid: true, paidAt: Date.now() });
++            showToast(T(`مبروك! ربحت ${reward} عملة`, `Congrats! You earned ${reward} coins`), 'success');
++        }
+     } catch (e) {
+         try { await remove(claimRef); } catch (_) {}
+         rewardsClaimedThisSession = false;
+-- 
+2.34.1
+
+
+From ad865bb1dd4ae311754fbbebd004fd2d05cfdc02 Mon Sep 17 00:00:00 2001
+From: Instinct QA <instinct@local>
+Date: Thu, 24 Dec 2026 02:07:15 +0200
+Subject: [PATCH 11/22] impostor lobby: the round estimate says 90 seconds,
+ matching 3 x 30s
+
+---
+ imposter.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/imposter.html b/imposter.html
+index 05108c9..4a26467 100644
+--- a/imposter.html
++++ b/imposter.html
+@@ -611,7 +611,7 @@
+       <p class="lobby-clock">
+         <img src="assets/ui/icon-timer.png" alt="">
+         <span data-ar="الوقت المقدّر للجولة:" data-en="Estimated round time:">الوقت المقدّر للجولة:</span>
+-        <b id="lobbyEstimate" data-ar="≈ دقيقتين (3 جولات × 30 ثانية)" data-en="≈ 2 min (3 rounds × 30s)">≈ دقيقتين (3 جولات × 30 ثانية)</b>
++        <b id="lobbyEstimate" data-ar="≈ دقيقة ونص (3 جولات × 30 ثانية)" data-en="≈ 90 seconds (3 rounds × 30s)">≈ دقيقة ونص (3 جولات × 30 ثانية)</b>
+       </p>
+       <div class="lobby-comp">
+         <span class="lobby-chip"><img src="assets/ui/sp-ic-badge.png" alt=""><b id="compSpies">1</b> <span data-ar="جاسوس" data-en="spy">جاسوس</span></span>
+-- 
+2.34.1
+
+
+From 5b536a463229327b16e8b7f1729770f2a39a35ff Mon Sep 17 00:00:00 2001
+From: Instinct QA <instinct@local>
+Date: Thu, 24 Dec 2026 02:07:21 +0200
+Subject: [PATCH 12/22] card battle: a card you no longer own cannot be played
+
+_startBotBattle checked teamIds.length and built the hand from teamIds, so a card
+whose owned count had dropped to 0 (listed on the auction, sold or traded) still
+went into the fight - the card is Lv.2 with a count of 0 in the live data. The
+count is the truth: the selection is now filtered through validTeamIds() before
+the three-card check and the hand is built from the owned ids only.
+---
+ features/card-battle.js | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/features/card-battle.js b/features/card-battle.js
+index a9f7371..a65632e 100644
+--- a/features/card-battle.js
++++ b/features/card-battle.js
+@@ -330,11 +330,16 @@ function buildBotHand(hand) {
+ /* ═══ BOT-DECK-END ═══ */
+ 
+ window._startBotBattle = () => {
+-    if (teamIds.length < 3) return showToast('' + t().needThree, 'error');
++    /* a card that is no longer owned (sold, listed on the auction, traded away)
++       must not stay in the team: the count is the truth, so drop those ids and
++       rebuild the selection before the three-card check */
++    const owned = validTeamIds();
++    if (owned.length !== teamIds.length) { teamIds = owned.slice(); renderSelect(); }
++    if (owned.length < 3) return showToast('' + t().needThree, 'error');
+     mode = 'bot';
+     hideForfeit();
+ 
+-    playerHand = teamIds.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
++    playerHand = owned.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
+     playerScore = 0; botScore = 0; round = 0; busy = false; roundLog = [];
+ 
+     // فريق البوت بيتظبط على مقاس يد اللاعب
+-- 
+2.34.1
+
+
+From f02a290fa3423e4a7533e39ee2ca528aa08e55c8 Mon Sep 17 00:00:00 2001
+From: QA bot <qa@example.com>
+Date: Thu, 24 Dec 2026 02:06:49 +0200
+Subject: [PATCH 13/22] Log out ends the Firebase Auth session, not just the
+ local marker
+
+account.html and profile.html (and the staff shell's rail) removed
+'loggedInUser' and navigated home, but never called signOut(). index.html's
+onAuthStateChanged still saw the Auth session and wrote the name back, so a
+player who logged out stayed signed in - including anyone who had just
+changed their password, since that flow signs in with the current password.
+
+One shared path (assets/ui/pt-logout.js) signs out first, then clears the
+marker and leaves. account.html, profile.html and assets/ui/staff-shell.js
+use it; index.html's logoutUser and owner-script.js now await signOut()
+instead of firing it and navigating away.
+---
+ account.html             |  8 +++-----
+ assets/ui/pt-logout.js   | 20 ++++++++++++++++++++
+ assets/ui/staff-shell.js |  6 ++++--
+ index.html               |  4 ++--
+ owner-script.js          |  2 +-
+ profile.html             |  4 ++--
+ 6 files changed, 32 insertions(+), 12 deletions(-)
+ create mode 100644 assets/ui/pt-logout.js
+
+diff --git a/account.html b/account.html
+index c781730..a69f918 100644
+--- a/account.html
++++ b/account.html
+@@ -130,6 +130,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
+ import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+ import { getAuth, signInWithEmailAndPassword, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+ import { PT, levelInfo, shortNum, rankTitle, rankOf, rankFrameSrc, titleName } from "./assets/ui/pt-profile.js";
++import { logout } from "./assets/ui/pt-logout.js";
+ import { rankFrameSVG } from "./assets/ui/pt-rank-frame.js";
+ import "./assets/ui/pt-founder.js"; // إطار اللاعبين الأوائل
+ 
+@@ -238,11 +239,8 @@ $('savePass').addEventListener('click', async () => {
+   } catch (e) { msg('passMsg', PT.t('acc_bad_pass'), false); }
+ });
+ 
+-/* logout */
+-function doLogout() {
+-  try { localStorage.removeItem('loggedInUser'); } catch (e) {}
+-  location.href = 'index.html';
+-}
++/* logout goes through the shared path: end the Auth session, then clear the marker */
++function doLogout() { logout('index.html'); }
+ $('logoutBtn').addEventListener('click', doLogout);
+ $('logoutLink').addEventListener('click', e => { e.preventDefault(); doLogout(); });
+ 
+diff --git a/assets/ui/pt-logout.js b/assets/ui/pt-logout.js
+new file mode 100644
+index 0000000..f5b0ed3
+--- /dev/null
++++ b/assets/ui/pt-logout.js
+@@ -0,0 +1,20 @@
++/* One logout path for the whole site.
++
++   Every page that logged out by deleting 'loggedInUser' alone left the Firebase Auth
++   session alive: index.html's onAuthStateChanged reads that session and writes the
++   name straight back, so the player was signed in again before the page even painted.
++   Ending the Auth session has to come first; the local marker is cleared after. */
++import { getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
++import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
++
++export async function logout(redirect) {
++  try {
++    const app = getApps().length ? getApp() : null;
++    if (app) await signOut(getAuth(app));
++  } catch (e) {
++    /* no session, or Auth is unreachable: still clear the marker and leave */
++  }
++  try { localStorage.removeItem('loggedInUser'); } catch (e) {}
++  try { localStorage.removeItem('ptGuestBrowsing'); } catch (e) {}
++  location.href = redirect || 'index.html';
++}
+diff --git a/assets/ui/staff-shell.js b/assets/ui/staff-shell.js
+index 49d922c..5ec5fde 100644
+--- a/assets/ui/staff-shell.js
++++ b/assets/ui/staff-shell.js
+@@ -262,8 +262,10 @@
+     });
+     rail.querySelector('[data-nf-logout]').addEventListener('click', function (ev) {
+       ev.preventDefault();
+-      try { localStorage.removeItem('loggedInUser'); } catch (e) {}
+-      location.href = 'index.html';
++      var shell = document.querySelector('script[src*="staff-shell.js"]');
++      var mod = new URL('pt-logout.js', (shell && shell.src) || location.href).href;
++      import(mod).then(function (m) { return m.logout('index.html'); })
++        .catch(function () { try { localStorage.removeItem('loggedInUser'); } catch (e) {} location.href = 'index.html'; });
+     });
+     var back = top.querySelector('.nf-ico-back');
+     if (back) back.style.transform = 'rotate(180deg)';
+diff --git a/index.html b/index.html
+index 6cc4c76..f5dc82e 100644
+--- a/index.html
++++ b/index.html
+@@ -1741,10 +1741,10 @@
+       } catch(e) { window.showToast('Error: ' + e.message, '', 'error'); }
+   }
+ 
+-  window.logoutUser = function() {
++  window.logoutUser = async function() {
+       const u = localStorage.getItem('loggedInUser');
+       if (u && window.db) window.set(window.ref(window.db, 'presence/' + u), { status: 'offline', last_seen: Date.now() }).catch(() => {});
+-      window.signOut(window.auth);
++      try { await window.signOut(window.auth); } catch (e) {}
+       localStorage.removeItem('loggedInUser');
+       window.dispatchEvent(new CustomEvent('pt:auth-changed'));
+       window.location.reload();
+diff --git a/owner-script.js b/owner-script.js
+index 2d7709e..6112098 100644
+--- a/owner-script.js
++++ b/owner-script.js
+@@ -644,7 +644,7 @@ function init(){
+   window.toggleTheme=()=>{const on=document.body.classList.toggle('light-mode');document.getElementById('themeBtn').innerText=on?'':'';localStorage.setItem('theme',on?'light':'dark')};
+   if(localStorage.getItem('theme')==='light'){document.body.classList.add('light-mode');document.getElementById('themeBtn').innerText=''}
+ 
+-  window.logoutUser=()=>{signOut(auth);localStorage.removeItem('loggedInUser');location.href='index.html'};
++  window.logoutUser=async()=>{try{await signOut(auth);}catch(e){}localStorage.removeItem('loggedInUser');location.href='index.html'};
+ 
+   const titles={dashboard:'الإحصائيات',users:'اللاعبين',ranks:'الرتب',badges:'البادجات',warnings:'التحذيرات',security:'الأمان',content:'المحتوى',messages:'الرسائل',notifications:'الإشعارات',events:'الفعاليات',shop:'المتجر',support:'الدعم',system:'النظام',themes:'الثيمات',admins:'الأدمنز',analytics:'التحليلات',logs:'السجلات',api:'API',developer:'المطور'};
+   window.switchTab=(id,el)=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');el.classList.add('active');document.getElementById('pageTitle').innerText=titles[id]||id;};
+diff --git a/profile.html b/profile.html
+index 0af9863..15a3bcd 100644
+--- a/profile.html
++++ b/profile.html
+@@ -155,6 +155,7 @@ import { rankFrameSVG, rankFrameHTML } from "./assets/ui/pt-rank-frame.js";
+ import "./assets/ui/pt-founder.js"; // إطار اللاعبين الأوائل
+ import { planFriendAction, resolveFriendAction } from "./assets/ui/users-directory.friend.js";
+ import "./assets/ui/pt-notify-core.js";
++import { logout } from "./assets/ui/pt-logout.js";
+ /* the catalogue is optional: if it is missing the page still paints the profile */
+ let ACH = [];
+ try { ACH = (await import('./assets/ui/pt-achievements-data.js')).ACH || []; } catch (e) { ACH = []; }
+@@ -486,8 +487,7 @@ if (searchInput) searchInput.addEventListener('keydown', e => {
+ 
+ $('logoutLink').addEventListener('click', e => {
+   e.preventDefault();
+-  try { localStorage.removeItem('loggedInUser'); } catch (err) {}
+-  location.href = 'index.html';
++  logout('index.html');
+ });
+ 
+ /* ---------- data ---------- */
+-- 
+2.34.1
+
+
+From 82119d010bc131af26e31ada70ba42a7cc5d2b31 Mon Sep 17 00:00:00 2001
+From: QA bot <qa@example.com>
+Date: Thu, 24 Dec 2026 02:07:22 +0200
+Subject: [PATCH 14/22] Leaderboard sidebar: Boss Rush, not the old Plot Twist
+ name
+
+The sidebar brand still said Plot Twist while every other page says Boss Rush
+and the page's own title says Boss Rush.
+---
+ leaderboard.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/leaderboard.html b/leaderboard.html
+index f3b50c6..f35847e 100644
+--- a/leaderboard.html
++++ b/leaderboard.html
+@@ -498,7 +498,7 @@ button{font-family:inherit}
+ <div class="lb-app" id="app">
+   <aside class="lb-side">
+     <a class="lb-brand" href="index.html">
+-      <span class="lb-word"><i>Plot</i> <b>Twist</b></span>
++      <span class="lb-word"><i>Boss</i> <b>Rush</b></span>
+       <span class="lb-tag" data-i18n="tagline">لعبة الغموض والذكاء</span>
+     </a>
+     <nav class="lb-nav" aria-label="main">
+-- 
+2.34.1
+
+
+From 51b540d92c63787187efb59e7e87bd679ed9a5db Mon Sep 17 00:00:00 2001
+From: QA bot <qa@example.com>
+Date: Thu, 24 Dec 2026 02:07:22 +0200
+Subject: [PATCH 15/22] Wire the Settings page's search box to search.html
+
+The box was there with no handler at all; profile.html already sends Enter to
+search.html?q=. Same wiring here, same behaviour.
+---
+ account.html | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/account.html b/account.html
+index a69f918..c5d460b 100644
+--- a/account.html
++++ b/account.html
+@@ -208,6 +208,15 @@ $('langSel').addEventListener('change', e => PT.setLang(e.target.value));
+ $('themeSel').addEventListener('change', e => PT.setTheme(e.target.value));
+ function syncPrefs() { $('langSel').value = PT.lang; $('themeSel').value = PT.theme; }
+ 
++/* the top search box is a real search: Enter goes to search.html with the query
++   (same wiring as profile.html - this page had the box but nothing behind it) */
++const searchInput = document.querySelector('.pt-search input');
++if (searchInput) searchInput.addEventListener('keydown', e => {
++  if (e.key !== 'Enter') return;
++  const q = String(e.target.value || '').trim();
++  if (q) location.href = 'search.html?q=' + encodeURIComponent(q);
++});
++
+ /* picture */
+ $('savePic').addEventListener('click', async () => {
+   const f = $('picInput').files && $('picInput').files[0];
+-- 
+2.34.1
+
+
+From a10e81c94c143efeab40dbff26aa820f629660ce Mon Sep 17 00:00:00 2001
+From: QA bot <qa@example.com>
+Date: Thu, 24 Dec 2026 02:07:23 +0200
+Subject: [PATCH 16/22] Theme dropdown speaks the page language
+
+The Dark/Light options were hardcoded English under an Arabic label. They now
+carry data-i18n keys (theme_dark/theme_light) and go through PT.apply().
+---
+ account.html            | 2 +-
+ assets/ui/pt-profile.js | 2 ++
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/account.html b/account.html
+index c5d460b..786e2e9 100644
+--- a/account.html
++++ b/account.html
+@@ -91,7 +91,7 @@
+           </div>
+           <div class="pt-field">
+             <label data-i18n="acc_theme">المظهر</label>
+-            <select id="themeSel"><option value="dark">Dark</option><option value="light">Light</option></select>
++            <select id="themeSel"><option value="dark" data-i18n="theme_dark">داكن</option><option value="light" data-i18n="theme_light">فاتح</option></select>
+           </div>
+         </div>
+       </section>
+diff --git a/assets/ui/pt-profile.js b/assets/ui/pt-profile.js
+index 046f770..6249f89 100644
+--- a/assets/ui/pt-profile.js
++++ b/assets/ui/pt-profile.js
+@@ -71,6 +71,7 @@ const DICT = {
+     nav_inv: 'المخزون', nav_account: 'الإعدادات', nav_logout: 'تسجيل الخروج',
+     search_ph: 'ابحث عن أصدقائك، إنجازاتك، أو الكويزات…',
+     theme_to_light: 'الوضع النهاري', theme_to_dark: 'الوضع الليلي', lang_btn: 'EN',
++    theme_dark: 'داكن', theme_light: 'فاتح',
+     profile_title: 'الملف الشخصي', profile_sub: 'مستواك، أوسمتك، أصحابك، وأرشيفك في مكان واحد.',
+     edit_profile: 'تعديل الملف الشخصي', share_profile: 'مشاركة الملف', verified_tip: 'حساب موثّق',
+     rank_owner: 'الأونر', rank_admin: 'أدمن', rank_partner: 'شريك', rank_manager: 'مدير', rank_tester: 'تستر', rank_builder: 'بيلدر', rank_player: 'لاعب عادي',
+@@ -116,6 +117,7 @@ const DICT = {
+     nav_inv: 'Inventory', nav_account: 'Settings', nav_logout: 'Log out',
+     search_ph: 'Search friends, achievements or quizzes…',
+     theme_to_light: 'Light mode', theme_to_dark: 'Dark mode', lang_btn: 'ع',
++    theme_dark: 'Dark', theme_light: 'Light',
+     profile_title: 'Profile', profile_sub: 'Your level, badges, friends and history in one place.',
+     edit_profile: 'Edit profile', share_profile: 'Share profile', verified_tip: 'Verified Account',
+     rank_owner: 'Owner', rank_admin: 'Admin', rank_partner: 'Partner', rank_manager: 'Manager', rank_tester: 'Tester', rank_builder: 'Builder', rank_player: 'Player',
+-- 
+2.34.1
+
+
+From 52d6e464fa42e2d393556b96b097b94caebeecd8 Mon Sep 17 00:00:00 2001
+From: QA bot <qa@example.com>
+Date: Thu, 24 Dec 2026 02:07:23 +0200
+Subject: [PATCH 17/22] Saving a picture with nothing chosen asks for a picture
+
+It answered with the upload-failure string. New acc_pic_pick key in both
+languages, used only when no file was picked.
+---
+ account.html            | 2 +-
+ assets/ui/pt-profile.js | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/account.html b/account.html
+index 786e2e9..ef7d4a5 100644
+--- a/account.html
++++ b/account.html
+@@ -220,7 +220,7 @@ if (searchInput) searchInput.addEventListener('keydown', e => {
+ /* picture */
+ $('savePic').addEventListener('click', async () => {
+   const f = $('picInput').files && $('picInput').files[0];
+-  if (!f) return msg('picMsg', PT.t('acc_pic_err'), false);
++  if (!f) return msg('picMsg', PT.t('acc_pic_pick'), false);
+   const fd = new FormData();
+   fd.append('image', f);
+   try {
+diff --git a/assets/ui/pt-profile.js b/assets/ui/pt-profile.js
+index 6249f89..ba2095a 100644
+--- a/assets/ui/pt-profile.js
++++ b/assets/ui/pt-profile.js
+@@ -102,7 +102,7 @@ const DICT = {
+     acc_pass_save: 'تغيير كلمة المرور', acc_logout: 'تسجيل الخروج من الحساب',
+     acc_note: 'اسم المستخدم هو مفتاح حسابك ومش بيتغير من هنا. كلمة المرور بتتغير من نفس الصفحة.',
+     acc_saved: 'تم الحفظ.', acc_bad_pass: 'كلمة المرور الحالية غلط أو الجلسة انتهت.',
+-    acc_short_pass: 'كلمة المرور لازم 6 حروف أو أكتر.', acc_pic_saved: 'تم رفع الصورة.', acc_pic_err: 'فشل رفع الصورة.',
++    acc_short_pass: 'كلمة المرور لازم 6 حروف أو أكتر.', acc_pic_saved: 'تم رفع الصورة.', acc_pic_err: 'فشل رفع الصورة.', acc_pic_pick: 'اختر صورة الأول.',
+     inv_title: 'المخزون', inv_sub: 'كل اللي اشتريته وكسبته، مقسّم بنوعه وندرته.',
+     inv_empty: 'مفيش حاجة هنا لسه. اشتري من المتجر أو افتح صندوق.',
+     inv_owned: 'العدد', rarity_common: 'عادي', rarity_rare: 'نادر', rarity_epic: 'ملحمي', rarity_legendary: 'أسطوري',
+@@ -148,7 +148,7 @@ const DICT = {
+     acc_pass_save: 'Change password', acc_logout: 'Log out of this account',
+     acc_note: 'Your username is your account key and is not changed here. The password changes from this page.',
+     acc_saved: 'Saved.', acc_bad_pass: 'Current password is wrong or the session expired.',
+-    acc_short_pass: 'Password must be 6 characters or more.', acc_pic_saved: 'Picture uploaded.', acc_pic_err: 'Upload failed.',
++    acc_short_pass: 'Password must be 6 characters or more.', acc_pic_saved: 'Picture uploaded.', acc_pic_err: 'Upload failed.', acc_pic_pick: 'Choose an image first.',
+     inv_title: 'Inventory', inv_sub: 'Everything you bought and won, grouped by type and rarity.',
+     inv_empty: 'Nothing here yet. Buy from the shop or open a box.',
+     inv_owned: 'Owned', rarity_common: 'Common', rarity_rare: 'Rare', rarity_epic: 'Epic', rarity_legendary: 'Legendary',
+-- 
+2.34.1
+
+
+From 5fac79d7a00e2b6f17dcee17f218cc22a7c5a5e2 Mon Sep 17 00:00:00 2001
+From: QA bot <qa@example.com>
+Date: Thu, 24 Dec 2026 02:07:24 +0200
+Subject: [PATCH 18/22] player-dna: '1 day', not '1 days'
+
+---
+ player-dna.html | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/player-dna.html b/player-dna.html
+index bc33cde..05166ca 100644
+--- a/player-dna.html
++++ b/player-dna.html
+@@ -200,7 +200,7 @@
+       pageSub: 'تحليل بسيط لأسلوبك في اللعب: سرعتك، دقتك، استمراريتك، معرفتك، وثروتك.',
+       loading: 'جاري تحليل الحمض النووي بتاعك...',
+       noLogin: 'لازم تسجل دخول الأول عشان نحلل أسلوبك.', login: 'روح للرئيسية',
+-      analysisOf: 'تحليل شخصية: ', days: ' يوم', correct: ' صح',
++      analysisOf: 'تحليل شخصية: ', days: ' يوم', dayOne: ' يوم', correct: ' صح',
+       chartTitle: 'خريطة اللاعب',
+       speed: 'السرعة', accuracy: 'الدقة', streak: 'الاستمرارية', knowledge: 'المعرفة', wealth: 'الثروة',
+       chartLabels: ['السرعة', 'الدقة', 'الاستمرارية', 'المعرفة', 'الثروة'],
+@@ -217,7 +217,7 @@
+       pageSub: 'A quick read on how you play: speed, accuracy, consistency, knowledge and wealth.',
+       loading: 'Analyzing your Player DNA...',
+       noLogin: 'Log in first so we can analyze how you play.', login: 'Go to home',
+-      analysisOf: 'Personality analysis: ', days: ' days', correct: ' correct',
++      analysisOf: 'Personality analysis: ', days: ' days', dayOne: ' day', correct: ' correct',
+       chartTitle: 'Player map',
+       speed: 'Speed', accuracy: 'Accuracy', streak: 'Streak', knowledge: 'Knowledge', wealth: 'Wealth',
+       chartLabels: ['Speed', 'Accuracy', 'Streak', 'Knowledge', 'Wealth'],
+@@ -321,7 +321,7 @@
+       el('userNameText').textContent = t().analysisOf + currentUser;
+       el('statSpeed').textContent = speed + '%';
+       el('statAccuracy').textContent = accuracy + '%';
+-      el('statStreak').textContent = streak + t().days;
++      el('statStreak').textContent = streak + (Number(streak) === 1 ? t().dayOne : t().days);
+       el('statKnowledge').textContent = knowledge.toLocaleString('en-US') + t().correct;
+       el('statWealth').textContent = wealth.toLocaleString('en-US');
+ 
+-- 
+2.34.1
+
+
+From fbc89c06a86ef7984a16ad71e313ef33ac3037cd Mon Sep 17 00:00:00 2001
+From: QA bot <qa@example.com>
+Date: Thu, 24 Dec 2026 02:07:24 +0200
+Subject: [PATCH 19/22] Friend-request notifications follow the page language
+
+The title and body were Arabic-only strings written by the code, so an English
+page still sent Arabic. There is no per-user language field in users_data today
+(checked every row: no lang/language key), so the recipient's stored language
+cannot be read; the message follows the acting page's language instead. If a
+lang field is added later, read it here first and fall back to this.
+
+Stored history text is left alone: that is data, not a string this code writes.
+---
+ assets/ui/users-directory.js | 4 ++--
+ profile.html                 | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/assets/ui/users-directory.js b/assets/ui/users-directory.js
+index 2498ca5..baefe4c 100644
+--- a/assets/ui/users-directory.js
++++ b/assets/ui/users-directory.js
+@@ -659,11 +659,11 @@ async function addFriend(name, btn) {
+       p.friend = true; p.pendingIn = false; p.pendingOut = false;
+       S.friends[p.lower] = true; delete S.reqIn[p.lower]; delete S.reqOut[p.lower];
+       toast(t('reqAccepted'), '@' + p.name, 'success');
+-      notifyPlayer(p.name, 'friend_accept', rawMe + ' قبل طلب الصداقة', 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(rawMe));
++      notifyPlayer(p.name, 'friend_accept', rawMe + (lang === 'en' ? ' accepted your friend request' : ' قبل طلب الصداقة'), lang === 'en' ? 'You are friends now - send them a message.' : 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(rawMe));
+     } else {
+       p.pendingOut = true; S.reqOut[p.lower] = true;
+       toast(t('reqSent'), t('reqSentSub'), 'success');
+-      notifyPlayer(p.name, 'friend_request', rawMe + ' بعتلك طلب صداقة', 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html');
++      notifyPlayer(p.name, 'friend_request', rawMe + (lang === 'en' ? ' sent you a friend request' : ' بعتلك طلب صداقة'), lang === 'en' ? 'Open the inbox to accept or decline.' : 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html');
+     }
+     render(); paintBadges();
+   } catch (e) {
+diff --git a/profile.html b/profile.html
+index 15a3bcd..f8e677d 100644
+--- a/profile.html
++++ b/profile.html
+@@ -373,8 +373,8 @@ function renderViewerChrome() {
+       await update(ref(db), updates);
+       if (now.kind === 'accept' || now.kind === 'auto-accept') {
+         S.friend = true; S.pendingIn = false; S.pendingOut = false;
+-        notifyTarget('friend_accept', me + ' قبل طلب الصداقة', 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(me));
+-      } else { S.pendingOut = true; notifyTarget('friend_request', me + ' بعتلك طلب صداقة', 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html'); }
++        notifyTarget('friend_accept', me + (PT.lang === 'en' ? ' accepted your friend request' : ' قبل طلب الصداقة'), PT.lang === 'en' ? 'You are friends now - send them a message.' : 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(me));
++      } else { S.pendingOut = true; notifyTarget('friend_request', me + (PT.lang === 'en' ? ' sent you a friend request' : ' بعتلك طلب صداقة'), PT.lang === 'en' ? 'Open the inbox to accept or decline.' : 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html'); }
+       renderViewerChrome();
+     } catch (e) {
+       action.textContent = PT.lang === 'en' ? 'Try again' : 'حاول تاني';
+-- 
+2.34.1
+
+
+From a57d29cedb766548b4f13766f9f9bace7d67f125 Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.com>
+Date: Thu, 24 Dec 2026 02:13:05 +0200
+Subject: [PATCH 20/22] Shop: make the four bundles grant the items their
+ description promises
+
+starter_bundle, survival_kit, speed_demon and ultimate_pack charged their full
+price but only wrote their own placeholder inventory row, so a player paid
+160-500 coins and got nothing the quiz reads. Each bundle now carries its
+contents in a grants list and purchase() adds one inventory row per promised
+item after payment, on the same users_data/<user>/inventory path the quiz helper
+panel uses.
+
+shield is granted as the bundles describe it, but note the quiz engine lists
+shield/fix_streak/team_boost as owned-not-usable, so that part is still inert in
+a quiz until the quiz implements it.
+---
+ assets/shop/shop.js | 23 ++++++++++++++++++-----
+ 1 file changed, 18 insertions(+), 5 deletions(-)
+
+diff --git a/assets/shop/shop.js b/assets/shop/shop.js
+index 87e6784..e65c0fe 100644
+--- a/assets/shop/shop.js
++++ b/assets/shop/shop.js
+@@ -44,11 +44,15 @@ const ITEMS = [
+   { id:'double_xp', kind:'boost', cat:'boosts', price:200, art:'a-xp', ar:'مضاعف XP', en:'Double XP', arD:'يضاعف نقاط الخبرة.', enD:'Doubles your XP.' },
+   { id:'double_coins', kind:'boost', cat:'boosts', price:200, art:'a-coinbag', ar:'مضاعف كوينز', en:'Double Coins', arD:'يضاعف الكوينز.', enD:'Doubles your coins.' },
+   { id:'double_lb', kind:'boost', cat:'boosts', price:250, art:'a-trophy', ar:'مضاعف ليدربورد', en:'Double Leaderboard', arD:'يضاعف نقاط المتصدرين.', enD:'Doubles leaderboard points.' },
+-  /* the one entry priced in gems: a beginner offer, and it carries 500 coins */
+-  { id:'starter_bundle', kind:'bundle', cat:'bundles', price:10, cur:'gems', grant:{ coins:500 }, art:'a-starter', ar:'حزمة المبتدئين', en:'Starter Bundle', arD:'500 كوين + 50/50 + تجميد + تلميح.', enD:'500 coins + 50/50 + Freeze + Hint.' },
+-  { id:'survival_kit', kind:'bundle', cat:'bundles', price:450, art:'a-kit', ar:'حقيبة النجاة', en:'Survival Kit', arD:'درع + 50/50 + فرصة تانية.', enD:'Shield + 50/50 + Second Chance.' },
+-  { id:'speed_demon', kind:'bundle', cat:'bundles', price:160, art:'a-speed', ar:'شيطان السرعة', en:'Speed Demon', arD:'إضافة 30 ثانية + إيقاف.', enD:'+30 seconds + Stop.' },
+-  { id:'ultimate_pack', kind:'bundle', cat:'bundles', price:500, art:'a-ultimate', ar:'الحزمة المطلقة', en:'Ultimate Pack', arD:'مضاعف XP + كوينز + درع.', enD:'Double XP + Coins + Shield.' }
++  /* the four bundles carry the contents their description names, in `grants`,
++     and purchase() hands each one over after the bundle is paid for. Before that
++     they charged full price and granted only their own placeholder row.
++     starter_bundle is the one entry priced in gems: a beginner offer that also
++     carries 500 coins. */
++  { id:'starter_bundle', kind:'bundle', cat:'bundles', price:10, cur:'gems', grant:{ coins:500 }, grants:[{ id:'fifty', qty:1 }, { id:'freeze10', qty:1 }, { id:'hint_half', qty:1 }], art:'a-starter', ar:'حزمة المبتدئين', en:'Starter Bundle', arD:'500 كوين + 50/50 + تجميد + تلميح.', enD:'500 coins + 50/50 + Freeze + Hint.' },
++  { id:'survival_kit', kind:'bundle', cat:'bundles', price:450, grants:[{ id:'shield', qty:1 }, { id:'fifty', qty:1 }, { id:'second_chance', qty:1 }], art:'a-kit', ar:'حقيبة النجاة', en:'Survival Kit', arD:'درع + 50/50 + فرصة تانية.', enD:'Shield + 50/50 + Second Chance.' },
++  { id:'speed_demon', kind:'bundle', cat:'bundles', price:160, grants:[{ id:'add30', qty:1 }, { id:'stop_timer', qty:1 }], art:'a-speed', ar:'شيطان السرعة', en:'Speed Demon', arD:'إضافة 30 ثانية + إيقاف.', enD:'+30 seconds + Stop.' },
++  { id:'ultimate_pack', kind:'bundle', cat:'bundles', price:500, grants:[{ id:'double_xp', qty:1 }, { id:'double_coins', qty:1 }, { id:'shield', qty:1 }], art:'a-ultimate', ar:'الحزمة المطلقة', en:'Ultimate Pack', arD:'مضاعف XP + كوينز + درع.', enD:'Double XP + Coins + Shield.' }
+ ];
+ 
+ /* ---------- themes (assets/ui/pt-themes-data.js is the only catalogue) ----------
+@@ -551,6 +555,15 @@ async function purchase(it) {
+   if (it.grant && Number(it.grant.coins) > 0) {
+     await runTransaction(ref(db, 'users_data/' + me + '/coins'), (c) => Number(c || 0) + Number(it.grant.coins));
+   }
++  /* a bundle's contents: one inventory row per item it promises, at the same
++     path the quiz helper panel reads, so the parts really are in the account */
++  if (Array.isArray(it.grants)) {
++    for (const g of it.grants) {
++      const qty = Math.max(1, Math.floor(Number(g && g.qty) || 1));
++      if (!g || !g.id) continue;
++      await runTransaction(ref(db, 'users_data/' + me + '/inventory/' + g.id), (c) => Number(c || 0) + qty);
++    }
++  }
+ }
+ 
+ /* the dialog is only a dialog while it is open: closed it keeps aria-hidden and
+-- 
+2.34.1
+
+
+From e5e5d9d818c6cd9f8cde1736e499d55b6236e762 Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.com>
+Date: Thu, 24 Dec 2026 02:13:07 +0200
+Subject: [PATCH 21/22] Card shop: repaint the profile panel when the language
+ changes
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+applyLang() re-rendered the pills, the cards and the wallet but not the side
+panel, so the level kept the old language until a reload or the next account
+snapshot: Arabic page showing 'Level 5', or English showing 'المستوى 5'.
+---
+ assets/card-shop/card-shop.js | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/assets/card-shop/card-shop.js b/assets/card-shop/card-shop.js
+index 0748c58..11ab77d 100644
+--- a/assets/card-shop/card-shop.js
++++ b/assets/card-shop/card-shop.js
+@@ -197,6 +197,9 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+     renderPills();
+     renderCards();
+     renderWallet();
++    /* the side panel's name and level are text too: without this they kept the
++       language the page was opened in until the next account snapshot */
++    renderProfile();
+     if (window.PTMode && typeof window.PTMode.setLang === 'function') {
+       try { window.PTMode.setLang(lang); } catch (e) {}
+     }
+-- 
+2.34.1
+
+
+From 69efc0d4f8443ebbac609c9d4e9269f4bba45851 Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.com>
+Date: Thu, 24 Dec 2026 02:13:11 +0200
+Subject: [PATCH 22/22] Card shop: give the landmarks and controls an
+ accessible name in the page language
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Four aria-labels were written in Arabic in the markup and never translated, so an
+English page announced 'أقسام المتجر', 'التصنيفات', 'بحث' and 'ترتيب' to a screen
+reader. They now carry data-i18n-aria keys and translate() sets them the same way
+it already sets the theme and language buttons' labels.
+---
+ assets/card-shop/card-shop.js | 5 +++++
+ card-shop.html                | 8 ++++----
+ 2 files changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/assets/card-shop/card-shop.js b/assets/card-shop/card-shop.js
+index 11ab77d..428a298 100644
+--- a/assets/card-shop/card-shop.js
++++ b/assets/card-shop/card-shop.js
+@@ -47,6 +47,7 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+       'bundle.title': 'عرض الحزمة الأسطورية اليومية', 'bundle.disc': 'خصم 25%',
+       'prog.label': 'البطاقات المكتملة:',
+       'online': 'متصل', 'empty': 'مفيش بطاقة بالاسم ده', 'level': 'المستوى',
++      'nav.sections': 'أقسام المتجر', 'nav.cats': 'التصنيفات', 'search.label': 'بحث', 'sort.label': 'ترتيب',
+       'toast.bought': 'تم شراء البطاقة، بقت في مجموعتك',
+       'toast.need': 'مش معاك عملات كفاية للبطاقة دي',
+       'toast.login': 'سجّل دخولك الأول عشان تشتري',
+@@ -76,6 +77,7 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+       'bundle.title': 'Daily legendary bundle', 'bundle.disc': '25% off',
+       'prog.label': 'Cards completed:',
+       'online': 'Online', 'empty': 'No card with that name', 'level': 'Level',
++      'nav.sections': 'Store sections', 'nav.cats': 'Categories', 'search.label': 'Search', 'sort.label': 'Sort',
+       'toast.bought': 'Card bought, it is in your collection now',
+       'toast.need': 'Not enough coins for this card',
+       'toast.login': 'Sign in first to buy a card',
+@@ -208,6 +210,9 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+   function translate() {
+     $$('[data-i18n]').forEach(function (n) { n.textContent = t(n.getAttribute('data-i18n')); });
+     $$('[data-i18n-ph]').forEach(function (n) { n.setAttribute('placeholder', t(n.getAttribute('data-i18n-ph'))); });
++    /* the landmarks and the sort/search controls carry an accessible name in the
++       page's language; these four used to keep the Arabic they were written in */
++    $$('[data-i18n-aria]').forEach(function (n) { n.setAttribute('aria-label', t(n.getAttribute('data-i18n-aria'))); });
+     var s = $('#sortLabel');
+     if (s) {
+       s.innerHTML = '<b data-sort="new" class="' + (sort === 'new' ? 'is-on' : '') + '">' + t('sort.new') + '</b>' +
+diff --git a/card-shop.html b/card-shop.html
+index 7f28f5a..23b14b0 100644
+--- a/card-shop.html
++++ b/card-shop.html
+@@ -91,7 +91,7 @@
+   <div class="cs-main">
+ 
+     <div class="cs-subnav">
+-      <nav class="cs-tabs" aria-label="أقسام المتجر">
++      <nav class="cs-tabs" aria-label="أقسام المتجر" data-i18n-aria="nav.sections">
+         <a class="cs-tab" href="profile.html"><span class="cs-ico cs-ico--user"></span><span data-i18n="tab.profile">الملف الشخصي</span></a>
+         <a class="cs-tab is-on" href="card-shop.html" aria-current="page"><span class="cs-ico cs-ico--cards"></span><span data-i18n="tab.shop">متجر البطاقات</span></a>
+         <a class="cs-tab" href="inventory.html"><span class="cs-ico cs-ico--cube"></span><span data-i18n="tab.collection">مجموعتي</span></a>
+@@ -101,15 +101,15 @@
+ 
+       <label class="cs-search">
+         <span class="cs-ico cs-ico--search" aria-hidden="true"></span>
+-        <input id="q" type="search" autocomplete="off" placeholder="ابحث عن بطاقة، فيلم أو دورة..." data-i18n-ph="search.ph" aria-label="بحث">
++        <input id="q" type="search" autocomplete="off" placeholder="ابحث عن بطاقة، فيلم أو دورة..." data-i18n-ph="search.ph" aria-label="بحث" data-i18n-aria="search.label">
+       </label>
+ 
+     </div>
+ 
+     <div class="cs-filters">
+-      <div class="cs-pills" id="pills" role="tablist" aria-label="التصنيفات"></div>
++      <div class="cs-pills" id="pills" role="tablist" aria-label="التصنيفات" data-i18n-aria="nav.cats"></div>
+ 
+-      <button class="cs-sort" id="sortBtn" type="button" aria-label="ترتيب">
++      <button class="cs-sort" id="sortBtn" type="button" aria-label="ترتيب" data-i18n-aria="sort.label">
+         <span class="cs-ico cs-ico--sort" aria-hidden="true"></span>
+         <span id="sortLabel">الأحدث · الأعلى ندرة</span>
+         <span class="cs-ico cs-ico--chev" aria-hidden="true"></span>
+-- 
+2.34.1
+
