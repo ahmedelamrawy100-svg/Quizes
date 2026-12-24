@@ -75,9 +75,9 @@ export const SEASONAL_THEMES = [
     bg: "assets/ui/themes/eid_adha.webp" },
   { id: "mawlid", ar: "المولد النبوي", en: "Mawlid", rarity: "rare", price: 2500, color: "#ffe08a", bgColor: "#07140f", season: { hijri: "mawlid", before: 3, after: 3 },
     bg: "assets/ui/themes/mawlid.webp" },
-  { id: "christmas", ar: "الكريسماس", en: "Christmas", rarity: "legendary", price: 15000, color: "#ff5d5d", bgColor: "#05121a", season: { from: 1201, to: 1226 },
+  { id: "christmas", ar: "الكريسماس", en: "Christmas", rarity: "legendary", price: 15000, color: "#ff5d5d", bgColor: "#05121a", season: { from: 1201, to: 107 },
     bg: "assets/ui/themes/christmas.webp" },
-  { id: "new_year", ar: "رأس السنة", en: "New Year", rarity: "legendary", price: 15000, color: "#ffd166", bgColor: "#050514", season: { from: 1220, to: 112 },
+  { id: "new_year", ar: "رأس السنة", en: "New Year", rarity: "legendary", price: 15000, color: "#ffd166", bgColor: "#050514", season: { from: 1231, to: 102 }, saleLeadDays: 7,
     bg: "assets/ui/themes/new_year.webp" },
   { id: "halloween", ar: "الهالوين", en: "Halloween", rarity: "epic", price: 7500, color: "#ff8a1f", bgColor: "#100a02", season: { from: 1020, to: 1103 },
     bg: "assets/ui/themes/halloween.webp" },
@@ -223,8 +223,21 @@ export function inSeason(theme, now = new Date()) {
   return now >= w.start && now <= w.end;
 }
 
+/* saleLeadDays opens the shop early for a theme whose window has not started
+   yet: a three-day cosmetic window is not long enough to sell anything. It
+   only affects what the shop lists - inSeason stays exact, so nothing is worn
+   or badged as active before its season actually begins. */
+function onSaleLead(theme, now) {
+  const lead = theme.saleLeadDays || 0;
+  if (!lead) return false;
+  const w = windowOf(theme, now);
+  if (!w) return false;
+  const opens = startOfDay(new Date(w.start.getTime() - lead * DAY));
+  return now >= opens && now < w.start;
+}
+
 export function seasonalOnSale(now = new Date()) {
-  return SEASONAL_THEMES.filter((t) => inSeason(t, now));
+  return SEASONAL_THEMES.filter((t) => inSeason(t, now) || onSaleLead(t, now));
 }
 
 export function themesOnSale(now = new Date()) {
