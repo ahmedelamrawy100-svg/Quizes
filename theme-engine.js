@@ -1,10 +1,18 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+/* Living Worlds: the seasonal calendar runs first and owns the page while a
+   season or an occasion is live. Loaded here, so every page that already has a
+   theme has the calendar too — no page needs a new script tag. */
+import "./assets/ui/pt-seasonal.js";
 
 const FB = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(FB);
 const db = getDatabase(app);
 const CU = (localStorage.getItem('loggedInUser') || '').toLowerCase();
+
+/* true while a seasonal theme is painting the page: the player's own theme
+   waits underneath and comes back the moment the season ends. */
+const seasonOn = () => !!document.documentElement.getAttribute('data-season-theme');
 
 if (CU) {
   let bgEl = document.getElementById('app-bg');
@@ -144,7 +152,7 @@ if (CU) {
     else if (presetId === 'leg_space' || animation === 'star') createParticles('star', 150);
   }
 
-  if (cachedTheme) {
+  if (cachedTheme && !seasonOn()) {
     applyTheme(cachedTheme);
   }
 
@@ -158,7 +166,7 @@ if (CU) {
       animation: theme.animation || 'none'
     };
     
-    if (!isPreviewing) {
+    if (!isPreviewing && !seasonOn()) {
       applyTheme(realTheme);
     }
     
@@ -180,8 +188,15 @@ if (CU) {
 
   window.revertTheme = () => {
     isPreviewing = false;
+    if (seasonOn()) return;
     if (realTheme) {
       applyTheme(realTheme);
     }
   };
+
+  /* the season ended while the page was open: hand the page back */
+  window.addEventListener('pt-season-change', (e) => {
+    if (e.detail && e.detail.theme) return;
+    if (!isPreviewing && realTheme) applyTheme(realTheme);
+  });
 }

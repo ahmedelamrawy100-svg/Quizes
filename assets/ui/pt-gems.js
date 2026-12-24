@@ -169,3 +169,13 @@
     start();
   }
 })();
+
+/* ── the seasonal calendar ─────────────────────────────────────────────────
+   inventory.html, account.html and achievements.html do not load
+   theme-engine.js, so the Living Worlds calendar rides along with this file,
+   which all of them already load. A page that does load theme-engine.js
+   imports the same module: the browser runs it once and the second import is
+   a no-op. Nothing else in this file changes. */
+try {
+  import('./pt-seasonal.js').catch(function () { /* no calendar, no seasonal layer */ });
+} catch (e) {}
