@@ -68,6 +68,7 @@ const DICT = {
   ar: {
     brand: 'بوس راش', brand_sub: 'BOSS RUSH',
     nav_profile: 'الملف الشخصي', nav_home: 'الرئيسية', nav_shop: 'المتجر', nav_ach: 'الإنجازات',
+    nav_xmas: 'تحديث الكريسماس',
     nav_inv: 'المخزون', nav_account: 'الإعدادات', nav_logout: 'تسجيل الخروج',
     search_ph: 'ابحث عن أصدقائك، إنجازاتك، أو الكويزات…',
     theme_to_light: 'الوضع النهاري', theme_to_dark: 'الوضع الليلي', lang_btn: 'EN',
@@ -114,6 +115,7 @@ const DICT = {
   en: {
     brand: 'Boss Rush', brand_sub: 'BOSS RUSH',
     nav_profile: 'Profile', nav_home: 'Home', nav_shop: 'Shop', nav_ach: 'Achievements',
+    nav_xmas: 'Christmas Update',
     nav_inv: 'Inventory', nav_account: 'Settings', nav_logout: 'Log out',
     search_ph: 'Search friends, achievements or quizzes…',
     theme_to_light: 'Light mode', theme_to_dark: 'Dark mode', lang_btn: 'ع',
