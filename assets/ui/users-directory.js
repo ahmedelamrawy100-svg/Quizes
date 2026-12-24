@@ -659,11 +659,11 @@ async function addFriend(name, btn) {
       p.friend = true; p.pendingIn = false; p.pendingOut = false;
       S.friends[p.lower] = true; delete S.reqIn[p.lower]; delete S.reqOut[p.lower];
       toast(t('reqAccepted'), '@' + p.name, 'success');
-      notifyPlayer(p.name, 'friend_accept', rawMe + ' قبل طلب الصداقة', 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(rawMe));
+      notifyPlayer(p.name, 'friend_accept', rawMe + (lang === 'en' ? ' accepted your friend request' : ' قبل طلب الصداقة'), lang === 'en' ? 'You are friends now - send them a message.' : 'بقيتوا أصحاب — ابعتله رسالة.', 'messages.html?to=' + encodeURIComponent(rawMe));
     } else {
       p.pendingOut = true; S.reqOut[p.lower] = true;
       toast(t('reqSent'), t('reqSentSub'), 'success');
-      notifyPlayer(p.name, 'friend_request', rawMe + ' بعتلك طلب صداقة', 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html');
+      notifyPlayer(p.name, 'friend_request', rawMe + (lang === 'en' ? ' sent you a friend request' : ' بعتلك طلب صداقة'), lang === 'en' ? 'Open the inbox to accept or decline.' : 'افتح الصندوق عشان تقبله أو ترفضه.', 'inbox.html');
     }
     render(); paintBadges();
   } catch (e) {
