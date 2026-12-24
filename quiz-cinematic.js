@@ -92,28 +92,35 @@
     anchorHud();
   }
 
-  /* The toggle and the difficulty chip were pinned to the window corners, so on
-     a wide screen they floated in the starfield a long way from the quiz. They
-     flank the quiz card's top edge instead, and follow it on resize. */
-  function anchorHud() {
-    const card = document.getElementById('playScreen');
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    if (!r.width) return;
-    const pad = 12;
-    const top = Math.max(70, Math.round(r.top) - 50);
+  /* The toggle and the difficulty chip were pinned to the window corners, then to
+     a pair of coordinates just outside the quiz card, which left them floating in
+     the starfield attached to nothing. They now dock into the quiz card's own
+     header row: the mode toggle at the end of the left cell, next to the title,
+     and the difficulty chip at the start of the right cell, before the timer. */
+  function dockHudChips() {
+    const hud = document.querySelector('#playScreen .quiz-desktop-hud');
     const toggle = document.getElementById('cinemaToggleBtn');
-    if (toggle) {
-      toggle.style.top = top + 'px';
-      toggle.style.left = Math.max(pad, Math.round(r.left - toggle.offsetWidth - pad)) + 'px';
-    }
     const badge = document.getElementById('cinemaDifficultyBadge');
-    if (badge) {
-      badge.style.top = top + 'px';
-      badge.style.right = Math.max(pad, Math.round(window.innerWidth - r.right - badge.offsetWidth - pad)) + 'px';
-    }
+    if (!hud || !toggle || !badge) return false;
+    [toggle, badge].forEach(chip => {
+      if (chip.parentElement !== hud) hud.appendChild(chip);
+      chip.classList.add('cinema-hud-chip');
+      chip.style.top = '';
+      chip.style.left = '';
+      chip.style.right = '';
+    });
+    return true;
   }
+
+  function anchorHud() {
+    if (dockHudChips()) { hudDockTries = 0; return; }
+    /* the card header is built when a quiz starts, so try again shortly instead of
+       leaving the chips where they were */
+    if (hudDockTries++ < 12) setTimeout(anchorHud, 250);
+  }
+  let hudDockTries = 0;
   window.addEventListener('resize', anchorHud);
+  document.addEventListener('nf:question-loaded', () => { hudDockTries = 0; anchorHud(); });
 
   /* ─── Difficulty ─── */
   function getDifficulty(question, index, total) {

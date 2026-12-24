@@ -111,6 +111,12 @@ function injectHelperStyles() {
         .vc-btn.voice { background: var(--accent); color: #fff; }
         .vc-btn.voice.listening { background: #ff0000; animation: pulseMic 1s infinite alternate; }
         @keyframes pulseMic { from { transform: scale(1); } to { transform: scale(1.05); box-shadow: 0 0 20px #ff0000; } }
+        /* the mic message sits beside the button and stays until it is dismissed: a
+           toast at the bottom of the page was read as "the button does nothing" */
+        .vc-msg { display: flex; align-items: flex-start; gap: 10px; max-width: 420px; padding: 10px 12px; border: 1.5px solid #ffd700; border-radius: 14px; background: rgba(12,14,22,0.96); color: #fff; font-family: 'Cairo', sans-serif; font-size: 13px; line-height: 1.7; text-align: start; box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+        .vc-msg-text { flex: 1; }
+        .vc-msg-text b { color: #ffd700; }
+        .vc-msg-close { flex: none; width: 26px; height: 26px; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; background: transparent; color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
 
         /* A guest has no power-up strip (quiz-core does not build it for them), and the
            phone layout spreads the play screen's children over the full height. With the
@@ -200,6 +206,10 @@ window.initQuiz = function(config) {
         let currentSaveKey = quizKey;
         let currentQuestions = []; let current = 0, score = 0, correctAnswers = 0, answered = false, timerInterval = null, timeLeft = 20;
         let twistType = null, twistsUsed = 0, allInStake = 0, twistDismissPromise = null;
+        /* The run can end while a twist modal is still open. Once the result screen is
+           up, a pending dismiss must not restart the question timer over it, and the
+           modal must not be left sitting on top of the result. */
+        let quizFinished = false, twistClose = null;
         let isChallengeMode = false; let isSpeedrun = false; let myRoomCode = null; let myRole = null;
         let ghostTimes = []; let playerAnswers = [];
         
@@ -443,13 +453,95 @@ window.initQuiz = function(config) {
             else btn.innerText = text;
         }
 
-        window.startVoiceRecognition = function() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                dlg.alert(currentLang === 'en' ? "Your browser doesn't support voice recognition! Try Google Chrome." : "متصفحك لا يدعم التعرف على الصوت! جرب Google Chrome.");
-                return;
+        /* The recogniser returns Arabic with or without hamza, taa marbuta, alef
+           maqsura and diacritics, so both sides are flattened before comparing:
+           "الأب" and "الاب" have to land on the same option. */
+        function normalizeArabic(value) {
+            return String(value == null ? '' : value)
+                .toLowerCase()
+                .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+                .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+                .replace(/\u0649/g, '\u064A')
+                .replace(/\u0629/g, '\u0647')
+                .replace(/\u0624/g, '\u0648')
+                .replace(/\u0626/g, '\u064A')
+                .replace(/[^\u0600-\u06FF0-9a-z ]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        /* the option letters as the cards print them: أ ب ج د (A B C D in English).
+           A player who just says "أ" is answering the first option. */
+        function spokenOptionIndex(value, count) {
+            const letter = normalizeArabic(value).replace(/\s+/g, '');
+            if (!letter) return -1;
+            const letters = ['ا', 'ب', 'ج', 'د', 'a', 'b', 'c', 'd'];
+            const index = letters.indexOf(letter);
+            if (index < 0) return -1;
+            const option = index % 4;
+            return option < count ? option : -1;
+        }
+
+        function voiceMessage(text) {
+            const box = document.getElementById('voice-controls');
+            if (!box) return;
+            let msg = document.getElementById('voiceMsg');
+            if (!msg) {
+                msg = document.createElement('div');
+                msg.id = 'voiceMsg';
+                msg.className = 'vc-msg';
+                msg.setAttribute('role', 'alert');
+                box.appendChild(msg);
             }
-            if (isListening) { voiceRecognition.stop(); return; }
+            msg.innerHTML = '';
+            const body = document.createElement('span');
+            body.className = 'vc-msg-text';
+            body.innerHTML = text;
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'vc-msg-close';
+            close.setAttribute('aria-label', currentLang === 'en' ? 'Dismiss' : 'إغلاق');
+            close.textContent = '×';
+            close.addEventListener('click', clearVoiceMessage);
+            msg.append(body, close);
+        }
+
+        function clearVoiceMessage() {
+            const msg = document.getElementById('voiceMsg');
+            if (msg) msg.remove();
+        }
+
+        /* the mic is blocked either in the browser or in the OS, and both look the
+           same from here, so the message names both places to fix it */
+        function micBlockedMessage() {
+            if (currentLang === 'en') {
+                return '<b>The microphone is blocked.</b> In Chrome click the lock icon next to the address, set Microphone to Allow, then reload the page. If it is still blocked, Windows itself is holding it: Settings &gt; Privacy &amp; security &gt; Microphone, turn on microphone access and allow Chrome.';
+            }
+            return '<b>المايك مقفول.</b> في كروم دوس على أيقونة القفل جنب عنوان الموقع، واختار الميكروفون ← السماح، وبعدين اعمل تحديث للصفحة. ولو لسه مقفول، يبقى ويندوز نفسه مقفله: الإعدادات ← الخصوصية والأمان ← الميكروفون، شغّل الوصول للمايك واسمح لكروم.';
+        }
+
+        function voiceNotCaughtMessage() {
+            return currentLang === 'en'
+                ? 'Didn\'t catch that. Say the answer, or just its letter (A, B, C, D), and try again.'
+                : 'مفهمتش إجابتك. انطق الإجابة، أو قول حرفها بس (أ، ب، ج، د) وجرب تاني.';
+        }
+
+        window.startVoiceRecognition = async function() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            /* no recogniser: the control is not rendered at all, so there is nothing
+               to explain and nothing to alert about */
+            if (!SpeechRecognition) return;
+            if (isListening) { try { voiceRecognition.stop(); } catch (e) {} return; }
+
+            clearVoiceMessage();
+            let permission = 'prompt';
+            try {
+                if (navigator.permissions && navigator.permissions.query) {
+                    const status = await navigator.permissions.query({ name: 'microphone' });
+                    permission = status.state;
+                }
+            } catch (e) { /* Chrome can refuse the name; start() will ask instead */ }
+            if (permission === 'denied') { voiceMessage(micBlockedMessage()); return; }
 
             voiceRecognition = new SpeechRecognition();
             voiceRecognition.lang = currentLang === 'ar' ? 'ar-EG' : 'en-US';
@@ -466,28 +558,42 @@ window.initQuiz = function(config) {
             };
 
             voiceRecognition.onresult = function(event) {
-                const speechResult = event.results[0][0].transcript.toLowerCase().trim();
-                console.log("Player said: ", speechResult);
-                
+                const heard = event.results[0][0].transcript;
+                const said = normalizeArabic(heard);
+                console.log("Player said: ", heard);
+                if (!said) { voiceMessage(voiceNotCaughtMessage()); return; }
+
                 if (typeof currentQuestions === 'undefined' || !currentQuestions[current]) return;
-                
+
                 const q = currentQuestions[current];
                 let opts = currentLang === 'ar' ? q.options_ar : q.options_en;
                 if (!opts) opts = q.options_en || q.options_ar;
+                const nodes = Array.prototype.slice.call(document.querySelectorAll('.option'));
+                const correctText = normalizeArabic(opts[q.answer]);
 
-                let matched = false;
-                opts.forEach((opt, index) => {
-                    const optText = opt.toLowerCase().trim();
-                    if (optText.includes(speechResult) || speechResult.includes(optText)) {
-                        const optionEl = Array.from(document.querySelectorAll('.option')).find(el => el.innerText.toLowerCase().trim() === optText);
-                        if (optionEl && !optionEl.classList.contains('disabled')) {
-                            checkAnswer(index === q.answer, optionEl);
-                            matched = true;
-                        }
-                    }
+                /* the cards are printed in their own order with their own letters, so a
+                   spoken letter means the card that carries it and a spoken answer means
+                   the card whose text matches. Either way the score is decided by the
+                   card's text against the right answer, never by a position. */
+                const pickNode = el => {
+                    if (!el || el.classList.contains('disabled')) return false;
+                    checkAnswer(normalizeArabic(el.innerText) === correctText, el);
+                    return true;
+                };
+
+                /* a spoken letter on its own answers that card */
+                const letterIndex = spokenOptionIndex(said, nodes.length);
+                if (letterIndex >= 0 && said.replace(/\s+/g, '').length <= 2 && pickNode(nodes[letterIndex])) return;
+
+                /* otherwise the answer text, exactly first, then a contained match */
+                let target = nodes.find(n => normalizeArabic(n.innerText) === said);
+                if (!target) target = nodes.find(n => {
+                    const card = normalizeArabic(n.innerText);
+                    return card && (card.includes(said) || said.includes(card));
                 });
+                if (target && pickNode(target)) return;
 
-                if (!matched) showToastMessage(currentLang === 'en' ? 'Didn\'t catch that, try again!' : 'مفهمتش إجابتك، حاول تاني!');
+                voiceMessage(voiceNotCaughtMessage());
             };
 
             voiceRecognition.onend = function() {
@@ -501,7 +607,17 @@ window.initQuiz = function(config) {
 
             voiceRecognition.onerror = function(event) {
                 console.warn("Voice Error:", event.error);
-                showToastMessage(currentLang === 'en' ? 'Mic issue. Please allow microphone access.' : 'حصلت مشكلة في المايك، تأكد من السماح للموقع.');
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    voiceMessage(micBlockedMessage());
+                    return;
+                }
+                if (event.error === 'no-speech' || event.error === 'audio-capture') {
+                    voiceMessage(currentLang === 'en'
+                        ? 'Didn\'t hear anything. Check the mic is not muted and try again.'
+                        : 'مسمعتش حاجة. اتأكد إن المايك مش مقفول وجرب تاني.');
+                    return;
+                }
+                voiceMessage(micBlockedMessage());
             };
 
             voiceRecognition.start();
@@ -606,7 +722,10 @@ window.initQuiz = function(config) {
             indicator.className = 'boost-indicator';
             document.body.appendChild(indicator);
 
-            if (!document.getElementById('voice-controls')) {
+            /* no SpeechRecognition means no voice control at all: better an absent
+               button than one that can only explain that it cannot work */
+            const canSpeak = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+            if (canSpeak && !document.getElementById('voice-controls')) {
                 const vcHtml = `
                     <div id="voice-controls">
                         <button id="voiceBtn" class="vc-btn voice" onclick="window.startVoiceRecognition()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="9" y="2.8" width="6" height="10.4" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0"/><path d="M12 18v3.2"/><path d="M8.8 21.2h6.4"/></svg> <span class="vc-label">${currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث'}</span></button>
@@ -1801,8 +1920,10 @@ window.initQuiz = function(config) {
                 const close = () => {
                     overlay.remove();
                     document.removeEventListener('keydown', onKeydown);
+                    if (twistClose === close) twistClose = null;
                     resolve();
                 };
+                twistClose = close;
                 const onKeydown = event => {
                     if (event.key === 'Escape') close();
                 };
@@ -1901,7 +2022,7 @@ window.initQuiz = function(config) {
         function loadQuestion() { 
             if (!currentQuestions || currentQuestions.length === 0) return;
             try { document.body.classList.remove('ptv-active'); } catch (e) {}
-            if (current === 0) { twistsUsed = 0; twistType = null; allInStake = 0; }
+            if (current === 0) { twistsUsed = 0; twistType = null; allInStake = 0; quizFinished = false; twistClose = null; }
             answered = false; timeLeft = (isSpeedrun ? 5 : 20) + (window.PTPerks ? window.PTPerks.extraSeconds() : 0); 
             isFrozen = false;
             timerStoppedByItem = false;
@@ -1943,7 +2064,7 @@ window.initQuiz = function(config) {
             twistDismissPromise = null;
             try { twistStarted = maybeStartTwist(); } catch (e) { console.warn('twist', e); }
             if (twistStarted) {
-                Promise.resolve(twistDismissPromise).then(startTimer);
+                Promise.resolve(twistDismissPromise).then(() => { if (!quizFinished) startTimer(); });
                 if (twistType === 'glitch') {
                     const ps = document.getElementById('playScreen');
                     if (ps) { ps.classList.add('pt-glitch'); setTimeout(() => ps.classList.remove('pt-glitch'), 6000); }
@@ -2135,6 +2256,11 @@ window.initQuiz = function(config) {
         }
 
         async function showFinal() {
+            quizFinished = true;
+            if (twistClose) { try { twistClose(); } catch (e) {} twistClose = null; }
+            twistDismissPromise = null;
+            const stuckTwist = document.getElementById('quizTwistOverlay');
+            if (stuckTwist) stuckTwist.remove();
             clearInterval(timerInterval); 
             if (currentFreezeTick) { clearInterval(currentFreezeTick); currentFreezeTick = null; }
             isFrozen = false;
