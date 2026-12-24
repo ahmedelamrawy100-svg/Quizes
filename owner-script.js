@@ -644,7 +644,7 @@ function init(){
   window.toggleTheme=()=>{const on=document.body.classList.toggle('light-mode');document.getElementById('themeBtn').innerText=on?'':'';localStorage.setItem('theme',on?'light':'dark')};
   if(localStorage.getItem('theme')==='light'){document.body.classList.add('light-mode');document.getElementById('themeBtn').innerText=''}
 
-  window.logoutUser=()=>{signOut(auth);localStorage.removeItem('loggedInUser');location.href='index.html'};
+  window.logoutUser=async()=>{try{await signOut(auth);}catch(e){}localStorage.removeItem('loggedInUser');location.href='index.html'};
 
   const titles={dashboard:'الإحصائيات',users:'اللاعبين',ranks:'الرتب',badges:'البادجات',warnings:'التحذيرات',security:'الأمان',content:'المحتوى',messages:'الرسائل',notifications:'الإشعارات',events:'الفعاليات',shop:'المتجر',support:'الدعم',system:'النظام',themes:'الثيمات',admins:'الأدمنز',analytics:'التحليلات',logs:'السجلات',api:'API',developer:'المطور'};
   window.switchTab=(id,el)=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');el.classList.add('active');document.getElementById('pageTitle').innerText=titles[id]||id;};

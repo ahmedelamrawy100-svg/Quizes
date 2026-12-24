@@ -262,8 +262,10 @@
     });
     rail.querySelector('[data-nf-logout]').addEventListener('click', function (ev) {
       ev.preventDefault();
-      try { localStorage.removeItem('loggedInUser'); } catch (e) {}
-      location.href = 'index.html';
+      var shell = document.querySelector('script[src*="staff-shell.js"]');
+      var mod = new URL('pt-logout.js', (shell && shell.src) || location.href).href;
+      import(mod).then(function (m) { return m.logout('index.html'); })
+        .catch(function () { try { localStorage.removeItem('loggedInUser'); } catch (e) {} location.href = 'index.html'; });
     });
     var back = top.querySelector('.nf-ico-back');
     if (back) back.style.transform = 'rotate(180deg)';
