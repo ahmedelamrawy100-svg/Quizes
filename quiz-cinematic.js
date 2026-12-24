@@ -89,23 +89,39 @@
     return 'hard';
   }
 
+  /* the badge used to print the Arabic word on every page, so an English
+     player saw "سهل". It follows the page language now, and it repaints when the
+     language switch fires pt:lang instead of waiting for the next question. */
+  let lastDifficulty = 'medium';
+  function badgeLang() {
+    try { return localStorage.getItem('lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; }
+  }
+  function paintDifficultyBadge() {
+    const badge = document.getElementById('cinemaDifficultyBadge');
+    if (!badge || !isCinemaActive) return;
+    const labels = {
+      easy:   { ar: 'سهل',   en: 'Easy' },
+      medium: { ar: 'متوسط', en: 'Medium' },
+      hard:   { ar: 'صعب',   en: 'Hard' }
+    };
+    const lang = badgeLang();
+    const row = labels[lastDifficulty] || labels.medium;
+    badge.textContent = row[lang];
+    badge.setAttribute('lang', lang === 'en' ? 'en' : 'ar');
+    badge.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+    badge.classList.add('show');
+  }
+  document.addEventListener('pt:lang', function () { paintDifficultyBadge(); });
+
   function applyDifficulty(diff) {
     const playScreen = document.getElementById('playScreen');
     if (playScreen) {
       playScreen.classList.remove('cinema-difficulty-easy', 'cinema-difficulty-medium', 'cinema-difficulty-hard');
       playScreen.classList.add('cinema-difficulty-' + diff);
     }
+    lastDifficulty = diff;
     if (!isCinemaActive) return;
-    const badge = document.getElementById('cinemaDifficultyBadge');
-    if (badge) {
-      const labels = {
-        easy:   { emoji: '', text: 'سهل' },
-        medium: { emoji: '', text: 'متوسط' },
-        hard:   { emoji: '', text: 'صعب' }
-      };
-      badge.innerHTML = `${labels[diff].emoji} ${labels[diff].text}`;
-      badge.classList.add('show');
-    }
+    paintDifficultyBadge();
   }
 
   /* ─── Question Loaded ─── */
