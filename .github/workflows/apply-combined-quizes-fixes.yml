@@ -4,7 +4,8 @@ on:
     branches:
       - main
     paths:
-      - '.github/workflows/combined-quizes-fixes.mbox'
+      - '.github/workflows/apply-combined-quizes-fixes.yml'
+      - '.github/workflows/combined-quizes-batch.mbox'
 permissions:
   contents: write
 concurrency:
@@ -27,21 +28,21 @@ jobs:
             echo 'Expected base is not an ancestor of this upload' >&2
             exit 1
           fi
-          expected_paths="$(printf '%s\n' '.github/workflows/apply-combined-quizes-fixes.yml' '.github/workflows/combined-quizes-fixes.mbox' | sort)"
+          expected_paths="$(printf '%s\n' '.github/workflows/apply-combined-quizes-fixes.yml' '.github/workflows/combined-quizes-batch.mbox' | sort)"
           actual_paths="$(git diff --name-only "$base..HEAD" | sort)"
           if [[ "$actual_paths" != "$expected_paths" ]]; then
             echo 'Unexpected files changed before patch application' >&2
             printf '%s\n' "$actual_paths" >&2
             exit 1
           fi
-          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/combined-quizes-fixes.mbox || true)"
+          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/combined-quizes-batch.mbox || true)"
           if [[ "$patch_count" != '19' ]]; then
             echo "Expected 19 patches, found $patch_count" >&2
             exit 1
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git am --3way .github/workflows/combined-quizes-fixes.mbox
+          git am --3way .github/workflows/combined-quizes-batch.mbox
           for file in assets/card-poster-fill.js assets/character-perks.js assets/shop/shop.js assets/ui/pt-season.js assets/ui/pt-themes-data.js quiz-cinematic.js quiz-core.js service-worker.js tools/gen-quiz-counts.mjs; do
             node --check "$file"
           done
@@ -50,7 +51,7 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          git rm -f -- .github/workflows/apply-combined-quizes-fixes.yml .github/workflows/combined-quizes-fixes.mbox
+          git rm -f -- .github/workflows/apply-combined-quizes-fixes.yml .github/workflows/combined-quizes-batch.mbox
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           actual_tree="$(git write-tree)"
