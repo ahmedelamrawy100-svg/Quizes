@@ -1,0 +1,127 @@
+name: Apply Christmas update hub
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-christmas-hub-one-shot-6f3d.yml'
+      - '.github/workflows/christmas-hub-one-shot-6f3d.mbox'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-christmas-hub-one-shot-6f3d
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Apply and verify Christmas hub package
+        env:
+          UPLOAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base='4a8d1af25787da87fa291c744bb643b3c00e8bc6'
+          expected_tree='bb7c7f5fb5e3bc65f7a42cdab61ac070fad577ff'
+          stage_paths=(
+            '.github/workflows/apply-christmas-hub-one-shot-6f3d.yml'
+            '.github/workflows/christmas-hub-one-shot-6f3d.mbox'
+          )
+          actual_head="$(git rev-parse HEAD)"
+          if [[ "$actual_head" != "$UPLOAD_SHA" ]]; then
+            echo "Checkout $actual_head is not upload commit $UPLOAD_SHA" >&2
+            exit 1
+          fi
+          upload_parent="$(git rev-parse "$actual_head^")"
+          if [[ "$upload_parent" != "$base" ]]; then
+            echo "Upload commit parent must be $base, got $upload_parent" >&2
+            exit 1
+          fi
+          expected_upload_paths="$(printf '%s\n' "${stage_paths[@]}" | sort)"
+          actual_upload_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_upload_paths" != "$expected_upload_paths" ]]; then
+            echo 'Unexpected paths in the staging upload' >&2
+            printf '%s\n' "$actual_upload_paths" >&2
+            exit 1
+          fi
+          if [[ "${DRY_RUN:-0}" != '1' ]]; then
+            remote_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+            if [[ "$remote_main" != "$UPLOAD_SHA" ]]; then
+              echo "main moved after the upload; expected $UPLOAD_SHA, found $remote_main" >&2
+              exit 1
+            fi
+          fi
+          printf '%s  %s\n' '0423abc5723b6d57d47e3865b971ac5d77b24371b3c83df64417b61452f1cd69' '.github/workflows/christmas-hub-one-shot-6f3d.mbox' | sha256sum -c -
+          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/christmas-hub-one-shot-6f3d.mbox || true)"
+          if [[ "$patch_count" != '1' ]]; then
+            echo "Expected one commit in the hub package, got $patch_count" >&2
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          before="$(git rev-parse HEAD)"
+          if ! git am .github/workflows/christmas-hub-one-shot-6f3d.mbox; then
+            git am --abort >/dev/null 2>&1 || true
+            echo 'Plain git am failed; no package commit was pushed.' >&2
+            exit 1
+          fi
+          commit_count="$(git rev-list --count "$before..HEAD")"
+          if [[ "$commit_count" != '1' ]]; then
+            echo "Expected one package commit, got $commit_count" >&2
+            exit 1
+          fi
+          git diff "$before..HEAD" --check
+          expected_paths="$(printf '%s\n' \
+            'account.html' \
+            'achievements.html' \
+            'assets/christmas/hub.css' \
+            'assets/christmas/hub.js' \
+            'assets/ui/pt-profile.js' \
+            'index.html' \
+            'inventory.html' \
+            'leaderboard.html' \
+            'profile.html' \
+            'shop.html' \
+            'theme.css' \
+            'xmas/index.html' | sort)"
+          actual_paths="$(git diff --name-only "$before..HEAD" | sort)"
+          if [[ "$actual_paths" != "$expected_paths" ]]; then
+            echo 'Hub package changed paths outside its approved scope' >&2
+            printf '%s\n' "$actual_paths" >&2
+            exit 1
+          fi
+          deletions="$(git diff --name-status "$before..HEAD" | grep -c '^D' || true)"
+          if [[ "$deletions" != '0' ]]; then
+            echo "Hub package unexpectedly deletes $deletions files" >&2
+            exit 1
+          fi
+          git rm -f -- "${stage_paths[@]}"
+          final_tree="$(git write-tree)"
+          if [[ "$final_tree" != "$expected_tree" ]]; then
+            echo "Final tree mismatch: expected $expected_tree, got $final_tree" >&2
+            exit 1
+          fi
+          git diff --cached --check "$base"
+          changed_count="$(git diff --cached --name-only "$base" | wc -l | tr -d ' ')"
+          if [[ "$changed_count" != '12' ]]; then
+            echo "Expected 12 package paths, got $changed_count" >&2
+            git diff --cached --name-only "$base" >&2
+            exit 1
+          fi
+          git commit -m 'Apply Christmas update hub'
+          final_sha="$(git rev-parse HEAD)"
+          committed_tree="$(git rev-parse 'HEAD^{tree}')"
+          if [[ "$committed_tree" != "$expected_tree" ]]; then
+            echo "Committed tree mismatch: expected $expected_tree, got $committed_tree" >&2
+            exit 1
+          fi
+          echo "Final main commit: $final_sha"
+          echo "Final tree: $committed_tree"
+          if [[ "${DRY_RUN:-0}" == '1' ]]; then
+            echo 'Dry run: push skipped'
+          else
+            git push origin HEAD:main
+          fi
