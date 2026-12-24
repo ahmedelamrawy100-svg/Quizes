@@ -1,0 +1,117 @@
+name: Apply New Year theme calendar and theme unequip fix
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-worlds-unequip-followup.yml'
+      - '.github/workflows/living-worlds-9fcd0f3c.mbox'
+      - '.github/workflows/theme-unequip-b82aa867.mbox'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-worlds-unequip-followup-24dec
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Apply and verify the approved fourth/fifth package stack
+        env:
+          UPLOAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base='77ec4c9780cac78f953095d06f6edeccbad2a369'
+          expected_tree='2700ffb5b7c6fabd2ed0d4813398a4fe1883ebdd'
+          helper='.github/workflows/apply-worlds-unequip-followup.yml'
+          worlds='.github/workflows/living-worlds-9fcd0f3c.mbox'
+          unequip='.github/workflows/theme-unequip-b82aa867.mbox'
+          stage_paths=("$helper" "$worlds" "$unequip")
+          actual_head="$(git rev-parse HEAD)"
+          if [[ "$actual_head" != "$UPLOAD_SHA" ]]; then
+            echo "Checkout $actual_head is not upload commit $UPLOAD_SHA" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$base" "$actual_head"; then
+            echo "Staging upload is not based on $base" >&2
+            exit 1
+          fi
+          expected_upload_paths="$(printf '%s\n' "${stage_paths[@]}" | sort)"
+          actual_upload_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_upload_paths" != "$expected_upload_paths" ]]; then
+            echo 'Unexpected paths in the staging upload' >&2
+            printf '%s\n' "$actual_upload_paths" >&2
+            exit 1
+          fi
+          if [[ "${DRY_RUN:-0}" != '1' ]]; then
+            remote_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+            if [[ "$remote_main" != "$UPLOAD_SHA" ]]; then
+              echo "main moved after the upload; expected $UPLOAD_SHA, found $remote_main" >&2
+              exit 1
+            fi
+          fi
+          printf '%s  %s\n' '75868bed93551b1487706a75e9b9a203e581330e25a6d5e3fe5b4b146a5bac0a' "$worlds" | sha256sum -c -
+          printf '%s  %s\n' '6c7bc50aaa226ac440ed0ee8d5c0a5666ad0cf7d6bb3ec7d27899ac6b3f45fd5' "$unequip" | sha256sum -c -
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for patch in "$worlds" "$unequip"; do
+            patch_count="$(grep -c '^From [0-9a-f]\{40\} ' "$patch" || true)"
+            if [[ "$patch_count" != '1' ]]; then
+              echo "Expected one commit in $patch, got $patch_count" >&2
+              exit 1
+            fi
+            before="$(git rev-parse HEAD)"
+            if ! git am --3way "$patch"; then
+              git am --abort >/dev/null 2>&1 || true
+              echo "Could not apply $patch; no final push was made." >&2
+              exit 1
+            fi
+            commit_count="$(git rev-list --count "$before..HEAD")"
+            if [[ "$commit_count" != '1' ]]; then
+              echo "Expected one commit from $patch, got $commit_count" >&2
+              exit 1
+            fi
+            check_output="$(git diff --check "$before..HEAD" 2>&1 || true)"
+            if [[ -n "$check_output" ]]; then
+              printf '%s\n' "$check_output" >&2
+              echo "Unexpected whitespace diagnostic while applying $patch" >&2
+              exit 1
+            fi
+            echo "Applied $patch; resulting tree $(git rev-parse 'HEAD^{tree}')"
+          done
+          final_tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "Stack with staged helper files: $final_tree"
+          git rm -f -- "${stage_paths[@]}"
+          final_tree="$(git write-tree)"
+          if [[ "$final_tree" != "$expected_tree" ]]; then
+            echo "Final tree after helper removal mismatch: expected $expected_tree, got $final_tree" >&2
+            exit 1
+          fi
+          if git ls-tree -r --name-only "$final_tree" | grep -Eq '(^|/)apply-worlds-unequip-followup\.yml$|living-worlds-9fcd0f3c\.mbox$|theme-unequip-b82aa867\.mbox$'; then
+            echo 'A helper or staging mbox remained in the applied tree' >&2
+            exit 1
+          fi
+          final_whitespace="$(git diff --cached --check "$base" 2>&1 || true)"
+          if [[ -n "$final_whitespace" ]]; then
+            printf '%s\n' "$final_whitespace" >&2
+            echo 'Unexpected whitespace diagnostic in final tree' >&2
+            exit 1
+          fi
+          git commit -m 'Publish seasonal theme calendar and theme unequip fix'
+          final_sha="$(git rev-parse HEAD)"
+          committed_tree="$(git rev-parse 'HEAD^{tree}')"
+          if [[ "$committed_tree" != "$expected_tree" ]]; then
+            echo "Committed tree mismatch: expected $expected_tree, got $committed_tree" >&2
+            exit 1
+          fi
+          echo "Final main commit: $final_sha"
+          echo "Final tree: $committed_tree"
+          if [[ "${DRY_RUN:-0}" == '1' ]]; then
+            echo 'Dry run: push skipped'
+          else
+            git push origin HEAD:main
+          fi

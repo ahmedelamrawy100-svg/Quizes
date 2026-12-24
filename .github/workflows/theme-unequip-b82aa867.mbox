@@ -1,0 +1,129 @@
+From 7a1664f914e70273e5a465c8c7c4f45f48c4295c Mon Sep 17 00:00:00 2001
+From: QA fixer <qa@local>
+Date: Thu, 24 Dec 2026 04:45:55 +0200
+Subject: [PATCH] Let a worn theme be taken off again
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The studio could put a theme on but never take one off: the active theme's
+card read "المفعّل" and the button under the preview carried the same
+label, disabled. There was no path back to the default look.
+
+The active theme now offers إزالة in both places it says it is on - the
+card's own state row and the button under the preview - and removing it
+deletes users_data/<user>/activeTheme, the single node theme-engine.js
+subscribes to on every page. With the node gone the engine paints its
+defaults (#050510 page, no image, #ff0000 accent), so the account returns
+to the site's default look rather than to another theme, and the choice
+survives a reload because it is a database write, not page state.
+
+Order matters in two places and both are covered: an active theme is
+handled before the ownership check, because a theme can be equipped
+without an ownedThemes entry (granted by the season pass or a trade), and
+its card offers إزالة before the price line for the same reason.
+
+The Title tab was checked, not assumed: it already had this - the title
+card carries an equip/unequip toggle and the footer button reads خلع for
+the worn title - so nothing there was touched.
+
+Verified in headless Chrome with the account's record faked and the write
+stubbed, so no account was changed: the active theme reads عاصفة رعدية,
+its card shows "المفعّل إزالة" and the footer button إزالة; clicking
+either writes { activeTheme: null }, the panel falls back to "لسه مفيش",
+the footer returns to تفعيل الثيم and the preview background clears. On
+index.html with no activeTheme node the engine paints the default look.
+---
+ avatars.html | 37 ++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/avatars.html b/avatars.html
+index e0c2244..57d8542 100644
+--- a/avatars.html
++++ b/avatars.html
+@@ -1224,6 +1224,8 @@ const T = {
+   appliedTitle:   { ar: 'اللقب مفعّل', en: 'Title applied' },
+   equip:          { ar: 'تجهيز', en: 'Equip' },
+   unequip:        { ar: 'خلع', en: 'Unequip' },
++  removeTheme:    { ar: 'إزالة', en: 'Remove' },
++  toastThemeOff:  { ar: 'تم إزالة الثيم، رجعت للشكل الافتراضي.', en: 'Theme removed - back to the default look.' },
+   ownersTip:      { ar: 'لاعب معاهم اللقب ده', en: 'players own this title' },
+   ownersTip1:     { ar: 'لاعب معاه اللقب ده', en: 'player owns this title' },
+   ownersShort:    { ar: 'لاعب معاهم اللقب', en: 'owners' },
+@@ -1406,6 +1408,10 @@ function stateRow(it) {
+   const sel = S.sel[S.tab] === it.id;
+   const isEq = it.id === eq;
+   const tick = '<svg aria-hidden="true"><use href="#i-check"></use></svg><b>';
++  /* the worn theme comes first: a theme can be active without an entry in
++     ownedThemes (granted by the season pass or a trade), and it must still be
++     removable from its own card - the tick says it is on, إزالة takes it off */
++  if (isEq && S.tab === 'themes') return tick + (S.lang === 'en' ? 'Active' : 'المفعّل') + '</b><span data-remove-theme="1" role="button" tabindex="0" style="margin-inline-start:5px;text-decoration:underline;cursor:pointer">' + t('removeTheme') + '</span>';
+   if (S.tab === 'themes' && !it.owned) return '<span>' + t('price') + ' <bdi dir="ltr">' + fmt(it.price) + '</bdi></span>';
+   if (isEq) return tick + (S.lang === 'en' ? 'Active' : 'المفعّل') + '</b>';
+   if (sel) return '<span>' + (S.lang === 'en' ? 'Selected' : 'مختار') + '</span>';
+@@ -1489,8 +1495,9 @@ function renderFoot() {
+ 
+   const eq = S.tab === 'chars' ? equippedCharId() : S.tab === 'themes' ? equippedThemeId() : equippedTitleId();
+   if (it.id === eq) {
+-    /* the worn title can be taken off from here too */
++    /* the worn title and the worn theme can be taken off from here */
+     if (S.tab === 'titles') { $('primaryLabel').textContent = t('unequip'); btn.disabled = false; return; }
++    if (S.tab === 'themes') { $('primaryLabel').textContent = t('removeTheme'); btn.disabled = false; return; }
+     $('primaryLabel').textContent = S.lang === 'en' ? 'Active' : 'المفعّل';
+     btn.disabled = true;
+     return;
+@@ -1573,6 +1580,28 @@ function select(id) {
+   renderAll(false);
+ }
+ 
++/* taking a theme off: the node theme-engine.js listens to on every page is the
++   only place a theme is recorded, so dropping it is what returns the account to
++   the site's default look - not to another theme, and nothing else is written. */
++let themeBusy = false;
++async function removeTheme() {
++  if (themeBusy) return;
++  themeBusy = true;
++  const btn = $('primaryBtn');
++  if (btn) btn.disabled = true;
++  try {
++    await update(ref(db, 'users_data/' + me), { activeTheme: null });
++    S.user.activeTheme = null;
++    S.sel.themes = '';
++    toast(t('toastThemeOff'), true);
++    renderAll(true);
++  } catch (e) {
++    toast(t('toastErr'));
++    renderFoot();
++  }
++  themeBusy = false;
++}
++
+ async function primary() {
+   const it = currentItem();
+   if (!it) return;
+@@ -1584,6 +1613,10 @@ async function primary() {
+       S.user.profilePic = absUrl(it.art);
+       toast(t('toastChar'), true);
+     } else if (S.tab === 'themes') {
++      /* the worn theme is removed before the ownership check: a theme can be
++         active without an ownedThemes entry, and the button under the preview
++         must take it off, not send the player to the shop */
++      if (it.id === equippedThemeId()) { await removeTheme(); return; }
+       if (!it.owned) { location.href = 'shop.html'; return; }
+       btn.disabled = true;
+       const th = themeById(it.id);
+@@ -1673,9 +1706,11 @@ $('filters').addEventListener('click', (e) => {
+ $('grid').addEventListener('click', (e) => {
+   const tog = e.target.closest('.as-toggle[data-id]');
+   if (tog) { e.preventDefault(); setTitle(tog.getAttribute('data-id')); return; }
++  if (e.target.closest('[data-remove-theme]')) { e.preventDefault(); removeTheme(); return; }
+   const c = e.target.closest('.as-card'); if (c) select(c.getAttribute('data-id'));
+ });
+ $('grid').addEventListener('keydown', (e) => {
++  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-remove-theme]')) { e.preventDefault(); removeTheme(); return; }
+   const c = e.target.closest('.as-card[role="option"]');
+   if (!c || e.target.closest('.as-toggle')) return;
+   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(c.getAttribute('data-id')); }
+-- 
+2.34.1
+

@@ -1,0 +1,2724 @@
+From 33e3ed9b39f83308658248f41a9682739d002118 Mon Sep 17 00:00:00 2001
+From: Living Worlds <livingworlds@local>
+Date: Thu, 24 Dec 2026 04:32:27 +0200
+Subject: [PATCH] Living Worlds: seasonal theme calendar, Seasonal Theme
+ Manager, New Year default look
+
+---
+ admin.html                        |   2 +
+ assets/data/seasonal-themes.json  | 966 ++++++++++++++++++++++++++++++
+ assets/ui/pt-gems.js              |  10 +
+ assets/ui/pt-seasonal-manager.css | 177 ++++++
+ assets/ui/pt-seasonal-manager.js  | 601 +++++++++++++++++++
+ assets/ui/pt-seasonal.css         |  62 ++
+ assets/ui/pt-seasonal.js          | 626 +++++++++++++++++++
+ seasonal-manager.html             | 136 +++++
+ theme-engine.js                   |  19 +-
+ 9 files changed, 2597 insertions(+), 2 deletions(-)
+ create mode 100755 assets/data/seasonal-themes.json
+ create mode 100755 assets/ui/pt-seasonal-manager.css
+ create mode 100755 assets/ui/pt-seasonal-manager.js
+ create mode 100755 assets/ui/pt-seasonal.css
+ create mode 100755 assets/ui/pt-seasonal.js
+ create mode 100755 seasonal-manager.html
+
+diff --git a/admin.html b/admin.html
+index b2a5fa3..35d9f95 100644
+--- a/admin.html
++++ b/admin.html
+@@ -513,6 +513,7 @@
+   <symbol id="ico-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+   <symbol id="ico-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></symbol>
+   <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
++  <symbol id="ico-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="10" r="1.3"/><circle cx="11" cy="15" r="1.3"/></symbol>
+   <symbol id="ico-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+   <symbol id="ico-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+   <symbol id="ico-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+@@ -554,6 +555,7 @@
+       <span class="ptd-clock"><svg class="ico" style="width:13px;height:13px" aria-hidden="true"><use href="#ico-clock"></use></svg><span id="deckClock">--:--:--</span> UTC</span>
+       <button class="h-btn" id="deckLockLog" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-lock"></use></svg><span data-ar="سجل الأقفال" data-en="Lock log">سجل الأقفال</span></button>
+       <button class="h-btn" onclick="window.toggleTheme()" id="themeBtn" title="تبديل الثيم"></button>
++      <a href="seasonal-manager.html" class="h-btn" title="Seasonal Theme Manager"><svg class="ico" aria-hidden="true"><use href="#ico-palette"></use></svg><span data-ar="الثيمات الموسمية" data-en="Seasonal themes">الثيمات الموسمية</span></a>
+       <a href="index.html" class="h-btn"><svg class="ico" aria-hidden="true"><use href="#ico-home"></use></svg><span data-ar="الرئيسية" data-en="Home">الرئيسية</span></a>
+       <button class="h-btn" onclick="window.logout()"><svg class="ico" aria-hidden="true"><use href="#ico-out"></use></svg><span data-ar="خروج" data-en="Logout">خروج</span></button>
+     </div>
+diff --git a/assets/data/seasonal-themes.json b/assets/data/seasonal-themes.json
+new file mode 100755
+index 0000000..a972191
+--- /dev/null
++++ b/assets/data/seasonal-themes.json
+@@ -0,0 +1,966 @@
++{
++  "_readme": [
++    "BOSS RUSH — Living Worlds: the seasonal theme calendar.",
++    "A theme says which components it uses; the components hold the art.",
++    "Adding an occasion = one more object in \"themes\". No code, no deploy of JS.",
++    "Hijri dates are NEVER computed. Fill \"hijriDates\" from the official Egyptian dates.",
++    "Seasons are fixed calendar dates (\"dates.from\"/\"dates.to\", MM-DD) and never come from the browser clock zone.",
++    "The winter family follows assets/ui/pt-season.js, the atmosphere layer: christmas 1 Dec - 7 Jan, new year 31 Dec - 2 Jan, winter 8 Jan - 28 Feb. Move both files together."
++  ],
++  "schema": 1,
++  "enabled": true,
++  "defaults": {
++    "before": 7,
++    "after": 7,
++    "motion": "none",
++    "decoration": null
++  },
++  "defaultLook": {
++    "enabled": true,
++    "id": "default_new_year",
++    "ar": "رأس السنة",
++    "en": "New Year",
++    "note_ar": "الشكل الافتراضي للموقع طول ما في موسم مفتوح من season-windows.json",
++    "note_en": "the site default while a season window from season-windows.json is open",
++    "activeWhileSharedWindows": true,
++    "bgImage": "assets/ui/season/occasion-newyear.webp",
++    "bgPosition": "50% 12%",
++    "scrim": "linear-gradient(180deg, rgba(4,6,14,.40) 0%, rgba(4,6,14,.64) 32%, rgba(4,6,14,.86) 76%, rgba(4,6,14,.95) 100%), radial-gradient(74% 54% at 50% 50%, rgba(4,6,14,.72) 0%, rgba(4,6,14,.16) 68%, rgba(4,6,14,0) 100%)",
++    "palette": "new_year",
++    "keepAccent": true,
++    "decoration": "santa_hat",
++    "motion": "stars"
++  },
++  "components": {
++    "backgrounds": {
++      "starlit": {
++        "ar": "سماء نجوم",
++        "en": "Starlit sky",
++        "layers": "night_sky"
++      },
++      "snowfield": {
++        "ar": "حقل ثلج",
++        "en": "Snow field",
++        "layers": "soft_field"
++      },
++      "blossom_sky": {
++        "ar": "سماء مزهرة",
++        "en": "Blossom sky",
++        "layers": "soft_field"
++      },
++      "sun_haze": {
++        "ar": "وهج الشمس",
++        "en": "Sun haze",
++        "layers": "warm_haze"
++      },
++      "fallen_leaves": {
++        "ar": "أوراق متساقطة",
++        "en": "Fallen leaves",
++        "layers": "diagonal"
++      },
++      "lantern_glow": {
++        "ar": "وهج الفوانيس",
++        "en": "Lantern glow",
++        "layers": "horizon"
++      },
++      "crescent_night": {
++        "ar": "ليل الهلال",
++        "en": "Crescent night",
++        "layers": "night_sky"
++      },
++      "city_night": {
++        "ar": "ليل المدينة",
++        "en": "City night",
++        "layers": "horizon"
++      },
++      "confetti_pop": {
++        "ar": "احتفال",
++        "en": "Confetti",
++        "layers": "warm_haze"
++      },
++      "workshop": {
++        "ar": "ورشة",
++        "en": "Workshop",
++        "layers": "diagonal"
++      }
++    },
++    "layers": {
++      "night_sky": "radial-gradient(120% 90% at 70% 0%, {glow} 0%, transparent 60%), radial-gradient(80% 60% at 10% 100%, {glow2} 0%, transparent 70%), linear-gradient(180deg, {top} 0%, {bottom} 100%)",
++      "soft_field": "radial-gradient(90% 70% at 50% -10%, {glow} 0%, transparent 65%), linear-gradient(180deg, {top} 0%, {bottom} 100%)",
++      "warm_haze": "radial-gradient(70% 60% at 50% 45%, {glow} 0%, transparent 70%), linear-gradient(160deg, {top} 0%, {bottom} 100%)",
++      "diagonal": "linear-gradient(150deg, {glow} 0%, transparent 45%), linear-gradient(340deg, {glow2} 0%, transparent 55%), linear-gradient(180deg, {top} 0%, {bottom} 100%)",
++      "horizon": "linear-gradient(0deg, {glow} 0%, transparent 45%), radial-gradient(120% 80% at 50% 110%, {glow2} 0%, transparent 60%), linear-gradient(180deg, {top} 0%, {bottom} 100%)"
++    },
++    "palettes": {
++      "winter": {
++        "ar": "شتوي",
++        "en": "Winter",
++        "accent": "#eaf6ff",
++        "bg": "#071624",
++        "top": "#0c2438",
++        "glow": "rgba(180,225,255,.22)",
++        "glow2": "rgba(120,180,240,.16)",
++        "text": "#F5F6FA"
++      },
++      "spring": {
++        "ar": "ربيعي",
++        "en": "Spring",
++        "accent": "#a7f3a0",
++        "bg": "#0a1a0c",
++        "top": "#12301a",
++        "glow": "rgba(167,243,160,.20)",
++        "glow2": "rgba(255,183,213,.16)",
++        "text": "#F5F6FA"
++      },
++      "summer": {
++        "ar": "صيفي",
++        "en": "Summer",
++        "accent": "#ffe066",
++        "bg": "#0b1a2e",
++        "top": "#1a3450",
++        "glow": "rgba(255,224,102,.22)",
++        "glow2": "rgba(255,150,90,.16)",
++        "text": "#F5F6FA"
++      },
++      "autumn": {
++        "ar": "خريفي",
++        "en": "Autumn",
++        "accent": "#ffb05c",
++        "bg": "#1b0f04",
++        "top": "#2e1a08",
++        "glow": "rgba(255,176,92,.22)",
++        "glow2": "rgba(160,80,30,.18)",
++        "text": "#F5F6FA"
++      },
++      "ramadan": {
++        "ar": "رمضان",
++        "en": "Ramadan",
++        "accent": "#ffc95c",
++        "bg": "#0a0520",
++        "top": "#140a33",
++        "glow": "rgba(255,201,92,.22)",
++        "glow2": "rgba(120,80,220,.16)",
++        "text": "#F5F6FA"
++      },
++      "eid_fitr": {
++        "ar": "عيد الفطر",
++        "en": "Eid al-Fitr",
++        "accent": "#4ff0c4",
++        "bg": "#04121f",
++        "top": "#07202f",
++        "glow": "rgba(79,240,196,.22)",
++        "glow2": "rgba(255,214,102,.14)",
++        "text": "#F5F6FA"
++      },
++      "eid_adha": {
++        "ar": "عيد الأضحى",
++        "en": "Eid al-Adha",
++        "accent": "#ffd98a",
++        "bg": "#0b0a1f",
++        "top": "#151233",
++        "glow": "rgba(255,217,138,.22)",
++        "glow2": "rgba(90,200,160,.14)",
++        "text": "#F5F6FA"
++      },
++      "mawlid": {
++        "ar": "المولد",
++        "en": "Mawlid",
++        "accent": "#ffe08a",
++        "bg": "#07140f",
++        "top": "#0d2418",
++        "glow": "rgba(255,224,138,.22)",
++        "glow2": "rgba(80,220,150,.14)",
++        "text": "#F5F6FA"
++      },
++      "hijri_new_year": {
++        "ar": "هجري جديد",
++        "en": "Hijri new year",
++        "accent": "#7ef0c4",
++        "bg": "#04140f",
++        "top": "#08251c",
++        "glow": "rgba(126,240,196,.22)",
++        "glow2": "rgba(255,214,102,.12)",
++        "text": "#F5F6FA"
++      },
++      "ashura": {
++        "ar": "عاشوراء",
++        "en": "Ashura",
++        "accent": "#b9a6ff",
++        "bg": "#08061a",
++        "top": "#110c2e",
++        "glow": "rgba(185,166,255,.22)",
++        "glow2": "rgba(90,70,180,.16)",
++        "text": "#F5F6FA"
++      },
++      "new_year": {
++        "ar": "سنة جديدة",
++        "en": "New year",
++        "accent": "#ffd166",
++        "bg": "#050514",
++        "top": "#0d0d2b",
++        "glow": "rgba(255,209,102,.24)",
++        "glow2": "rgba(120,140,255,.16)",
++        "text": "#F5F6FA"
++      },
++      "christmas": {
++        "ar": "كريسماس",
++        "en": "Christmas",
++        "accent": "#ff5d5d",
++        "bg": "#05121a",
++        "top": "#0a2230",
++        "glow": "rgba(255,93,93,.20)",
++        "glow2": "rgba(255,255,255,.12)",
++        "text": "#F5F6FA"
++      },
++      "sham_nessim": {
++        "ar": "شم النسيم",
++        "en": "Sham El-Nessim",
++        "accent": "#ffe066",
++        "bg": "#04170c",
++        "top": "#0a2a16",
++        "glow": "rgba(255,224,102,.22)",
++        "glow2": "rgba(120,240,160,.16)",
++        "text": "#F5F6FA"
++      },
++      "mothers_day": {
++        "ar": "عيد الأم",
++        "en": "Mother's day",
++        "accent": "#ff9ad5",
++        "bg": "#1b0a1e",
++        "top": "#2c0f30",
++        "glow": "rgba(255,154,213,.24)",
++        "glow2": "rgba(255,224,102,.12)",
++        "text": "#F5F6FA"
++      },
++      "childrens_day": {
++        "ar": "طفولة",
++        "en": "Children",
++        "accent": "#ff9ec4",
++        "bg": "#1b0a18",
++        "top": "#2c1026",
++        "glow": "rgba(255,158,196,.24)",
++        "glow2": "rgba(142,240,255,.16)",
++        "text": "#F5F6FA"
++      },
++      "october_6": {
++        "ar": "٦ أكتوبر",
++        "en": "6 October",
++        "accent": "#ffd166",
++        "bg": "#10131f",
++        "top": "#1b2033",
++        "glow": "rgba(255,209,102,.22)",
++        "glow2": "rgba(120,150,255,.14)",
++        "text": "#F5F6FA"
++      },
++      "january_25": {
++        "ar": "٢٥ يناير",
++        "en": "25 January",
++        "accent": "#ffb37a",
++        "bg": "#0b0d16",
++        "top": "#151a2a",
++        "glow": "rgba(255,179,122,.22)",
++        "glow2": "rgba(255,120,120,.14)",
++        "text": "#F5F6FA"
++      },
++      "labour_day": {
++        "ar": "عمال",
++        "en": "Labour",
++        "accent": "#ffb347",
++        "bg": "#141008",
++        "top": "#241a0c",
++        "glow": "rgba(255,179,71,.22)",
++        "glow2": "rgba(200,120,40,.16)",
++        "text": "#F5F6FA"
++      },
++      "valentine": {
++        "ar": "حب",
++        "en": "Valentine",
++        "accent": "#ff5c8a",
++        "bg": "#24060f",
++        "top": "#3a0a18",
++        "glow": "rgba(255,92,138,.24)",
++        "glow2": "rgba(255,180,120,.12)",
++        "text": "#F5F6FA"
++      },
++      "halloween": {
++        "ar": "هالوين",
++        "en": "Halloween",
++        "accent": "#ff8a1f",
++        "bg": "#100a02",
++        "top": "#1e1404",
++        "glow": "rgba(255,138,31,.22)",
++        "glow2": "rgba(150,60,200,.14)",
++        "text": "#F5F6FA"
++      },
++      "back_to_school": {
++        "ar": "مدارس",
++        "en": "School",
++        "accent": "#ffd166",
++        "bg": "#0b1224",
++        "top": "#141d33",
++        "glow": "rgba(255,209,102,.20)",
++        "glow2": "rgba(120,150,255,.14)",
++        "text": "#F5F6FA"
++      }
++    },
++    "decorations": {
++      "santa_hat": {
++        "ar": "طاقية بابا نويل",
++        "en": "Santa hat",
++        "anchor": "top-right",
++        "rotate": -16,
++        "scale": 0.22,
++        "offset": [
++          0.03,
++          0.02
++        ],
++        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cGF0aCBkPSJNMjAgOTBjMy0yOSAyMS01NiA0OC02NyAxOS04IDMyLTEgMzQgOCAyIDktOCAxNS0xOCAxMS0xMy01LTI0IDUtMjggMTktMyAxMS0yIDE5LTIgMjl6IiBmaWxsPSIjZTAzNjJmIi8+PHBhdGggZD0iTTI0IDc0YzYtMjAgMjAtMzcgNDAtNDUiIHN0cm9rZT0iI2IzMjcxZiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxMiIgeT0iODQiIHdpZHRoPSI5NCIgaGVpZ2h0PSIyMiIgcng9IjExIiBmaWxsPSIjZmJmYmZlIi8+PGNpcmNsZSBjeD0iMTAzIiBjeT0iMjciIHI9IjE0IiBmaWxsPSIjZmJmYmZlIi8+PGNpcmNsZSBjeD0iOTkiIGN5PSIyMyIgcj0iNSIgZmlsbD0iI2U3ZTlmMiIvPjwvc3ZnPg=="
++      },
++      "crescent": {
++        "ar": "هلال",
++        "en": "Crescent",
++        "anchor": "top-right",
++        "rotate": -12,
++        "scale": 0.22,
++        "offset": [
++          0.03,
++          0.02
++        ],
++        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48Y2lyY2xlIGN4PSI2NiIgY3k9IjYwIiByPSIzNCIgZmlsbD0iI2ZmZDk4YSIvPjxjaXJjbGUgY3g9IjgyIiBjeT0iNDgiIHI9IjMwIiBmaWxsPSIjMDAwIiBmaWxsLW9wYWNpdHk9IjAiLz48Y2lyY2xlIGN4PSI4NCIgY3k9IjQ2IiByPSIzMCIgZmlsbD0iIzBhMDUyMCIgb3BhY2l0eT0iLjAiLz48cGF0aCBkPSJNOTIgNjBhMzQgMzQgMCAxIDEtNDYtMzEgMjggMjggMCAwIDAgNDYgMzF6IiBmaWxsPSIjZmZkOThhIi8+PGNpcmNsZSBjeD0iOTYiIGN5PSIyNiIgcj0iNCIgZmlsbD0iI2ZmZTlhOCIvPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIuNSIgZmlsbD0iI2ZmZTlhOCIvPjwvc3ZnPg=="
++      },
++      "lantern": {
++        "ar": "فانوس",
++        "en": "Lantern",
++        "anchor": "top-right",
++        "rotate": 8,
++        "scale": 0.22,
++        "offset": [
++          0.03,
++          0.02
++        ],
++        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48Y2lyY2xlIGN4PSI2MCIgY3k9IjEyIiByPSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmM5NWMiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik02MCAxNnY3IiBzdHJva2U9IiNmZmM5NWMiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik00NCAyNWgzMmwtNSA3SDQ5eiIgZmlsbD0iI2ZmYzk1YyIvPjxwYXRoIGQ9Ik00OSAzMmgyMmw3IDEzdjM4bC03IDEzSDQ5bC03LTEzVjQ1eiIgZmlsbD0iI2ZmYzk1YyIgb3BhY2l0eT0iLjk1Ii8+PHBhdGggZD0iTTUzIDQ1aDE0djM1SDUzeiIgZmlsbD0iI2ZmZjZkMCIgb3BhY2l0eT0iLjgyIi8+PHBhdGggZD0iTTQyIDk2aDM2bC02IDlINDh6IiBmaWxsPSIjZmZjOTVjIi8+PHBhdGggZD0iTTYwIDEwNXY2IiBzdHJva2U9IiNmZmM5NWMiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik00MiA0NmgzNk00MiA4M2gzNiIgc3Ryb2tlPSIjYTg3MTJhIiBzdHJva2Utd2lkdGg9IjIuNSIvPjwvc3ZnPg=="
++      },
++      "star": {
++        "ar": "نجمة العيد",
++        "en": "Eid star",
++        "anchor": "top-right",
++        "rotate": -10,
++        "scale": 0.22,
++        "offset": [
++          0.03,
++          0.02
++        ],
++        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cGF0aCBkPSJNNjAgMTJsMTQgMzAgMzIgNC0yNCAyMyA2IDMzLTI4LTE2LTI4IDE2IDYtMzMtMjQtMjMgMzItNHoiIGZpbGw9IiM0ZmYwYzQiIG9wYWNpdHk9Ii45NSIvPjxwYXRoIGQ9Ik02MCAyNmwxMCAyMiAyMyAzLTE3IDE2IDQgMjMtMjAtMTEtMjAgMTEgNC0yMy0xNy0xNiAyMy0zeiIgZmlsbD0iI2Q4ZmZmMiIgb3BhY2l0eT0iLjciLz48L3N2Zz4="
++      },
++      "flower": {
++        "ar": "زهرة الربيع",
++        "en": "Spring flower",
++        "anchor": "top-right",
++        "rotate": -14,
++        "scale": 0.22,
++        "offset": [
++          0.03,
++          0.02
++        ],
++        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48ZyBmaWxsPSIjZmZiN2Q1Ij48Y2lyY2xlIGN4PSI2MCIgY3k9IjM0IiByPSIxOCIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNTYiIHI9IjE4Ii8+PGNpcmNsZSBjeD0iNjAiIGN5PSI3OCIgcj0iMTgiLz48Y2lyY2xlIGN4PSIzNCIgY3k9IjU2IiByPSIxOCIvPjwvZz48Y2lyY2xlIGN4PSI2MCIgY3k9IjU2IiByPSIxNSIgZmlsbD0iI2ZmZTA2NiIvPjxwYXRoIGQ9Ik02MCA5NnE2IDEyIDAgMjAiIHN0cm9rZT0iIzdlZjBiMCIgc3Ryb2tlLXdpZHRoPSI1IiBmaWxsPSJub25lIi8+PC9zdmc+"
++      },
++      "sunglasses": {
++        "ar": "نظارة شمس",
++        "en": "Sunglasses",
++        "anchor": "top-right",
++        "rotate": 6,
++        "scale": 0.22,
++        "offset": [
++          0.03,
++          0.02
++        ],
++        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cGF0aCBkPSJNOCA1MmgxMDQiIHN0cm9rZT0iIzFhMWEyMiIgc3Ryb2tlLXdpZHRoPSI3Ii8+PHJlY3QgeD0iMTQiIHk9IjQ2IiB3aWR0aD0iNDIiIGhlaWdodD0iMjYiIHJ4PSIxMCIgZmlsbD0iIzFhMWEyMiIvPjxyZWN0IHg9IjY0IiB5PSI0NiIgd2lkdGg9IjQyIiBoZWlnaHQ9IjI2IiByeD0iMTAiIGZpbGw9IiMxYTFhMjIiLz48cGF0aCBkPSJNMjAgNTRsMTQgMTRNMzAgNTJsMTQgMTQiIHN0cm9rZT0iI2ZmZTA2NiIgc3Ryb2tlLXdpZHRoPSI0IiBvcGFjaXR5PSIuODUiLz48cGF0aCBkPSJNNzAgNTRsMTQgMTRNODAgNTJsMTQgMTQiIHN0cm9rZT0iI2ZmZTA2NiIgc3Ryb2tlLXdpZHRoPSI0IiBvcGFjaXR5PSIuODUiLz48L3N2Zz4="
++      },
++      "leaf": {
++        "ar": "ورقة خريف",
++        "en": "Autumn leaf",
++        "anchor": "top-right",
++        "rotate": -22,
++        "scale": 0.22,
++        "offset": [
++          0.03,
++          0.02
++        ],
++        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cGF0aCBkPSJNNjAgMTJjMzAgMTYgNDQgNDAgNDAgNjItNCAyMi0yNCAzNC00MCAzNFMyNCA5NiAyMCA3NGMtNC0yMiAxMC00NiA0MC02MnoiIGZpbGw9IiNmZjlkNGQiLz48cGF0aCBkPSJNNjAgMjB2ODIiIHN0cm9rZT0iIzhhM2QxMiIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTYwIDQ0bC0xOC0xME02MCA2MmwxOC0xME02MCA3OGwtMTYtOCIgc3Ryb2tlPSIjOGEzZDEyIiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9Im5vbmUiLz48L3N2Zz4="
++      }
++    },
++    "motions": {
++      "none": {
++        "ar": "بدون حركة",
++        "en": "Still",
++        "kind": "none"
++      },
++      "snow": {
++        "ar": "تلج",
++        "en": "Snow",
++        "kind": "particles",
++        "density": 70,
++        "size": [
++          2,
++          5
++        ],
++        "speed": [
++          6,
++          12
++        ],
++        "color": "#ffffff",
++        "shape": "dot"
++      },
++      "petals": {
++        "ar": "ورد",
++        "en": "Petals",
++        "kind": "particles",
++        "density": 45,
++        "size": [
++          4,
++          9
++        ],
++        "speed": [
++          7,
++          13
++        ],
++        "color": "#ffb7d5",
++        "shape": "petal"
++      },
++      "leaves": {
++        "ar": "أوراق",
++        "en": "Leaves",
++        "kind": "particles",
++        "density": 40,
++        "size": [
++          4,
++          10
++        ],
++        "speed": [
++          8,
++          14
++        ],
++        "color": "#ff9d4d",
++        "shape": "petal"
++      },
++      "sparks": {
++        "ar": "شرر",
++        "en": "Sparks",
++        "kind": "particles",
++        "density": 50,
++        "size": [
++          2,
++          6
++        ],
++        "speed": [
++          6,
++          11
++        ],
++        "color": "#ffc95c",
++        "shape": "rise"
++      },
++      "stars": {
++        "ar": "نجوم",
++        "en": "Stars",
++        "kind": "particles",
++        "density": 60,
++        "size": [
++          1,
++          3
++        ],
++        "speed": [
++          2,
++          5
++        ],
++        "color": "#ffffff",
++        "shape": "twinkle"
++      },
++      "confetti": {
++        "ar": "كونفيتي",
++        "en": "Confetti",
++        "kind": "particles",
++        "density": 55,
++        "size": [
++          4,
++          9
++        ],
++        "speed": [
++          6,
++          12
++        ],
++        "color": "#ff8fc0",
++        "shape": "petal"
++      }
++    }
++  },
++  "themes": [
++    {
++      "id": "winter",
++      "ar": "الشتاء",
++      "en": "Winter",
++      "group": "season",
++      "kind": "solar",
++      "background": "snowfield",
++      "palette": "winter",
++      "decoration": "santa_hat",
++      "motion": "snow",
++      "priority": 10,
++      "enabled": true,
++      "windowFrom": "season-windows",
++      "windowKey": "winter"
++    },
++    {
++      "id": "spring",
++      "ar": "الربيع",
++      "en": "Spring",
++      "group": "season",
++      "kind": "solar",
++      "background": "blossom_sky",
++      "palette": "spring",
++      "decoration": "flower",
++      "motion": "petals",
++      "priority": 10,
++      "enabled": true,
++      "dates": {
++        "from": "03-01",
++        "to": "05-31"
++      }
++    },
++    {
++      "id": "summer",
++      "ar": "الصيف",
++      "en": "Summer",
++      "group": "season",
++      "kind": "solar",
++      "background": "sun_haze",
++      "palette": "summer",
++      "decoration": "sunglasses",
++      "motion": "none",
++      "priority": 10,
++      "enabled": true,
++      "dates": {
++        "from": "06-01",
++        "to": "09-15"
++      }
++    },
++    {
++      "id": "autumn",
++      "ar": "الخريف",
++      "en": "Autumn",
++      "group": "season",
++      "kind": "solar",
++      "background": "fallen_leaves",
++      "palette": "autumn",
++      "decoration": "leaf",
++      "motion": "leaves",
++      "priority": 10,
++      "enabled": true,
++      "dates": {
++        "from": "09-16",
++        "to": "11-30"
++      }
++    },
++    {
++      "id": "ramadan",
++      "ar": "رمضان",
++      "en": "Ramadan",
++      "group": "occasion",
++      "kind": "hijri",
++      "background": "lantern_glow",
++      "palette": "ramadan",
++      "decoration": "lantern",
++      "motion": "sparks",
++      "priority": 90,
++      "enabled": true,
++      "anchor": "09-01",
++      "window": {
++        "before": 7,
++        "after": 0
++      }
++    },
++    {
++      "id": "eid_fitr",
++      "ar": "عيد الفطر",
++      "en": "Eid al-Fitr",
++      "group": "occasion",
++      "kind": "hijri",
++      "background": "confetti_pop",
++      "palette": "eid_fitr",
++      "decoration": "star",
++      "motion": "confetti",
++      "priority": 95,
++      "enabled": true,
++      "anchor": "10-01",
++      "window": {
++        "before": 1,
++        "after": 5
++      }
++    },
++    {
++      "id": "eid_adha",
++      "ar": "عيد الأضحى",
++      "en": "Eid al-Adha",
++      "group": "occasion",
++      "kind": "hijri",
++      "background": "confetti_pop",
++      "palette": "eid_adha",
++      "decoration": "star",
++      "motion": "confetti",
++      "priority": 95,
++      "enabled": true,
++      "anchor": "12-10",
++      "window": {
++        "before": 3,
++        "after": 4
++      }
++    },
++    {
++      "id": "mawlid",
++      "ar": "المولد النبوي",
++      "en": "Mawlid",
++      "group": "occasion",
++      "kind": "hijri",
++      "background": "lantern_glow",
++      "palette": "mawlid",
++      "decoration": "lantern",
++      "motion": "sparks",
++      "priority": 85,
++      "enabled": true,
++      "anchor": "03-12",
++      "window": {
++        "before": 3,
++        "after": 3
++      }
++    },
++    {
++      "id": "hijri_new_year",
++      "ar": "رأس السنة الهجرية",
++      "en": "Hijri New Year",
++      "group": "occasion",
++      "kind": "hijri",
++      "background": "crescent_night",
++      "palette": "hijri_new_year",
++      "decoration": "crescent",
++      "motion": "stars",
++      "priority": 80,
++      "enabled": true,
++      "anchor": "01-01",
++      "window": {
++        "before": 1,
++        "after": 3
++      }
++    },
++    {
++      "id": "ashura",
++      "ar": "عاشوراء",
++      "en": "Ashura",
++      "group": "occasion",
++      "kind": "hijri",
++      "background": "crescent_night",
++      "palette": "ashura",
++      "decoration": "crescent",
++      "motion": "none",
++      "priority": 80,
++      "enabled": true,
++      "anchor": "01-10",
++      "window": {
++        "before": 1,
++        "after": 2
++      }
++    },
++    {
++      "id": "new_year",
++      "ar": "رأس السنة الميلادية",
++      "en": "New Year",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "starlit",
++      "palette": "new_year",
++      "decoration": "santa_hat",
++      "motion": "stars",
++      "priority": 92,
++      "enabled": true,
++      "windowFrom": "season-windows",
++      "windowKey": "new_year"
++    },
++    {
++      "id": "christmas",
++      "ar": "الكريسماس",
++      "en": "Christmas",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "starlit",
++      "palette": "christmas",
++      "decoration": "santa_hat",
++      "motion": "snow",
++      "priority": 86,
++      "enabled": false,
++      "note": {
++        "ar": "مقفول: الشكل الافتراضي (صورة رأس السنة) واخد مكانه طول الموسم",
++        "en": "off: the standing New Year default look takes its place while the season is open"
++      },
++      "windowFrom": "season-windows",
++      "windowKey": "christmas"
++    },
++    {
++      "id": "sham_nessim",
++      "ar": "شم النسيم",
++      "en": "Sham El-Nessim",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "blossom_sky",
++      "palette": "sham_nessim",
++      "decoration": "flower",
++      "motion": "petals",
++      "priority": 85,
++      "enabled": true,
++      "dates": {
++        "from": "04-10",
++        "to": "04-25"
++      },
++      "moving": true,
++      "datesByYear": {},
++      "note": {
++        "ar": "تاريخه متغيّر (الاثنين اللي بعد عيد القيامة) — بيتحدد من الجدول كل سنة",
++        "en": "Its date moves with Coptic Easter — set it in the table each year"
++      }
++    },
++    {
++      "id": "mothers_day",
++      "ar": "عيد الأم",
++      "en": "Mother's Day",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "blossom_sky",
++      "palette": "mothers_day",
++      "decoration": "flower",
++      "motion": "petals",
++      "priority": 85,
++      "enabled": true,
++      "dates": {
++        "from": "03-15",
++        "to": "03-23"
++      }
++    },
++    {
++      "id": "childrens_day",
++      "ar": "عيد الطفولة",
++      "en": "Children's Day",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "confetti_pop",
++      "palette": "childrens_day",
++      "decoration": "star",
++      "motion": "confetti",
++      "priority": 80,
++      "enabled": true,
++      "dates": {
++        "from": "11-16",
++        "to": "11-24"
++      }
++    },
++    {
++      "id": "october_6",
++      "ar": "٦ أكتوبر",
++      "en": "6 October",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "horizon",
++      "palette": "october_6",
++      "decoration": "star",
++      "motion": "none",
++      "priority": 85,
++      "enabled": true,
++      "dates": {
++        "from": "10-01",
++        "to": "10-08"
++      }
++    },
++    {
++      "id": "january_25",
++      "ar": "٢٥ يناير",
++      "en": "25 January",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "city_night",
++      "palette": "january_25",
++      "decoration": "star",
++      "motion": "none",
++      "priority": 85,
++      "enabled": true,
++      "dates": {
++        "from": "01-22",
++        "to": "01-29"
++      }
++    },
++    {
++      "id": "labour_day",
++      "ar": "عيد العمال",
++      "en": "Labour Day",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "workshop",
++      "palette": "labour_day",
++      "decoration": "star",
++      "motion": "none",
++      "priority": 75,
++      "enabled": true,
++      "dates": {
++        "from": "04-29",
++        "to": "05-03"
++      }
++    },
++    {
++      "id": "valentine",
++      "ar": "عيد الحب",
++      "en": "Valentine",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "warm_haze",
++      "palette": "valentine",
++      "decoration": "flower",
++      "motion": "petals",
++      "priority": 75,
++      "enabled": true,
++      "dates": {
++        "from": "02-07",
++        "to": "02-16"
++      }
++    },
++    {
++      "id": "halloween",
++      "ar": "الهالوين",
++      "en": "Halloween",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "city_night",
++      "palette": "halloween",
++      "decoration": "leaf",
++      "motion": "none",
++      "priority": 70,
++      "enabled": false,
++      "dates": {
++        "from": "10-20",
++        "to": "11-03"
++      },
++      "note": {
++        "ar": "مش من الـ١٤ — جاهز، شغّله من اللوحة لو عايزه",
++        "en": "not one of the 14 — ready, switch it on in the manager"
++      }
++    },
++    {
++      "id": "back_to_school",
++      "ar": "العودة للمدارس",
++      "en": "Back to School",
++      "group": "occasion",
++      "kind": "solar",
++      "background": "workshop",
++      "palette": "back_to_school",
++      "decoration": "leaf",
++      "motion": "none",
++      "priority": 60,
++      "enabled": false,
++      "dates": {
++        "from": "09-01",
++        "to": "10-15"
++      },
++      "note": {
++        "ar": "مش من الـ١٤ — جاهز، شغّله من اللوحة لو عايزه",
++        "en": "not one of the 14 — ready, switch it on in the manager"
++      }
++    }
++  ],
++  "hijriYears": [
++    1447,
++    1448,
++    1449,
++    1450
++  ],
++  "solarYears": [
++    2026,
++    2027,
++    2028,
++    2029
++  ],
++  "hijriSources": {
++    "1447": {
++      "muharram": "https://www.dar-alifta.org/ar/articles/details/10277",
++      "rabi_awwal": "https://www.dar-alifta.org/ar/articles/details/10466",
++      "ramadan": "https://www.dar-alifta.org/ar/articles/details/11039",
++      "shawwal": "https://www.dar-alifta.org/ar/articles/details/11079",
++      "dhul_hijjah": "https://www.dar-alifta.org/ar/articles/details/11149"
++    },
++    "1448": {
++      "muharram": "https://www.dar-alifta.org/ar/articles/details/11188",
++      "rabi_awwal": "https://www.dar-alifta.org/ar/articles/details/12309"
++    }
++  },
++  "hijriDates": {
++    "hijri_new_year": {
++      "1447": {
++        "start": "2025-06-26",
++        "end": "2025-06-26",
++        "source": "muharram",
++        "confirmed": false
++      },
++      "1448": {
++        "start": "2026-06-16",
++        "end": "2026-06-16",
++        "source": "muharram",
++        "confirmed": false
++      }
++    },
++    "ashura": {
++      "1447": {
++        "start": "2025-07-05",
++        "end": "2025-07-05",
++        "source": "muharram",
++        "confirmed": false
++      },
++      "1448": {
++        "start": "2026-06-25",
++        "end": "2026-06-25",
++        "source": "muharram",
++        "confirmed": false
++      }
++    },
++    "mawlid": {
++      "1447": {
++        "start": "2025-09-04",
++        "end": "2025-09-04",
++        "source": "rabi_awwal",
++        "confirmed": false
++      },
++      "1448": {
++        "start": "2026-08-25",
++        "end": "2026-08-25",
++        "source": "rabi_awwal",
++        "confirmed": false
++      }
++    },
++    "ramadan": {
++      "1447": {
++        "start": "2026-02-19",
++        "end": "2026-03-19",
++        "source": "ramadan",
++        "confirmed": false
++      }
++    },
++    "eid_fitr": {
++      "1447": {
++        "start": "2026-03-20",
++        "end": "2026-03-22",
++        "source": "shawwal",
++        "confirmed": false
++      }
++    },
++    "eid_adha": {
++      "1447": {
++        "start": "2026-05-27",
++        "end": "2026-05-30",
++        "source": "dhul_hijjah",
++        "confirmed": false
++      }
++    }
++  }
++}
+diff --git a/assets/ui/pt-gems.js b/assets/ui/pt-gems.js
+index 2f7b119..ad5fc4c 100644
+--- a/assets/ui/pt-gems.js
++++ b/assets/ui/pt-gems.js
+@@ -169,3 +169,13 @@
+     start();
+   }
+ })();
++
++/* ── the seasonal calendar ─────────────────────────────────────────────────
++   inventory.html, account.html and achievements.html do not load
++   theme-engine.js, so the Living Worlds calendar rides along with this file,
++   which all of them already load. A page that does load theme-engine.js
++   imports the same module: the browser runs it once and the second import is
++   a no-op. Nothing else in this file changes. */
++try {
++  import('./pt-seasonal.js').catch(function () { /* no calendar, no seasonal layer */ });
++} catch (e) {}
+diff --git a/assets/ui/pt-seasonal-manager.css b/assets/ui/pt-seasonal-manager.css
+new file mode 100755
+index 0000000..f6f6578
+--- /dev/null
++++ b/assets/ui/pt-seasonal-manager.css
+@@ -0,0 +1,177 @@
++/* ==========================================================================
++ BOSS RUSH — Seasonal Theme Manager (assets/ui/pt-seasonal-manager.css)
++ The panel's own styles. Chrome (top bar, rail) comes from staff-shell.css;
++ everything below is the calendar itself.
++ ========================================================================== */
++
++body.pt-section-page { background:
++    radial-gradient(900px 480px at 78% -10%, rgba(124, 58, 237, .18), transparent 62%),
++    radial-gradient(700px 420px at 12% 4%, rgba(255, 61, 94, .10), transparent 60%),
++    var(--pt-night, #0B0D14) !important; color: var(--pt-text, #F5F6FA); }
++
++.pts-wrap {
++  --pts-line: var(--pt-line, rgba(255, 255, 255, .08));
++  --pts-card: linear-gradient(150deg, rgba(30, 36, 54, .92), rgba(15, 18, 28, .96));
++  --pts-text: var(--pt-text, #F5F6FA);
++  --pts-muted: var(--pt-muted, #98A0B8);
++  --pts-gold: var(--pt-gold, #FFD166);
++  --pts-green: #6EE7B7;
++  --pts-red: var(--pt-red, #FF3D5E);
++  max-width: 1240px;
++  margin: 0 auto;
++  padding: 18px 16px 90px;
++  color: var(--pts-text);
++  font-family: 'Cairo', system-ui, sans-serif;
++}
++
++/* ── head ─────────────────────────────────────────────────────────────── */
++.pts-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
++.pts-head h1 { margin: 0; font-size: 21px; font-weight: 900; }
++.pts-head p { margin: 2px 0 0; color: var(--pts-muted); font-size: 12.5px; font-weight: 700; }
++.pts-head-acts { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: 8px; }
++
++.pts-btn {
++  display: inline-flex; align-items: center; gap: 6px;
++  padding: 9px 14px; border-radius: 11px; cursor: pointer;
++  border: 1px solid var(--pts-line); background: rgba(255, 255, 255, .04);
++  color: var(--pts-text); font: inherit; font-size: 12.5px; font-weight: 900;
++}
++.pts-btn:hover { border-color: rgba(167, 139, 250, .5); }
++.pts-btn.primary { background: linear-gradient(135deg, #7C3AED, #5B21B6); border-color: transparent; color: #fff; }
++.pts-btn.ghost { background: transparent; }
++.pts-btn.danger { color: #FFD3DB; border-color: rgba(255, 61, 94, .45); }
++.pts-btn[disabled] { opacity: .45; cursor: not-allowed; }
++
++/* ── cards ────────────────────────────────────────────────────────────── */
++.pts-card {
++  border: 1px solid var(--pts-line); border-radius: 16px;
++  background: var(--pts-card); padding: 14px 16px; margin-bottom: 12px;
++}
++.pts-card > h2 { margin: 0 0 10px; font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
++.pts-card > h2 span.sub { color: var(--pts-muted); font-size: 11.5px; font-weight: 700; }
++
++.pts-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
++.pts-kpi { border: 1px solid var(--pts-line); border-radius: 14px; padding: 11px 13px; background: rgba(255, 255, 255, .03); }
++.pts-kpi b { display: block; font-size: 19px; font-weight: 900; }
++.pts-kpi span { color: var(--pts-muted); font-size: 11.5px; font-weight: 700; }
++.pts-kpi.on b { color: var(--pts-green); }
++.pts-kpi.off b { color: var(--pts-red); }
++
++/* ── the "now" hero ───────────────────────────────────────────────────── */
++.pts-now { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
++.pts-now-swatch {
++  width: 96px; height: 96px; border-radius: 16px; flex: 0 0 auto;
++  border: 1px solid var(--pts-line);
++  background-size: cover; background-position: center;
++  position: relative; overflow: hidden;
++}
++.pts-now-swatch i {
++  position: absolute; inset-block-start: 0; inset-inline-end: 0;
++  width: 40%; height: 40%; background-size: contain; background-repeat: no-repeat; background-position: center;
++}
++.pts-now-txt { flex: 1 1 240px; min-width: 200px; }
++.pts-now-txt b { display: block; font-size: 17px; font-weight: 900; }
++.pts-now-txt small { color: var(--pts-muted); font-size: 12px; font-weight: 700; line-height: 1.9; display: block; }
++
++.pts-chip {
++  display: inline-flex; align-items: center; gap: 5px;
++  padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 900;
++  border: 1px solid var(--pts-line); background: rgba(255, 255, 255, .05); color: var(--pts-muted);
++}
++.pts-chip.gold { color: #FFE9A8; border-color: rgba(255, 209, 102, .4); }
++.pts-chip.green { color: #B8F5DC; border-color: rgba(110, 231, 183, .4); }
++.pts-chip.red { color: #FFD3DB; border-color: rgba(255, 61, 94, .4); }
++
++/* ── tabs ─────────────────────────────────────────────────────────────── */
++.pts-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 12px; padding-bottom: 2px; }
++.pts-tab {
++  padding: 8px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
++  border: 1px solid var(--pts-line); background: transparent;
++  color: var(--pts-muted); font: inherit; font-size: 12.5px; font-weight: 900;
++}
++.pts-tab.on { color: #fff; border-color: rgba(167, 139, 250, .55); background: rgba(124, 58, 237, .22); }
++
++/* ── theme rows ───────────────────────────────────────────────────────── */
++.pts-rows { display: flex; flex-direction: column; gap: 8px; }
++.pts-row {
++  display: grid;
++  grid-template-columns: 40px minmax(150px, 1.4fr) repeat(2, minmax(90px, .8fr)) minmax(120px, 1fr) auto;
++  align-items: center; gap: 10px;
++  padding: 9px 11px; border: 1px solid var(--pts-line); border-radius: 13px;
++  background: rgba(255, 255, 255, .025);
++}
++.pts-row.off { opacity: .5; }
++.pts-row.hot { border-color: rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .07); }
++.pts-row-name b { display: block; font-size: 13.5px; font-weight: 900; }
++.pts-row-name small { color: var(--pts-muted); font-size: 11px; font-weight: 700; }
++.pts-row-acts { display: flex; gap: 5px; }
++
++.pts-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
++.pts-field label { color: var(--pts-muted); font-size: 10.5px; font-weight: 800; }
++.pts-field input, .pts-field select {
++  width: 100%; padding: 6px 8px; border-radius: 9px;
++  border: 1px solid var(--pts-line); background: rgba(8, 10, 18, .75);
++  color: var(--pts-text); font: inherit; font-size: 12px; font-weight: 700;
++}
++.pts-val { font-size: 12px; font-weight: 800; padding: 6px 0; color: var(--pts-text); white-space: nowrap; }
++.pts-field input:focus, .pts-field select:focus { outline: 2px solid rgba(167, 139, 250, .5); outline-offset: 1px; }
++
++/* toggle */
++.pts-switch { position: relative; width: 40px; height: 22px; flex: 0 0 auto; }
++.pts-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
++.pts-switch i {
++  position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, .12);
++  transition: background .18s;
++}
++.pts-switch i::after {
++  content: ''; position: absolute; top: 3px; inset-inline-start: 3px;
++  width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .18s;
++}
++.pts-switch input:checked + i { background: var(--pts-green); }
++.pts-switch input:checked + i::after { transform: translateX(18px); }
++[dir="rtl"] .pts-switch input:checked + i::after { transform: translateX(-18px); }
++
++.pts-row-detail {
++  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
++  gap: 8px; padding: 0 11px 10px;
++}
++.pts-row-detail[hidden] { display: none; }
++
++.pts-dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 auto; }
++.pts-dot.season { background: #7dd3fc; box-shadow: 0 0 0 4px rgba(125, 211, 252, .14); }
++.pts-dot.occ { background: var(--pts-gold); box-shadow: 0 0 0 4px rgba(255, 209, 102, .14); }
++
++/* ── hijri table ──────────────────────────────────────────────────────── */
++.pts-table { width: 100%; border-collapse: collapse; font-size: 12px; }
++.pts-table th, .pts-table td { padding: 7px 6px; border-bottom: 1px solid var(--pts-line); text-align: start; }
++.pts-table th { color: var(--pts-muted); font-size: 11px; font-weight: 900; }
++.pts-table input { width: 100%; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--pts-line); background: rgba(8, 10, 18, .75); color: var(--pts-text); font: inherit; font-size: 11.5px; }
++.pts-table input:invalid { border-color: rgba(255, 61, 94, .6); }
++
++.pts-empty { color: var(--pts-muted); font-size: 12px; font-weight: 700; padding: 10px 2px; line-height: 1.9; }
++
++/* ── preview bar ──────────────────────────────────────────────────────── */
++.pts-preview-bar {
++  position: fixed; inset-inline: 0; bottom: 0; z-index: 9999;
++  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
++  padding: 11px 16px; border-top: 1px solid rgba(255, 209, 102, .4);
++  background: rgba(12, 15, 24, .96); color: var(--pts-text);
++  font-size: 12.5px; font-weight: 900;
++}
++.pts-preview-bar .grow { flex: 1 1 auto; }
++.pts-preview-bar small { color: var(--pts-muted); font-weight: 700; }
++
++/* ── toast ────────────────────────────────────────────────────────────── */
++.pts-toast-wrap { position: fixed; inset-block-start: 66px; inset-inline-end: 16px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; }
++.pts-toast {
++  padding: 10px 14px; border-radius: 12px; font-size: 12.5px; font-weight: 900;
++  background: rgba(18, 22, 34, .97); border: 1px solid rgba(110, 231, 183, .45); color: #D8FFF0;
++  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
++}
++.pts-toast.err { border-color: rgba(255, 61, 94, .5); color: #FFD9DF; }
++
++@media (max-width: 860px) {
++  .pts-row { grid-template-columns: 40px 1fr auto; grid-auto-rows: auto; }
++  .pts-row .pts-field { grid-column: 2 / 4; }
++  .pts-row-acts { grid-column: 2 / 4; }
++}
+diff --git a/assets/ui/pt-seasonal-manager.js b/assets/ui/pt-seasonal-manager.js
+new file mode 100755
+index 0000000..43b4c46
+--- /dev/null
++++ b/assets/ui/pt-seasonal-manager.js
+@@ -0,0 +1,601 @@
++/* ==========================================================================
++ BOSS RUSH — Seasonal Theme Manager (assets/ui/pt-seasonal-manager.js)
++
++ The panel the brief asks for: see the calendar, switch the whole system on or
++ off, manage the four seasons and the fourteen occasions, set each window, set
++ priority when two occasions overlap, choose the components each theme uses,
++ preview a theme before it goes live, activate one by hand for testing, and
++ read the log of themes that have run.
++
++ Two separate things, on purpose:
++   معاينة   paints this page only. Nothing is saved, no date changes.
++   تفعيل يدوي  puts the theme on every page *in this browser only* (the key
++              pt_season_manual_v1). A visitor never sees it, and it never
++              touches the schedule.
++
++ mount(root, { data, onSave, canSave }) draws everything; the page owns the
++ gate and the save call.
++ ========================================================================== */
++
++import { apply, clear, backgroundCss, readManual, writeManual, readLog, windowFor, upcoming, history, defaultLook, seasonWindowOpen } from './pt-seasonal.js';
++
++const DRAFT_KEY = 'pt_season_draft_v1';
++
++const KIND_LABEL = { season: 'موسم', occasion: 'مناسبة' };
++const SOURCE_LABEL = { manual: 'تفعيل يدوي', occasion: 'مناسبة شغّالة', default: 'الشكل الافتراضي', season: 'الموسم الحالي', base: 'الثيم الأساسي' };
++const MONTH_LABEL = { muharram: 'محرم', rabi_awwal: 'ربيع الأول', ramadan: 'رمضان', shawwal: 'شوال', dhul_hijjah: 'ذو الحجة' };
++
++const fmtDate = (d) => {
++  try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(d); }
++  catch (e) { return d.toDateString(); }
++};
++const fmtShort = (d) => {
++  try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short' }).format(d); }
++  catch (e) { return d.toDateString(); }
++};
++const mdOf = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
++
++const esc = (s) => String(s == null ? '' : s)
++  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
++
++const clone = (o) => JSON.parse(JSON.stringify(o));
++
++const daysLeft = (end, now) => Math.max(0, Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000));
++
++function readDraft() {
++  try {
++    const raw = localStorage.getItem(DRAFT_KEY);
++    return raw ? JSON.parse(raw) : null;
++  } catch (e) { return null; }
++}
++function writeDraft(d) {
++  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {}
++}
++function clearDraft() {
++  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
++}
++
++export function mount(root, opts) {
++  const source = opts.data;
++  let draft = readDraft() || clone(source);
++  let tab = (opts && opts.tab) || 'now';
++  let previewId = null;
++  const now = new Date();
++
++  /* ── helpers over the draft ─────────────────────────────────────────── */
++  const themes = () => draft.themes || [];
++  const themeById = (id) => themes().find((t) => t.id === id) || null;
++  const groups = () => ({
++    seasons: themes().filter((t) => t.group === 'season'),
++    occasions: themes().filter((t) => t.group === 'occasion'),
++  });
++  const comp = (kind) => (draft.components && draft.components[kind]) || {};
++  const labelOf = (kind, id) => {
++    const c = comp(kind)[id];
++    return c ? (c.ar || c.en || id) : (id || '—');
++  };
++
++  function activeNow() {
++    const manual = readManual();
++    if (manual && manual.id) {
++      const t = themeById(manual.id);
++      if (t) return { theme: t, source: 'manual', window: windowFor(t, draft, now) };
++    }
++    const live = groups().occasions
++      .filter((t) => t.enabled)
++      .map((t) => ({ theme: t, window: windowFor(t, draft, now) }))
++      .filter((x) => x.window && x.window.covering)
++      .sort((a, b) => (b.theme.priority || 0) - (a.theme.priority || 0));
++    if (live[0]) return { theme: live[0].theme, source: 'occasion', window: live[0].window };
++    const look = defaultLook(draft, now);
++    if (look) return { theme: look, source: 'default', window: null };
++    const season = groups().seasons
++      .filter((t) => t.enabled)
++      .map((t) => ({ theme: t, window: windowFor(t, draft, now) }))
++      .filter((x) => x.window && x.window.covering)[0];
++    if (season) return { theme: season.theme, source: 'season', window: season.window };
++    return null;
++  }
++
++  function defaultCard() {
++    const look = draft.defaultLook;
++    if (!look) return '';
++    const on = look.enabled !== false;
++    const open = seasonWindowOpen(now);
++    const live = !!(activeNow() && activeNow().source === 'default');
++    return `
++      <div class="pts-card">
++        <h2>الشكل الافتراضي <span class="sub">اللي الموقع بيلبسه لما مفيش مناسبة</span></h2>
++        <div class="pts-now">
++          <div class="pts-now-swatch" style="${swatchStyle(look)};background-size:cover;background-position:50% 32%">
++            ${decoOf(look) ? `<i style="background-image:url('${decoOf(look)}')"></i>` : ''}
++          </div>
++          <div class="pts-now-txt">
++            <b>${esc(look.ar)} · ${esc(look.en)}</b>
++            <small>
++              ${live ? '<span class="pts-chip gold">ظاهر دلوقتي لكل الزوار</span>' : (open ? '<span class="pts-chip">الموسم مفتوح — بس في مناسبة شغّالة فوقه</span>' : '<span class="pts-chip">بره الموسم — مش ظاهر</span>')}<br>
++              بيفضل ظاهر طول ما في موسم مفتوح من season-windows.json، وبيقف لوحده أول ما الموسم يقفل.
++              أي مناسبة ليها تاريخ بتغلب عليه.
++            </small>
++          </div>
++          <label class="pts-switch" title="تشغيل/إيقاف">
++            <input type="checkbox" data-act="default-on" ${on ? 'checked' : ''}><i></i>
++          </label>
++        </div>
++      </div>`;
++  }
++
++  function sharedMissing() {
++    const need = themes().filter((t) => t.windowFrom === 'season-windows' && t.enabled);
++    if (!need.length) return false;
++    return !(window.PTCalendar && window.PTCalendar.windows);
++  }
++
++  function pendingHijri() {
++    let n = 0;
++    groups().occasions.filter((t) => t.kind === 'hijri').forEach((t) => {
++      const rows = (draft.hijriDates && draft.hijriDates[t.id]) || {};
++      Object.keys(rows).forEach((y) => { if (rows[y] && rows[y].start && !rows[y].confirmed) n += 1; });
++    });
++    return n;
++  }
++
++  function swatchStyle(theme) {
++    const pal = comp('palettes')[theme.palette] || {};
++    const bg = backgroundCss(theme, draft);
++    return `background-color:${pal.bg || '#0b0d14'};background-image:${bg.replace(/"/g, "'")}`;
++  }
++  function decoOf(theme) {
++    const d = comp('decorations')[theme.decoration];
++    return d && d.src ? d.src : '';
++  }
++
++  /* ── render ─────────────────────────────────────────────────────────── */
++  function render() {
++    const hit = activeNow();
++    const next = upcoming(draft, now, 6);
++    const hist = history(draft, now, 120);
++    const counts = groups();
++
++    const kpis = `
++      <div class="pts-kpis">
++        <div class="pts-kpi ${draft.enabled ? 'on' : 'off'}">
++          <b>${draft.enabled ? 'شغّال' : 'مقفول'}</b><span>نظام المواسم</span>
++        </div>
++        <div class="pts-kpi"><b>${counts.seasons.filter((t) => t.enabled).length}/4</b><span>مواسم مفعّلة</span></div>
++        <div class="pts-kpi"><b>${counts.occasions.filter((t) => t.enabled).length}/${counts.occasions.length}</b><span>مناسبات مفعّلة</span></div>
++        <div class="pts-kpi"><b>${hit ? esc(hit.theme.ar) : 'الثيم الأساسي'}</b><span>الظاهر دلوقتي</span></div>
++        <div class="pts-kpi ${pendingHijri() ? 'off' : 'on'}"><b>${pendingHijri()}</b><span>تاريخ محتاج تأكيد</span></div>
++      </div>`;
++
++    const nowCard = hit ? `
++      <div class="pts-card">
++        <h2>دلوقتي <span class="sub">${esc(SOURCE_LABEL[hit.source] || hit.source)}</span></h2>
++        <div class="pts-now">
++          <div class="pts-now-swatch" style="${swatchStyle(hit.theme)}">
++            ${decoOf(hit.theme) ? `<i style="background-image:url('${decoOf(hit.theme)}')"></i>` : ''}
++          </div>
++          <div class="pts-now-txt">
++            <b>${esc(hit.theme.ar)} · ${esc(hit.theme.en)}</b>
++            <small>
++              ${hit.window ? `من ${fmtDate(hit.window.start)} لـ ${fmtDate(hit.window.end)}` : 'مفيش نافذة محددة'}<br>
++              ${hit.window ? `فاضل ${daysLeft(hit.window.end, now)} يوم` : ''} ·
++              مكوّنات: ${esc(labelOf('backgrounds', hit.theme.background))} · ${esc(labelOf('palettes', hit.theme.palette))} ·
++              ${esc(labelOf('decorations', hit.theme.decoration) || 'بدون زينة')} · ${esc(labelOf('motions', hit.theme.motion))}
++            </small>
++          </div>
++          <div class="pts-row-acts">
++            <button class="pts-btn ghost" data-act="preview" data-id="${esc(hit.theme.id)}">معاينة</button>
++            <button class="pts-btn ghost" data-act="activate" data-id="${esc(hit.theme.id)}">تفعيل يدوي</button>
++          </div>
++        </div>
++      </div>` : `
++      <div class="pts-card">
++        <h2>دلوقتي</h2>
++        <div class="pts-empty">مفيش موسم ولا مناسبة شغّالة، والموقع واقف على ثيم اللاعب العادي.${draft.enabled ? '' : ' (نظام المواسم مقفول)'}</div>
++      </div>`;
++
++    const nextRows = next.length ? next.map((x) => `
++      <div class="pts-row ${x.theme.group === 'season' ? '' : 'hot'}">
++        <div class="pts-dot ${x.theme.group === 'season' ? 'season' : 'occ'}"></div>
++        <div class="pts-row-name"><b>${esc(x.theme.ar)}</b><small>${esc(KIND_LABEL[x.theme.group] || '')} · ${x.theme.kind === 'hijri' ? 'هجري' : 'ميلادي'}</small></div>
++        <div class="pts-field"><label>يبدأ</label><div class="pts-val">${fmtShort(x.window.start)}</div></div>
++        <div class="pts-field"><label>ينتهي</label><div class="pts-val">${fmtShort(x.window.end)}</div></div>
++        <div class="pts-field"><label>باقي</label><div class="pts-val">${daysLeft(x.window.start, now)} يوم</div></div>
++        <div class="pts-row-acts"><button class="pts-btn ghost" data-act="preview" data-id="${esc(x.theme.id)}">معاينة</button></div>
++      </div>`).join('') : '<div class="pts-empty">مفيش مناسبات جاية في الجدول.</div>';
++
++    const themeRow = (t) => {
++      const w = windowFor(t, draft, now);
++      const live = w && w.covering;
++      const isHijri = t.kind === 'hijri';
++      const hijriRows = (draft.hijriDates && draft.hijriDates[t.id]) || {};
++      const hijriCount = Object.keys(hijriRows).filter((k) => hijriRows[k] && hijriRows[k].start).length;
++      return `
++      <div class="pts-row ${t.enabled ? '' : 'off'} ${live ? 'hot' : ''}" data-row="${esc(t.id)}">
++        <label class="pts-switch" title="تشغيل/إيقاف">
++          <input type="checkbox" data-act="toggle" data-id="${esc(t.id)}" ${t.enabled ? 'checked' : ''}><i></i>
++        </label>
++        <div class="pts-row-name">
++          <b>${esc(t.ar)}</b>
++          <small>${esc(KIND_LABEL[t.group] || '')} · ${isHijri ? 'هجري' : 'ميلادي'}${isHijri ? ` · ${hijriCount ? hijriCount + ' سنة متسجلة' : 'مفيش تاريخ لسه'}` : ''}</small>
++          ${t.windowFrom === 'season-windows' ? '<span class="pts-chip">نافذته من season-windows.json</span>' : ''}
++        </div>
++        ${isHijri ? `
++          <div class="pts-field"><label>قبل (يوم)</label><input type="number" min="0" max="60" data-act="before" data-id="${esc(t.id)}" value="${Number((t.window && t.window.before) || 0)}"></div>
++          <div class="pts-field"><label>بعد (يوم)</label><input type="number" min="0" max="60" data-act="after" data-id="${esc(t.id)}" value="${Number((t.window && t.window.after) || 0)}"></div>
++        ` : t.windowFrom === 'season-windows' ? `
++          <div class="pts-field"><label>من</label><div class="pts-val">${w ? fmtShort(w.start) : '—'}</div></div>
++          <div class="pts-field"><label>لـ</label><div class="pts-val">${w ? fmtShort(w.end) : '—'}</div></div>
++        ` : `
++          <div class="pts-field"><label>من (شهر-يوم)</label><input data-act="from" data-id="${esc(t.id)}" value="${esc((t.dates && t.dates.from) || '')}" placeholder="12-01"></div>
++          <div class="pts-field"><label>لـ (شهر-يوم)</label><input data-act="to" data-id="${esc(t.id)}" value="${esc((t.dates && t.dates.to) || '')}" placeholder="02-28"></div>
++        `}
++        <div class="pts-field"><label>الأولوية</label><input type="number" min="0" max="100" data-act="priority" data-id="${esc(t.id)}" value="${Number(t.priority || 0)}"></div>
++        <div class="pts-row-acts">
++          <button class="pts-btn ghost" data-act="preview" data-id="${esc(t.id)}">معاينة</button>
++          <button class="pts-btn ghost" data-act="activate" data-id="${esc(t.id)}">تفعيل</button>
++          <button class="pts-btn ghost" data-act="more" data-id="${esc(t.id)}">المكوّنات</button>
++        </div>
++      </div>
++      <div class="pts-row-detail" data-detail="${esc(t.id)}" hidden>
++        <div class="pts-field"><label>الخلفية</label><select data-act="background" data-id="${esc(t.id)}">
++          ${Object.keys(comp('backgrounds')).map((k) => `<option value="${k}" ${t.background === k ? 'selected' : ''}>${esc(labelOf('backgrounds', k))}</option>`).join('')}
++        </select></div>
++        <div class="pts-field"><label>الألوان</label><select data-act="palette" data-id="${esc(t.id)}">
++          ${Object.keys(comp('palettes')).map((k) => `<option value="${k}" ${t.palette === k ? 'selected' : ''}>${esc(labelOf('palettes', k))}</option>`).join('')}
++        </select></div>
++        <div class="pts-field"><label>زينة الكروت</label><select data-act="decoration" data-id="${esc(t.id)}">
++          <option value="">بدون</option>
++          ${Object.keys(comp('decorations')).map((k) => `<option value="${k}" ${t.decoration === k ? 'selected' : ''}>${esc(labelOf('decorations', k))}</option>`).join('')}
++        </select></div>
++        <div class="pts-field"><label>الحركة</label><select data-act="motion" data-id="${esc(t.id)}">
++          ${Object.keys(comp('motions')).map((k) => `<option value="${k}" ${t.motion === k ? 'selected' : ''}>${esc(labelOf('motions', k))}</option>`).join('')}
++        </select></div>
++        <div class="pts-field"><label>المعرّف</label><input value="${esc(t.id)}" readonly></div>
++      </div>`;
++    };
++
++    const hijriTable = () => {
++      const hijriThemes = groups().occasions.filter((t) => t.kind === 'hijri');
++      const years = (draft.hijriYears || []).slice().sort((a, b) => a - b);
++      const head = years.map((y) => `<th colspan="2">${y} هـ</th>`).join('');
++      const body = hijriThemes.map((t) => {
++        const rows = (draft.hijriDates && draft.hijriDates[t.id]) || {};
++        const cells = years.map((y) => {
++          const row = rows[String(y)] || {};
++          return `<td><input type="date" data-act="hstart" data-id="${esc(t.id)}" data-year="${y}" value="${esc(row.start || '')}"></td>
++                  <td><input type="date" data-act="hend" data-id="${esc(t.id)}" data-year="${y}" value="${esc(row.end || '')}"></td>`;
++        }).join('');
++        return `<tr><th>${esc(t.ar)}</th>${cells}</tr>`;
++      }).join('');
++      const movingThemes = groups().occasions.filter((t) => t.moving);
++      const solarYears = (draft.solarYears || []).slice().sort((a, b) => a - b);
++      const movingTable = movingThemes.length ? `
++        <div class="pts-card">
++          <h2>مناسبات بتتحرك كل سنة <span class="sub">زي شم النسيم — تاريخها بيتحدد من الجدول، مش محسوب</span></h2>
++          <div style="overflow-x:auto">
++            <table class="pts-table">
++              <thead>
++                <tr><th rowspan="2">المناسبة</th>${solarYears.map((y) => `<th colspan="2">${y}</th>`).join('')}</tr>
++                <tr>${solarYears.map(() => '<th>من</th><th>لـ</th>').join('')}</tr>
++              </thead>
++              <tbody>
++                ${movingThemes.map((t) => {
++                  const rows = t.datesByYear || {};
++                  const cells = solarYears.map((y) => {
++                    const row = rows[String(y)] || {};
++                    return `<td><input type="date" data-act="sstart" data-id="${esc(t.id)}" data-year="${y}" value="${esc(row.start || '')}"></td>
++                            <td><input type="date" data-act="send" data-id="${esc(t.id)}" data-year="${y}" value="${esc(row.end || '')}"></td>`;
++                  }).join('');
++                  return `<tr><th>${esc(t.ar)}</th>${cells}</tr>`;
++                }).join('')}
++              </tbody>
++            </table>
++          </div>
++          <div class="pts-row-acts" style="margin-top:10px">
++            <button class="pts-btn ghost" data-act="add-solar-year">زوّد سنة ميلادية</button>
++          </div>
++        </div>` : '';
++
++      /* every prefilled row, with the Dar al-Ifta statement it came from */
++      const review = [];
++      groups().occasions.filter((t) => t.kind === 'hijri').forEach((t) => {
++        const rows = (draft.hijriDates && draft.hijriDates[t.id]) || {};
++        Object.keys(rows).forEach((y) => {
++          const r = rows[y] || {};
++          if (r.start) review.push({ t, y, r });
++        });
++      });
++      review.sort((a, b) => String(a.r.start).localeCompare(String(b.r.start)));
++      const pending = review.filter((x) => !x.r.confirmed).length;
++      const srcOf = (y, key) => ((draft.hijriSources || {})[y] || {})[key] || '';
++      const reviewCard = review.length ? `
++        <div class="pts-card">
++          <h2>تواريخ جاهزة من دار الإفتاء <span class="sub">${pending} محتاجة تأكيدك من ${review.length}</span></h2>
++          <div class="pts-empty">
++            كل تاريخ هنا متاخد من بيان دار الإفتاء المصرية نفسه لشهره، واللينك جنبه.
++            مفيش حاجة بتتفعّل على الموقع غير بعد ما تأكّدها.
++          </div>
++          <div class="pts-rows">
++            ${review.map((x) => `
++              <div class="pts-row ${x.r.confirmed ? '' : 'hot'}">
++                <div class="pts-dot occ"></div>
++                <div class="pts-row-name">
++                  <b>${esc(x.t.ar)}</b>
++                  <small>${esc(x.y)} هـ · ${esc(MONTH_LABEL[x.r.source] || x.r.source || '')}</small>
++                </div>
++                <div class="pts-field"><label>من</label><div class="pts-val">${esc(x.r.start)}</div></div>
++                <div class="pts-field"><label>لـ</label><div class="pts-val">${esc(x.r.end || x.r.start)}</div></div>
++                <div class="pts-field"><label>الحالة</label>
++                  <div class="pts-val">${x.r.confirmed ? '<span class="pts-chip green">مؤكد</span>' : '<span class="pts-chip gold">محتاج تأكيد</span>'}</div>
++                </div>
++                <div class="pts-row-acts">
++                  ${srcOf(x.y, x.r.source) ? `<a class="pts-btn ghost" href="${esc(srcOf(x.y, x.r.source))}" target="_blank" rel="noopener">البيان</a>` : ''}
++                  ${x.r.confirmed ? '' : `<button class="pts-btn primary" data-act="confirm-hijri" data-id="${esc(x.t.id)}" data-year="${esc(x.y)}">تأكيد</button>`}
++                </div>
++              </div>`).join('')}
++          </div>
++        </div>` : '';
++
++      return movingTable + reviewCard + `
++        <div class="pts-card">
++          <h2>التواريخ الهجرية <span class="sub">املاها من التواريخ الرسمية المصرية — مفيش حساب تلقائي</span></h2>
++          <div class="pts-empty">الجدول ده هو مصدر التاريخ الوحيد للمناسبات الهجرية. لو سنة فاضية، الثيم بتاعها مش هيتفعّل خالص.</div>
++          <div style="overflow-x:auto">
++            <table class="pts-table">
++              <thead>
++                <tr><th rowspan="2">المناسبة</th>${head}</tr>
++                <tr>${years.map(() => '<th>من</th><th>لـ</th>').join('')}</tr>
++              </thead>
++              <tbody>${body}</tbody>
++            </table>
++          </div>
++          <div class="pts-row-acts" style="margin-top:10px">
++            <button class="pts-btn ghost" data-act="add-year">زوّد سنة هجرية</button>
++          </div>
++        </div>`;
++    };
++
++    const logRows = hist.length ? hist.map((x) => `
++      <div class="pts-row">
++        <div class="pts-dot ${x.theme.group === 'season' ? 'season' : 'occ'}"></div>
++        <div class="pts-row-name"><b>${esc(x.theme.ar)}</b><small>${esc(KIND_LABEL[x.theme.group] || '')}</small></div>
++        <div class="pts-field"><label>من</label><div class="pts-val">${fmtShort(x.window.start)}</div></div>
++        <div class="pts-field"><label>لـ</label><div class="pts-val">${fmtShort(x.window.end)}</div></div>
++        <div class="pts-field"><label>خلص</label><div class="pts-val">${daysLeft(x.window.end, now) === 0 ? 'النهاردة' : 'من ' + daysLeft(x.window.end, now) + ' يوم'}</div></div>
++        <div></div>
++      </div>`).join('') : '<div class="pts-empty">مفيش ثيمات خلصت في آخر ١٢٠ يوم.</div>';
++
++    const localLog = readLog();
++
++    const tabs = [
++      ['now', 'نظرة عامة'],
++      ['seasons', 'المواسم'],
++      ['occasions', 'المناسبات'],
++      ['hijri', 'التواريخ الهجرية'],
++      ['log', 'السجل'],
++    ];
++
++    root.innerHTML = `
++      <div class="pts-wrap">
++        <div class="pts-head">
++          <div>
++            <h1>مدير الثيمات الموسمية</h1>
++            <p>Living Worlds · ${groups().seasons.filter((t) => t.enabled).length} مواسم + ${groups().occasions.filter((t) => t.enabled).length} مناسبة شغّالة · ${themes().filter((t) => !t.enabled).length} ثيم جاهز ومقفول · كل حاجة من مكوّنات</p>
++          </div>
++          <div class="pts-head-acts">
++            <button class="pts-btn ghost" data-act="export">تصدير JSON</button>
++            <button class="pts-btn primary" data-act="save">حفظ</button>
++          </div>
++        </div>
++
++        ${kpis}
++
++        ${sharedMissing() ? `
++        <div class="pts-card" style="border-color:rgba(255,61,94,.5);background:rgba(255,61,94,.08)">
++          <h2>ملف نوافذ المواسم مش موجود</h2>
++          <div class="pts-empty">
++            المواسم التلاتة (الكريسماس، رأس السنة، الشتاء) بتاخد نوافذها من
++            <b>assets/data/season-windows.json</b> اللي بيملكه ملف الأجواء، ومش لاقيينه.
++            لحد ما يرجع، التلاتة دول مش هيتفعّلوا. التقويم مش بيخترع تاريخ بديل.
++          </div>
++        </div>` : ''}
++
++        <div class="pts-card">
++          <h2>النظام كله</h2>
++          <div class="pts-now">
++            <label class="pts-switch"><input type="checkbox" data-act="system" ${draft.enabled ? 'checked' : ''}><i></i></label>
++            <div class="pts-now-txt">
++              <b>${draft.enabled ? 'المواسم شغّالة على الموقع' : 'المواسم مقفولة'}</b>
++              <small>لما تقفله، الموقع بيرجع لثيم اللاعب العادي وكل التواريخ بتفضل زي ما هي.</small>
++            </div>
++          </div>
++        </div>
++
++        ${defaultCard()}
++
++        <div class="pts-tabs">
++          ${tabs.map(([k, l]) => `<button class="pts-tab ${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}
++        </div>
++
++        ${tab === 'now' ? nowCard + `
++          <div class="pts-card">
++            <h2>الجاي <span class="sub">أقرب ٦</span></h2>
++            <div class="pts-rows">${nextRows}</div>
++          </div>` : ''}
++
++        ${tab === 'seasons' ? `
++          <div class="pts-card">
++            <h2>المواسم الأربعة <span class="sub">تواريخ ثابتة في التقويم — مش من ساعة المتصفح</span></h2>
++            <div class="pts-rows">${groups().seasons.map(themeRow).join('')}</div>
++          </div>` : ''}
++
++        ${tab === 'occasions' ? `
++          <div class="pts-card">
++            <h2>المناسبات <span class="sub">${groups().occasions.filter((t) => t.enabled).length} شغّالة من ${groups().occasions.length}</span></h2>
++            <div class="pts-rows">${groups().occasions.map(themeRow).join('')}</div>
++          </div>` : ''}
++
++        ${tab === 'hijri' ? hijriTable() : ''}
++
++        ${tab === 'log' ? `
++          <div class="pts-card">
++            <h2>ثيمات اشتغلت وخلصت <span class="sub">آخر ١٢٠ يوم من الجدول نفسه</span></h2>
++            <div class="pts-rows">${logRows}</div>
++          </div>
++          <div class="pts-card">
++            <h2>اللي ظهر على المتصفح ده <span class="sub">سجل محلي</span></h2>
++            ${localLog.length ? `<div class="pts-rows">${localLog.slice(-14).reverse().map((l) => `
++              <div class="pts-row"><div>•</div>
++                <div class="pts-row-name"><b>${esc(l.ar || l.id)}</b><small>${esc(l.source || '')}</small></div>
++                <div class="pts-field"><label>اليوم</label><div class="pts-val">${esc(l.day)}</div></div>
++                <div></div><div></div><div></div>
++              </div>`).join('')}</div>` : '<div class="pts-empty">لسه مفيش تسجيل على المتصفح ده.</div>'}
++          </div>` : ''}
++      </div>
++      ${previewId ? `
++        <div class="pts-preview-bar">
++          <span>معاينة: ${esc((themeById(previewId) || {}).ar || previewId)}</span>
++          <small class="grow">دي معاينة على الصفحة دي بس — مش محفوظة ومش بتغيّر أي تاريخ.</small>
++          <button class="pts-btn" data-act="stop-preview">إنهاء المعاينة</button>
++        </div>` : ''}
++    `;
++
++
++  }
++
++  /* ── events ─────────────────────────────────────────────────────────── */
++  function toast(msg, kind) {
++    let wrap = document.querySelector('.pts-toast-wrap');
++    if (!wrap) { wrap = document.createElement('div'); wrap.className = 'pts-toast-wrap'; document.body.appendChild(wrap); }
++    const el = document.createElement('div');
++    el.className = 'pts-toast' + (kind === 'err' ? ' err' : '');
++    el.textContent = msg;
++    wrap.appendChild(el);
++    setTimeout(() => el.remove(), 4200);
++  }
++
++  function persist() { writeDraft(draft); }
++
++  function setPreview(id) {
++    const t = themeById(id);
++    if (!t) return;
++    previewId = id;
++    apply(t, draft, 'preview');
++    render();
++  }
++  function stopPreview() {
++    previewId = null;
++    clear();
++    render();
++  }
++
++  root.addEventListener('click', (ev) => {
++    const btn = ev.target.closest('[data-act]');
++    if (!btn || btn.tagName === 'INPUT' || btn.tagName === 'SELECT') return;
++    const act = btn.getAttribute('data-act');
++    const id = btn.getAttribute('data-id');
++
++    if (act === 'tab') { tab = btn.getAttribute('data-tab'); render(); return; }
++    if (act === 'preview') { setPreview(id); return; }
++    if (act === 'stop-preview') { stopPreview(); return; }
++    if (act === 'activate') {
++      writeManual(id);
++      const t = themeById(id);
++      if (t) apply(t, draft, 'manual');
++      toast('اتفعّل يدوي على المتصفح ده بس');
++      render();
++      return;
++    }
++    if (act === 'more') {
++      const detail = root.querySelector(`[data-detail="${id}"]`);
++      if (detail) detail.hidden = !detail.hidden;
++      return;
++    }
++    if (act === 'confirm-hijri') {
++      const year = btn.getAttribute('data-year');
++      const row = ((draft.hijriDates || {})[id] || {})[year];
++      if (row) { row.confirmed = true; row.confirmedAt = Date.now(); }
++      persist(); render();
++      toast('اتأكد — الثيم بقى شغّال على التواريخ دي');
++      return;
++    }
++    if (act === 'add-solar-year') {
++      const years = draft.solarYears || [];
++      draft.solarYears = years.concat([Math.max.apply(null, years.concat([2026])) + 1]).sort((a, b) => a - b);
++      persist(); render(); return;
++    }
++    if (act === 'add-year') {
++      const years = draft.hijriYears || [];
++      draft.hijriYears = years.concat([Math.max.apply(null, years.concat([1446])) + 1]).sort((a, b) => a - b);
++      persist(); render(); return;
++    }
++    if (act === 'save') {
++      const run = opts.onSave ? opts.onSave(clone(draft)) : Promise.reject(new Error('مفيش مسار حفظ'));
++      Promise.resolve(run).then(() => {
++        clearDraft();
++        toast('اتحفظ');
++      }).catch((err) => {
++        toast('الحفظ مرفوض: ' + (err && err.message ? err.message : err), 'err');
++        toast('التعديلات محفوظة كمسودة على المتصفح — استخدم «تصدير JSON»');
++      });
++      return;
++    }
++    if (act === 'export') {
++      const text = JSON.stringify(draft, null, 1);
++      try {
++        const blob = new Blob([text], { type: 'application/json' });
++        const a = document.createElement('a');
++        a.href = URL.createObjectURL(blob);
++        a.download = 'seasonal-themes.json';
++        a.click();
++        URL.revokeObjectURL(a.href);
++      } catch (e) {}
++      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
++      toast('اتصدّر — ولو المتصفح سامح، اتنقل كمان على الكليبورد');
++      return;
++    }
++  });
++
++  root.addEventListener('change', (ev) => {
++    const el = ev.target.closest('[data-act]');
++    if (!el) return;
++    const act = el.getAttribute('data-act');
++    const id = el.getAttribute('data-id');
++    const t = id ? themeById(id) : null;
++
++    if (act === 'system') { draft.enabled = el.checked; persist(); render(); return; }
++    if (act === 'default-on') { draft.defaultLook.enabled = el.checked; persist(); render(); return; }
++    if (!t) return;
++
++    if (act === 'toggle') t.enabled = el.checked;
++    else if (act === 'from') t.dates = Object.assign({}, t.dates, { from: el.value.trim() });
++    else if (act === 'to') t.dates = Object.assign({}, t.dates, { to: el.value.trim() });
++    else if (act === 'before') t.window = Object.assign({}, t.window, { before: Number(el.value) || 0 });
++    else if (act === 'after') t.window = Object.assign({}, t.window, { after: Number(el.value) || 0 });
++    else if (act === 'priority') t.priority = Number(el.value) || 0;
++    else if (act === 'background') t.background = el.value;
++    else if (act === 'palette') t.palette = el.value;
++    else if (act === 'decoration') t.decoration = el.value || null;
++    else if (act === 'motion') t.motion = el.value;
++    else if (act === 'sstart' || act === 'send') {
++      const year = el.getAttribute('data-year');
++      t.datesByYear = t.datesByYear || {};
++      t.datesByYear[year] = Object.assign({ start: '', end: '' }, t.datesByYear[year]);
++      t.datesByYear[year][act === 'sstart' ? 'start' : 'end'] = el.value;
++    }
++    else if (act === 'hstart' || act === 'hend') {
++      const year = el.getAttribute('data-year');
++      draft.hijriDates = draft.hijriDates || {};
++      draft.hijriDates[t.id] = draft.hijriDates[t.id] || {};
++      draft.hijriDates[t.id][year] = Object.assign({ start: '', end: '' }, draft.hijriDates[t.id][year]);
++      draft.hijriDates[t.id][year][act === 'hstart' ? 'start' : 'end'] = el.value;
++    }
++    persist();
++    render();
++  });
++
++  render();
++  return { rerender: render, get draft() { return draft; } };
++}
+diff --git a/assets/ui/pt-seasonal.css b/assets/ui/pt-seasonal.css
+new file mode 100755
+index 0000000..0dc910d
+--- /dev/null
++++ b/assets/ui/pt-seasonal.css
+@@ -0,0 +1,62 @@
++/* ==========================================================================
++ BOSS RUSH — Living Worlds · seasonal layer (assets/ui/pt-seasonal.css)
++
++ One thing lives here: the motion layer. The background and the palette are
++ written by pt-seasonal.js into one <style> tag, because they are per-theme
++ values. Card decoration belongs to pt-deco.
++ ========================================================================== */
++
++/* ── motion layer ──────────────────────────────────────────────────────── */
++#pt-season-motion {
++  position: fixed;
++  inset: 0;
++  z-index: 4;          /* above the page background, below headers and dialogs */
++  pointer-events: none;
++  overflow: hidden;
++}
++
++.pts-p {
++  position: absolute;
++  top: -10vh;
++  width: var(--pts-size, 4px);
++  height: var(--pts-size, 4px);
++  background: var(--pts-color, #fff);
++  animation-duration: var(--pts-dur, 9s);
++  animation-delay: var(--pts-delay, 0s);
++  animation-iteration-count: infinite;
++  animation-timing-function: linear;
++  will-change: transform, opacity;
++}
++
++.pts-dot { border-radius: 50%; animation-name: pts-fall; opacity: .85; }
++.pts-petal { border-radius: 60% 0 60% 0; animation-name: pts-fall-spin; opacity: .9; }
++.pts-rise { border-radius: 50%; animation-name: pts-rise; background: radial-gradient(circle, var(--pts-color, #ffc95c) 0%, transparent 72%); opacity: .8; }
++.pts-twinkle { border-radius: 50%; animation-name: pts-twinkle; animation-timing-function: ease-in-out; animation-direction: alternate; }
++
++@keyframes pts-fall {
++  from { transform: translateY(0); opacity: 0; }
++  10%  { opacity: .9; }
++  to   { transform: translateY(120vh); opacity: 0; }
++}
++@keyframes pts-fall-spin {
++  from { transform: translateY(0) rotate(0deg); opacity: 0; }
++  10%  { opacity: .95; }
++  to   { transform: translateY(120vh) rotate(540deg); opacity: 0; }
++}
++@keyframes pts-rise {
++  from { transform: translateY(0) scale(.6); opacity: 0; }
++  20%  { opacity: .9; }
++  to   { transform: translateY(-110vh) scale(1.1); opacity: 0; }
++}
++@keyframes pts-twinkle {
++  from { opacity: .18; transform: scale(.7); }
++  to   { opacity: .95; transform: scale(1.3); }
++}
++
++/* The card decoration layer is NOT here: pt-deco owns which cards get art,
++   where it sits and whether it perches on a portrait. The calendar only
++   publishes the decoration's name — see the hook in pt-seasonal.js. */
++
++@media (prefers-reduced-motion: reduce) {
++  #pt-season-motion { display: none; }
++}
+diff --git a/assets/ui/pt-seasonal.js b/assets/ui/pt-seasonal.js
+new file mode 100755
+index 0000000..28fa1ba
+--- /dev/null
++++ b/assets/ui/pt-seasonal.js
+@@ -0,0 +1,626 @@
++/* ==========================================================================
++ BOSS RUSH — Living Worlds · seasonal theme engine (assets/ui/pt-seasonal.js)
++
++ One job: work out which seasonal theme should be on right now, and put it on.
++ It reads everything from assets/data/seasonal-themes.json — the themes, the
++ components they point at, the display windows and the official Hijri dates.
++ There is no Hijri arithmetic in this file: a Hijri occasion is only live when
++ the admin table holds a date for it.
++
++ Order of precedence, exactly as the brief states it:
++   1. manual activation   — this browser only, set from the Seasonal Theme
++                            Manager for testing. Never visible to visitors.
++   2. active occasion     — overlapping occasions are settled by "priority"
++                            (higher wins, then the later start).
++   3. the current season  — fixed calendar dates, never the browser's zone
++                            beyond turning "now" into a local date.
++   4. nothing             — the page keeps the player's own base theme.
++
++ The engine never writes a date and never writes to the database. It only
++ reads the calendar; the manager is the only thing that saves one.
++
++ Loaded by theme-engine.js, so every page that already has a theme has the
++ calendar too. Exposes window.PTCalendar for the manager and for debugging.
++ ========================================================================== */
++
++/* resolved from this module, so the engine works from any page depth */
++const DATA_URL = new URL('../data/seasonal-themes.json', import.meta.url).href;
++const CSS_URL = new URL('./pt-seasonal.css', import.meta.url).href;
++
++/* The Seasonal Theme Manager saves here. site_settings is already public-read
++   on this site (index.html reads siteName from it), so a plain REST read needs
++   no SDK and no auth — and the shipped JSON file is the fallback, so the site
++   still has a calendar if the node is missing or the read fails. */
++/* The winter family's dates live in one shared file, written by the owner of
++   assets/ui/pt-season.js (the atmosphere layer). The calendar reads it and
++   never keeps a second copy: if the file is missing, those three themes are
++   simply inactive and the manager says so. */
++const SEASON_WINDOWS_URL = new URL('../data/season-windows.json', import.meta.url).href;
++let sharedWindows = null;
++
++const DB_CALENDAR = 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com/site_settings/livingWorlds.json';
++const CACHE_KEY = 'pt_season_calendar_cache';
++const CACHE_TTL = 10 * 60 * 1000;
++const MANUAL_KEY = 'pt_season_manual_v1';   /* manual activation, this browser */
++const LOG_KEY = 'pt_season_log_v1';         /* themes this browser has shown */
++const DAY = 86400000;
++
++/* ── small date helpers (local dates, noon-anchored so DST cannot shift a day) */
++const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
++const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
++const endOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
++const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
++
++function parseMD(md, year) {
++  const m = /^(\d{1,2})-(\d{1,2})$/.exec(String(md || '').trim());
++  if (!m) return null;
++  const month = Number(m[1]) - 1;
++  const day = Number(m[2]);
++  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
++  return new Date(year, month, day, 12);
++}
++
++function parseISO(value) {
++  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
++  if (!m) return null;
++  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
++}
++
++function daysBetween(a, b) {
++  return Math.round((startOfDay(b) - startOfDay(a)) / DAY);
++}
++
++/* ── the window a theme occupies in one year (solar) or one Hijri row ────── */
++/* The atmosphere layer writes one shape:
++     { "windows": [ { "id": "newyear", "from": "1231", "to": "0102" }, … ] }
++   from/to are MMDD strings and the ORDER OF THE ARRAY IS PRECEDENCE: the first
++   window that covers today wins, whatever priority the calendar carries. The
++   reader below also accepts {from:"12-01"}, {from:1201} and an object keyed by
++   id, so a shape change on their side cannot silently switch the layer off. */
++function mdFrom(value) {
++  if (value == null) return null;
++  const str = String(value).trim();
++  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str.slice(5);
++  if (/^\d{1,2}-\d{1,2}$/.test(str)) {
++    const [m, d] = str.split('-');
++    return String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
++  }
++  if (/^\d{3,4}$/.test(str)) {
++    const four = str.padStart(4, '0');
++    return four.slice(0, 2) + '-' + four.slice(2);
++  }
++  return null;
++}
++
++/* id → { from, to, order } from either shape */
++function sharedIndex() {
++  const out = {};
++  if (!sharedWindows) return out;
++  const list = Array.isArray(sharedWindows.windows) ? sharedWindows.windows
++    : Array.isArray(sharedWindows) ? sharedWindows : null;
++  if (list) {
++    list.forEach((w, i) => {
++      if (!w || !w.id) return;
++      const from = mdFrom(w.from != null ? w.from : w.start);
++      const to = mdFrom(w.to != null ? w.to : w.end);
++      if (from && to) out[String(w.id)] = { from, to, order: i };
++    });
++    return out;
++  }
++  const box = sharedWindows.windows && typeof sharedWindows.windows === 'object' ? sharedWindows.windows : sharedWindows;
++  Object.keys(box).forEach((key) => {
++    const w = box[key] || {};
++    const from = mdFrom(w.from != null ? w.from : w.start);
++    const to = mdFrom(w.to != null ? w.to : w.end);
++    if (from && to) out[key] = { from, to, order: 0 };
++  });
++  return out;
++}
++
++function sharedWindowFor(theme) {
++  const index = sharedIndex();
++  return index[theme.windowKey || theme.id] || index[theme.id] || null;
++}
++
++/** array order is precedence: earlier in the atmosphere's list wins */
++function sharedOrder(theme) {
++  if (theme.windowFrom !== 'season-windows') return null;
++  const hit = sharedWindowFor(theme);
++  return hit ? hit.order : null;
++}
++
++export async function loadSeasonWindows() {
++  if (sharedWindows) return sharedWindows;
++  if (window.PT_SEASON_WINDOWS && typeof window.PT_SEASON_WINDOWS === 'object') {
++    sharedWindows = window.PT_SEASON_WINDOWS;
++    return sharedWindows;
++  }
++  const res = await fetch(SEASON_WINDOWS_URL, { cache: 'no-cache' });
++  if (!res.ok) throw new Error('season windows ' + res.status);
++  sharedWindows = await res.json();
++  return sharedWindows;
++}
++
++function solarInstance(theme, year) {
++  /* the winter family reads the shared file instead of a local copy */
++  if (theme.windowFrom === 'season-windows') {
++    const w = sharedWindowFor(theme);
++    if (!w) return null;
++    const a = parseMD(w.from, year);
++    const b = parseMD(w.to, year);
++    if (!a || !b) return null;
++    const end = b < a ? parseMD(w.to, year + 1) : b;
++    return { start: startOfDay(a), end: endOfDay(end), year, shared: true };
++  }
++
++  /* a date that moves every year is read from the table, never calculated */
++  const fixed = theme.datesByYear && theme.datesByYear[year];
++  if (fixed && fixed.start) {
++    const s = parseISO(fixed.start);
++    const e = parseISO(fixed.end) || s;
++    if (s) return { start: startOfDay(s), end: endOfDay(e), year, fromTable: true };
++  }
++  const from = theme.dates && parseMD(theme.dates.from, year);
++  const to = theme.dates && parseMD(theme.dates.to, year);
++  if (!from || !to) return null;
++  const end = to < from ? parseMD(theme.dates.to, year + 1) : to;
++  return { start: startOfDay(from), end: endOfDay(end), year };
++}
++
++function hijriInstances(theme, data) {
++  const rows = (data.hijriDates && data.hijriDates[theme.id]) || {};
++  const before = Number((theme.window && theme.window.before) || 0);
++  const after = Number((theme.window && theme.window.after) || 0);
++  const out = [];
++  Object.keys(rows).forEach((hijriYear) => {
++    const row = rows[hijriYear] || {};
++    /* a row the owner has not approved yet never puts a theme on the site */
++    if (row.confirmed === false) return;
++    const start = parseISO(row.start);
++    if (!start) return;
++    const end = parseISO(row.end) || start;
++    out.push({
++      start: startOfDay(addDays(start, -before)),
++      end: endOfDay(addDays(end, after)),
++      hijriYear: Number(hijriYear),
++      anchorStart: start,
++      anchorEnd: end,
++    });
++  });
++  return out;
++}
++
++/* every window this theme has near `now`, oldest first */
++function instancesAround(theme, data, now) {
++  if (theme.kind === 'hijri') return hijriInstances(theme, data).sort((a, b) => a.start - b.start);
++  const year = now.getFullYear();
++  return [year - 1, year, year + 1].map((y) => solarInstance(theme, y)).filter(Boolean).sort((a, b) => a.start - b.start);
++}
++
++/** the instance covering `now`, or the next one, or null */
++export function windowFor(theme, data, now = new Date()) {
++  if (!theme || !theme.enabled) return null;
++  const list = instancesAround(theme, data, now);
++  if (!list.length) return null;
++  const covering = list.find((w) => now >= w.start && now <= w.end);
++  if (covering) return Object.assign({ covering: true }, covering);
++  const next = list.find((w) => w.start > now);
++  return next ? Object.assign({ covering: false }, next) : null;
++}
++
++export function isActiveNow(theme, data, now = new Date()) {
++  const w = windowFor(theme, data, now);
++  return !!(w && w.covering);
++}
++
++/** highest priority among the themes live right now */
++/* one comparable number for every theme: the atmosphere's array order decides
++   among the shared windows, the calendar's own priority everywhere else */
++function rank(theme) {
++  const order = sharedOrder(theme);
++  if (order == null) return Number(theme.priority || 0);
++  return 60 - order;          /* above the seasons (10), below the dated occasions (75+) */
++}
++
++function pickActive(themes, data, now) {
++  const live = themes
++    .filter((t) => t.enabled && t.group !== 'season')
++    .map((t) => ({ theme: t, window: windowFor(t, data, now) }))
++    .filter((x) => x.window && x.window.covering)
++    .sort((a, b) => rank(b.theme) - rank(a.theme) || (b.window.start - a.window.start));
++  return live[0] || null;
++}
++
++function pickSeason(themes, data, now) {
++  const live = themes
++    .filter((t) => t.enabled && t.group === 'season')
++    .map((t) => ({ theme: t, window: windowFor(t, data, now) }))
++    .filter((x) => x.window && x.window.covering)
++    .sort((a, b) => rank(b.theme) - rank(a.theme));
++  return live[0] || null;
++}
++
++export function readManual() {
++  try {
++    const raw = localStorage.getItem(MANUAL_KEY);
++    return raw ? JSON.parse(raw) : null;
++  } catch (e) { return null; }
++}
++
++export function writeManual(id) {
++  try {
++    if (id) localStorage.setItem(MANUAL_KEY, JSON.stringify({ id, at: Date.now() }));
++    else localStorage.removeItem(MANUAL_KEY);
++  } catch (e) {}
++}
++
++/** what should be on right now: {theme, source, window} or null */
++/** true while any window from season-windows.json covers today */
++export function seasonWindowOpen(now = new Date()) {
++  const index = sharedIndex();
++  const year = now.getFullYear();
++  /* a window that crosses the new year (1 Dec - 7 Jan) was opened last year,
++     so the year before this one has to be checked too */
++  return Object.keys(index).some((key) => {
++    const w = index[key];
++    return [year, year - 1].some((y) => {
++      const a = parseMD(w.from, y);
++      const b = parseMD(w.to, y);
++      if (!a || !b) return false;
++      const start = a;
++      const end = b < a ? parseMD(w.to, y + 1) : b;
++      return now >= startOfDay(start) && now <= endOfDay(end);
++    });
++  });
++}
++
++/** the standing default look, or null when it is off / out of season */
++export function defaultLook(data, now = new Date()) {
++  const look = data && data.defaultLook;
++  if (!look || look.enabled === false) return null;
++  if (look.activeWhileSharedWindows && !seasonWindowOpen(now)) return null;
++  return look;
++}
++
++export function resolve(data, now = new Date()) {
++  if (!data || data.enabled === false) return null;
++  const themes = data.themes || [];
++
++  const manual = readManual();
++  if (manual && manual.id) {
++    const t = themes.find((x) => x.id === manual.id);
++    if (t) {
++      const w = windowFor(t, data, now);
++      return { theme: t, source: 'manual', window: w || { start: startOfDay(now), end: endOfDay(now), covering: true, manual: true } };
++    }
++  }
++
++  const occasion = pickActive(themes, data, now);
++  if (occasion) return { theme: occasion.theme, source: 'occasion', window: occasion.window };
++
++  /* no occasion: the standing default look, while the season is open */
++  const look = defaultLook(data, now);
++  if (look) return { theme: look, source: 'default', window: { start: startOfDay(now), end: endOfDay(now), covering: true } };
++
++  const season = pickSeason(themes, data, now);
++  if (season) return { theme: season.theme, source: 'season', window: season.window };
++
++  return null;
++}
++
++/** the next n windows that have not started yet, soonest first */
++export function upcoming(data, now = new Date(), n = 6) {
++  const out = [];
++  (data.themes || []).forEach((t) => {
++    if (!t.enabled) return;
++    const list = instancesAround(t, data, now);
++    list.forEach((w) => {
++      if (w.start > now) out.push({ theme: t, window: w });
++    });
++  });
++  out.sort((a, b) => a.window.start - b.window.start);
++  return out.slice(0, n);
++}
++
++/** windows that have finished, most recent first — the "what ran" log */
++export function history(data, now = new Date(), days = 120) {
++  const from = startOfDay(addDays(now, -days));
++  const out = [];
++  (data.themes || []).forEach((t) => {
++    if (!t.enabled) return;
++    instancesAround(t, data, now).forEach((w) => {
++      if (w.end < now && w.end >= from) out.push({ theme: t, window: w });
++    });
++  });
++  out.sort((a, b) => b.window.end - a.window.end);
++  return out;
++}
++
++/* ── turning a theme into CSS ────────────────────────────────────────────── */
++export function backgroundCss(theme, data) {
++  /* the default look is one photograph plus its scrim, not a gradient recipe */
++  if (theme && theme.bgImage) {
++    const scrim = theme.scrim || 'linear-gradient(180deg, rgba(4,6,14,.5), rgba(4,6,14,.9))';
++    return scrim + ', url("' + theme.bgImage + '")';
++  }
++  const comp = data.components || {};
++  const bg = (comp.backgrounds || {})[theme.background] || {};
++  const layers = (comp.layers || {})[bg.layers] || 'linear-gradient(180deg,{top},{bottom})';
++  const pal = (comp.palettes || {})[theme.palette] || {};
++  return layers
++    .replace(/\{glow2\}/g, pal.glow2 || 'transparent')
++    .replace(/\{glow\}/g, pal.glow || 'transparent')
++    .replace(/\{top\}/g, pal.top || '#0b0d14')
++    .replace(/\{bottom\}/g, pal.bg || '#050510');
++}
++
++const ROOT = () => document.documentElement;
++
++/* the layer's own stylesheet, pulled in by the engine so no page needs editing */
++function ensureCss() {
++  if (document.querySelector('link[data-pt-seasonal]')) return;
++  const link = document.createElement('link');
++  link.rel = 'stylesheet';
++  link.href = CSS_URL;
++  link.setAttribute('data-pt-seasonal', '1');
++  document.head.appendChild(link);
++}
++ensureCss();
++
++function ensureStyle() {
++  let el = document.getElementById('pt-season-style');
++  if (!el) { el = document.createElement('style'); el.id = 'pt-season-style'; document.head.appendChild(el); }
++  return el;
++}
++
++/* The default look is a photograph, so it is painted on the body background:
++   the one layer that is always below every piece of content. A fixed layer of
++   its own at z-index 0 looked better in the margin but covered the home page's
++   static content, so it is not used. */
++let motionBox = null;
++let motionThemeId = null;
++
++function stopMotion() {
++  if (motionBox) motionBox.remove();
++  motionBox = null;
++  motionThemeId = null;
++}
++
++function startMotion(theme, data) {
++  const comp = (data.components.motions || {})[theme.motion] || { kind: 'none' };
++  stopMotion();
++  if (comp.kind !== 'particles') return;
++  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
++
++  motionBox = document.createElement('div');
++  motionBox.id = 'pt-season-motion';
++  motionBox.setAttribute('aria-hidden', 'true');
++
++  const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || window.innerWidth < 768;
++  const count = Math.max(6, Math.round((comp.density || 40) * (lowEnd ? 0.35 : 1)));
++  const [minS, maxS] = comp.size || [2, 6];
++  const [minD, maxD] = comp.speed || [6, 12];
++
++  for (let i = 0; i < count; i += 1) {
++    const p = document.createElement('i');
++    p.className = 'pts-p pts-' + (comp.shape || 'dot');
++    p.style.left = (Math.random() * 100).toFixed(2) + '%';
++    p.style.setProperty('--pts-size', (minS + Math.random() * (maxS - minS)).toFixed(1) + 'px');
++    p.style.setProperty('--pts-dur', (minD + Math.random() * (maxD - minD)).toFixed(1) + 's');
++    p.style.setProperty('--pts-delay', '-' + (Math.random() * maxD).toFixed(1) + 's');
++    p.style.setProperty('--pts-color', comp.color || '#fff');
++    if (comp.shape === 'rise') p.style.top = (70 + Math.random() * 30).toFixed(1) + '%';
++    else if (comp.shape === 'twinkle') { p.style.top = (Math.random() * 100).toFixed(1) + '%'; }
++    motionBox.appendChild(p);
++  }
++  document.body.appendChild(motionBox);
++  motionThemeId = theme.id;
++}
++
++/* ── the decoration hook ───────────────────────────────────────────────────
++ pt-deco owns card decoration: which cards, where the art sits, whether it
++ perches on a portrait. The calendar owns only the NAME of the decoration the
++ active theme asks for, and publishes it on one hook. Nothing here touches a
++ card, a class or a pixel.
++
++   window.PTCalendar.decoration                     -> object | null
++   document.documentElement.dataset.seasonDeco      -> "lantern" | absent
++   document 'pt-season-decoration' event            -> same object | null
++   window.PTCalendar.onDecoration(fn)               -> unsubscribe
++
++ The object: { name, src, anchor, rotate, scale, offset, themeId, group }.
++ src is the calendar's own SVG art for that decoration; pt-deco may use it or
++ replace it with its own asset for the same name. */
++let currentDeco = null;
++const decoSubs = new Set();
++
++function decorationInfo(theme, data) {
++  if (!theme || !theme.decoration) return null;
++  const d = ((data.components || {}).decorations || {})[theme.decoration] || {};
++  return {
++    name: theme.decoration,
++    src: d.src || null,
++    anchor: d.anchor || 'top-right',
++    rotate: d.rotate || 0,
++    scale: d.scale || 0.22,
++    offset: d.offset || [0.03, 0.02],
++    themeId: theme.id,
++    group: theme.group || 'occasion',
++  };
++}
++
++function publishDecoration(theme, data) {
++  currentDeco = decorationInfo(theme, data);
++  document.dispatchEvent(new CustomEvent('pt-season-decoration', { detail: currentDeco }));
++  decoSubs.forEach((fn) => { try { fn(currentDeco); } catch (e) {} });
++}
++
++function logRun(theme, source) {
++  if (source === 'preview') return;   /* a preview is not something that ran */
++  try {
++    const today = iso(new Date());
++    const list = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
++    if (list.some((x) => x.id === theme.id && x.day === today)) return;
++    list.push({ id: theme.id, ar: theme.ar, day: today, at: Date.now(), source });
++    localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-120)));
++  } catch (e) {}
++}
++
++export function readLog() {
++  try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; }
++}
++
++/** put a theme on the page */
++export function apply(theme, data, source) {
++  if (!theme) return clear();
++  const pal = ((data.components || {}).palettes || {})[theme.palette] || {};
++  const bg = backgroundCss(theme, data);
++  const root = ROOT();
++  root.setAttribute('data-season-theme', theme.id);
++  root.setAttribute('data-season-group', theme.group || 'occasion');
++  /* the name, on the one hook pt-deco reads */
++  if (theme.decoration) root.setAttribute('data-season-deco', theme.decoration);
++  else root.removeAttribute('data-season-deco');
++  publishDecoration(theme, data);
++  root.style.setProperty('--season-bg', bg);
++  root.style.setProperty('--season-bg-color', pal.bg || '#050510');
++  root.style.setProperty('--season-accent', pal.accent || '#ffd166');
++  root.style.setProperty('--season-text', pal.text || '#F5F6FA');
++
++  /* the same hook theme-engine uses, so nothing else has to change */
++  ensureStyle().textContent = `
++    html[data-season-theme] { background: ${pal.bg || '#050510'} !important; }
++    html[data-season-theme] body {
++      background-color: ${pal.bg || '#050510'} !important;
++      background-image: ${bg} !important;
++      background-size: cover !important;
++      background-position: ${theme.bgPosition || 'center'} !important;
++      background-attachment: fixed !important;
++      background-repeat: no-repeat !important;
++    }
++    ${theme.keepAccent ? '' : `html[data-season-theme] { --accent: ${pal.accent} !important; --primary: ${pal.accent} !important; --gold: ${pal.accent} !important; }`}
++  `;
++
++  if (motionThemeId !== theme.id) startMotion(theme, data);
++  if (source) logRun(theme, source);
++
++  window.dispatchEvent(new CustomEvent('pt-season-change', { detail: { theme, source } }));
++}
++
++/** take the seasonal layer off, so the player's own theme shows again */
++export function clear() {
++  const root = ROOT();
++  root.removeAttribute('data-season-theme');
++  root.removeAttribute('data-season-group');
++  root.removeAttribute('data-season-deco');
++  ['--season-bg', '--season-bg-color', '--season-accent', '--season-text'].forEach((v) => root.style.removeProperty(v));
++  const style = document.getElementById('pt-season-style');
++  if (style) style.textContent = '';
++  stopMotion();
++  publishDecoration(null, {});
++  window.dispatchEvent(new CustomEvent('pt-season-change', { detail: { theme: null, source: 'base' } }));
++}
++
++/* ── boot ────────────────────────────────────────────────────────────────── */
++let cache = null;
++
++function validCalendar(value) {
++  return !!(value && Array.isArray(value.themes) && value.themes.length);
++}
++
++/* the saved calendar, at most one request per tab per ten minutes */
++async function fromDatabase() {
++  try {
++    const hit = sessionStorage.getItem(CACHE_KEY);
++    if (hit) {
++      const parsed = JSON.parse(hit);
++      if (parsed && parsed.at && Date.now() - parsed.at < CACHE_TTL && validCalendar(parsed.data)) return parsed.data;
++    }
++  } catch (e) {}
++
++  const res = await fetch(DB_CALENDAR, { cache: 'no-store' });
++  if (!res.ok) return null;
++  const value = await res.json();
++  if (!validCalendar(value)) return null;
++  try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: value })); } catch (e) {}
++  return value;
++}
++
++export async function load(url = DATA_URL) {
++  /* the shared windows must be in hand before anything resolves */
++  try { await loadSeasonWindows(); } catch (e) { console.warn('[pt-seasonal] season-windows.json:', e && e.message); }
++  if (cache) return cache;
++  /* a page may hand the calendar in directly (previews, tests) */
++  if (window.PT_SEASONAL_DATA && Array.isArray(window.PT_SEASONAL_DATA.themes)) {
++    cache = window.PT_SEASONAL_DATA;
++    return cache;
++  }
++  /* what the owner saved in the manager wins over the file that shipped */
++  const saved = await fromDatabase().catch(() => null);
++  if (saved) { cache = saved; return cache; }
++
++  const res = await fetch(url, { cache: 'no-cache' });
++  if (!res.ok) throw new Error('calendar ' + res.status);
++  cache = await res.json();
++  return cache;
++}
++
++export function invalidate() { cache = null; }
++
++export async function refresh(now = new Date()) {
++  /* the manager page paints its own previews and asks for the calendar itself */
++  if (ROOT().hasAttribute('data-pt-season-off')) return null;
++  const data = await load();
++  const hit = resolve(data, now);
++  if (hit) apply(hit.theme, data, hit.source);
++  else clear();
++  return hit;
++}
++
++export function state(now = new Date()) {
++  if (!cache) return null;
++  return { data: cache, now, hit: resolve(cache, now), upcoming: upcoming(cache, now, 6) };
++}
++
++/* pt-season.js (the atmosphere layer) already owns window.PTSeason, with
++   .set()/.toggle() for its switch. Two scripts cannot share one global, so the
++   calendar publishes itself as window.PTCalendar and never touches PTSeason. */
++window.PTCalendar = {
++  load,
++  refresh,
++  state,
++  resolve: (now) => (cache ? resolve(cache, now) : null),
++  upcoming: (n = 6, now = new Date()) => (cache ? upcoming(cache, now, n) : []),
++  history: (days = 120, now = new Date()) => (cache ? history(cache, now, days) : []),
++  preview: (id) => {
++    const t = cache && cache.themes.find((x) => x.id === id);
++    if (t) apply(t, cache, 'preview');
++    return t || null;
++  },
++  stopPreview: () => refresh(),
++  activate: (id) => { writeManual(id); return refresh(); },
++  deactivate: () => { writeManual(null); return refresh(); },
++  manual: readManual,
++  log: readLog,
++  get decoration() { return currentDeco; },
++  get windows() { return sharedWindows; },
++  reloadWindows: async () => { sharedWindows = null; return loadSeasonWindows(); },
++  onDecoration(fn) {
++    if (typeof fn !== 'function') return function () {};
++    decoSubs.add(fn);
++    try { fn(currentDeco); } catch (e) {}
++    return function () { decoSubs.delete(fn); };
++  },
++  get data() { return cache; },
++};
++
++/* preview must never be reachable from a normal page: only the manager page
++ sets this flag, and it only ever changes this browser's paint. */
++window.addEventListener('storage', (e) => {
++  if (e.key === MANUAL_KEY) refresh();
++});
++
++refresh().catch((err) => {
++  /* no calendar, no seasonal layer: the base theme is untouched */
++  console.warn('[pt-seasonal]', err && err.message);
++});
+diff --git a/seasonal-manager.html b/seasonal-manager.html
+new file mode 100755
+index 0000000..da352d7
+--- /dev/null
++++ b/seasonal-manager.html
+@@ -0,0 +1,136 @@
++<!DOCTYPE html>
++<html lang="ar" dir="rtl" class="nf-staff" data-pt-season-off>
++<head>
++<meta charset="UTF-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>مدير الثيمات الموسمية - Boss Rush</title>
++<link rel="icon" type="image/png" href="pic/Logo.png">
++<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
++<link rel="manifest" href="manifest.json">
++<link rel="stylesheet" href="subpages.css?v=3">
++<link rel="stylesheet" href="assets/ui/staff-shell.css">
++<link rel="stylesheet" href="assets/ui/pt-seasonal-manager.css">
++<script>
++  (function () {
++    try {
++      var l = localStorage.getItem('lang');
++      if (l === 'ar' || l === 'en') {
++        document.documentElement.lang = l;
++        document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
++      }
++    } catch (e) {}
++  })();
++</script>
++<style>
++  #ptsDenied {
++    display: none; position: fixed; inset: 0; z-index: 999999;
++    flex-direction: column; align-items: center; justify-content: center; gap: 12px;
++    padding: 24px; text-align: center; background: var(--pt-night, #0B0D14);
++  }
++  #ptsDenied.show { display: flex; }
++  #ptsDenied h1 { margin: 0; color: var(--pt-red, #FF3D5E); font-size: 22px; font-weight: 900; }
++  #ptsDenied p { margin: 0; max-width: 420px; color: var(--pt-muted, #98A0B8); font-size: 13px; line-height: 1.9; }
++  #ptsDenied a {
++    display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
++    padding: 9px 15px; border-radius: 11px; text-decoration: none;
++    background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; font-size: 12.5px; font-weight: 900;
++  }
++  #ptsLoad { padding: 60px 16px; text-align: center; color: var(--pt-muted, #98A0B8); font-weight: 800; }
++  .nf-rail-item .pts-ico { font-size: 17px; line-height: 1; }
++</style>
++</head>
++<body class="nf-staff pt-section-page">
++
++<div id="ptsDenied">
++  <h1>اللوحة دي للمدير ومن فوقه</h1>
++  <p>مدير الثيمات الموسمية بيتفتح لرتبة Manager أو أي رتبة أعلى منها. لو رتبتك أقل، كلّم الأونر.</p>
++  <a href="index.html">العودة للرئيسية</a>
++</div>
++
++<header class="nf-top" style="--nf-role:#FCD34D">
++  <a class="nf-top-back" href="index.html">&#8592; الرئيسية</a>
++  <span class="nf-top-brand"><b style="font-weight:900;letter-spacing:.5px">BOSS RUSH</b></span>
++  <span class="nf-top-spacer"></span>
++  <span class="nf-top-role" style="display:inline-flex;align-items:center;gap:6px;color:#FCD34D;font-weight:900;font-size:12.5px">
++    <span style="width:8px;height:8px;border-radius:50%;background:#FCD34D;display:inline-block"></span>
++    مدير الثيمات الموسمية
++  </span>
++</header>
++
++<nav class="nf-rail" aria-label="لوحات الرتب">
++  <a class="nf-rail-item" href="index.html"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الرئيسية</a>
++  <a class="nf-rail-item" href="manager.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>المدير</a>
++  <a class="nf-rail-item" href="admin.html"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>الأدمن</a>
++  <a class="nf-rail-item" href="owner.html"><svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4v9H3z"/></svg>الأونر</a>
++  <a class="nf-rail-item nf-current"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="10" r="1.4"/><circle cx="11" cy="15" r="1.4"/></svg>الثيمات</a>
++</nav>
++
++<div id="ptsLoad">بنتأكد من صلاحيتك...</div>
++<div id="ptsRoot"></div>
++
++<script type="module">
++/* The one place this page touches the Firebase SDK: the staff gate and the
++   save. staff-gate.js asks Firebase Auth who is really signed in (localStorage
++   can be spoofed), confirms the account exists and carries the Manager rank or
++   above. Nothing draws until it answers. */
++import { getApps, getApp, initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
++import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
++import { checkStaffAccess } from "./staff-gate.js";
++import { mount } from "./assets/ui/pt-seasonal-manager.js";
++import { load } from "./assets/ui/pt-seasonal.js";
++
++const firebaseConfig = {
++  apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
++  authDomain: "quiz-hub-app-f4cd0.firebaseapp.com",
++  databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com",
++  projectId: "quiz-hub-app-f4cd0",
++  storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app",
++  messagingSenderId: "282772179392",
++  appId: "1:282772179392:web:64646d757592b29ff3a025"
++};
++
++const root = document.getElementById('ptsRoot');
++const loadEl = document.getElementById('ptsLoad');
++
++function deny(reason) {
++  document.getElementById('ptsDenied').classList.add('show');
++  if (loadEl) loadEl.remove();
++  if (root) root.innerHTML = '';
++  console.warn('[seasonal-manager] access refused:', reason);
++}
++
++try {
++  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
++  const db = getDatabase(app);
++  const access = await checkStaffAccess({
++    app, db, get, ref,
++    ranks: ['Manager', 'Admin', 'Owner'],
++    alsoPaths: ['roles/managers/'],
++    timeoutMs: 12000
++  });
++
++  if (!access.ok) {
++    deny(access.reason);
++  } else {
++    /* the engine already prefers site_settings/livingWorlds and falls back to
++       the shipped file, so the panel edits exactly what the site is using */
++    const data = await load();
++
++    if (loadEl) loadEl.remove();
++
++    mount(root, {
++      data,
++      onSave: async (draft) => {
++        await set(ref(db, 'site_settings/livingWorlds'), { ...draft, updatedAt: Date.now(), updatedBy: access.name || '' });
++      }
++    });
++
++    window.PTS_MANAGER = { access, data };
++  }
++} catch (err) {
++  deny('error: ' + (err && err.message ? err.message : err));
++}
++</script>
++<script src="pwa-manager.js" defer></script>
++</body>
++</html>
+diff --git a/theme-engine.js b/theme-engine.js
+index 152d1ca..22460bf 100644
+--- a/theme-engine.js
++++ b/theme-engine.js
+@@ -1,11 +1,19 @@
+ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+ import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
++/* Living Worlds: the seasonal calendar runs first and owns the page while a
++   season or an occasion is live. Loaded here, so every page that already has a
++   theme has the calendar too — no page needs a new script tag. */
++import "./assets/ui/pt-seasonal.js";
+ 
+ const FB = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
+ const app = getApps().length ? getApp() : initializeApp(FB);
+ const db = getDatabase(app);
+ const CU = (localStorage.getItem('loggedInUser') || '').toLowerCase();
+ 
++/* true while a seasonal theme is painting the page: the player's own theme
++   waits underneath and comes back the moment the season ends. */
++const seasonOn = () => !!document.documentElement.getAttribute('data-season-theme');
++
+ if (CU) {
+   let bgEl = document.getElementById('app-bg');
+   if (!bgEl) { bgEl = document.createElement('div'); bgEl.id = 'app-bg'; document.body.prepend(bgEl); }
+@@ -144,7 +152,7 @@ if (CU) {
+     else if (presetId === 'leg_space' || animation === 'star') createParticles('star', 150);
+   }
+ 
+-  if (cachedTheme) {
++  if (cachedTheme && !seasonOn()) {
+     applyTheme(cachedTheme);
+   }
+ 
+@@ -158,7 +166,7 @@ if (CU) {
+       animation: theme.animation || 'none'
+     };
+     
+-    if (!isPreviewing) {
++    if (!isPreviewing && !seasonOn()) {
+       applyTheme(realTheme);
+     }
+     
+@@ -180,8 +188,15 @@ if (CU) {
+ 
+   window.revertTheme = () => {
+     isPreviewing = false;
++    if (seasonOn()) return;
+     if (realTheme) {
+       applyTheme(realTheme);
+     }
+   };
++
++  /* the season ended while the page was open: hand the page back */
++  window.addEventListener('pt-season-change', (e) => {
++    if (e.detail && e.detail.theme) return;
++    if (!isPreviewing && realTheme) applyTheme(realTheme);
++  });
+ }
