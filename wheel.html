@@ -161,6 +161,10 @@
   let canSpin = false;
   let currentRotation = 0;
   let isSpinning = false;
+  /* hours left on the 24-hour cooldown, or null when a spin is available. Kept so the
+     cooldown line can be redrawn in the other language instead of staying in whichever
+     one the page happened to load with. */
+  let cooldownHours = null;
   /* the rest of the site lowercases the account name (firebase-shared.js) and the
      database keys are lowercase, so a name saved with capitals sent the wheel to a
      different users_data node than every other page reads and writes */
@@ -178,8 +182,15 @@
     document.getElementById('whNote').innerText = t.note;
     document.getElementById('spinBtn').innerText = t.spin;
     document.getElementById('userXPText').querySelector('span').innerText = `${t.balance} ${userXP} XP`;
+    renderCooldown();
 
     if (!isSpinning) drawWheel(currentRotation);
+  }
+
+  function renderCooldown() {
+    if (cooldownHours === null) return;
+    document.getElementById('resultMsg').innerText =
+      `${translations[currentLang].wait} ${cooldownHours} ${translations[currentLang].hours}`;
   }
 
   window.toggleLanguage = function() {
@@ -348,8 +359,8 @@
       } else {
         canSpin = false;
         document.getElementById('spinBtn').disabled = true;
-        const remaining = Math.ceil((oneDay - (now - lastSpin)) / (1000 * 60 * 60));
-        document.getElementById('resultMsg').innerText = `${translations[currentLang].wait} ${remaining} ${translations[currentLang].hours}`;
+        cooldownHours = Math.ceil((oneDay - (now - lastSpin)) / (1000 * 60 * 60));
+        renderCooldown();
       }
     }).catch((e) => {
       canSpin = true;
