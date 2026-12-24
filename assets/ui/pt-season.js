@@ -12,12 +12,12 @@
    script missing, the attribute is absent and the sheet matches nothing, so
    the site is exactly what it was before.
 
-   The calendar is the WINDOWS table below, and that table is the only place
-   these dates are written down: Christmas is the base state from 1 December to
-   7 January, New Year is a three-day overlay across the turn of the year
-   (31 December to 2 January) that then hands back to Christmas, and winter
-   runs from 8 January to 28 February. The first match wins, so the overlay is
-   listed before the base state it sits inside.
+   The calendar is assets/data/season-windows.json, the one place the season's
+   dates are written down; the theme calendar reads the same file. As shipped:
+   Christmas is the base state, 1 December to 7 January, New Year is a
+   three-day overlay across the turn of the year that hands back to Christmas,
+   and winter runs from 8 January to 28 February. Read the file for the truth,
+   not this comment.
 
    Switching it off:
      · the chip in the bottom corner of the page, or
@@ -40,15 +40,66 @@
   var lowEnd = (navigator.hardwareConcurrency || 8) <= 4;
 
   /* ---------- the calendar ----------
-     The single definition of the season's dates. Nothing else in the layer
-     writes a Christmas or New Year date down; if a window changes, it changes
-     here. MMDD, inclusive at both ends, wrapping the new year when from > to.
-     First match wins, so an overlay sits above the base state it lives in. */
-  var WINDOWS = [
-    { id: 'newyear', from: 1231, to: 102 },    /* 31 Dec – 2 Jan */
-    { id: 'christmas', from: 1201, to: 107 },  /* 1 Dec – 7 Jan */
-    { id: 'winter', from: 108, to: 228 }       /* 8 Jan – 28 Feb */
-  ];
+     The dates live in one file, assets/data/season-windows.json, and this
+     script reads them: nothing here writes a season date down. The theme
+     calendar reads the same file, so the two cannot drift apart again.
+     MMDD strings, inclusive at both ends, wrapping the new year when from > to.
+     Order in the file is precedence: the first window a date falls in wins, so
+     an overlay is listed above the base state it sits inside.
+     Fail closed: if the file cannot be read the season stays off and the site
+     is exactly what it was before, rather than guessing a window. */
+  var WINDOWS_URL = (function () {
+    var el = document.currentScript;
+    if (!el) {
+      var all = document.getElementsByTagName('script');
+      for (var i = all.length - 1; i >= 0; i--) {
+        if (/pt-season\.js(?:[?#]|$)/.test(all[i].src)) { el = all[i]; break; }
+      }
+    }
+    var base = el && el.src ? el.src.replace(/assets\/ui\/pt-season\.js(?:[?#].*)?$/, '') : '';
+    return base + 'assets/data/season-windows.json';
+  })();
+
+  /* the file speaks the theme calendar's names; the layer's attribute has
+     always said newyear, and that is in URLs and in the CSS, so map it here
+     and nowhere else */
+  var OCCASION = { christmas: 'christmas', new_year: 'newyear', winter: 'winter' };
+
+  var WINDOWS = null;
+  var waiting = [];
+
+  function parseWindows(doc) {
+    var out = [];
+    var list = doc && doc.windows;
+    if (!list || !list.length) { return out; }
+    for (var i = 0; i < list.length; i++) {
+      var w = list[i];
+      var id = OCCASION[w && w.id];
+      var from = String(w && w.from || '').replace(/\D/g, '');
+      var to = String(w && w.to || '').replace(/\D/g, '');
+      if (!id || from.length !== 4 || to.length !== 4) { continue; }
+      out.push({ id: id, from: parseInt(from, 10), to: parseInt(to, 10) });
+    }
+    return out;
+  }
+
+  function withWindows(cb) {
+    if (WINDOWS) { cb(); return; }
+    waiting.push(cb);
+    if (waiting.length > 1) { return; }
+    var done = function (list) {
+      WINDOWS = list;
+      var q = waiting;
+      waiting = [];
+      for (var i = 0; i < q.length; i++) { q[i](); }
+    };
+    try {
+      fetch(WINDOWS_URL, { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (doc) { done(parseWindows(doc)); })
+        .catch(function () { done([]); });
+    } catch (e) { done([]); }
+  }
 
   function inWindow(n, from, to) {
     return from <= to ? (n >= from && n <= to) : (n >= from || n <= to);
@@ -56,7 +107,7 @@
 
   function occasionFor(d) {
     var n = (d.getMonth() + 1) * 100 + d.getDate();
-    for (var i = 0; i < WINDOWS.length; i++) {
+    for (var i = 0; WINDOWS && i < WINDOWS.length; i++) {
       if (inWindow(n, WINDOWS[i].from, WINDOWS[i].to)) { return WINDOWS[i].id; }
     }
     return '';
@@ -271,15 +322,16 @@
   function set(pref) {
     var v = VALID[pref] ? pref : 'auto';
     try { localStorage.setItem(KEY, v); } catch (e) {}
-    paint(v === 'off' ? '' : (v === 'auto' ? calendarOccasion() : v));
+    withWindows(function () {
+      paint(v === 'off' ? '' : (v === 'auto' ? calendarOccasion() : v));
+    });
   }
 
   /* ---------- boot ---------- */
   ensureCss();
-  paint(resolve());
 
   function onReady() {
-    paint(resolve());
+    withWindows(function () { paint(resolve()); });
     /* pause every animation while the tab is in the background */
     document.addEventListener('visibilitychange', function () {
       var root = document.getElementById('pt-season');
@@ -290,8 +342,9 @@
     /* the calendar can turn over while a tab stays open */
     var now = new Date();
     var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1, 0);
-    window.setTimeout(function () { if (saved() === 'auto') { paint(calendarOccasion()); } },
-      Math.min(midnight - now, 2147483000));
+    window.setTimeout(function () {
+      withWindows(function () { if (saved() === 'auto') { paint(calendarOccasion()); } });
+    }, Math.min(midnight - now, 2147483000));
   }
 
   if (document.readyState === 'loading') {
@@ -302,12 +355,13 @@
 
   /* another tab changed the switch */
   window.addEventListener('storage', function (e) {
-    if (e.key === KEY) { paint(resolve()); }
+    if (e.key === KEY) { withWindows(function () { paint(resolve()); }); }
   });
 
   window.PTSeason = {
     occasion: function () { return document.documentElement.getAttribute('data-occasion') || ''; },
     saved: saved,
+    windows: function () { return WINDOWS ? WINDOWS.slice() : null; },
     set: set,
     toggle: function () { set(isOn() ? 'off' : 'auto'); }
   };
