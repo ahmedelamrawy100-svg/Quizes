@@ -316,7 +316,19 @@
   // Stored timestamps arrive from devices that wrote bidi marks (RLM/LRM) into the string;
   // those render as missing-glyph boxes, so strip format controls and collapse spaces.
   function cleanTime(s) {
-    return String(s == null ? '' : s)
+    /* new posts store the moment (Date.now()) and are printed in the reader's
+       language; older ones stored a pre-formatted string in the language they
+       were written in, and are shown exactly as stored */
+    var raw = String(s == null ? '' : s).trim();
+    if (/^\d{10,}$/.test(raw)) {
+      var d = new Date(Number(raw));
+      if (!isNaN(d.getTime())) {
+        try {
+          return d.toLocaleString(lang === 'en' ? 'en-US' : 'ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+        } catch (e) { return d.toLocaleString(lang === 'en' ? 'en-US' : 'ar-EG'); }
+      }
+    }
+    return raw
       .replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -522,7 +534,10 @@
     btn.disabled = true;
     window.push(window.ref(window.db, nodeFor()), {
       user: display, originalUser: currentUser, text: text,
-      time: new Date().toLocaleString(lang === 'en' ? 'en-US' : 'ar-EG')
+      /* the moment, not a pre-formatted string: a post written in Arabic used to
+         keep Arabic-Indic digits for an English reader, and replies already
+         stored Date.now() so the same list mixed two formats */
+      time: Date.now()
     }).then(function () {
       input.value = '';
       toast(t().posted);
