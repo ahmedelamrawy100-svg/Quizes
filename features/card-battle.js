@@ -918,7 +918,7 @@ async function finishPvp(b) {
     }
 
     // 3. تنبيهات
-    if (winnerUser === currentUser) showToast(stakes ? `+${WIN_COINS} | +${WIN_XP} XP | بطاقات الخصم!` : `+${WIN_COINS} | +${WIN_XP} XP`, 'success');
+    if (winnerUser === currentUser) showToast(stakes ? `+${WIN_COINS} | +${WIN_XP} XP | ${t().stealLine}` : `+${WIN_COINS} | +${WIN_XP} XP`, 'success');
 
     // 4. مسح غرفة المعركة بعد شوية
     setTimeout(() => remove(ref(db, `battles/${myBattleId}`)).catch(() => {}), 5000);
