@@ -1,0 +1,57 @@
+name: Apply disabled Christmas World foundation
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-christmas-world.yml'
+      - '.github/workflows/christmas-world-foundation.mbox'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-christmas-world-foundation
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply the disabled foundation package
+        run: |
+          set -euo pipefail
+          base='346c1009f5644e2131271a000330fc66ea0ff2ce'
+          expected_tree='566f9e4624e132362c854f9cb049f75f24512651'
+          if ! git merge-base --is-ancestor "$base" HEAD; then
+            echo 'Expected base is not an ancestor of this upload' >&2
+            exit 1
+          fi
+          expected_paths="$(printf '%s\n' '.github/workflows/apply-christmas-world.yml' '.github/workflows/christmas-world-foundation.mbox' | sort)"
+          actual_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_paths" != "$expected_paths" ]]; then
+            echo 'Unexpected files changed before patch application' >&2
+            printf '%s\n' "$actual_paths" >&2
+            exit 1
+          fi
+          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/christmas-world-foundation.mbox || true)"
+          if [[ "$patch_count" != '1' ]]; then
+            echo "Expected one patch, found $patch_count" >&2
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git am .github/workflows/christmas-world-foundation.mbox
+          git diff HEAD~1 HEAD --check
+          echo "Applied tree before removing temporary files: $(git rev-parse HEAD^{tree})"
+          git rm -f -- .github/workflows/apply-christmas-world.yml .github/workflows/christmas-world-foundation.mbox
+          actual_tree="$(git write-tree)"
+          if [[ "$actual_tree" != "$expected_tree" ]]; then
+            echo "Unexpected cleaned tree: $actual_tree" >&2
+            exit 1
+          fi
+          git commit -m 'Publish disabled Christmas World foundation'
+          echo "Final main commit: $(git rev-parse HEAD)"
+          echo "Final tree: $(git rev-parse HEAD^{tree})"
+          git push origin HEAD:main
