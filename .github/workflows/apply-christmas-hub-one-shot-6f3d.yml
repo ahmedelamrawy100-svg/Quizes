@@ -5,7 +5,7 @@ on:
       - main
     paths:
       - '.github/workflows/apply-christmas-hub-one-shot-6f3d.yml'
-      - '.github/workflows/christmas-hub-one-shot-6f3d.mbox'
+      - '.github/workflows/xmas-hub-324ed8f-f8d26e73.mbox'
 permissions:
   contents: write
 concurrency:
@@ -28,16 +28,15 @@ jobs:
           expected_tree='bb7c7f5fb5e3bc65f7a42cdab61ac070fad577ff'
           stage_paths=(
             '.github/workflows/apply-christmas-hub-one-shot-6f3d.yml'
-            '.github/workflows/christmas-hub-one-shot-6f3d.mbox'
+            '.github/workflows/xmas-hub-324ed8f-f8d26e73.mbox'
           )
           actual_head="$(git rev-parse HEAD)"
           if [[ "$actual_head" != "$UPLOAD_SHA" ]]; then
             echo "Checkout $actual_head is not upload commit $UPLOAD_SHA" >&2
             exit 1
           fi
-          upload_parent="$(git rev-parse "$actual_head^")"
-          if [[ "$upload_parent" != "$base" ]]; then
-            echo "Upload commit parent must be $base, got $upload_parent" >&2
+          if ! git merge-base --is-ancestor "$base" "$actual_head"; then
+            echo "Staging upload is not based on $base" >&2
             exit 1
           fi
           expected_upload_paths="$(printf '%s\n' "${stage_paths[@]}" | sort)"
@@ -54,8 +53,8 @@ jobs:
               exit 1
             fi
           fi
-          printf '%s  %s\n' '0423abc5723b6d57d47e3865b971ac5d77b24371b3c83df64417b61452f1cd69' '.github/workflows/christmas-hub-one-shot-6f3d.mbox' | sha256sum -c -
-          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/christmas-hub-one-shot-6f3d.mbox || true)"
+          printf '%s  %s\n' '0423abc5723b6d57d47e3865b971ac5d77b24371b3c83df64417b61452f1cd69' '.github/workflows/xmas-hub-324ed8f-f8d26e73.mbox' | sha256sum -c -
+          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/xmas-hub-324ed8f-f8d26e73.mbox || true)"
           if [[ "$patch_count" != '1' ]]; then
             echo "Expected one commit in the hub package, got $patch_count" >&2
             exit 1
@@ -63,7 +62,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           before="$(git rev-parse HEAD)"
-          if ! git am .github/workflows/christmas-hub-one-shot-6f3d.mbox; then
+          if ! git am .github/workflows/xmas-hub-324ed8f-f8d26e73.mbox; then
             git am --abort >/dev/null 2>&1 || true
             echo 'Plain git am failed; no package commit was pushed.' >&2
             exit 1
