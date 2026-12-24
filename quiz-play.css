@@ -23,14 +23,20 @@
 #playScreen .quiz-timer-row { align-items: center; }
 #playScreen .quiz-progress-track-row { align-items: center; }
 
-/* --- the ten-dot progress (added by quiz-play.js) ---------------------- */
+/* --- the question dots (added by quiz-play.js) -------------------------
+   one round dot per question, under the progress fill, and only while a quiz
+   is running. They used to be full-width 51x6 bars sitting on top of the
+   progress track. */
 .pt-play-dots {
   display: flex;
-  gap: 4px;
-  margin: 6px 0 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 9px 0 0;
   padding: 0;
   list-style: none;
 }
+.pt-play-dots[hidden] { display: none; }
 
 /* the dots and the progress fill follow the language, explicitly, so a theme
    rule can never flip them the other way */
@@ -39,16 +45,56 @@ html[dir="rtl"] #playScreen .progress { direction: rtl; }
 html[dir="ltr"] .pt-play-dots,
 html[dir="ltr"] #playScreen .progress { direction: ltr; }
 .pt-play-dots li {
-  flex: 1 1 0;
-  height: 6px;
-  border-radius: 999px;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: var(--pt-line);
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 .pt-play-dots li.is-done { background: var(--pt-violet-2); }
 .pt-play-dots li.is-now {
   background: linear-gradient(90deg, var(--pt-violet-2), var(--pt-crimson));
   box-shadow: 0 0 10px rgba(255, 46, 84, 0.45);
+  transform: scale(1.3);
+}
+
+/* --- the speedrun header (added by quiz.html) --------------------------
+   the mode is named on the play screen and the clock runs the whole quiz, so a
+   speedrun never looks like normal play */
+.pt-speed-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(204, 0, 82, 0.16);
+  border: 1px solid rgba(255, 0, 102, 0.45);
+  width: max-content;
+  max-width: 100%;
+}
+.pt-speed-head[hidden] { display: none; }
+.pt-speed-badge {
+  color: #ff2e54;
+  font-family: var(--pt-font-head);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.pt-speed-clock {
+  color: #7ee0ff;
+  font-family: var(--pt-font-head);
+  font-size: 12.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the spoken-answer button lives in the play bar with the other controls */
+.pt-play-voice.is-listening {
+  border-color: rgba(126, 224, 255, 0.85);
+  box-shadow: 0 0 14px rgba(126, 224, 255, 0.45);
 }
 
 /* --- the question card ------------------------------------------------ */
@@ -114,7 +160,8 @@ html[dir="ltr"] #playScreen .progress { direction: ltr; }
   gap: 10px;
   flex-wrap: wrap;
 }
-.pt-play-bar .pt-side { display: flex; align-items: center; gap: 8px; }
+.pt-play-bar[hidden] { display: none; }
+.pt-play-bar .pt-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pt-play-btn {
   display: inline-flex;
   align-items: center;
@@ -153,6 +200,7 @@ html[dir="ltr"] #playScreen .progress { direction: ltr; }
 
 /* the left control cluster sits with the timer, as in the reference */
 .pt-play-ctrls { display: flex; align-items: center; gap: 6px; }
+.pt-play-ctrls[hidden] { display: none; }
 .pt-play-round {
   width: 38px;
   height: 38px;
@@ -229,6 +277,7 @@ body.light-mode .pt-play-round { background: #14121F; border-color: rgba(27, 23,
   color: var(--pt-gold-2);
 }
 .pt-play-coins img { width: 16px; height: 16px; }
+.pt-play-coins[hidden] { display: none; }
 
 #quizHelperPanel {
   display: none;
@@ -333,7 +382,8 @@ body.light-mode .pt-play-round { background: #14121F; border-color: rgba(27, 23,
   position: fixed;
   inset-inline: 0;
   bottom: 26px;
-  z-index: 90;
+  /* above the Christmas bar (z-index 1080) and the quiz chrome */
+  z-index: 1200;
   width: max-content;
   max-width: calc(100vw - 32px);
   margin: 0 auto;

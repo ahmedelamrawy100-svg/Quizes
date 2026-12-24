@@ -16,7 +16,14 @@
 
 <link rel="stylesheet" href="subpages.css?v=3">
 <link rel="stylesheet" href="pwa-native.css">
+<!-- the SDK the gate needs, fetched while the HTML is still parsing instead of
+     after the parser reaches the module at the end of the body -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
+<link rel="modulepreload" href="staff-gate.js">
 <link rel="stylesheet" href="assets/ui/staff-shell.css">
+<link rel="stylesheet" href="assets/ui/pt-touch.css">
 <script>
   /* direction follows the site language, the same way the other staff pages do it */
   (function () {
@@ -74,7 +81,33 @@
 <script src="assets/ui/pt-notify-core.js"></script>
 <script src="assets/ui/staff-shell.js"></script>
 
+<style>
+  /* Painted by the HTML itself, before the gate module has even been fetched.
+     The panel used to be a blank page until Firebase Auth answered, which on a
+     slow line was the whole 1.3s+ of "nothing is happening". This block is
+     removed the moment the gate answers, either way: it is a loading state, not
+     panel content, so a refusal still lands on the deny screen and nothing of
+     the panel is drawn for anyone the gate turns away. */
+  .nf-boot {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    min-height: 40vh; padding: 24px;
+    font: 800 14px/1.5 Cairo, system-ui, sans-serif; color: #9aa2b8;
+  }
+  .nf-boot-spin {
+    width: 22px; height: 22px; flex: none; border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.16); border-top-color: #a855f7;
+    animation: nf-boot-spin 0.9s linear infinite;
+  }
+  @keyframes nf-boot-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .nf-boot-spin { animation: none; } }
+</style>
+
 <main class="pt-wrap">
+  <!-- painted immediately, removed when the gate answers -->
+  <div id="nf-boot" class="nf-boot" role="status" aria-live="polite">
+    <span class="nf-boot-spin" aria-hidden="true"></span>
+    <span data-ar="بنتحقق من صلاحية الحساب…" data-en="Checking the account's access…">بنتحقق من صلاحية الحساب…</span>
+  </div>
   <!-- the shared staff shell draws the panel here: role header, who holds the
        rank, four live cards, the control centre and the action log. -->
   <div id="nf-role-card"></div>

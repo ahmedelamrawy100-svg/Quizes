@@ -10,8 +10,9 @@
 
 <meta charset="UTF-8">
 <script src="assets/ui/pt-mode.js"></script>
-<script src="assets/ui/pt-level.js" defer></script>
-<script src="assets/ui/pt-avatar.js" defer></script>
+<script src="assets/ui/pt-compact.js"></script>
+<script src="assets/bundle/leaderboard.1.js" defer></script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة الصدارة - Boss Rush</title>
 <meta property="og:type" content="website">
@@ -31,8 +32,8 @@
 <meta name="theme-color" content="#0B0D14">
 <link rel="manifest" href="manifest.json">
 
-<link rel="stylesheet" href="assets/ui/pt-theme.css">
-<link rel="stylesheet" href="assets/ui/pt-rank-frame.css">
+<link rel="stylesheet" href="assets/bundle/leaderboard.1.css">
+
 <style>
 /* ---------- page shell (leaderboard) : tokens + components come from pt-theme.css ---------- */
 *,*::before,*::after{box-sizing:border-box}
@@ -263,12 +264,12 @@ button{font-family:inherit}
 }
 [data-theme="light"] .lb-panel{background:linear-gradient(180deg,#fff,#F8F6FF)}
 .lb-head,.lb-row{
-  display:grid;grid-template-columns:46px minmax(0,1fr) 104px 110px 92px;
+  display:grid;grid-template-columns:46px minmax(0,1fr) 104px 110px;
   align-items:center;gap:10px;padding:0 18px;
 }
 /* the tags column only exists when at least one row actually carries a tag */
 .lb-panel.has-tags .lb-head,.lb-panel.has-tags .lb-row{
-  grid-template-columns:46px minmax(0,1fr) minmax(0,.6fr) 104px 110px 92px;
+  grid-template-columns:46px minmax(0,1fr) minmax(0,.6fr) 104px 110px;
 }
 .lb-head{
   height:40px;font-family:var(--pt-font-head);font-size:11px;font-weight:800;color:var(--pt-muted);
@@ -422,7 +423,7 @@ button{font-family:inherit}
 /* ---------- mobile ---------- */
 .lb-bottom{display:none}
 @media (max-width:1080px){
-  .lb-head,.lb-row,.lb-panel.has-tags .lb-head,.lb-panel.has-tags .lb-row{grid-template-columns:44px minmax(0,1fr) 96px 104px 84px}
+  .lb-head,.lb-row,.lb-panel.has-tags .lb-head,.lb-panel.has-tags .lb-row{grid-template-columns:44px minmax(0,1fr) 96px 104px}
   .lb-row .lb-tags,#viewPlayers .lb-panel.has-tags .lb-head span:nth-child(3),.lb-panel.has-tags .lb-tags{display:none}
   .lb-team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -458,7 +459,7 @@ button{font-family:inherit}
   .lb-team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:560px){
-  .lb-head,.lb-row,.lb-panel.has-tags .lb-head,.lb-panel.has-tags .lb-row{grid-template-columns:34px minmax(0,1fr) 72px 62px;padding:0 10px;gap:6px}
+  .lb-head,.lb-row,.lb-panel.has-tags .lb-head,.lb-panel.has-tags .lb-row{grid-template-columns:34px minmax(0,1fr) 72px;padding:0 10px;gap:6px}
   .lb-row{height:44px}
   .lb-head span:nth-child(4),.lb-row .lb-streak{display:none}
   .lb-tag-chip{height:18px;font-size:9.5px;padding:0 6px}
@@ -493,8 +494,8 @@ button{font-family:inherit}
   .lb-empty{padding:22px 14px 26px}
 }
 </style>
-  <link rel="stylesheet" href="assets/ui/pt-gems.css">
-<link rel="stylesheet" href="assets/ui/pt-season.css">
+  <link rel="stylesheet" href="assets/bundle/leaderboard.2.css">
+
 <script src="assets/ui/pt-season.js" defer></script>
 <script src="assets/christmas/config.js" defer></script>
 <script src="assets/christmas/christmas.js" defer></script>
@@ -587,7 +588,6 @@ button{font-family:inherit}
             <span data-i18n="th_tags">التاجات</span>
             <span data-i18n="th_streak">التحديات المتتالية</span>
             <span data-i18n="th_xp">النقاط / XP</span>
-            <span data-i18n="th_prizes">الكوينز</span>
           </div>
           <div id="rows"></div>
         </div>
@@ -724,16 +724,11 @@ var OWNER=[];   /* accounts hidden from the board — the list lives in site_con
 /* ---------------- helpers ---------------- */
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function fmt(n){return (Number(n)||0).toLocaleString('en-US');}
-function compact(n){
-  var v=Number(n)||0,a=Math.abs(v),s=function(x){return String(x).replace(/\.0$/,'');};
-  if(a>=1e15)return s((v/1e15).toFixed(1))+'Q';
-  if(a>=1e12)return s((v/1e12).toFixed(1))+'T';
-  if(a>=1e9)return s((v/1e9).toFixed(1))+'B';
-  if(a>=1e6)return s((v/1e6).toFixed(1))+'M';
-  if(a>=1e5)return s((v/1e3).toFixed(0))+'K';
-  return fmt(v);
-}
-function num(n){var v=Number(n)||0;return Math.abs(v)>=1e6?compact(v):fmt(v);}
+/* one compacting helper for the whole site: assets/ui/pt-compact.js, the same
+   one the home page prints. A balance used to read 998,594 on this page, 998.5K
+   on the profile and 999K in the staff deck, all at the same time. */
+function compact(n){return window.ptCompactNumber(n);}
+function num(n){return window.ptCompactNumber(n);}
 function initials(n){n=String(n||'?').replace(/[^A-Za-z0-9\u0600-\u06FF]+/g,' ').trim();if(!n)return '?';
   var p=n.split(' ').filter(Boolean);
   return (p.length>1?(p[0].charAt(0)+p[1].charAt(0)):n.slice(0,2)).toUpperCase();}
@@ -760,15 +755,33 @@ function frameOf(name){
   var k=RF.rankOf(role),label=H?H.PT.t('rank_'+k):k;
   return {html:RF.rankFrameHTML(role,{lang:(H&&H.PT.lang)||'ar',title:false}),title:label.indexOf('rank_')===0?'':label};
 }
+/* did this account finish a quiz at all? scores/<user> holds one node per quiz
+   with one child per attempt */
+function hasScored(name){
+  var bag=(S.scores||{})[String(name||'').toLowerCase()]||{};
+  return Object.keys(bag).some(function(q){
+    var tries=bag[q]||{};
+    return Object.keys(tries).some(function(k){return (Number((tries[k]||{}).score)||0)>0;});
+  });
+}
 function ranked(){
   var u=S.users||{},out=[];
   Object.keys(u).forEach(function(name){
     var r=u[name]||{},xp=Number(r.xp||r.totalXP||0)||0;
     var lname=String(name).toLowerCase();
     if(OWNER.indexOf(lname)>=0)return;
+    /* a game bot is not a player: the bomb, imposter and co-op rooms make
+       bot_<timestamp>_<n> ids, and a bot that won a round was paid the prize
+       into users_data, which put it on this public board */
+    if(/^bot_\d+_\d+$/.test(lname))return;
     var role=r.role||r.userRole;
     if(role&&String(role).toLowerCase()==='owner')return;
-    if(!(xp>0))return;
+    /* a stored xp can be negative (one account carried -177,778,787). The row is
+       not dropped for it: a balance that cannot go below zero is ranked and shown
+       at zero, and a player with quiz scores stays on the board. An account with
+       no xp and no finished quiz is an empty record, not a player. */
+    if(xp<0)xp=0;
+    if(!xp&&!hasScored(name))return;
     out.push({name:name,xp:xp,coins:Number(r.coins||0)||0,streak:Number(r.streak||0)||0,
               pic:r.profilePic||'',title:titleOf(r),
               levelText:lvText(xp)});
@@ -828,7 +841,6 @@ function rowHTML(p,rank,isMe){
     '<span class="lb-tags">'+(p.title?'<span class="lb-tag-chip">'+esc(p.title)+'</span>':'')+'</span>'+
     '<span class="lb-streak'+(p.streak>0?'':' is-zero')+'">'+esc(p.streak)+'<img src="assets/ui/pt-stat-streak.png" alt=""></span>'+
     '<span class="lb-xp" dir="ltr">'+num(p.xp)+'<small>XP</small></span>'+
-    '<span class="lb-coins"><b dir="ltr">'+num(p.coins)+'</b><img src="assets/ui/coin-gold.png" alt=""></span>'+
   '</div>';
 }
 
@@ -957,8 +969,16 @@ function renderSpeed(){
     if(!u||OWNER.indexOf(u.toLowerCase())>=0)return;
     var time=Number(e.time||0);
     if(!(time>0))return;
+    /* a fast run only counts when the round was really played: 70% of the quiz,
+       or ten right answers. One correct answer in two seconds used to lead this
+       table. A stored score above the quiz total (two rows say 20 of 19) is
+       clamped to the total before it is measured. */
+    var total=Number(e.total||0)||0;
+    var score=Number(e.score||0)||0;
+    if(total>0)score=Math.min(score,total);
+    if(!(score>=10||(total>0&&score/total>=0.7)))return;
     var key=u.toLowerCase();
-    if(!best[key]||time<best[key].time)best[key]={user:u,quiz:e.quiz||'',time:time};
+    if(!best[key]||time<best[key].time)best[key]={user:u,quiz:e.quiz||'',time:time,score:score,total:total};
   });
   var rows=Object.keys(best).map(function(k){return best[k];}).sort(function(a,b){return a.time-b.time;}).slice(0,20);
   if(!rows.length){box.innerHTML=emptyBlock('speed','index.html');return;}
@@ -1117,7 +1137,9 @@ function boot(){
       D.onValue(D.ref(db,'roles/users'),function(s){S.roles=s.val()||{};renderPlayers();},function(){});
       D.onValue(D.ref(db,'teams'),function(s){S.teams=s.val()||{};renderTeams();},function(){});
       D.onValue(D.ref(db,'clans'),function(s){S.clans=s.val()||{};renderClans();},function(){});
-      D.onValue(D.ref(db,'scores'),function(s){S.scores=s.val()||{};},function(){});
+      /* the board reads the scores too: a player at zero (or negative) xp is kept
+         when they have finished quizzes, so the rows have to wait for this read */
+      D.onValue(D.ref(db,'scores'),function(s){S.scores=s.val()||{};if(S.loaded)renderPlayers();},function(){});
       D.onValue(D.ref(db,'speedrun_scores'),function(s){S.speed=s.val()||{};renderSpeed();},function(){});
     });
   }).catch(fail);

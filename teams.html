@@ -89,6 +89,19 @@
     color: var(--pt-muted); font-size: 11px; font-weight: 900; cursor: pointer;
   }
   .main-team-status.joined { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.13); color: #6EE7B7; }
+  .main-team-boost {
+    margin-top: 8px; padding: 7px 10px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(168, 85, 247, 0.55);
+    background: linear-gradient(160deg, rgba(124, 58, 237, 0.35), rgba(168, 85, 247, 0.25));
+    color: #E9D5FF; font-size: 11.5px; font-weight: 900; text-align: center;
+  }
+  .main-team-boost:hover { filter: brightness(1.12); }
+  .main-team-boost:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  /* the joined chip is also the way out, so it carries the leave word and a focus ring */
+  .main-team-status.joined { cursor: pointer; }
+  .main-team-status.joined:hover { border-color: rgba(255, 61, 94, 0.5); background: rgba(255, 61, 94, 0.12); color: #FFB3C0; }
+  .main-team-status.joined:focus-visible, .main-team-card:focus-visible { outline: 2px solid rgba(167, 139, 250, 0.9); outline-offset: 2px; }
+  .join-hint { margin: 6px 0 14px; padding: 10px 13px; border: 1px solid rgba(167, 139, 250, 0.28); border-radius: 12px; background: rgba(124, 58, 237, 0.08); color: var(--pt-muted); font-size: 12px; line-height: 1.75; font-weight: 700; }
 
   /* ── clans ─────────────────────────────────────────────────────── */
   .clans-section { display: none; margin-top: 22px; }
@@ -253,6 +266,9 @@
   <div class="pt-page-head">
     <h1 id="mainTitle" data-ar="حرب التيمات" data-en="Team Battles">حرب التيمات</h1>
     <p id="subtitle" data-ar="انضم للتصنيف الأساسي بتاعك، واعمل فريق فرعي مع أصحابك عشان تسيطروا." data-en="Join your main category, and create a sub-team with your friends to dominate.">انضم للتصنيف الأساسي بتاعك، واعمل فريق فرعي مع أصحابك عشان تسيطروا.</p>
+    <!-- joining is a one-tap action with no visible consequence, so the page says what
+         it does and how to undo it before anyone taps a card -->
+    <p id="joinHint" class="join-hint" data-ar="مش عارف إيه اللي بيحصل بعد الانضمام؟ كل نقاط كويزاتك بتتحسب للتصنيف، وأعلى فريق في التصنيف بياخد الموسم. تقدر تخرج من تصنيفك في أي وقت — دوس على «تصنيفك الأساسي» اللي على الكارت." data-en="Not sure what joining does? Every quiz point you earn counts for that category, and the top team in it takes the season. You can leave your category at any time — tap “Your Main Category” on the card.">مش عارف إيه اللي بيحصل بعد الانضمام؟ كل نقاط كويزاتك بتتحسب للتصنيف، وأعلى فريق في التصنيف بياخد الموسم. تقدر تخرج من تصنيفك في أي وقت — دوس على «تصنيفك الأساسي» اللي على الكارت.</p>
   </div>
 
   <div id="mainTeamsContainer">
@@ -338,11 +354,11 @@
 </script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, onValue, set, get, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getDatabase, ref, onValue, set, get, update, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
   const firebaseConfig = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
   const app = initializeApp(firebaseConfig); const db = getDatabase(app);
-  window.db = db; window.ref = ref; window.onValue = onValue; window.set = set; window.get = get; window.update = update; window.remove = remove;
+  window.db = db; window.ref = ref; window.onValue = onValue; window.set = set; window.get = get; window.update = update; window.remove = remove; window.runTransaction = runTransaction;
 
   const currentUser = localStorage.getItem('loggedInUser');
   if (!currentUser) { window.location.href = 'index.html'; }
@@ -387,6 +403,9 @@
         publicBadge: "عام", privateBadge: "خاص", requestBtn: "طلب انضمام", viewMembers: "عرض الأعضاء",
         confirmKickAdmin: "هل أنت متأكد من طرد هذا اللاعب فوراً؟", kickSuccess: "تم طرد اللاعب بنجاح.",
         topClan: "المتصدر", clanXP: "نقاط الفريق في التصنيف:",
+        boostBtn: "دعم التيم +1000", boostConfirm: "هتستخدم دعم التيم وتضيف 1000 نقطة لتصنيف {team}؟",
+        boostDone: "اتضافت 1000 نقطة للفريق!", noBoost: "مفيش عندك دعم تيم. اشتريه من المتجر.",
+        boostFail: "مش عارفين نضيف الدعم، جرّب تاني.",
         manageTeamTitle: "إدارة فريق: ",
         unauthorized: "غير مصرح لك! الأونر فقط هو من يمكنه إضافة اللاعبين بالقوة."
     },
@@ -410,6 +429,9 @@
         publicBadge: "Public", privateBadge: "Private", requestBtn: "Request Join", viewMembers: "View Members",
         confirmKickAdmin: "Are you sure you want to kick this player immediately?", kickSuccess: "Player kicked successfully.",
         topClan: "Top Team", clanXP: "Team Points in Category:",
+        boostBtn: "Team Boost +1000", boostConfirm: "Spend a Team Boost and add 1000 points to {team}?",
+        boostDone: "1000 points added to your team!", noBoost: "You do not own a Team Boost. Buy one in the shop.",
+        boostFail: "Could not add the boost, try again.",
         manageTeamTitle: "Manage Team: ",
         unauthorized: "Unauthorized! Only Owner can force add players."
     }
@@ -545,21 +567,39 @@
 
               let statusHTML = '';
               if (isJoined) {
-                  statusHTML = `<div class="main-team-status joined" onclick="leaveMainTeam('${cat.id}', event)">${t.joinedMain}</div>`;
+                  /* the chip says how to get out of the category, not just that you are in it */
+                  statusHTML = `<div class="main-team-status joined" role="button" tabindex="0" aria-label="${t.joinedMain} — ${t.leaveMain}" title="${t.leaveMain}"
+                       onclick="leaveMainTeam('${cat.id}', event)"
+                       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();leaveMainTeam('${cat.id}', event);}">${t.joinedMain} · ${t.leaveMain}</div>`;
               } else if (myMainTeams.length >= 3 && !isOwner) {
                   statusHTML = `<div class="main-team-status">${t.maxMainLimit}</div>`;
               } else {
-                  statusHTML = `<div class="main-team-status" onclick="joinMainTeam('${cat.id}', event)">${t.joinMain}</div>`;
+                  statusHTML = `<div class="main-team-status" role="button" tabindex="0" aria-label="${t.joinMain}" onclick="joinMainTeam('${cat.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();joinMainTeam('${cat.id}', event);}">${t.joinMain}</div>`;
               }
+
+              /* Team Boost (a 300-coin shop item) adds 1000 points to a category.
+                 It is spent from the category's own card, because this is the page
+                 that shows teams/<category> - the number the boost moves. */
+              const boostCount = Number((((allUsersData[currentUser] || {}).inventory) || {}).team_boost) || 0;
+              const boostHTML = (isJoined && boostCount > 0)
+                  ? `<div class="main-team-boost" role="button" tabindex="0" onclick="useTeamBoost('${cat.id}', event)">${t.boostBtn} ×${boostCount}</div>`
+                  : '';
 
               const div = document.createElement('div');
               div.className = `main-team-card ${cat.class} ${isJoined ? 'active-team' : ''}`;
               div.onclick = () => openClans(cat.id);
+              div.setAttribute('role', 'button');
+              div.setAttribute('tabindex', '0');
+              div.setAttribute('aria-label', `${catName} — ${t.clansOf || ''}`);
+              div.addEventListener('keydown', (ev) => {
+                  if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openClans(cat.id); }
+              });
               div.innerHTML = `
                   <div class="main-team-icon"><svg class="pt-ico" aria-hidden="true"><use href="#${cat.icon}"/></svg></div>
                   <div class="main-team-name">${catName}</div>
                   <div class="main-team-score">${score} ${t.points}</div>
                   ${statusHTML}
+                  ${boostHTML}
               `;
               container.appendChild(div);
           });
@@ -581,6 +621,46 @@
           await window.set(window.ref(window.db, `users_data/${currentUser}/main_teams/${teamId}`), true);
           showToast(t.joinedMainSuccess);
       } catch (e) { showToast(e.message, true); }
+  };
+
+  /* Team Boost: one item for 1000 points on one of your categories.
+     The item row is taken with a transaction first and the points are added with
+     another, so a double tap cannot spend one copy twice and two players boosting
+     at the same moment cannot overwrite each other's points. If the points write
+     fails the item is handed back. */
+  window.useTeamBoost = async function(teamId, event) {
+      if (event) event.stopPropagation();
+      const t = translations[currentLang] || translations.ar;
+      const inv = ((allUsersData[currentUser] || {}).inventory) || {};
+      if ((Number(inv.team_boost) || 0) <= 0) { showToast(t.noBoost, true); return; }
+      const cat = mainCategories.find(c => c.id === teamId) || { id: teamId };
+      const label = currentLang === 'ar' ? (cat.nameAr || teamId) : (cat.nameEn || teamId);
+      const ok = await showSiteConfirm(t.boostConfirm.replace('{team}', label));
+      if (!ok) return;
+
+      const path = `users_data/${currentUser}/inventory/team_boost`;
+      let calls = 0;
+      try {
+          const snap = await get(ref(db, path));
+          const have = snap.exists() ? Number(snap.val()) || 0 : 0;
+          if (have <= 0) { showToast(t.noBoost, true); return; }
+          const res = await runTransaction(ref(db, path), (cur) => {
+              if (cur === null) { const left = have - 1; return calls++ === 0 ? (left > 0 ? left : null) : undefined; }
+              const n = Number(cur) || 0;
+              if (n <= 0) return;
+              return n - 1 > 0 ? n - 1 : null;
+          });
+          if (!res || !res.committed) { showToast(t.noBoost, true); return; }
+      } catch (e) { showToast(t.boostFail, true); return; }
+
+      try {
+          await runTransaction(ref(db, 'teams/' + teamId), (cur) => (Number(cur) || 0) + 1000);
+      } catch (e) {
+          await runTransaction(ref(db, path), (cur) => (Number(cur) || 0) + 1).catch(() => {});
+          showToast(t.boostFail, true);
+          return;
+      }
+      showToast(t.boostDone);
   };
 
   window.leaveMainTeam = async function(teamId, event) {

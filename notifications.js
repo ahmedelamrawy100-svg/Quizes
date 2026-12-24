@@ -31,6 +31,17 @@ function countUnread(rows) {
 function refreshUnread() { updateTabTitle(); }
 
 /* ─── 1. TOAST SYSTEM ─── */
+/* An empty toast container must render nothing: it has no background of its own,
+   but a page rule that gives it one turns the empty box into a black panel sitting
+   in the header. :empty keeps it out of the layout until the first toast lands, and
+   the hidden flag covers a page whose own rule sets display on the container. */
+function syncToastContainer(c) {
+  if (!c) return;
+  const empty = c.children.length === 0;
+  c.hidden = empty;
+  c.setAttribute('data-empty', empty ? 'true' : 'false');
+}
+
 function ensureToastContainer() {
   let c = document.getElementById('nf-toast-container');
   if (!c) {
@@ -39,6 +50,7 @@ function ensureToastContainer() {
     c.style.cssText = 'position:fixed;top:20px;right:20px;z-index:999999;display:flex;flex-direction:column;gap:10px;pointer-events:none;direction:rtl;max-width:calc(100vw - 40px);';
     document.body.appendChild(c);
   }
+  syncToastContainer(c);
   return c;
 }
 
@@ -56,14 +68,17 @@ export function showToast(title, message = '', type = 'info', duration = 4500) {
   if (!document.getElementById('nf-toast-style')) {
     const s = document.createElement('style');
     s.id = 'nf-toast-style';
-    s.textContent = `@keyframes nfToastIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }`;
+    s.textContent = `@keyframes nfToastIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }\n`
+      + `#nf-toast-container:empty, .nf-toast-container:empty { display: none !important; }\n`
+      + `#nf-toast-container[hidden], .nf-toast-container[hidden] { display: none !important; }`;
     document.head.appendChild(s);
   }
 
   c.appendChild(t);
+  syncToastContainer(c);
   setTimeout(() => {
     t.style.transition = '0.3s'; t.style.opacity = '0'; t.style.transform = 'translateX(100%)';
-    setTimeout(() => t.remove(), 300);
+    setTimeout(() => { t.remove(); syncToastContainer(c); }, 300);
   }, duration);
 }
 window.showToast = showToast;
@@ -151,6 +166,20 @@ window._enablePush = async () => {
    the tab read "(2) Boss Rush" instead of the site's own name. Strip any prefix
    we added before reading, so a re-count never stacks them. */
 const TITLE_PREFIX = /^\(\d+\)\s*/;
+
+/* Which records this browser has already toasted, per account. A record is
+   remembered by its own id, so the same one never toasts twice here. */
+const TOASTED_KEY = 'ptToastedNotifs_' + CU;
+const TOASTED_MAX = 200;
+function toastedSet() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TOASTED_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch (e) { return new Set(); }
+}
+function saveToasted(set) {
+  try { localStorage.setItem(TOASTED_KEY, JSON.stringify(Array.from(set).slice(-TOASTED_MAX))); } catch (e) {}
+}
 function updateTabTitle() {
   const base = String(document.title || '').replace(TITLE_PREFIX, '');
   document.title = unreadCount > 0 ? `(${unreadCount}) ${base}` : base;
@@ -161,29 +190,36 @@ function updateTabTitle() {
 function listenUserNotifications() {
   if (!CU || CU === 'unknown' || CU === 'زائر') return;
   
-  let seen = null;
+  /* A toast is for news, and news is shown once. The record itself stays unread
+     until the player taps it in the drawer, so "every unread row on load" replayed
+     the same newest record (the season reward) on every page load, for as long as
+     it stayed unread. Which records this device has already toasted is remembered
+     per account instead: the first load still shows the newest one it has not
+     shown yet, and a record that arrives while the page is open still toasts. */
+  const toasted = toastedSet();
+  let firstSnapshot = true;
   onValue(ref(db, `user_notifications/${CU}`), (snap) => {
     const data = snap.val() || {};
     unreadCount = countUnread(data);
 
-    const list = Object.entries(data).filter(([, n]) => n && !n.read);
-    if (seen === null) {
-      seen = new Set(Object.keys(data));
-      const latest = list[list.length - 1];
-      if (latest) showToast(latest[1].title || ' New notification', latest[1].body || latest[1].message || '', latest[1].type || 'info');
-    } else {
-      list.forEach(([id, n]) => {
-        if (seen.has(id)) return;
-        seen.add(id);
-        showToast(n.title || '', n.body || n.message || '', n.type || 'info');
-        if (Notification.permission === 'granted') {
-          try {
-            new Notification(n.title || 'Boss Rush', { body: n.body || n.message || '', icon: 'pic/Logo.png', badge: 'pic/Logo.png', tag: id });
-          } catch(e) {}
-        }
-      });
-      Object.keys(data).forEach((id) => seen.add(id));
+    const fresh = Object.entries(data)
+      .filter(([id, n]) => n && !n.read && !toasted.has(id))
+      .sort((a, b) => notifTime(a[1]) - notifTime(b[1]));
+    const show = (id, n) => {
+      showToast(n.title || '', n.body || n.message || '', n.type || 'info');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(n.title || 'Boss Rush', { body: n.body || n.message || '', icon: 'pic/Logo.png', badge: 'pic/Logo.png', tag: id });
+        } catch(e) {}
+      }
+    };
+    if (fresh.length) {
+      if (firstSnapshot) { show(fresh[fresh.length - 1][0], fresh[fresh.length - 1][1]); }
+      else { fresh.forEach(([id, n]) => show(id, n)); }
+      fresh.forEach(([id]) => toasted.add(id));
+      saveToasted(toasted);
     }
+    firstSnapshot = false;
     refreshUnread();
     document.dispatchEvent(new CustomEvent('pt:notify'));
   });

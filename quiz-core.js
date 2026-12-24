@@ -17,6 +17,7 @@ import './assets/ui/pt-guest.js';
 /* the reward numbers (assets/data/quiz-rewards.js) first, then the one payout
    calculation that reads them: quiz-payout.js */
 import './assets/data/quiz-rewards.js';
+import { creditDailyStreak } from './features/streak.js';
 import './quiz-payout.js';
 /* the shared avatar helper. Loaded after the quiz is running, and never fatal:
    a quiz page that cannot fetch it shows the letter it always did. */
@@ -232,7 +233,12 @@ window.initQuiz = function(config) {
             double_lb: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>', name: 'مضاعف ليدربورد', nameEn: 'Double leaderboard' }, ghost_mode: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg>', name: 'وضع الشبح', nameEn: 'Ghost mode' },
             /* owned, but not usable inside a quiz: named here so the panel lists
                them in Arabic instead of printing the raw id */
-            shield: { icon: '', name: 'درع الحماية', nameEn: 'Shield' }, fix_streak: { icon: '', name: 'إصلاح الستريك', nameEn: 'Fix streak' }, team_boost: { icon: '', name: 'دعم التيم', nameEn: 'Team boost' },
+            /* these three carry real art now that they do something: the shield
+               absorbs a streak break on its own, fix_streak restores one that
+               already broke, and team_boost is spent on the Teams page */
+            shield: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3 4.6 6v5.8c0 4.4 3.1 7.8 7.4 9 4.3-1.2 7.4-4.6 7.4-9V6z"/></svg>', name: 'درع الحماية', nameEn: 'Shield' },
+            fix_streak: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.4c3 3.2 5 5.4 5 8.1a5 5 0 0 1-10 0c0-1.5.6-2.8 1.7-4.2.2 1.1.7 1.9 1.5 2.4-.3-2.2.4-4.1 1.8-6.3z"/></svg>', name: 'إصلاح الستريك', nameEn: 'Fix streak' },
+            team_boost: { icon: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 4l7.2 7.2"/><path d="M20 4l-7.2 7.2"/><path d="m14.8 14.8 5.2 5.2"/><path d="M9.2 14.8 4 20"/></svg>', name: 'دعم التيم', nameEn: 'Team boost' },
             box_bronze: { icon: '', name: 'صندوق برونزي', nameEn: 'Bronze box' }, box_silver: { icon: '', name: 'صندوق فضي', nameEn: 'Silver box' }, box_gold: { icon: '', name: 'صندوق ذهبي', nameEn: 'Gold box' },
             box_diamond: { icon: '', name: 'صندوق ألماسي', nameEn: 'Diamond box' }, box_legendary: { icon: '', name: 'صندوق أسطوري', nameEn: 'Legendary box' },
             starter_bundle: { icon: '', name: 'حزمة المبتدئين', nameEn: 'Starter bundle' }, survival_kit: { icon: '', name: 'حقيبة النجاة', nameEn: 'Survival kit' },
@@ -627,6 +633,33 @@ window.initQuiz = function(config) {
             if (voiceRecognition) { try { voiceRecognition.stop(); } catch(e){} }
         }
 
+        /* ---- the daily streak ------------------------------------------------
+           Credited once at the end of a quiz. The rules, and the Shield that
+           absorbs a break, live in features/streak.js - the same file the
+           inventory page reads to spend a Fix Streak - so the page that credits
+           the streak and the item that restores it cannot disagree. */
+        async function creditStreak() {
+            if (!window.db || currentUser === 'Unknown') return;
+            let res;
+            try {
+                res = await creditDailyStreak({
+                    db: window.db, ref: window.ref, get: window.get,
+                    set: window.set, update: window.update, runTransaction: runTransaction
+                }, currentUser);
+            } catch (e) {
+                console.warn('streak credit failed', e);
+                return;
+            }
+            if (!res || !res.counted) return;
+            if (res.shielded) {
+                toastT(`ستريك ${res.streak} يوم! الدرع منع الكسر وخدت ${res.bonusXP} XP.`, `${res.streak}-day streak! Your Shield stopped the break and you earned ${res.bonusXP} XP.`);
+            } else if (res.broke) {
+                toastT(`ستريكك اتكسر وخدت ${res.bonusXP} XP. إصلاح الستريك في المخزون بيرجّعه.`, `Your streak broke. You earned ${res.bonusXP} XP, and Fix Streak in your inventory can bring it back.`);
+            } else {
+                toastT(`ستريك ${res.streak} أيام! خدت ${res.bonusXP} XP مكافأة!`, `${res.streak}-day streak! You earned ${res.bonusXP} bonus XP!`);
+            }
+        }
+
         function loadInventory(force = false) {
             if (!force && inventoryLoadPromise) return inventoryLoadPromise;
             if (currentUser === 'Unknown' || !window.db) {
@@ -754,6 +787,18 @@ window.initQuiz = function(config) {
             return (currentLang === 'en' && meta.nameEn) ? meta.nameEn : (meta.name || '');
         }
 
+        /* an owned row that cannot be tapped here says where it is used, so
+           "not used during a quiz" is never printed over an item that works
+           somewhere else */
+        function notUsedHereHint(itemId) {
+            const en = currentLang === 'en';
+            if (itemId === 'shield') return en ? 'Used automatically when your streak would break' : 'بيشتغل تلقائي لما ستريكك يبقى هيتكسر';
+            if (itemId === 'fix_streak') return en ? 'Use it from the Inventory page' : 'بيتستخدم من صفحة المخزون';
+            if (itemId === 'team_boost') return en ? 'Used from the Teams page' : 'بيتستخدم من صفحة الفرق';
+            if (/^box_/.test(itemId)) return en ? 'Open it from the Inventory page' : 'افتحه من صفحة المخزون';
+            return en ? 'Not used during a quiz' : 'مش بتتستخدم جوه الكويز';
+        }
+
         function renderHelperItems() {
             const list = document.getElementById('helperItemsList');
             const bubble = document.getElementById('helperCountBubble');
@@ -787,7 +832,7 @@ window.initQuiz = function(config) {
                 const btn = document.createElement('button');
                 btn.className = 'helper-item' + (isActive ? ' active-boost' : '');
                 btn.disabled = isBlockedAfterAnswer;
-                if (!usableHere) btn.title = currentLang === 'en' ? 'Not used during a quiz' : 'مش بتتستخدم جوه الكويز';
+                if (!usableHere) btn.title = notUsedHereHint(itemId);
                 btn.innerHTML = `<span class="h-left">${meta.icon} ${itemLabel(meta)}${isActive ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg>' : ''}</span><span class="h-right">x${count}</span>`;
                 btn.onclick = () => useItem(itemId);
                 list.appendChild(btn);
@@ -964,6 +1009,13 @@ window.initQuiz = function(config) {
             if (itemId === 'second_chance') {
                 activateSecondChance();
                 window.toggleHelperPanel();
+                return;
+            }
+
+            /* the shield is never tapped: it is spent on its own at the end of the
+               quiz that would have broken the streak */
+            if (itemId === 'shield') {
+                toastT('الدرع بيشتغل تلقائي: لما ستريكك يبقى هيتكسر، بيتحرق بدل ما الستريك يضيع.', 'The Shield works on its own: when your streak would break, it is spent instead of the streak.');
                 return;
             }
             
@@ -2563,22 +2615,7 @@ window.initQuiz = function(config) {
                         title: "أنهى كويز: " + quizKey.toUpperCase(), description: "بنتيجة " + correctAnswers + " من " + currentQuestions.length, time: Date.now()
                     });
                     
-                    const today = new Date().toDateString();
-                    window.get(window.ref(window.db, 'users_data/' + currentUser + '/lastPlay')).then(snap => {
-                        let lastPlay = snap.exists() ? snap.val() : null; let currentStreak = 0;
-                        window.get(window.ref(window.db, 'users_data/' + currentUser + '/streak')).then(s => { currentStreak = s.exists() ? s.val() : 0; });
-                        if (lastPlay !== today) {
-                            let yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-                            if (lastPlay === yesterday.toDateString()) { currentStreak++; } else { currentStreak = 1; }
-                            window.set(window.ref(window.db, 'users_data/' + currentUser + '/streak'), currentStreak);
-                            window.set(window.ref(window.db, 'users_data/' + currentUser + '/lastPlay'), today);
-                            let bonusXP = currentStreak * 5; 
-                            window.get(window.ref(window.db, 'users_data/' + currentUser + '/xp')).then(xpSnap => {
-                                let xp = xpSnap.exists() ? xpSnap.val() : 0; window.set(window.ref(window.db, 'users_data/' + currentUser + '/xp'), xp + bonusXP);
-                                toastT(`ستريك ${currentStreak} أيام! خدت ${bonusXP} XP مكافأة!`, `${currentStreak}-day streak! You earned ${bonusXP} bonus XP!`);
-                            });
-                        }
-                    });
+                    creditStreak();
 
                     if (isSpeedrun) {
                         const totalTime = Math.floor((Date.now() - startTime) / 1000);

@@ -79,3 +79,23 @@ export function closeModal() {
   const modal = document.getElementById('nf-shared-modal');
   if (modal) modal.classList.remove('active');
 }
+
+/* ── المزادات اللي وقتها خلص ──────────────────────────────────────────
+   المزاد كان بيتقفل بس لما حد يفتح صفحة مزادات، أو لما الـ cron بتاع GitHub
+   يلقطه (وهو best-effort وبيتأخر ساعات). فالبطاقة المحجوزة كانت تقعد مع
+   البائع ساعات. الـ sweep ده بيقرا node المزادات مرة واحدة في كل صفحة
+   وبيقفل اللي وقته خلص، بغض النظر عن الصفحة اللي الزائر فتحها.
+   الاستيراد dynamic عشان مايبقاش فيه circular import مع auction-settle.js. */
+function sweepAuctionsInBackground() {
+  import('./features/auction-settle.js')
+    .then((m) => m.sweepAuctions())
+    .catch(() => { /* الصفحة مش محتاجة تعرف: المحاولة الجاية بتحسم */ });
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sweepAuctionsInBackground, { once: true });
+  } else {
+    setTimeout(sweepAuctionsInBackground, 0);
+  }
+}

@@ -493,10 +493,15 @@
          edge (above the mobile tab bar when one exists), it never takes a
          pointer event, and it cannot grow wider than the screen. It used to
          float 84px up the page, right on top of buttons like "ادخل بكود" and
-         "تحدي صديق", so a tap meant for the button landed on the pill. */
+         "تحدي صديق", so a tap meant for the button landed on the pill. Its
+         bottom also carries the season's live-event bar height (--xm-bar-h,
+         published by assets/christmas/systems/events.js), because that bar is
+         fixed on the same edge and the pill was printing its "Online" line
+         straight across it; the variable is absent out of season and the
+         offset falls back to 0. */
       indicator.style.cssText = `
         position: fixed;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + ${document.querySelector('.mobile-tabbar') ? 84 : 6}px);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + ${document.querySelector('.mobile-tabbar') ? 84 : 6}px + var(--xm-bar-h, 0px));
         left: 50%;
         transform: translateX(-50%);
         z-index: 9999;

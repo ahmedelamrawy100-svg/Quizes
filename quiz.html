@@ -325,12 +325,93 @@
     currentQuestions.sort(() => Math.random() - 0.5); 
     
     highestScore = 0; 
-    
+    twistType = null; twistsUsed = 0; allInStake = 0; twistDismissPromise = null; twistClose = null;
+    clearTwistOverlay();
+    speedrunStart = isSpeedrun ? Date.now() : 0;
+    speedrunTotal = 0;
+    autoAdvance = null;
+    window.ptQuizFinished = false;
+
     document.getElementById('selectionScreen').style.display = 'none'; document.getElementById('playScreen').style.display = 'block'; document.getElementById('backBtn').style.display = 'none';
+    /* the play bar (quiz-play.js), the coin chip and the speak button mount on
+       this event: before it, the play screen is not on screen at all */
+    document.dispatchEvent(new CustomEvent('pt-quiz-start'));
+    ptMountPlayChrome();
     current = 0; score = 0; correctAnswers = 0; loadQuestion();
   }
 
   function startSpeedrun() { startGame('solo', true); }
+
+  /* English mode is LTR, but an answer can still be Arabic text: an Egyptian
+     quiz whose question was translated while its options were not, or a name
+     written in Arabic. Such an option needs its own direction or the mixed
+     text reorders into nonsense inside an LTR line. */
+  function ptIsArabic(text) {
+    return /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(text || ''));
+  }
+
+  /* the speedrun's running total, and the mode label that tells the player
+     this is not a normal run */
+  var speedrunStart = 0, speedrunTotal = 0, speedClockTimer = null, autoAdvance = null;
+
+  function ptSpeedHead() {
+    var head = document.getElementById('ptSpeedHead');
+    if (head) { return head; }
+    var screen = document.getElementById('playScreen');
+    if (!screen) { return null; }
+    head = document.createElement('div');
+    head.id = 'ptSpeedHead';
+    head.className = 'pt-speed-head';
+    head.innerHTML = '<span class="pt-speed-badge">SPEEDRUN · وضع السرعة</span>' +
+      '<span class="pt-speed-clock" id="ptSpeedClock" aria-live="off">0:00.0</span>';
+    screen.insertBefore(head, screen.firstChild);
+    return head;
+  }
+
+  function ptFormatSpeed(ms) {
+    var total = Math.max(0, ms) / 1000;
+    var mins = Math.floor(total / 60);
+    var secs = total - mins * 60;
+    return mins + ':' + (secs < 10 ? '0' : '') + secs.toFixed(1);
+  }
+
+  function ptStartSpeedClock() {
+    var head = ptSpeedHead();
+    if (!head) { return; }
+    head.hidden = !isSpeedrun;
+    if (!isSpeedrun) { return; }
+    clearInterval(speedClockTimer);
+    var tick = function () {
+      var clock = document.getElementById('ptSpeedClock');
+      if (!clock || window.ptQuizFinished) { return; }
+      clock.textContent = ptFormatSpeed(Date.now() - speedrunStart);
+    };
+    tick();
+    speedClockTimer = setInterval(tick, 100);
+  }
+
+  function ptStopSpeedClock() {
+    clearInterval(speedClockTimer);
+    speedClockTimer = null;
+    if (speedrunStart) { speedrunTotal = Date.now() - speedrunStart; }
+    var head = document.getElementById('ptSpeedHead');
+    if (head) { head.hidden = true; }
+    return speedrunTotal;
+  }
+
+  /* the bar is drawn by quiz-play.js on pt-quiz-start; this page then adds its
+     own bits to it (the coin chip, the speak button) and starts the live reads */
+  function ptMountPlayChrome() {
+    var tries = 0;
+    (function tick() {
+      if (ptMountBarBits()) {
+        ptStartWatchers();
+        ptMountVoice();
+        return;
+      }
+      if (tries++ > 20) { return; }
+      setTimeout(tick, 50);
+    })();
 
   function loadQuestion() {
     /* quiz-play.js draws one progress dot per question and reads the count here */
@@ -349,13 +430,43 @@
     optionsWithAnswers.sort(() => Math.random() - 0.5); 
     optionsWithAnswers.forEach((opt) => {
       const div = document.createElement('div'); div.className = 'option'; div.innerText = opt.text;
+      if (ptIsArabic(opt.text)) div.setAttribute('dir', 'rtl');
       div.onclick = () => checkAnswer(opt.isCorrect, div); optEl.appendChild(div);
     });
     
     document.getElementById('score').innerText = currentLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
-    document.getElementById('next').style.display = 'none';
+    /* the last question's button ends the run, so it says so */
+    var nextBtn = document.getElementById('next');
+    var isLastQuestion = current === currentQuestions.length - 1;
+    nextBtn.setAttribute('data-ar', isLastQuestion ? 'اعرض النتيجة' : 'السؤال التالي');
+    nextBtn.setAttribute('data-en', isLastQuestion ? 'Show results' : 'Next Question');
+    nextBtn.innerText = currentLang === 'en'
+      ? (isLastQuestion ? 'Show results' : 'Next Question')
+      : (isLastQuestion ? 'اعرض النتيجة' : 'السؤال التالي');
+    nextBtn.style.display = 'none';
     document.getElementById('progress').style.width = ((current) / currentQuestions.length * 100) + '%';
-    clearInterval(timerInterval); if (isPaused) return; timerInterval = setInterval(updateTimer, 1000); updateTimer();
+
+    /* the clock waits for a twist card to be dismissed, exactly like the legacy
+       engine: a twist never costs the player the seconds it takes to read it */
+    clearInterval(timerInterval);
+    if (isPaused) return;
+    var startClock = function () {
+      if (isPaused || answered || window.ptQuizFinished) { return; }
+      clearInterval(timerInterval); timerInterval = setInterval(updateTimer, 1000); updateTimer();
+    };
+    twistDismissPromise = null;
+    var twistStarted = false;
+    try { twistStarted = maybeStartTwist(); } catch (e) { console.warn('twist', e); }
+    if (twistStarted) {
+      Promise.resolve(twistDismissPromise).then(startClock);
+      if (twistType === 'glitch') {
+        var ps = document.getElementById('playScreen');
+        if (ps) { ps.classList.add('pt-glitch'); setTimeout(function () { ps.classList.remove('pt-glitch'); }, 6000); }
+      }
+    } else {
+      startClock();
+    }
+    ptStartSpeedClock();
   }
 
   /* the pause button on the play screen (quiz-play.js) stops the clock here, so
@@ -392,6 +503,17 @@
         if (!opts && currentLang === 'ar') opts = q.options_en;
         document.querySelectorAll('.option').forEach(o => { if(o.innerText === opts[q.answer]) o.classList.add('correct'); });
         document.getElementById('next').style.display = 'inline-block';
+        /* a bet left on the table when the clock runs out is lost */
+        if (twistType === 'allin' && allInStake > 0) {
+          score = Math.max(0, score - allInStake);
+          ptToast(ptT('الوقت خلص وخسرت الرهان: -' + allInStake + ' نقطة', 'Time ran out and you lost the bet: -' + allInStake + ' points'));
+          document.getElementById('score').innerText = currentLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
+        }
+        /* a speedrun is a clock: no waiting for a click, the next question comes
+           on its own once the answer is shown */
+        if (isSpeedrun) {
+          autoAdvance = setTimeout(function () { autoAdvance = null; nextQuestion(); }, 900);
+        }
       }
     }
     timeLeft--;
@@ -413,16 +535,40 @@
     if (!opts && currentLang === 'ar') opts = q.options_en;
     const allOpts = document.querySelectorAll('.option'); allOpts.forEach(o => o.classList.add('disabled'));
     allOpts.forEach(o => { if(o.innerText === opts[q.answer]) o.classList.add('correct'); });
-    if (isCorrect) { correctAnswers++; score += isSpeedrun ? 2 : 1; sndCorrect.play(); } 
+    /* the twist changes what a right answer is worth, never what it counts as */
+    try {
+      if (twistType === 'reverse') {
+        if (isCorrect) { score = Math.max(0, score - 1); ptToast(ptT('التويست: الإجابة الصح خسرتك نقطة!', 'Twist: the correct answer cost you a point!')); }
+        else { score += 2; ptToast(ptT('التويست في صفك: +2 نقطة!', 'The twist is on your side: +2 points!')); }
+      } else if (twistType === 'allin') {
+        if (isCorrect) { score += allInStake; ptToast(ptT('كسبت الرهان: +' + allInStake + ' نقطة!', 'You won the bet: +' + allInStake + ' points!')); }
+        else { score = Math.max(0, score - allInStake); ptToast(ptT('خسرت الرهان: -' + allInStake + ' نقطة', 'You lost the bet: -' + allInStake + ' points')); }
+      }
+    } catch (e) { console.warn('twist-score', e); }
+    if (isCorrect) {
+      correctAnswers++;
+      if (twistType !== 'reverse' && twistType !== 'allin') score += isSpeedrun ? 2 : 1;
+      sndCorrect.play();
+    } 
     else { el.classList.add('wrong'); sndWrong.play(); document.getElementById('playScreen').classList.add('shake-animation'); setTimeout(() => document.getElementById('playScreen').classList.remove('shake-animation'), 400); }
     document.getElementById('score').innerText = currentLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
     document.getElementById('next').style.display = 'inline-block';
+    if (isSpeedrun) { autoAdvance = setTimeout(function () { autoAdvance = null; nextQuestion(); }, 900); }
   }
 
-  function nextQuestion() { current++; if (current < currentQuestions.length) { loadQuestion(); } else { showFinal(); } }
+  function nextQuestion() {
+    if (autoAdvance) { clearTimeout(autoAdvance); autoAdvance = null; }
+    current++; if (current < currentQuestions.length) { loadQuestion(); } else { showFinal(); }
+  }
 
   async function showFinal() {
     clearInterval(timerInterval); document.getElementById('progress').style.width = '100%';
+    /* nothing from a running quiz survives the results screen: no twist card, no
+       speedrun clock, no skip/hint bar, no progress dots */
+    clearTwistOverlay();
+    var endedTotal = ptStopSpeedClock();
+    window.ptQuizFinished = true;
+    document.dispatchEvent(new CustomEvent('pt-quiz-end'));
     
     if (correctAnswers > (currentQuestions.length / 2)) { confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } }); }
 
@@ -488,6 +634,7 @@
         <h2 style="color:${themeColor}; font-size:36px;">${currentLang === 'en' ? 'Quiz Over!' : 'انتهى الكويز!'}</h2>
         <p style="color:var(--text-color); font-size:22px;">${currentLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${correctCount} / ${currentQuestions.length}</p>
         <p style="color:#ffcc00; font-size:18px; margin-top:10px; font-weight:bold;">${currentLang === 'en' ? 'High Score' : 'أعلى نتيجة'}: ${realHighScore}</p>
+        ${isSpeedrun ? `<p class="pt-quiz-speedtime" style="color:#7ee0ff; font-size:17px; margin-top:8px; font-weight:900; font-variant-numeric:tabular-nums;">${currentLang === 'en' ? 'Speedrun time' : 'وقت السرعة'}: ${ptFormatSpeed(endedTotal || speedrunTotal)}</p>` : ''}
         ${signedIn ? `<p class="pt-quiz-reward" style="display:inline-flex; flex-wrap:wrap; justify-content:center; gap:14px; margin:14px 0 0; font-size:17px; font-weight:900; color:#ffd700;"><span>+${payout.coins} ${currentLang === 'en' ? 'coins' : 'عملة'}</span><span>+${payout.gems} ${currentLang === 'en' ? 'gems' : 'جوهرة'}</span></p>` : ''}
         
         ${window.ptChallengeFriend ? `<p style="color:#ffcc00; font-size:17px; margin:14px 0 0; font-weight:bold;">${currentLang === 'en' ? 'Now send it to ' + window.ptChallengeFriend + ':' : 'دلوقتي ابعتها لـ ' + window.ptChallengeFriend + ':'}</p>` : ''}
@@ -579,6 +726,13 @@
   var ptUser = String(localStorage.getItem('loggedInUser') || '').trim();
   var ptInv = {}, ptInvReady = false;
   var ptCoins = null;
+  /* the last balance this browser read, so the chip can paint the real number
+     with the bar instead of a dash that fills in a second later */
+  var PT_COINS_CACHE = ptUser ? ('pt_last_coins_' + ptUser) : '';
+  if (PT_COINS_CACHE) {
+    var cachedCoins = Number(localStorage.getItem(PT_COINS_CACHE));
+    if (isFinite(cachedCoins) && localStorage.getItem(PT_COINS_CACHE) !== null) { ptCoins = cachedCoins; }
+  }
   var ptSkipBusy = false, ptUsingItem = false;
   var ptFreezeTicks = 0, ptTimerStopped = false, ptSecondChance = false;
   var ptWatchersStarted = false, ptMountTries = 0;
@@ -588,6 +742,11 @@
   function ptToast(msg) {
     var t = document.getElementById('ptToast');
     if (!t) { t = document.createElement('div'); t.id = 'ptToast'; document.body.appendChild(t); }
+    /* the Christmas bar is fixed over the bottom of the page (z-index 1080), so
+       the toast is lifted above it and drawn over it instead of behind it */
+    var bar = document.getElementById('xm-root');
+    var lift = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+    t.style.bottom = (26 + lift) + 'px';
     t.textContent = msg;
     t.classList.add('is-on');
     clearTimeout(ptToast.timer);
@@ -623,6 +782,7 @@
     });
     window.onValue(window.ref(window.db, 'users_data/' + ptUser + '/coins'), function (snap) {
       ptCoins = Number(snap.val()) || 0;
+      try { localStorage.setItem(PT_COINS_CACHE, String(ptCoins)); } catch (e) {}
       ptRenderCoins();
     });
   }
@@ -630,20 +790,25 @@
   function ptRenderCoins() {
     var chip = document.getElementById('ptPlayCoins');
     if (!chip) { return; }
+    /* no balance yet and none remembered: the chip waits instead of painting a
+       dash it would then have to replace */
+    chip.hidden = ptCoins === null;
     var b = chip.querySelector('b');
-    if (b) { b.textContent = ptCoins === null ? '—' : ptCoins.toLocaleString('en-US'); }
+    if (b) { b.textContent = ptCoins === null ? '' : ptCoins.toLocaleString('en-US'); }
   }
 
   function ptMountBarBits() {
     var bar = document.getElementById('ptPlayBar');
     if (!bar) { return false; }
-    if (!document.getElementById('ptPlayCoins')) {
+    /* a guest has no balance to show, so a guest gets no coin chip */
+    if (!document.getElementById('ptPlayCoins') && ptUser) {
       var right = bar.querySelectorAll('.pt-side');
       var host = right.length ? right[right.length - 1] : bar;
       var chip = document.createElement('span');
       chip.className = 'pt-play-coins';
       chip.id = 'ptPlayCoins';
-      chip.innerHTML = '<img src="assets/ui/coin.png" alt=""><b>—</b>';
+      chip.innerHTML = '<img src="assets/ui/coin.png" alt=""><b></b>';
+      chip.hidden = true;
       host.insertBefore(chip, host.firstChild);
       ptRenderCoins();
     }
@@ -699,6 +864,17 @@
     return currentLang === 'en' ? meta.en : meta.ar;
   }
 
+  /* an owned item that cannot be tapped here says where it is used, so a box, a
+     shield or a team boost never reads as "not used inside a quiz" when it works
+     somewhere else on the site */
+  function ptWhereUsed(id) {
+    if (id === 'shield') return ptT('بيشتغل تلقائي لما ستريكك يبقى هيتكسر', 'automatic: it stops a streak break');
+    if (id === 'fix_streak') return ptT('من صفحة المخزون', 'used from your inventory');
+    if (id === 'team_boost') return ptT('من صفحة الفرق', 'used on the Teams page');
+    if (/^box_/.test(id)) return ptT('افتحه من صفحة المخزون', 'open it in your inventory');
+    return ptT('مش بتتستخدم جوه الكويز', 'not used inside a quiz');
+  }
+
   function ptRenderHelpers() {
     var list = document.getElementById('ptHelperList');
     var bubble = document.getElementById('ptHelperCount');
@@ -726,7 +902,7 @@
       btn.disabled = !meta.usable;
       btn.innerHTML =
         '<img src="' + (meta.art || 'assets/shop/a-gift.png') + '" alt="">' +
-        '<span class="h-name">' + ptName(id) + (meta.usable ? '' : '<small>' + ptT('مش بتتستخدم جوه الكويز', 'not used inside a quiz') + '</small>') + '</span>' +
+        '<span class="h-name">' + ptName(id) + (meta.usable ? '' : '<small>' + ptWhereUsed(id) + '</small>') + '</span>' +
         '<span class="h-count">×' + (Number(ptInv[id]) || 0) + '</span>';
       if (meta.usable) {
         btn.addEventListener('click', function () { ptUseItem(id); });
@@ -919,15 +1095,253 @@
     span.textContent = currentLang === 'en' ? en : ar;
   }
 
+  /* ==========================================================================
+     Plot Twist + spoken answers.
+
+     Both already live in the legacy engine (quiz-core.js), which is still the
+     player on the 47 per-quiz pages the home page links to. This page runs its
+     own player, so it carries its own copy of the same two features, bound to
+     the state above (currentQuestions, current, score, answered, timerInterval)
+     instead of the engine's.
+     ========================================================================== */
+  var twistType = null, twistsUsed = 0, allInStake = 0, twistDismissPromise = null, twistClose = null;
+
+  function injectTwistStyles() {
+    if (document.getElementById('plotTwistStyles')) return;
+    var st = document.createElement('style');
+    st.id = 'plotTwistStyles';
+    st.textContent = `
+      @keyframes ptShake { 0%,100%{transform:translate(0,0) rotate(0)} 20%{transform:translate(-9px,5px) rotate(-1.5deg)} 40%{transform:translate(8px,-6px) rotate(1.5deg)} 60%{transform:translate(-7px,-4px) rotate(-1deg)} 80%{transform:translate(6px,5px) rotate(1deg)} }
+      .pt-glitch { animation: ptShake .45s linear infinite !important; }
+      @keyframes ptQuake { 0%,100%{transform:translate(0,0) rotate(0)} 15%{transform:translate(-14px,9px) rotate(-2deg)} 30%{transform:translate(13px,-10px) rotate(2deg)} 45%{transform:translate(-11px,-8px) rotate(-1.6deg)} 60%{transform:translate(11px,8px) rotate(1.6deg)} 80%{transform:translate(-7px,5px) rotate(-1deg)} }
+      .pt-twist.pt-quake { animation: ptQuake .5s linear infinite !important; }
+      .pt-twist.pt-quake h1 { animation: ptFlipText 1.1s ease-in-out infinite alternate !important; }
+      @keyframes ptFlipText { from{transform:rotate(-3deg) scale(1)} to{transform:rotate(3deg) scale(1.05)} }
+      .pt-twist { position:fixed; inset:0; z-index:2147483000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; background: radial-gradient(circle at 50% 40%, #4a0000 0%, #12000a 55%, #000000 100%); direction:rtl; font-family:Cairo,sans-serif; }
+      .pt-twist .pt-sub { color:#ff0000; font-weight:900; letter-spacing:2px; font-size:13px; }
+      .pt-twist h1 { font-size:clamp(26px,7vw,44px); font-weight:900; color:#ffd700; text-shadow:0 0 26px rgba(239,68,68,.95); margin:0; }
+      .pt-twist p { font-size:clamp(14px,4vw,19px); font-weight:700; color:#fff; max-width:520px; line-height:1.7; margin:0; }
+      .pt-twist .pt-dismiss { margin-top:8px; min-width:140px; padding:12px 24px; border:2px solid #ffd700; border-radius:12px; background:#a80018; color:#fff; font:900 16px Cairo,sans-serif; cursor:pointer; box-shadow:0 0 18px rgba(255,215,0,.25); }
+      .pt-twist .pt-dismiss:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function showPlotTwist(title, text, effect) {
+    injectTwistStyles();
+    var previousOverlay = document.getElementById('quizTwistOverlay');
+    if (previousOverlay) previousOverlay.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'quizTwistOverlay';
+    overlay.className = 'pt-twist';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'quizTwistTitle');
+    overlay.setAttribute('aria-describedby', 'quizTwistDetail');
+
+    var label = document.createElement('span');
+    label.className = 'pt-sub';
+    label.textContent = 'PLOT TWIST';
+    var heading = document.createElement('h1');
+    heading.id = 'quizTwistTitle';
+    heading.textContent = title;
+    var detail = document.createElement('p');
+    detail.id = 'quizTwistDetail';
+    detail.textContent = text;
+    var dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'pt-dismiss';
+    dismiss.textContent = currentLang === 'en' ? 'Continue' : 'كمل';
+
+    return new Promise(function (resolve) {
+      var close = function () {
+        overlay.remove();
+        document.removeEventListener('keydown', onKeydown);
+        if (twistClose === close) twistClose = null;
+        resolve();
+      };
+      twistClose = close;
+      var onKeydown = function (event) { if (event.key === 'Escape') close(); };
+      dismiss.addEventListener('click', close, { once: true });
+      document.addEventListener('keydown', onKeydown);
+      overlay.append(label, heading, detail, dismiss);
+      document.body.appendChild(overlay);
+      /* the visual-earthquake twist shakes the screen for the six seconds the
+         copy promises */
+      if (effect === 'quake') {
+        overlay.classList.add('pt-quake');
+        setTimeout(function () { overlay.classList.remove('pt-quake'); }, 6000);
+      }
+      dismiss.focus();
+    });
+  }
+
+  /* never in a speedrun (the mode is a clock, not a card), never on the first
+     question, at most twice a quiz */
+  function maybeStartTwist() {
+    twistType = null; allInStake = 0;
+    if (isSpeedrun || current === 0 || twistsUsed >= 2) return false;
+    var isLast = current === currentQuestions.length - 1;
+    if (isLast) {
+      if (score < 4 || Math.random() > 0.45) return false;
+      twistType = 'allin';
+      allInStake = Math.floor(score / 2);
+      twistDismissPromise = showPlotTwist('كل نقطك على الطاولة!', 'السؤال الأخير: جاوب صح وهتكسب ' + allInStake + ' نقطة زيادة. تغلط، والموقع يبلعهم.');
+    } else {
+      if (Math.random() > 0.22) return false;
+      if (Math.random() < 0.5) {
+        twistType = 'reverse';
+        twistDismissPromise = showPlotTwist('المنطق اتقلب!', 'السؤال ده معكوس: الإجابة الغلط هي اللي بتكسب، والصح هيخسرك نقطة.');
+      } else {
+        twistType = 'glitch';
+        twistDismissPromise = showPlotTwist('الزلزال البصري!', 'الشاشة هتتشقلب ٦ ثواني. اقرأ وانت ثابت لو قدرت.', 'quake');
+      }
+    }
+    twistsUsed++;
+    return true;
+  }
+
+  function clearTwistOverlay() {
+    if (twistClose) { try { twistClose(); } catch (e) {} twistClose = null; }
+    twistDismissPromise = null;
+    var stuck = document.getElementById('quizTwistOverlay');
+    if (stuck) { stuck.remove(); }
+  }
+
+  /* --- spoken answers --------------------------------------------------- */
+  var ptRecognition = null, ptListening = false;
+
+  function ptVoiceLabel(text) {
+    var btn = document.getElementById('ptPlayVoice');
+    if (!btn) return;
+    var label = btn.querySelector('.pt-voice-label');
+    if (label) { label.textContent = text; }
+  }
+
+  /* no recogniser means no button at all: better an absent control than one
+     that can only explain that it cannot work */
+  function ptMountVoice() {
+    if (document.getElementById('ptPlayVoice')) return true;
+    if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return false;
+    var bar = document.getElementById('ptPlayBar');
+    if (!bar) return false;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ptPlayVoice';
+    btn.className = 'pt-play-btn pt-play-voice';
+    btn.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="9" y="2.8" width="6" height="10.4" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0"/><path d="M12 18v3.2"/><path d="M8.8 21.2h6.4"/></svg>' +
+      '<span class="pt-voice-label" data-ar="اتكلم بالإجابة" data-en="Speak Answer">' + ptT('اتكلم بالإجابة', 'Speak Answer') + '</span>';
+    btn.addEventListener('click', ptVoiceStart);
+    var side = bar.querySelector('.pt-side');
+    if (side) { side.appendChild(btn); } else { bar.appendChild(btn); }
+    return true;
+  }
+
+  /* the recogniser returns Arabic with or without hamza, taa marbuta, alef
+     maqsura and diacritics, so both sides are flattened before comparing */
+  function ptNormalize(value) {
+    return String(value == null ? '' : value)
+      .toLowerCase()
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648')
+      .replace(/\u0626/g, '\u064A')
+      .replace(/[^\u0600-\u06FF0-9a-z ]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* the option letters as the cards print them: أ ب ج د (A B C D in English) */
+  function ptSpokenIndex(value, count) {
+    var letter = ptNormalize(value).replace(/\s+/g, '');
+    if (!letter) return -1;
+    var letters = ['ا', 'ب', 'ج', 'د', 'a', 'b', 'c', 'd'];
+    var index = letters.indexOf(letter);
+    if (index < 0) return -1;
+    var option = index % 4;
+    return option < count ? option : -1;
+  }
+
+  function ptVoiceStart() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    if (ptListening) { try { ptRecognition.stop(); } catch (e) {} return; }
+    if (!ptQuizRunning()) { ptToast(ptT('ابدأ الكويز الأول.', 'Start the quiz first.')); return; }
+    if (answered) { ptToast(ptT('خلاص جاوبت السؤال ده.', 'You already answered this one.')); return; }
+
+    ptRecognition = new SR();
+    ptRecognition.lang = currentLang === 'en' ? 'en-US' : 'ar-EG';
+    ptRecognition.interimResults = false;
+    ptRecognition.maxAlternatives = 1;
+
+    ptRecognition.onstart = function () {
+      ptListening = true;
+      var btn = document.getElementById('ptPlayVoice');
+      if (btn) btn.classList.add('is-listening');
+      ptVoiceLabel(ptT('جاري الاستماع...', 'Listening...'));
+    };
+
+    ptRecognition.onresult = function (event) {
+      var heard = event.results[0][0].transcript || '';
+      var said = ptNormalize(heard);
+      if (!said) { ptToast(ptT('مفهمتش إجابتك. جرب تاني.', 'Didn\'t catch that. Try again.')); return; }
+      var nodes = Array.prototype.slice.call(document.querySelectorAll('#options .option'));
+      if (!nodes.length) return;
+      var pick = function (node) {
+        if (!node || node.classList.contains('disabled')) return false;
+        node.click();
+        return true;
+      };
+      /* a spoken letter on its own answers that card */
+      var idx = ptSpokenIndex(said, nodes.length);
+      if (idx >= 0 && said.replace(/\s+/g, '').length <= 2 && pick(nodes[idx])) return;
+      /* otherwise the answer text, exactly first, then a contained match */
+      var target = nodes.find(function (n) { return ptNormalize(n.innerText) === said; });
+      if (!target) {
+        target = nodes.find(function (n) {
+          var card = ptNormalize(n.innerText);
+          return card && (card.indexOf(said) >= 0 || said.indexOf(card) >= 0);
+        });
+      }
+      if (target && pick(target)) return;
+      ptToast(ptT('مفهمتش إجابتك. قول الإجابة أو حرفها (أ، ب، ج، د).', 'Didn\'t catch that. Say the answer or its letter (A, B, C, D).'));
+    };
+
+    ptRecognition.onend = function () {
+      ptListening = false;
+      var btn = document.getElementById('ptPlayVoice');
+      if (btn) btn.classList.remove('is-listening');
+      ptVoiceLabel(ptT('اتكلم بالإجابة', 'Speak Answer'));
+    };
+
+    ptRecognition.onerror = function (event) {
+      ptListening = false;
+      var btn = document.getElementById('ptPlayVoice');
+      if (btn) btn.classList.remove('is-listening');
+      ptVoiceLabel(ptT('اتكلم بالإجابة', 'Speak Answer'));
+      var err = event && event.error;
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        ptToast(ptT('المايك مقفول. اسمح للميكروفون من إعدادات المتصفح وجرب تاني.', 'The microphone is blocked. Allow it in the browser settings and try again.'));
+      } else if (err === 'no-speech' || err === 'audio-capture') {
+        ptToast(ptT('مسمعتش حاجة. اتأكد إن المايك مش مقفول وجرب تاني.', 'Didn\'t hear anything. Check the mic and try again.'));
+      }
+    };
+
+    try { ptRecognition.start(); } catch (e) { ptListening = false; }
+  }
+
   window.toggleHelperPanel = function () { ptTogglePanel(); };
   window.useItem = function (id) { return ptUseItem(id); };
   window.ptSkipQuestion = ptSkipQuestion;
   window.ptToast = ptToast;
 
   (function ptBoot() {
-    if (ptMountBarBits()) { ptStartWatchers(); return; }
-    if (ptMountTries++ > 40) { return; }
-    setTimeout(ptBoot, 250);
+    /* the bar is built when a quiz starts, so there is nothing to attach to on
+       load: this page's own pt-quiz-start handler mounts these bits */
+    if (ptMountBarBits()) { ptStartWatchers(); ptMountVoice(); }
   })();
 
   window.startGame = startGame; window.startSpeedrun = startSpeedrun; window.nextQuestion = nextQuestion;

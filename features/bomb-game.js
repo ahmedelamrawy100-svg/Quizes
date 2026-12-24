@@ -41,13 +41,14 @@ const PRIZE_COINS = 400;
 const PRIZE_XP = 100;
 
 /* ─── الترجمة ─── */
-let lang = localStorage.getItem('lang') || 'ar';
 const T = {
     ar: {
         enterName: "الرجاء إدخال اسمك", needLogin: "سجل دخول الأول", badCode: "كود الغرفة غير صحيح",
         joined: "انضممت إلى الغرفة", roomFull: "الغرفة ممتلئة (6 لاعبين كحد أقصى)", gameStarted: "اللعبة بدأت خلاص!",
         roomMade: (c) => `الغرفة جاهزة! الكود: ${c}`, botAdded: (n) => `تم إضافة البوت: ${n}`,
         needPlayers: (n) => `محتاجين ${n} لاعبين على الأقل — ضيف بوتات!`, litFuse: "الفتيلة اتشالت!",
+        needMore: (have, need) => `مش هينفع تشعل الفتيلة دلوقتي: معاك ${have} من ${need} لاعبين. ضيف بوتات من الزرار اللي فوق.`,
+        readyToLight: (have) => `الغرفة جاهزة (${have} لاعبين) — اضغط أشعل الفتيلة.`,
         round: "الجولة", holderIs: "القنبلة في يد", yourTurn: "إيدك فيها! جاوب صح عشان تمررها",
         answerCorrect: "صح! القنبلة اتمررت", answerWrong: "غلط! مجمّد ثانيتين",
         frozen: "إنت مجمّد — استنى ثانيتين", frozenLeft: (s) => `هتفك بعد ${s} ثانية`, spectate: "استعد... ممكن توصلك في أي لحظة",
@@ -65,6 +66,8 @@ const T = {
         joined: "Joined the room", roomFull: "Room is full (6 players max)", gameStarted: "Game already started!",
         roomMade: (c) => `Room ready! Code: ${c}`, botAdded: (n) => `Bot added: ${n}`,
         needPlayers: (n) => `Need at least ${n} players — add bots!`, litFuse: "Fuse lit!",
+        needMore: (have, need) => `The fuse cannot be lit yet: ${have} of ${need} players. Add bots with the button above.`,
+        readyToLight: (have) => `Room ready (${have} players) — light the fuse.`,
         round: "Round", holderIs: "Bomb is in", yourTurn: "You have it! Answer correctly to pass it",
         answerCorrect: "Correct! Bomb passed", answerWrong: "Wrong! Frozen for 2 seconds",
         frozen: "You're frozen — wait 2 seconds", frozenLeft: (s) => `unfreezes in ${s}s`, spectate: "Get ready... it could reach you any second",
@@ -78,21 +81,42 @@ const T = {
         soundOn: "", soundOff: "", playing: "playing", bot: "", waitingPlayers: "Waiting for others..."
     }
 };
-const t = () => T[lang] || T.ar;
+/* The page's EN/AR switch is the source of truth, and it is read on every string
+   (t() is a function, not a captured table). It used to be read once at load, so a
+   room kept the language it started in while the shell around it moved — the mixed
+   Arabic/English party screens. */
+const langNow = () => (window.PTLang && typeof window.PTLang.current === 'function')
+    ? window.PTLang.current()
+    : (localStorage.getItem('lang') === 'en' ? 'en' : 'ar');
+let lang = langNow();
+const t = () => T[langNow()] || T.ar;
 
 /* تطبيق الترجمة على العناصر الثابتة */
 function applyBombLang() {
+    lang = langNow();
+    document.documentElement.lang = lang;
     document.body.dir = lang === 'en' ? 'ltr' : 'rtl';
     document.title = lang === 'en' ? 'Pass the Bomb - Boss Rush' : 'القنبلة الموقوتة - Boss Rush';
     document.querySelectorAll('[data-ar]').forEach(el => {
         const v = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
+        if (v === null) return; /* a one-language element keeps its own copy */
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = v; else el.innerText = v;
     });
     document.querySelectorAll('[data-ar-placeholder]').forEach(el => {
         el.placeholder = lang === 'en' ? el.getAttribute('data-en-placeholder') : el.getAttribute('data-ar-placeholder');
     });
+    document.querySelectorAll('[data-ar-label]').forEach(el => {
+        const v = lang === 'en' ? el.getAttribute('data-en-label') : el.getAttribute('data-ar-label');
+        if (v) { el.setAttribute('aria-label', v); el.setAttribute('title', v); }
+    });
+    /* the panels are drawn from state, so a switch only has to redraw them */
+    if (roomData) {
+        if (roomData.status === 'playing') { renderHolderPanel(roomData); renderLog(roomData); renderElimStrip(roomData); }
+        else if (roomData.status === 'waiting') renderWaiting(roomData);
+        else if (roomData.status === 'ended') renderResult(roomData);
+    }
 }
-applyBombLang();
+document.addEventListener('pt-lang-change', applyBombLang);
 
 /* ─── أفلام + تصنيفات للتحديات السريعة ─── */
 const MOVIES = [
@@ -381,9 +405,7 @@ function listenRoom(code) {
         const data = snap.val();
         if (!data) return;
         roomData = data;
-        const prevLang = lang;
-        lang = localStorage.getItem('lang') || 'ar';
-        if (lang !== prevLang) applyBombLang(); // لو اللغة اتغيرت من تبويب تاني، طبّقها فورًا
+        lang = langNow();
 
         // زر الرجوع مختفي طول ما اللعبة شغالة — مفيش خروج في نص اللعب
         const backBtn = document.getElementById('bombBackBtn');
@@ -425,7 +447,18 @@ function renderWaiting(data) {
     const isHost = me === data.host;
     if (startBtn) {
         startBtn.style.display = isHost ? 'flex' : 'none';
+        /* below the minimum the button is disabled, and a disabled button cannot
+           explain itself — the hint line under it carries the reason and the count */
         startBtn.disabled = count < MIN_PLAYERS;
+        startBtn.setAttribute('aria-disabled', count < MIN_PLAYERS ? 'true' : 'false');
+        const hint = document.getElementById('startHint');
+        if (hint) {
+            hint.hidden = !isHost;
+            hint.textContent = count < MIN_PLAYERS
+                ? t().needMore(count, MIN_PLAYERS)
+                : t().readyToLight(count);
+            hint.classList.toggle('is-locked', count < MIN_PLAYERS);
+        }
     }
     if (addBotBtn) addBotBtn.style.display = (isHost && count < MAX_PLAYERS) ? 'flex' : 'none';
 }
@@ -606,7 +639,7 @@ function renderHolderPanel(data) {
     const frozen = Date.now() < (holderP.frozenUntil || 0);
     const q = data.currentQuestion;
 
-    const iAmOut = players[me] && players[me].alive === false;
+    const iAmOut = (players[me] && players[me].alive === false) || (holderP.alive === false);
     if (iAmOut) {
         panel.dataset.pstate = 'out';
         panel.innerHTML = `
@@ -649,13 +682,21 @@ function renderHolderPanel(data) {
     }
 }
 
+/* One submit per turn: two clicks (or a click plus a re-render that re-binds the
+   same turn) wrote the freeze twice and the log printed the same line twice. */
+let answerLockKey = null;
 window._bombAnswer = async function (idx) {
     if (!roomCode || !roomData || roomData.status !== 'playing') return;
     if (roomData.turn !== me) return;
     const myP = (roomData.players || {})[me] || {};
+    /* an eliminated player is a spectator: their input never moves the bomb */
+    if (myP.alive === false) return;
     if (Date.now() < (myP.frozenUntil || 0)) { showToast(t().frozen, 'error'); return; }
     const q = roomData.currentQuestion;
     if (!q) return;
+    const lockKey = `${roomData.round || 0}:${roomData.turn}:${q.q}`;
+    if (answerLockKey === lockKey) return;
+    answerLockKey = lockKey;
 
     if (idx === q.answer) {
         beep(880, 0.12, 0.08);
@@ -676,10 +717,14 @@ async function advanceTurn(code, passerUid, snapshot) {
         if (!room || room.status !== 'playing' || room.turn !== passerUid) return room;
         const players = room.players || {};
         const order = room.order || [];
+        /* an eliminated player cannot pass the bomb: the boom already took them out,
+           and a stale client could otherwise keep the turn alive on their behalf */
+        if (players[passerUid] && players[passerUid].alive === false) return room;
         const idx = order.indexOf(passerUid);
         let next = null;
         for (let i = 1; i <= order.length; i++) {
             const cand = order[(idx + i) % order.length];
+            if (cand === passerUid) continue;
             if (players[cand] && players[cand].alive !== false) { next = cand; break; }
         }
         if (!next) return room;
@@ -702,7 +747,17 @@ function renderLog(data) {
     if (!box) return;
     const log = data.log || {};
     const entries = Object.values(log).sort((a, b) => (a.at || 0) - (b.at || 0));
-    box.innerHTML = entries.slice(-12).map(e => {
+    /* The same freeze was printed twice in a row: two writes for one event (a double
+       submit, or a bot retry landing in the same second) rendered as two identical
+       lines. Identical neighbours are one event, so they collapse into one line. */
+    const collapsed = [];
+    entries.forEach(e => {
+        const key = `${e.kind}|${e.name || ''}|${e.from || ''}|${e.to || ''}`;
+        const last = collapsed[collapsed.length - 1];
+        if (last && last.key === key) { last.count++; return; }
+        collapsed.push({ e, key, count: 1 });
+    });
+    box.innerHTML = collapsed.slice(-12).map(({ e }) => {
         if (e.kind === 'pass') return `<div class="log-line">${t().passedTo(`<b>${esc(e.from)}</b>`, `<b>${esc(e.to)}</b>`)}</div>`;
         if (e.kind === 'freeze') return `<div class="log-line">${t().frozeSelf(`<b>${esc(e.name)}</b>`)}</div>`;
         if (e.kind === 'boom') return `<div class="log-line" style="color:#ff6b6b;">${t().boomAt(`<b>${esc(e.name)}</b>`)}</div>`;
@@ -746,7 +801,11 @@ function startBoomLoop() {
         await runTransaction(roomRef, (room) => {
             if (!room || room.status !== 'playing' || Date.now() < (room.explodeAt || 0)) return room;
             const players = { ...(room.players || {}) };
-            const victim = room.turn;
+            /* the holder of the bomb is whoever is holding it and still in the game:
+               an eliminated holder (a stale turn left behind by a late write) must not
+               be knocked out twice or dealt the bomb again */
+            const aliveNow = Object.keys(players).filter(uid => players[uid] && players[uid].alive !== false);
+            const victim = (room.turn && players[room.turn] && players[room.turn].alive !== false) ? room.turn : aliveNow[0];
             if (!victim || !players[victim]) return room;
             const victimName = players[victim].name || victim;
             players[victim] = { ...players[victim], alive: false };
@@ -794,7 +853,7 @@ function playExplosionFX(ex) {
 function scheduleBotTurn(data) {
     if (me !== data.host || data.status !== 'playing') return;
     const holder = data.turn;
-    if (!holder || !isBot(holder)) { if (botTurnTimer) { clearTimeout(botTurnTimer); botTurnTimer = null; botTurnKey = null; } return; }
+    if (!holder || !isBot(holder) || ((data.players || {})[holder] || {}).alive === false) { if (botTurnTimer) { clearTimeout(botTurnTimer); botTurnTimer = null; botTurnKey = null; } return; }
     const key = `${data.round}_${holder}_${data.bombStartedAt}`;
     if (key === botTurnKey && botTurnTimer) return; // نفس الدور بالفعل مجدول
     if (botTurnTimer) clearTimeout(botTurnTimer);
@@ -850,6 +909,10 @@ async function claimRewards(data) {
     const result = data.finalResult || {};
     const winnerUid = result.winnerUid;
     if (!winnerUid || !roomCode) return;
+    /* a bot has no account. Paying the round to bot_<ts>_<n> created a real
+       users_data row with coins and XP, and that row then showed up on the
+       public leaderboard as a player. */
+    if (isBot(winnerUid)) return;
     try {
         const claimRef = ref(db, `bomb_rewards/${roomCode}/${winnerUid}`);
         const claim = await runTransaction(claimRef, (cur) => {
@@ -892,6 +955,11 @@ function stopGameLoops() {
     if (boomInterval) { clearInterval(boomInterval); boomInterval = null; }
     if (botTurnTimer) { clearTimeout(botTurnTimer); botTurnTimer = null; botTurnKey = null; }
 }
+
+/* The first paint in the page's language: run here, after the module's own state
+   (roomData is declared below the translation block, so calling this earlier would
+   read it inside its temporal dead zone). */
+applyBombLang();
 
 window.addEventListener('pagehide', () => {
     stopGameLoops();

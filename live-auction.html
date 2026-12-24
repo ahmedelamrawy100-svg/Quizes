@@ -34,6 +34,15 @@
   .la-bids b { font-family: var(--pt-font-head); font-size: 11px; color: var(--pt-gold-2); font-variant-numeric: tabular-nums; }
   html[data-theme="light"] .la-bids { color: #6B4E12; }
   html[data-theme="light"] .la-bids b { color: #7A4E02; }
+  /* سحب المزاد: البائع بس، والبطاقة المحجوزة ترجع لمخزونه */
+  .la-cancel {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; margin: 10px 0 0; padding: 11px 14px;
+    border: 1px solid rgba(255,143,163,0.45); border-radius: 14px;
+    background: rgba(255,143,163,0.10); color: #FF8FA3;
+    font-family: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
+  }
+  .la-cancel:hover { background: rgba(255,143,163,0.18); }
 </style>
 <script>
   /* theme + direction before the first paint, from the site's own keys */
@@ -49,6 +58,7 @@
 </script>
   <link rel="stylesheet" href="assets/ui/pt-gems.css">
 <link rel="stylesheet" href="assets/ui/pt-season.css">
+<link rel="stylesheet" href="assets/ui/pt-touch.css">
 <script src="assets/ui/pt-season.js" defer></script>
 <script src="assets/christmas/config.js" defer></script>
 <script src="assets/christmas/christmas.js" defer></script>
@@ -164,6 +174,11 @@
         <span class="la-bids" id="bidCount" hidden></span>
       </div>
 
+      <button class="la-cancel" type="button" id="cancelLot" hidden>
+        <img class="ic ic-hammer" src="assets/ui/live/ic-hammer.png" alt="" aria-hidden="true">
+        <span data-i18n="cancelLot">سحب المزاد واسترجاع البطاقة</span>
+      </button>
+
       <div class="la-bid" id="bidBox">
         <div class="la-bid__quick">
           <button class="la-qb" type="button" data-inc="100">+100 <img class="ic ic-coin" src="assets/ui/coin.png" alt="" aria-hidden="true"></button>
@@ -274,7 +289,7 @@ import { db, ref, get, onValue, currentUser } from './firebase-shared.js';
 import { RARITY, cardById, cardName } from './features/cards-data.js';
 import { createCard } from './assets/ui/pt-card.mjs';
 import { levelInfo } from './assets/ui/pt-profile.js';
-import { settleAuction } from './features/auction-settle.js';
+import { settleAuction, cancelAuction } from './features/auction-settle.js';
 import { spendCoins } from './features/coin-spend.js';
 import { runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
@@ -311,7 +326,10 @@ const T = {
     tBid: 'زايدت بـ {n}', tLow: 'المبلغ لازم يكون أعلى من {n}', tPoor: 'رصيدك مش كافي للمبلغ ده',
     tOwn: 'ده مزادك، مش ممكن تزايد عليه', tAllIn: 'حطينا كل رصيدك — راجع المبلغ وأكد',
     tOutbid: 'حد زايد قبلك، عملاتك رجعت', tFail: 'حصلت مشكلة، جرّب تاني',
-    tSold: 'اتقفل المزاد بـ {n}', tNoAuc: 'مفيش مزاد مفتوح دلوقتي'
+    tSold: 'اتقفل المزاد بـ {n}', tNoAuc: 'مفيش مزاد مفتوح دلوقتي',
+    cancelLot: 'سحب المزاد واسترجاع البطاقة',
+    cancelAsk: 'تسحب المزاد وترجع بطاقتك لمخزونك؟ أي مزايدة قائمة بترجع لصاحبها.',
+    cancelOk: 'اتسحب المزاد، بطاقتك رجعت لمخزونك', cancelNo: 'مش قادر يسحب المزاد دلوقتي'
   },
   en: {
     brandSub: 'Boss Rush · live rare-card auction',
@@ -344,7 +362,9 @@ const T = {
     tBid: 'You bid {n}', tLow: 'Must be higher than {n}', tPoor: 'Your balance does not cover that',
     tOwn: 'This is your auction', tAllIn: 'Whole balance loaded — check the amount',
     tOutbid: 'Someone outbid you, your coins are back', tFail: 'Something failed, try again',
-    tSold: 'Closed at {n}', tNoAuc: 'No open auction right now'
+    tSold: 'Closed at {n}', tNoAuc: 'No open auction right now',
+    cancelLot: 'Pull this lot', cancelAsk: 'Pull this lot and take your card back? A standing bid goes back to its bidder.',
+    cancelOk: 'Lot pulled, your card is back in your inventory', cancelNo: 'Could not pull the lot right now'
   }
 };
 
@@ -470,6 +490,8 @@ function renderStage() {
 
   const has = !!(a && a.status === 'active' && Number(a.endsAt) > Date.now());
   if (empty) { empty.hidden = has; }
+  const cancelBtn = $('cancelLot');
+  if (cancelBtn) { cancelBtn.hidden = !(has && a.seller === me); }
   [bidBox, topBox, showcase, clock].forEach((n) => { if (n) { n.style.display = has ? '' : 'none'; } });
   const specs = document.querySelector('.la-specs');
   if (specs) { specs.style.opacity = has ? '' : '0.45'; }
@@ -609,7 +631,9 @@ function settleExpired() {
     if (!a || a.status !== 'active' || Number(a.endsAt) > now) return;
     if (settleTried.has(id)) return;
     settleTried.add(id);
-    settleAuction(id).catch(() => {});
+    settleAuction(id)
+      .then((rec) => { if (!rec && auctions[id] && auctions[id].status === 'active') { settleTried.delete(id); } })
+      .catch(() => { settleTried.delete(id); });
   });
 }
 
@@ -627,6 +651,19 @@ function listenAuctions() {
     renderStage();
     tickClock();
   }, () => {});
+}
+
+/* ------------------------------------------------------------------ cancel */
+/* البائع بيسحب مزاده قبل ما الوقت يخلص: البطاقة المحجوزة ترجع لمخزونه وأي
+   مزايدة قائمة ترجع لصاحبها — كله في features/auction-settle.js */
+async function cancelSelected() {
+  const a = selected;
+  if (!a || a.status !== 'active' || a.seller !== me) { return; }
+  const ask = t('cancelAsk');
+  const sure = (typeof window.ptConfirm === 'function') ? await window.ptConfirm(ask, { lang }) : window.confirm(ask);
+  if (!sure) { return; }
+  const done = await cancelAuction(a.id).catch(() => null);
+  toast(done ? t('cancelOk') : t('cancelNo'), done ? 'ok' : 'bad');
 }
 
 /* ------------------------------------------------------------------ bids */
@@ -740,6 +777,9 @@ function init() {
   }
   const confirm = $('confirmBtn');
   if (confirm) { confirm.addEventListener('click', () => placeBid(amount ? amount.value : 0)); }
+
+  const cancelBtn = $('cancelLot');
+  if (cancelBtn) { cancelBtn.addEventListener('click', cancelSelected); }
 
   listenUser();
   listenAuctions();

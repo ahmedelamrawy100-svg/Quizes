@@ -45,18 +45,73 @@
 </style>
 
 <style>
-  /* ---- the account nav on a phone ---------------------------------------
-     Under 1000px the sidebar turns into one horizontal row. With seven links
-     it was 801px wide inside a 348px scroller, so Inventory, Shop, Settings
-     and Notifications sat off screen at x -113 to -442 with no visible way to
-     reach them. It wraps now, so every link is on screen at 390 and 1280. */
-  @media (max-width: 1000px) {
-    .pt-side { flex-wrap: wrap; overflow-x: visible; row-gap: 8px; }
-    .pt-nav { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
-    .pt-nav a { flex: 1 1 auto; justify-content: center; min-width: 0; }
-    .pt-side-foot { flex: 1 1 100%; display: flex; }
-    .pt-side-foot .pt-nav-link { flex: 1 1 auto; justify-content: center; }
+  /* The account nav on a phone lives in assets/ui/pt-profile.css now: one sticky
+     row that scrolls, instead of three wrapped rows of links before the content. */
+</style>
+<style>
+  /* ---- opening a box ----------------------------------------------------
+     The five shop boxes had no opener: the tile showed the count and nothing
+     on the page could spend it. Each box tile now carries an Open button, and
+     the sheet below prints the tier's odds before it is opened. */
+  .pt-inv-open {
+    margin-top: 6px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(168, 85, 247, 0.55);
+    background: linear-gradient(160deg, var(--pt-violet-2), var(--pt-violet));
+    color: #fff; font-family: var(--pt-font-head); font-size: 11.5px; font-weight: 800;
   }
+  .pt-inv-open:hover { filter: brightness(1.1); }
+  .pt-inv-open:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .pt-box-wrap {
+    position: fixed; inset: 0; z-index: 90; display: flex;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(4, 5, 12, 0.72); backdrop-filter: blur(6px);
+  }
+  .pt-box-wrap[hidden] { display: none; }
+  .pt-box-sheet {
+    position: relative; width: 100%; max-width: 380px; max-height: 90vh; overflow: auto;
+    padding: 22px 20px 18px; border-radius: 20px; text-align: center;
+    background: var(--pt-panel-2); border: 1px solid var(--pt-line);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .pt-box-x {
+    position: absolute; top: 10px; inset-inline-end: 10px; width: 30px; height: 30px;
+    border-radius: 50%; border: 1px solid var(--pt-line); background: transparent;
+    color: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+  }
+  .pt-box-art { width: 96px; height: 96px; object-fit: contain; margin: 6px auto 4px; display: block; }
+  .pt-box-sheet h3 { font-family: var(--pt-font-head); font-size: 17px; font-weight: 900; margin: 6px 0 2px; }
+  .pt-box-note { font-size: 12px; color: var(--pt-muted); font-weight: 700; margin: 0 0 10px; }
+  .pt-box-odds-title { font-size: 11.5px; font-weight: 900; color: var(--pt-muted); margin: 12px 0 6px; letter-spacing: 0.3px; }
+  .pt-box-odds { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+  .pt-box-odds li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.04);
+    font-size: 12px; font-weight: 700;
+  }
+  .pt-box-odds li b { font-variant-numeric: tabular-nums; color: #F5B531; }
+  .pt-box-won { font-family: var(--pt-font-head); font-size: 16px; font-weight: 900; margin: 10px 0 2px; color: #F5B531; }
+  .pt-box-reward { display: block; font-family: var(--pt-font-head); font-size: 15px; font-weight: 900; margin: 2px 0 12px; }
+  .pt-box-go {
+    width: 100%; margin-top: 6px; padding: 12px; border: 0; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(160deg, var(--pt-violet-2), var(--pt-violet)); color: #fff;
+    font-family: var(--pt-font-head); font-size: 14px; font-weight: 900;
+  }
+  .pt-box-go[disabled] { opacity: 0.55; cursor: default; }
+  /* display:grid on the odds list beats the browser's own [hidden] rule, so the
+     list stayed on screen under the reward; these three are hidden explicitly */
+  #boxOdds[hidden], #boxOddsTitle[hidden], #boxResult[hidden] { display: none !important; }
+  .pt-box-go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .pt-inv-toast {
+    /* the page carries a seasonal bar along the bottom, so the line sits above it */
+    position: fixed; inset-inline: 0; bottom: 92px; z-index: 95; margin: 0 auto;
+    width: max-content; max-width: min(92vw, 420px); padding: 11px 18px; border-radius: 12px;
+    background: rgba(12, 10, 24, 0.95); border: 1px solid var(--pt-line); color: #fff;
+    font-family: var(--pt-font-head); font-size: 12.5px; font-weight: 800; text-align: center;
+    opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+  }
+  .pt-inv-toast.is-on { opacity: 1; transform: translateY(0); }
 </style>
 <script src="assets/ui/pt-tabs-url.js" data-tab-selector=".pt-tab" data-tab-attr="data-kind" defer></script>
 </head>
@@ -114,7 +169,7 @@
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { getDatabase, ref, onValue, get, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum } from "./assets/ui/pt-profile.js";
 /* theme catalogue: general + seasonal + retired, so an owned row always
    resolves to a real name and art. A failed import leaves the catalogue empty
@@ -129,6 +184,12 @@ import { cardShopCardById } from "./features/card-shop-cards.js";
 /* themes owned = users_data/<user>/ownedThemes plus a claim made under the old
    purchased_themes key (and any theme that arrived through a trade) */
 import { ownedThemesFor } from "./features/owned-themes.js";
+/* the five shop boxes are opened from here: this module owns the odds, the
+   roll and the writes, and the page only draws the sheet and the result */
+import { BOXES, isBox, openBox, oddsRows, rewardView } from "./features/box-open.js";
+/* Fix Streak is spent here: the streak it restores is credited by the quiz
+   engine, and this is the page a player opens when it breaks. */
+import { fixStreak } from "./features/streak.js";
 
 const cfg = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(cfg);
@@ -283,6 +344,8 @@ function render() {
       '<img class="pt-inv-art" src="' + esc(art) + '" alt="" loading="lazy" onerror="this.src=\'assets/ui/quiz-card-fallback.jpg\'"' + (isCard ? ' style="display:none"' : '') + '>' +
       '<b class="' + (isCard ? 'pt-inv-name' : '') + '">' + esc(nameOf(r.kind, r.id)) + '</b>' +
       (isCard ? '' : '<small>' + (r.kind === 'item' ? PT.t('inv_owned') + ': ' + fmt(r.count) : PT.t('tab_themes')) + '</small>') +
+      (r.kind === 'item' && isBox(r.id) ? '<button class="pt-inv-open" type="button" data-open="' + esc(r.id) + '">' + esc(boxWord('open')) + '</button>' : '') +
+      (r.kind === 'item' && r.id === 'fix_streak' ? '<button class="pt-inv-open" type="button" data-use="fix_streak">' + esc(boxWord('use')) + '</button>' : '') +
       '</div>';
   }).join('') : '<div class="pt-empty"><img src="assets/ui/coin-gold.png" alt=""><span>' +
       esc(q ? (PT.lang === 'en' ? NO_MATCH.en : NO_MATCH.ar) : PT.t('inv_empty')) + '</span></div>';
@@ -301,6 +364,137 @@ if (searchEl) {
   searchEl.addEventListener('input', () => { S.query = searchEl.value || ''; if (S.loaded) render(); });
 }
 
+/* ---------- opening a box ----------
+   features/box-open.js owns the odds, the roll and the writes. This page only
+   draws the sheet: the tier's odds first, then the reward that came out. The
+   count on the tile follows users_data, which onValue keeps live, so it drops
+   by one the moment the box is spent. */
+const BOX_WORDS = {
+  ar: {
+    open: 'افتح', use: 'استخدم', odds: 'احتمالات كل جايزة', go: 'افتح الصندوق', opening: 'جاري الفتح…',
+    won: 'مبروك!', got: 'حصلت على', youHave: 'عندك', close: 'تمام', closeX: 'إغلاق',
+    gone: 'الصندوق ده خلص من مخزونك.', err: 'حصل خطأ والصندوق ما اتفتحش. جرّب تاني.',
+    restored: 'رجّعنا ستريكك: {n} يوم!', noBroken: 'مفيش ستريك مكسور ترجعه.',
+    noItem: 'مفيش عندك إصلاح ستريك!', useErr: 'مش عارفين نستخدمه دلوقتي، جرّب تاني.'
+  },
+  en: {
+    open: 'Open', use: 'Use', odds: 'Odds of each reward', go: 'Open the box', opening: 'Opening…',
+    won: 'Congratulations!', got: 'You got', youHave: 'You have', close: 'OK', closeX: 'Close',
+    gone: 'That box is gone from your inventory.', err: 'Something went wrong and the box was not opened. Try again.',
+    restored: 'Your {n}-day streak is back!', noBroken: 'You have no broken streak to restore.',
+    noItem: 'You do not own a Fix Streak!', useErr: 'Could not use that right now, try again.'
+  }
+};
+const boxWord = (k) => (BOX_WORDS[PT.lang] || BOX_WORDS.ar)[k] || BOX_WORDS.ar[k];
+
+let boxBusy = false;
+let boxFocus = null;
+
+function showSheet(on) {
+  const wrap = $('boxSheet');
+  if (!wrap) return;
+  wrap.hidden = !on;
+  if (on) { boxFocus = document.activeElement; }
+  else if (boxFocus && boxFocus.focus) { boxFocus.focus(); boxFocus = null; }
+}
+
+function paintBox(id) {
+  const box = BOXES[id];
+  if (!box) return;
+  const inv = (S.user && S.user.inventory) || {};
+  $('boxArt').src = box.art;
+  $('boxTitle').textContent = PT.lang === 'en' ? box.en : box.ar;
+  $('boxSub').textContent = boxWord('youHave') + ': ' + fmt(Number(inv[id]) || 0);
+  $('boxOddsTitle').textContent = boxWord('odds');
+  $('boxOdds').innerHTML = oddsRows(id, PT.lang).map(row =>
+    '<li><span>' + esc(PT.lang === 'en' ? row.en : row.ar) + '</span><b>' +
+    (Math.round(row.pct * 10) / 10) + '%</b></li>').join('');
+  $('boxOddsTitle').hidden = false;
+  $('boxOdds').hidden = false;
+  $('boxResult').hidden = true;
+  const go = $('boxGo');
+  go.disabled = false;
+  go.textContent = boxWord('go');
+  go.onclick = () => runOpen(id);
+}
+
+function openBoxSheet(id) {
+  if (!BOXES[id]) return;
+  paintBox(id);
+  showSheet(true);
+  $('boxGo').focus();
+}
+
+async function runOpen(id) {
+  if (boxBusy) return;
+  boxBusy = true;
+  const go = $('boxGo');
+  go.disabled = true;
+  go.textContent = boxWord('opening');
+  const res = await openBox({ db, ref, get, runTransaction }, me, id);
+  boxBusy = false;
+  if (!res.ok) {
+    /* nothing was paid, so say so and leave the sheet open on the odds */
+    $('boxSub').textContent = res.reason === 'no-box' ? boxWord('gone') : boxWord('err');
+    go.disabled = false;
+    go.textContent = boxWord('go');
+    go.onclick = () => runOpen(id);
+    return;
+  }
+  const view = rewardView(id, res.reward);
+  $('boxSub').textContent = boxWord('youHave') + ': ' + fmt(Number(((S.user || {}).inventory || {})[id]) || 0);
+  $('boxArt').src = view.art;
+  $('boxResultTitle').textContent = boxWord('won');
+  $('boxResultSub').textContent = boxWord('got');
+  $('boxResultName').textContent = PT.lang === 'en' ? view.en : view.ar;
+  $('boxOddsTitle').hidden = true;
+  $('boxOdds').hidden = true;
+  $('boxResult').hidden = false;
+  go.disabled = false;
+  go.textContent = boxWord('close');
+  go.onclick = () => showSheet(false);
+}
+
+/* a short line at the bottom of the page, for an action that happens straight on
+   the grid. The box sheet reports inside itself; this is for Fix Streak. */
+function invToast(msg) {
+  let el = $('invToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'invToast';
+    el.className = 'pt-inv-toast';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('is-on');
+  clearTimeout(invToast.timer);
+  invToast.timer = setTimeout(() => el.classList.remove('is-on'), 3600);
+}
+
+async function useFixStreak() {
+  const res = await fixStreak({ db, ref, get, update, runTransaction }, me);
+  if (res && res.ok) return invToast(boxWord('restored').replace('{n}', res.restored));
+  if (res && res.reason === 'no-broken-streak') return invToast(boxWord('noBroken'));
+  if (res && res.reason === 'no-item') return invToast(boxWord('noItem'));
+  invToast(boxWord('useErr'));
+}
+
+$('invGrid').addEventListener('click', (ev) => {
+  const open = ev.target.closest('[data-open]');
+  if (open) return openBoxSheet(open.getAttribute('data-open'));
+  const use = ev.target.closest('[data-use]');
+  if (use && use.getAttribute('data-use') === 'fix_streak') {
+    use.disabled = true;
+    useFixStreak().finally(() => { use.disabled = false; });
+  }
+});
+$('boxClose').addEventListener('click', () => showSheet(false));
+$('boxSheet').addEventListener('click', (ev) => { if (ev.target.id === 'boxSheet') showSheet(false); });
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !$('boxSheet').hidden) showSheet(false);
+});
+
 PT.wire();
 paintSearch();
 document.addEventListener('pt:lang', () => { paintSearch(); if (S.loaded) render(); });
@@ -314,6 +508,22 @@ ownedThemesFor(db, ref, get, me).then(themes => {
   if (S.loaded) render();
 }).catch(() => {});
 </script>
+<div class="pt-box-wrap" id="boxSheet" role="dialog" aria-modal="true" aria-labelledby="boxTitle" hidden>
+  <div class="pt-box-sheet">
+    <button class="pt-box-x" type="button" id="boxClose" aria-label="إغلاق">×</button>
+    <img id="boxArt" class="pt-box-art" src="assets/ui/coin-gold.png" alt="">
+    <h3 id="boxTitle"></h3>
+    <p id="boxSub" class="pt-box-note"></p>
+    <p id="boxOddsTitle" class="pt-box-odds-title"></p>
+    <ul id="boxOdds" class="pt-box-odds"></ul>
+    <div id="boxResult" hidden>
+      <p id="boxResultTitle" class="pt-box-won"></p>
+      <p id="boxResultSub" class="pt-box-note"></p>
+      <b id="boxResultName" class="pt-box-reward"></b>
+    </div>
+    <button id="boxGo" class="pt-box-go" type="button"></button>
+  </div>
+</div>
 <script src="pwa-manager.js" defer></script>
   <script src="assets/ui/pt-gems.js" defer></script>
 

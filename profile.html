@@ -31,18 +31,8 @@
   <script src="assets/ui/pt-sfx.js" defer></script>
 
 <style>
-  /* ---- the account nav on a phone ---------------------------------------
-     Under 1000px the sidebar turns into one horizontal row. With seven links
-     it was 801px wide inside a 348px scroller, so Inventory, Shop, Settings
-     and Notifications sat off screen at x -113 to -442 with no visible way to
-     reach them. It wraps now, so every link is on screen at 390 and 1280. */
-  @media (max-width: 1000px) {
-    .pt-side { flex-wrap: wrap; overflow-x: visible; row-gap: 8px; }
-    .pt-nav { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
-    .pt-nav a { flex: 1 1 auto; justify-content: center; min-width: 0; }
-    .pt-side-foot { flex: 1 1 100%; display: flex; }
-    .pt-side-foot .pt-nav-link { flex: 1 1 auto; justify-content: center; }
-  }
+  /* The account nav on a phone lives in assets/ui/pt-profile.css now: one sticky
+     row that scrolls, instead of three wrapped rows of links before the content. */
 </style>
 <style>
   /* The page paints before the account arrives, and what it painted was the
@@ -195,6 +185,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum, rankTitle, relTime, titleName, rankOf, rankFrameSrc } from "./assets/ui/pt-profile.js";
+import { achievementStats, wornBadges } from "./assets/ui/pt-achievement-stats.js";
 import { rankFrameSVG, rankFrameHTML } from "./assets/ui/pt-rank-frame.js";
 import "./assets/ui/pt-founder.js"; // إطار اللاعبين الأوائل
 import { planFriendAction, resolveFriendAction } from "./assets/ui/users-directory.friend.js";
@@ -216,7 +207,7 @@ const qUser = (new URLSearchParams(location.search).get('user') || '').trim().to
 const target = qUser && qUser !== me ? qUser : me;
 const isMe = target === me;
 
-const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: null, roles: {}, pics: {}, friend: false, pendingIn: false, pendingOut: false, viewer: {} };
+const S = { user: {}, scores: {}, scoresLoaded: false, friends: {}, verified: false, boxes: 0, loaded: false, role: null, roles: {}, pics: {}, friend: false, pendingIn: false, pendingOut: false, viewer: {} };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -239,7 +230,9 @@ function computeStats() {
   return {
     points, done, perfect,
     accuracy: totalQ ? Math.round((correct / totalQ) * 100) : 0,
-    streak: Number(S.user.streak || 0)
+    /* the best streak the account ever reached, not today's: one missed day
+       drops the current one to 1 and must not rewrite the best downward */
+    streak: S.user.bestStreak != null ? Number(S.user.bestStreak) || 0 : Number(S.user.streak || 0)
   };
 }
 
@@ -329,7 +322,11 @@ function render() {
     : (fmt(L.xpInLevel) + ' / ' + fmt(L.xpForNext) + ' XP (' + Math.round(L.pct) + '%)');
   $('xpFill').style.width = L.pct + '%';
 
-  $('mCoins').textContent = shortNum(u.coins);
+  /* another player's wallet is not printed here: the coin line belongs to the
+     owner of the profile and to the staff panels, never to a visitor */
+  const coinsCell = $('mCoins') ? $('mCoins').parentNode : null;
+  if (coinsCell) coinsCell.hidden = !isMe;
+  $('mCoins').textContent = isMe ? shortNum(u.coins) : '';
   $('mPoints').textContent = shortNum(st.points);
   $('mLevel').textContent = L.level;
 
@@ -338,16 +335,16 @@ function render() {
   $('stDone').textContent = fmt(st.done);
   $('stAcc').textContent = st.accuracy + '%';
 
-  /* favourite badges: unlocked achievements, first five */
+  /* favourite badges: unlocked AND still true. A badge the account no longer
+     qualifies for is not worn (an unlocked id is kept forever on the record, so
+     the stored map alone would print it here for good). The numbers come from
+     the same calculation achievements.html prints; a source this page does not
+     load leaves its badge alone rather than taking it away on a guess. */
   const unlocked = u.achievements || {};
-  const isOn = id => unlocked[id] === true || unlocked[id] === 1 || (unlocked[id] && unlocked[id].unlocked === true);
-  const seen = new Set();
-  const got = [];
-  ACH.filter(a => isOn(a.id)).forEach(a => {
-    if (got.length >= 5 || seen.has(a.stat)) return;
-    seen.add(a.stat);
-    got.push(a);
-  });
+  const badgeStats = S.scoresLoaded
+    ? achievementStats({ user: u, scores: S.scores, friends: S.friends, boxes: S.boxes })
+    : null;
+  const got = badgeStats ? wornBadges(ACH, unlocked, badgeStats, 5) : [];
   $('badgeRow').innerHTML = got.length
     ? got.map(a => '<div class="pt-badge"><img src="assets/ui/pt-medal-unlocked.png" alt=""><span>' + esc(PT.lang === 'en' ? a.en : a.ar) + '</span></div>').join('')
     : '<div class="pt-empty" style="grid-column:1/-1"><img src="assets/ui/pt-medal-locked.png" alt=""><span>' + PT.t('no_events') + '</span></div>';
@@ -643,6 +640,7 @@ const safe = p => p.catch(() => null);
 
   const sc = await safe(get(ref(db, 'scores/' + target)));
   S.scores = sc ? (sc.val() || {}) : {};
+  S.scoresLoaded = true;
   onValue(ref(db, 'users_data/' + target), snap => {
     S.user = snap.val() || {};
     S.loaded = true;

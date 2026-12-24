@@ -163,11 +163,14 @@ self.addEventListener('fetch', event => {
     return;
   }
   
-  // JS / CSS (Network First) — a deploy must show up on the very next load.
-  // Stale-while-revalidate used to serve the previous build once after every push,
-  // which is exactly what made a shipped change look like it never landed.
+  // JS / CSS / data JSON (Network First) — a deploy must show up on the very
+  // next load. Stale-while-revalidate used to serve the previous build once
+  // after every push, which is exactly what made a shipped change look like it
+  // never landed; and a .json answered cache-first kept serving the previous
+  // build's quiz counts (assets/quiz-counts.json) to every returning player.
   if (url.pathname.endsWith('.js') ||
       url.pathname.endsWith('.css') ||
+      url.pathname.endsWith('.json') ||
       url.hostname.includes('fonts.googleapis') ||
       url.hostname.includes('fonts.gstatic') ||
       url.hostname.includes('cdn.jsdelivr') ||

@@ -90,6 +90,16 @@ const GENERIC_QUESTIONS = [
    the fallback both ways, so a half-filled question never renders blank. */
 function langIsEn() { return !!(window.PTLang && window.PTLang.current() === 'en'); }
 
+/* what the round shows in the question slot: the film question for everyone who
+   knows the film, and the impostor's own brief for the impostor */
+function questionLineFor(question) {
+    if (myRole === 'imposter') {
+        return T('إيه أقرب حاجة للفيلم من كلام الباقي؟ جاوب في الشات.',
+                 'What can you work out about the film from what the others said? Answer in the chat.');
+    }
+    return qText(question);
+}
+
 function qText(question) {
     if (!question) return '';
     const ar = question.q_ar || question.q || '';
@@ -434,7 +444,7 @@ document.addEventListener('pt-lang-change', () => {
         else if (st === 'qna' && roomData.currentQuestion) {
             /* the question and its answer buttons move with the same click */
             const qEl = document.getElementById('questionText');
-            if (qEl) qEl.textContent = qText(roomData.currentQuestion);
+            if (qEl) qEl.textContent = questionLineFor(roomData.currentQuestion);
             renderQuestionOptions(roomData.currentQuestion);
             const badge = document.getElementById('roundBadge');
             if (badge) badge.textContent = T(`الجولة ${currentRound} / 3`, `Round ${currentRound} / 3`);
@@ -489,7 +499,7 @@ function showQNAScreen(data) {
         document.getElementById('roundBadge').textContent = T(`الجولة ${currentRound} / 3`, `Round ${currentRound} / 3`);
         document.getElementById('nextRoundBtn').style.display = 'none';
         if (question) {
-            document.getElementById('questionText').textContent = qText(question);
+            document.getElementById('questionText').textContent = questionLineFor(question);
             renderQuestionOptions(question);
         }
     }
@@ -517,7 +527,20 @@ function showQNAScreen(data) {
     const nextBtn = document.getElementById('nextRoundBtn');
     if (me === data.host) {
         nextBtn.style.display = 'inline-block';
-        nextBtn.textContent = (currentRound >= 3) ? T('انتقل للتصويت', 'Go to the vote') : T('الجولة التالية', 'Next round');
+        /* The label lives in its own span. Writing textContent on the button threw the
+           icon and the bilingual span away, so this one button kept the language it was
+           first drawn in while the rest of the room followed the switch — the Arabic
+           room with a single "Next round" on it. */
+        const ar = (currentRound >= 3) ? 'انتقل للتصويت' : 'الجولة التالية';
+        const en = (currentRound >= 3) ? 'Go to the vote' : 'Next round';
+        const labelEl = document.getElementById('nextRoundLabel');
+        if (labelEl) {
+            labelEl.setAttribute('data-ar', ar);
+            labelEl.setAttribute('data-en', en);
+            labelEl.textContent = langIsEn() ? en : ar;
+        } else {
+            nextBtn.textContent = langIsEn() ? en : ar;
+        }
     } else {
         nextBtn.style.display = 'none';
     }
@@ -530,9 +553,21 @@ function showQNAScreen(data) {
     }
 }
 
+/* The impostor gets a role-aware view. Showing them the same film-specific
+   question and answer options as the investigators handed them the film: the
+   options name the scenes, the cast and the plot, so the premise died on the
+   first question. They answer in the chat instead, and have to bluff. */
 function renderQuestionOptions(question) {
     const optionsArea = document.getElementById('optionsArea');
     if (!optionsArea) return;
+    if (myRole === 'imposter') {
+        optionsArea.innerHTML = `
+            <div class="imposter-ask">
+                <b>${T('دورك كجاسوس', 'Your impostor turn')}</b>
+                <span>${T('مش شفت الفيلم، فمفيش سؤال ليك. جاوب في الشات من غير ما تفضح نفسك، وحاول تفهم الفيلم من كلام المحققين.', "You have not seen the movie, so there is no question for you. Answer in the chat without giving yourself away, and work the film out from what the investigators say.")}</span>
+            </div>`;
+        return;
+    }
     const options = qOptions(question);
     if (question.type === 'options' && options.length > 0) {
         optionsArea.innerHTML = '';
@@ -636,22 +671,39 @@ const botAccusedTargets = new Set();
 
 function resetBotMemory() { usedBotLines.clear(); botAccusedTargets.clear(); }
 
-function fillBotLine(entry, vars) {
-    let s = langIsEn() ? entry.en : entry.ar;
+/* A bot line is stored as a PAIR, not as one language: the host's device used to
+   generate the line in whatever language it was showing and write that single
+   string into the room, so a bot spoke English inside an Arabic room. Both sides
+   travel, and the reader picks its own. */
+function fillBotPair(entry, vars) {
     const v = vars || {};
-    Object.keys(v).forEach(k => { s = s.split('{' + k + '}').join(v[k]); });
-    return s;
+    const sub = (s) => {
+        let out = String(s || '');
+        Object.keys(v).forEach(k => { out = out.split('{' + k + '}').join(v[k]); });
+        return out;
+    };
+    return { ar: sub(entry.ar), en: sub(entry.en) };
+}
+
+function fillBotLine(entry, vars) {
+    const pair = fillBotPair(entry, vars);
+    return langIsEn() ? pair.en : pair.ar;
 }
 
 /* draw a line nobody in this game has used yet; only repeat once a pool runs dry */
-function pickBotLine(key, vars) {
+function pickBotPair(key, vars) {
     const pool = BOT_LINES[key] || [];
-    if (!pool.length) return '';
+    if (!pool.length) return { ar: '', en: '' };
     const free = [];
     for (let i = 0; i < pool.length; i++) if (!usedBotLines.has(key + ':' + i)) free.push(i);
     const idx = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * pool.length);
     usedBotLines.add(key + ':' + idx);
-    return fillBotLine(pool[idx], vars);
+    return fillBotPair(pool[idx], vars);
+}
+
+function pickBotLine(key, vars) {
+    const pair = pickBotPair(key, vars);
+    return langIsEn() ? pair.en : pair.ar;
 }
 
 /* accuse a different player each time, so the same name does not come up every round */
@@ -673,22 +725,34 @@ function pickBotOptionIndex(count, avoidIndex) {
 }
 
 function getBotAnswer(question, movie, isImposter, botUid, players) {
-    const options = qOptions(question);
+    const optsAr = Array.isArray(question && question.options_ar) ? question.options_ar
+        : (Array.isArray(question && question.options) ? question.options : []);
+    const optsEn = (Array.isArray(question && question.options_en) && question.options_en.length) ? question.options_en : optsAr;
+    const count = Math.max(optsAr.length, optsEn.length);
     const movieTitle = (movie && movie.title) || '';
     const correct = (question && typeof question.answer === 'number') ? question.answer : -1;
+    const pairOf = (p) => (p && typeof p === 'object') ? p : { ar: String(p || ''), en: String(p || '') };
+    const add = (a, b) => ({ ar: a.ar + b.ar, en: a.en + b.en });
 
     /* an options question is answered with an option by everyone. Answering it
        with "مش متأكد" was the exact tell: only the impostor did that. */
-    if (question && question.type === 'options' && options.length > 1) {
+    if (question && question.type === 'options' && count > 1) {
         let idx;
         if (isImposter) {
-            idx = Math.floor(Math.random() * options.length); // بيخمن، مش عارف الفيلم
+            idx = Math.floor(Math.random() * count); // بيخمن، مش عارف الفيلم
         } else {
-            idx = (correct >= 0 && Math.random() < 0.7) ? correct : pickBotOptionIndex(options.length, correct);
+            idx = (correct >= 0 && Math.random() < 0.7) ? correct : pickBotOptionIndex(count, correct);
         }
-        const pick = options[idx];
-        const text = Math.random() < 0.45 ? pickBotLine('optionLead', { opt: pick }) : pick;
-        return { text, isCorrect: idx === correct };
+        const pick = { ar: optsAr[idx] || optsEn[idx] || '', en: optsEn[idx] || optsAr[idx] || '' };
+        if (Math.random() < 0.45) {
+            const lead = pickBotPair('optionLead', {});
+            return {
+                ar: lead.ar.split('{opt}').join(pick.ar),
+                en: lead.en.split('{opt}').join(pick.en),
+                isCorrect: idx === correct
+            };
+        }
+        return { ar: pick.ar, en: pick.en, isCorrect: idx === correct };
     }
 
     /* a text question: an opinion, sometimes with a suspicion attached. Both
@@ -696,18 +760,19 @@ function getBotAnswer(question, movie, isImposter, botUid, players) {
     const targetName = pickAccuseTarget(botUid, players);
     const roll = Math.random();
     const withAccuse = (line) => {
-        if (!targetName) return line;
-        return line + '. ' + pickBotLine('accuse', { name: targetName });
+        const p = pairOf(line);
+        if (!targetName) return p;
+        return add(p, { ar: '. ' + pickBotPair('accuse', { name: targetName }).ar, en: '. ' + pickBotPair('accuse', { name: targetName }).en });
     };
     if (isImposter) {
-        if (roll < 0.45) return { text: pickBotLine('vague'), isCorrect: false };
-        if (roll < 0.75) return { text: withAccuse(pickBotLine('vague')), isCorrect: false };
-        return { text: withAccuse(pickBotLine('bluff')), isCorrect: false };
+        if (roll < 0.45) return pairOf(pickBotPair('vague'));
+        if (roll < 0.75) return withAccuse(pickBotPair('vague'));
+        return withAccuse(pickBotPair('bluff'));
     }
-    if (roll < 0.45) return { text: pickBotLine('confident', { movie: movieTitle }), isCorrect: false };
-    if (roll < 0.7) return { text: withAccuse(pickBotLine('confident', { movie: movieTitle })), isCorrect: false };
-    if (roll < 0.85) return { text: pickBotLine('vague'), isCorrect: false };
-    return { text: withAccuse(pickBotLine('vague')), isCorrect: false };
+    if (roll < 0.45) return pairOf(pickBotPair('confident', { movie: movieTitle }));
+    if (roll < 0.7) return withAccuse(pickBotPair('confident', { movie: movieTitle }));
+    if (roll < 0.85) return pairOf(pickBotPair('vague'));
+    return withAccuse(pickBotPair('vague'));
 }
 
 function scheduleBotAnswers(data, round) {
@@ -727,8 +792,11 @@ function scheduleBotAnswers(data, round) {
             const ans = getBotAnswer(question, movie, isBotImposter, botUid, players);
             
             try {
-                await push(ref(db, `imposter_rooms/${roomCode}/answers`), { uid: botUid, round, text: ans.text, isCorrect: !!ans.isCorrect, time: Date.now() });
-                await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: botUid, round, text: ans.text, time: Date.now() });
+                /* text stays the generating device's language for older clients; ar/en
+                   are what every current client renders, each in its own language */
+                const text = langIsEn() ? (ans.en || ans.ar) : (ans.ar || ans.en);
+                await push(ref(db, `imposter_rooms/${roomCode}/answers`), { uid: botUid, round, text, ar: ans.ar || '', en: ans.en || '', isCorrect: !!ans.isCorrect, time: Date.now() });
+                await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: botUid, round, text, ar: ans.ar || '', en: ans.en || '', time: Date.now() });
             } catch (e) { console.warn(e); }
             delete botAnswerTimers[botUid];
         }, delay);
@@ -769,6 +837,13 @@ window._nextImposterRound = async function(auto = false) {
     });
 };
 
+/* a chat row may carry one language (a human typed it) or both (a bot line) */
+function chatText(m) {
+    if (!m) return '';
+    if (m.ar || m.en) return langIsEn() ? (m.en || m.ar) : (m.ar || m.en);
+    return m.text || '';
+}
+
 function renderLobbyChat(msgs, players) {
     const log = document.getElementById('lobbyChatBox');
     if (!log) return;
@@ -783,7 +858,7 @@ function renderLobbyChat(msgs, players) {
             <img class="lobby-msg-ava" src="${esc(seatAvatar(m.uid))}" alt=""${(players[m.uid] && players[m.uid].name) ? ' data-ptav-photo="' + esc(players[m.uid].name) + '"' : ''}>
             <div class="lobby-msg-body">
                 <span class="lobby-msg-name">${isMe(m) ? T('أنت', 'You') : esc(name)}</span>
-                <span class="lobby-msg-text">${esc(m.text)}</span>
+                <span class="lobby-msg-text">${esc(chatText(m))}</span>
             </div>
         </div>`;
     }).join('');
@@ -821,7 +896,7 @@ function initImposterChat(code) {
             /* my own answer gets a name too — a bare line with no author read as
                a system message and nobody could tell who said it */
             const senderName = esc(nameOf(m.uid)) + (isMine ? T(' (أنت)', ' (you)') : '');
-            return `<div class="chat-msg ${isMine ? 'me' : 'them'}"><div style="font-size:10px;opacity:0.7;margin-bottom:2px;">${senderName}</div>${esc(m.text)}</div>`;
+            return `<div class="chat-msg ${isMine ? 'me' : 'them'}"><div style="font-size:10px;opacity:0.7;margin-bottom:2px;">${senderName}</div>${esc(chatText(m))}</div>`;
         }).join('');
         box.scrollTop = box.scrollHeight;
     });

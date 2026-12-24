@@ -10,7 +10,7 @@
 import { db, ref, get, set, remove, push, onValue, currentUser, isLoggedIn, showToast, escapeHtml, openModal } from '../firebase-shared.js';
 import { runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 /* الحسم مكان واحد (features/auction-settle.js) — الصفحتين بيستخدموه */
-import { settleAuction, settleDueAuctions } from './auction-settle.js';
+import { settleAuction, sweepAuctions, cancelAuction } from './auction-settle.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // 1. الترجمة (i18n)
@@ -41,6 +41,8 @@ const T = {
         buyBoxTitle: "محتاج بطاقات؟", buyBoxDesc: "اشترِ بطاقة عشوائية بالعملات — الفرص: عادي 45% / نادر 25% / ملحمي 13% / أسطوري 7% / خرافي 4% / إكسوتيك 2.5% / خالد 1.5% / إلهي 0.8% / سري 0.6% / جودلي 0.4% / ترانسندنت 0.2%",
         buyBtn: "اشترِ بطاقة عشوائية (2000 عملة)", boughtCard: "مبروك! كسبت بطاقة",
         buyConfirm: "تشتري بطاقة عشوائية بـ {n} عملة؟",
+        cancelLot: "إلغاء المزاد", cancelConfirm: "تلغي المزاد وترجع بطاقتك لمخزونك؟ لو فيه مزايدة حالية بترجع لصاحبها.",
+        canceledMsg: "اتلغى المزاد، بطاقتك رجعت لمخزونك", cancelFailed: "مش قادر يلغي المزاد دلوقتي، جرّب تاني",
     },
     en: {
         title: "Live Auctions", coins: "Coins", back: "Back",
@@ -65,9 +67,15 @@ const T = {
         buyBoxTitle: "Need cards?", buyBoxDesc: "Buy a random card with coins — Odds: Common 45% / Rare 25% / Epic 13% / Legendary 7% / Mythic 4% / Exotic 2.5% / Immortal 1.5% / Divine 0.8% / Secret 0.6% / Godly 0.4% / Transcendent 0.2%",
         buyBtn: "Buy a Random Card (2000 coins)", boughtCard: "Congrats! You got",
         buyConfirm: "Buy a random card for {n} coins?",
+        cancelLot: "Cancel lot", cancelConfirm: "Cancel this lot and take your card back? A standing bid goes back to its bidder.",
+        canceledMsg: "Lot canceled, your card is back in your inventory", cancelFailed: "Could not cancel the lot right now, try again",
     }
 };
 const t = () => T[lang];
+
+/* السعر بيتقري 10,000,000 مش 10000000: فاصلة الآلاف، نفس اللي غرفة المزاد
+   المباشر بتطبعه، واللي بيتحط في خانة المبلغ هو الرقم نفسه من غير فواصل */
+const coinsText = (n) => Number(n || 0).toLocaleString('en-US');
 
 // ═══════════════════════════════════════════════════════════════════
 // 2. البطاقات والندرة — من الوحدة المشتركة features/cards-data.js (98 بطاقة)
@@ -124,8 +132,9 @@ function startListeners() {
     onValue(ref(db, 'auctions'), (snap) => {
         auctionsState = snap.val() || {};
         render();
-        /* أي مزاد وقته خلص بيتحسم هنا، مش بس اللي عدادُه مرسوم على التاب المفتوح */
-        settleDueAuctions(settleAndToast).catch(() => {});
+        /* أي مزاد وقته خلص بيتحسم هنا، مش بس اللي عدادُه مرسوم على التاب المفتوح،
+           والمزادات المحسومة القديمة بتتشال عشان الـ node ميكبرش */
+        sweepAuctions(settleAndToast).catch(() => {});
     });
 
     onValue(ref(db, `users_data/${currentUser}/cards`), (snap) => {
@@ -155,7 +164,10 @@ function startCountdown() {
                 el.textContent = ' ' + t().ended;
                 el.classList.add('expired');
                 // حسم المزاد تلقائياً (أول شخص يشوفه يحسمه — الـ Transaction بيمنع التكرار)
-                if (auction && auction.status === 'active') settleAndToast(id);
+                if (auction && auction.status === 'active' && !settlingNow.has(id)) {
+                    settlingNow.add(id);
+                    settleAndToast(id).finally(() => settlingNow.delete(id));
+                }
             } else {
                 const mins = Math.floor(remaining / 60000);
                 const secs = Math.floor((remaining % 60000) / 1000);
@@ -237,11 +249,12 @@ function renderAuctions() {
             ${cardMedia(card)}
             <div class="auction-info">
                 <div class="seller-line"> ${t().seller}: <b>${escapeHtml(a.sellerName || a.seller)}</b></div>
-                <div class="price-line"> ${t().currentPrice}: <b class="price">${price}</b></div>
+                <div class="price-line"> ${t().currentPrice}: <b class="price">${coinsText(price)}</b></div>
                 <div class="bidder-line"> ${t().topBidder}: <b>${a.topBidderName ? escapeHtml(a.topBidderName) : `<span class="dim">${t().noBids}</span>`}</b></div>
                 <div class="countdown ${remainingClass(a)}" data-ends="${a.endsAt}" data-id="${id}"> ${t().timeLeft}...</div>
                 ${isMine
-                    ? `<button class="btn-mine" disabled> ${t().myAuction}</button>`
+                    ? `<button class="btn-mine" disabled> ${t().myAuction}</button>
+                       <button class="btn-cancel" onclick="window._cancelLot('${id}')">${t().cancelLot}</button>`
                     : `<button class="btn-bid" onclick="window._openBidModal('${id}')"> ${t().placeBid}</button>`}
             </div>
         </div>`;
@@ -265,7 +278,7 @@ function escrowBanner() {
         const title = card ? cardName(card) : a.cardId;
         return `<div class="escrow-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid rgba(255,255,255,0.08); font-size:13px;">
             <span class="escrow-name" style="font-weight:800;">${escapeHtml(title)}</span>
-            <span class="escrow-price" style="color:#ffd700;">${Number(a.currentPrice) || Number(a.startPrice) || 0}</span>
+            <span class="escrow-price" style="color:#ffd700;">${coinsText(Number(a.currentPrice) || Number(a.startPrice) || 0)}</span>
             <span class="countdown" data-ends="${a.endsAt}" data-id="${id}">${t().timeLeft}...</span>
         </div>`;
     }).join('');
@@ -401,7 +414,7 @@ window._openBidModal = (auctionId) => {
     const price = a.currentPrice || a.startPrice;
     openModal(t().placeBid + ' — ' + cardName(cardById(a.cardId) || {}), `
         <div style="display:flex; flex-direction:column; gap:12px;">
-            <div style="color:#aaa; font-size:14px;"> ${t().currentPrice}: <b style="color:var(--gold)">${price}</b></div>
+            <div style="color:#aaa; font-size:14px;"> ${t().currentPrice}: <b style="color:var(--gold)">${coinsText(price)}</b></div>
             <input type="number" id="bidAmountInput" value="${price + 10}" min="${price + 1}" style="padding:12px; border-radius:8px; border:1px solid #555; background:#000; color:#fff; font-family:Cairo; font-size:16px;">
             <button class="btn-bid" style="width:100%; margin-top:10px;" onclick="window._placeBid('${auctionId}')"> ${t().confirm}</button>
         </div>
@@ -461,6 +474,22 @@ window._placeBid = async (auctionId) => {
     showToast('' + t().bidPlaced, 'success');
 };
 
+/* ═══════════════════════════════════════════════════════════════════
+   سحب المزاد: البائع بياخد بطاقته المحجوزة تاني قبل ما الوقت يخلص
+   ═══════════════════════════════════════════════════════════════════ */
+window._cancelLot = async (auctionId) => {
+    const a = auctionsState[auctionId];
+    if (!a || a.status !== 'active') return;
+    if (a.seller !== currentUser) return;
+    const ask = String(t().cancelConfirm || '');
+    const sure = (typeof window.ptConfirm === 'function')
+        ? await window.ptConfirm(ask, { lang })
+        : window.confirm(ask);
+    if (!sure) return;
+    const done = await cancelAuction(auctionId).catch(() => null);
+    showToast('' + (done ? t().canceledMsg : t().cancelFailed), done ? 'success' : 'error');
+};
+
 // ═══════════════════════════════════════════════════════════════════
 // 11. شراء بطاقة عشوائية بالعملات (لو مخزونك فضى)
 // ═══════════════════════════════════════════════════════════════════
@@ -499,14 +528,18 @@ window._buyRandomCard = async () => {
 // ═══════════════════════════════════════════════════════════════════
 // 12. الحسم التلقائي عند انتهاء الوقت
 // ═══════════════════════════════════════════════════════════════════
-async function settleAndToast(auctionId) {
-    const a = await settleAuction(auctionId).catch(() => null);
+const settlingNow = new Set();
+/* الحسم بيرجع البطاقة بس لما التحويل يتم فعلاً. لو رجع null يبقى الدفعة ما
+   كملتش — البطاقة والعملات لسه في سجل المزاد اللي اتعلّم بـ payoutError،
+   فمفيش توست بيقول "كسبت" أو "اتبيعت" على حاجة مجهولة. */
+async function settleAndToast(auctionId, settledRecord) {
+    const a = settledRecord || await settleAuction(auctionId).catch(() => null);
     if (!a) return null;
     const card = cardById(a.cardId);
     const title = card ? cardName(card) : a.cardId;
     if (a.topBidder) {
         if (a.topBidder === currentUser) showToast(` ${t().youWon} (${title})`, 'success');
-        if (a.seller === currentUser) showToast(` ${t().soldMsg} ${a.currentPrice} ${t().toYourBalance} (${title})`, 'success');
+        if (a.seller === currentUser) showToast(` ${t().soldMsg} ${coinsText(a.currentPrice)} ${t().toYourBalance} (${title})`, 'success');
     } else if (a.seller === currentUser) {
         showToast('' + t().returnedMsg + ` (${title})`, 'info');
     }

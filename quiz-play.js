@@ -58,9 +58,11 @@
     /* ---- 1. one dot per question, driven by the real #progress width ----
        the count comes from the page (window.ptQuestionTotal, set by
        quiz.html's loadQuestion) so a 16-question quiz shows 16 steps, not a
-       fixed ten */
+       fixed ten. The strip exists only while a quiz is running: before it
+       starts and after it ends there is no question to point at. */
     var dots = el('ol', 'pt-play-dots');
     dots.setAttribute('aria-hidden', 'true');
+    dots.hidden = true;
     var dotTotal = -1;
     var buildDots = function (total) {
       dots.innerHTML = '';
@@ -74,8 +76,14 @@
       track.parentElement.insertBefore(dots, track.nextSibling);
       var syncDots = function () {
         var total = parseInt(window.ptQuestionTotal, 10) || 0;
+        var running = total > 0 && !window.ptQuizFinished;
+        if (!running) {
+          if (dotTotal !== 0) { buildDots(0); }
+          dots.hidden = true;
+          return;
+        }
+        dots.hidden = false;
         if (total !== dotTotal) { buildDots(total); }
-        if (!dotTotal) { return; }
         var pct = parseFloat(progress.style.width) || 0;
         var now = Math.max(0, Math.min(dotTotal - 1, Math.round((pct / 100) * dotTotal)));
         var kids = dots.children;
@@ -280,12 +288,35 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount);
-  } else {
-    mount();
+  /* the play chrome belongs to a running quiz: it is built when one starts and
+     put away when one ends, so the skip/hint bar, the coin chip and the dots are
+     never on screen before the first question or after the last one */
+  function quizRunning() {
+    return (parseInt(window.ptQuestionTotal, 10) || 0) > 0 && !window.ptQuizFinished;
   }
-  /* quiz-core builds the play screen after the first question loads */
-  setTimeout(mount, 1500);
-  setTimeout(mount, 4000);
+
+  function setChrome(visible) {
+    var bar = document.getElementById('ptPlayBar');
+    if (bar) { bar.hidden = !visible; }
+    var dots = document.querySelector('.pt-play-dots');
+    if (dots) { dots.hidden = !visible; }
+    /* pause/exit/mute belong to a running quiz too; the results screen keeps
+       the page's own back button */
+    var ctrls = document.getElementById('ptPlayCtrls');
+    if (ctrls) { ctrls.hidden = !visible; }
+  }
+
+  document.addEventListener('pt-quiz-start', function () {
+    mount();
+    setChrome(true);
+  });
+  document.addEventListener('pt-quiz-end', function () {
+    setChrome(false);
+  });
+
+  if (quizRunning()) {
+    mount();
+  } else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { if (quizRunning()) { mount(); } });
+  }
 })();

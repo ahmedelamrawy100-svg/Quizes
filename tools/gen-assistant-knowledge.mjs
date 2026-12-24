@@ -277,20 +277,29 @@ table(['Name', 'What it is', 'Where you get it', 'Where you spend it'], [
 ]);
 push('');
 
+/* every menu label in the document is the Arabic one; the site carries an
+   English label for each of them in the same markup, so an English answer can
+   name the same group or page in English instead of pasting Arabic into it */
+const LABEL_EN = new Map();
+for (const m of read('index.html').matchAll(/data-ar="([^"]+)"[^>]*data-en="([^"]+)"/g)) LABEL_EN.set(m[1], m[2]);
+const toEn = (text) => String(text)
+  .split(' ← ').map((part) => LABEL_EN.get(part.trim()) || part).join(' → ')
+  .replace(/^من /, 'from ').replace(/^مفيش لينك ليه من الموقع$/, 'no link to it from the site');
+
 push('## The ☰ menu on the homepage — this is how players reach everything', '');
-table(['Menu group', 'Entries'], [
-  ['(top, no group)', 'الرئيسية · غرف اللعب · تحدي الزعيم · المكتبة · لوحة الصدارة · المتجر · الإنجازات'],
-  ['ألعاب جماعية', 'كويز تعاوني · لعبة الجاسوس · القنبلة الموقوتة'],
-  ['ساحات ومغامرات', 'حرب التيمات · خريطة الممالك · وضع القصة · المزاد الحي · معركة البطاقات'],
-  ['الكويزات والأدوات', 'اعمل كويزك · قارئ الأفلام · المساعد'],
-  ['الترتيب والمتجر', 'المتصدرين · اللاعبين · الرتب والبادجات · المتجر · السوق · تذاكر الموسم · الشخصيات'],
-  ['المجتمع والحساب', 'بروفايلي · المجتمع · صندوق الرسائل · الإشعارات']
+table(['Menu group (AR)', 'Menu group (EN)', 'Entries (AR)', 'Entries (EN)'], [
+  ['(top, no group)', '(top, no group)', 'الرئيسية · غرف اللعب · تحدي الزعيم · المكتبة · لوحة الصدارة · المتجر · الإنجازات', 'Home · Game Rooms · Boss Challenge · Library · Leaderboard · Shop · Achievements'],
+  ['ألعاب جماعية', 'Party games', 'كويز تعاوني · لعبة الجاسوس · القنبلة الموقوتة', 'Co-op quiz · Impostor · Bomb'],
+  ['ساحات ومغامرات', 'Arenas & adventures', 'حرب التيمات · خريطة الممالك · وضع القصة · المزاد الحي · معركة البطاقات', 'Team war · World map · Story mode · Live auction · Card battle'],
+  ['الكويزات والأدوات', 'Quizzes & tools', 'اعمل كويزك · قارئ الأفلام · المساعد', 'Quiz builder · Movie genie · Assistant'],
+  ['الترتيب والمتجر', 'Progress & shop', 'المتصدرين · اللاعبين · الرتب والبادجات · المتجر · السوق · تذاكر الموسم · الشخصيات', 'Leaderboard · Players · Ranks & badges · Shop · Market · Season pass · Characters'],
+  ['المجتمع والحساب', 'Community & account', 'بروفايلي · المجتمع · صندوق الرسائل · الإشعارات', 'My profile · Community · Inbox · Notifications']
 ]);
 push('The homepage also has its own shortcuts: the world-boss card at the top, the quiz library grid with genre tabs, the daily-quests strip, and the search icon in the top bar.');
 push('');
 
 push('## Pages', '');
-table(['Page (AR / EN)', 'File', 'What it is', 'Account?', 'How to reach it'], PAGES.map((p) => {
+table(['Page (AR / EN)', 'File', 'What it is', 'Account?', 'How to reach it (AR)', 'How to reach it (EN)'], PAGES.map((p) => {
   const menu = menuPath[p.file];
   const fromHome = homeLinks.has(p.file) && p.file !== 'index.html';
   let reach;
@@ -303,7 +312,7 @@ table(['Page (AR / EN)', 'File', 'What it is', 'Account?', 'How to reach it'], P
     const good = src.filter((f) => menuPath[f] || f === 'index.html');
     reach = 'من ' + (good.length ? good : src).slice(0, 2).join(' / ');
   } else reach = 'مفيش لينك ليه من الموقع';
-  return [`${p.ar} / ${p.en}`, p.file, p.what, ACCOUNT_PAGES.has(p.file) ? 'لازم حساب' : 'مفتوح للزوار', reach];
+  return [`${p.ar} / ${p.en}`, p.file, p.what, ACCOUNT_PAGES.has(p.file) ? 'لازم حساب' : 'مفتوح للزوار', reach, toEn(reach)];
 }));
 push('');
 
@@ -374,18 +383,33 @@ push('- لوحة الصدارة / Leaderboard: four tabs — اللاعبين (p
 push('- حرب التيمات / Team war: five categories (رعب، أكشن، غموض، تشويق، مصري). A player joins one category team and can also be in a sub-team (clan), public or by approval. Every quiz point becomes a point for the team, and the season winner gets a legendary frame on their profile.');
 push('');
 
+push('## الأصدقاء والمجتمع (friends and the social pages)', '');
+push('- إضافة صديق / Add a friend: on صفحة اللاعبين (users.html) every player card has an أضف صديق (Add friend) button, and the same button is on the player\'s profile (profile.html?user=NAME). The request goes to that player; the two are friends only after it is accepted.');
+push('- قبول الطلب / Accepting a request: friend requests arrive in صندوق الرسائل (inbox.html) under the طلبات الصداقة (Friend requests) tab, where they can be accepted or rejected. Accepting writes the friendship in both directions.');
+push('- قائمة الأصدقاء / Your friends: the الأصدقاء (Friends) card on profile.html and the الأصدقاء tab in users.html?tab=friends. A friend\'s profile carries إزالة الصديق (Remove friend).');
+push('- الرسائل / Messages: messages.html holds private messages and system alerts; inbox.html gathers friends, admin messages, and the friend, team and owner requests.');
+push('- المجتمع / Community: comments.html — comments, suggestions and quiz requests.');
+push('- الإشعارات / Notifications: notifications.html.');
+push('- شات المملكة / Kingdom chat: inside خريطة الممالك (world-map.html), in the الأصدقاء والتحالف (Friends & alliance) panel, once the player has joined a kingdom.');
+push('- There is no global chat any more: الشات الجماعي / Global chat is closed, so the kingdom chat, the community and private messages are where players talk now.');
+push('');
+
 push('## Things that are NOT available (never send a player here)', '');
-push('- الشات الجماعي (chat.html) is closed: "الشات الجماعي مش متاح دلوقتي".');
-push('- كويزات المجتمع (community-quizzes.html, play-community-quiz.html) are closed: "كويزات المجتمع مش متاحة دلوقتي". A quiz built in اعمل كويزك is saved in the player\'s account but there is no community list to play it from yet.');
+push('- الشات الجماعي / Global chat is closed: "الشات الجماعي مش متاح دلوقتي" — there is no global chat room on the site any more.');
+push('- كويزات المجتمع / Community quizzes are closed: "كويزات المجتمع مش متاحة دلوقتي". A quiz built in اعمل كويزك is saved in the player\'s account but there is no community list to play it from yet.');
 push('- The five pages marked "مفيش لينك ليه من الموقع" above exist but nothing on the site links to them, so do not tell a player to open them.');
 push('- Staff dashboards (owner, admin, manager, partner, developer, tester, backup, promo codes, seasonal manager, season maker, the sound labs, the database bot) are behind رتب and are not for players.');
 push('');
 
 push('## Answering', '');
 push('- Answer only about Boss Rush: its pages, features, rules, rewards and games.');
-push('- When the player asks where something is, name the page and give the way in from the menu exactly as the "How to reach it" column says it.');
+push('- When the player asks where something is, name the page and give the way in exactly as the "How to reach it (AR)" column says it for an Arabic answer, or the "How to reach it (EN)" column for an English one.');
 push('- If a fact is not in this document, say you do not know it instead of guessing, and point at the closest page that does exist.');
 push('- Never invent a price, a reward, a page or a feature.');
+push('- A question about the site itself — its name, a page, a feature, the shop, a reward, a quiz, a game mode, the leaderboard, the player\'s own account or profile — is always about Boss Rush, never an off-topic question.');
+push('- Never say a section or a feature does not exist just because it is not in this document: only the "Things that are NOT available" list above means a page is gone. Anything else you cannot ground, you say you do not know.');
+push('- Answer in the language of the question, not in the language switch the page is set to, and never put one language\'s page name inside a sentence in the other language.');
+push('- Never print a file name, a page path or a URL to the player: name the page by its label only.');
 
 const doc = L.join('\n') + '\n';
 

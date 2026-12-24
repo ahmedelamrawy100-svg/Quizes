@@ -340,6 +340,25 @@
     .tb-teams { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .tb-joinwrap { grid-column: 1 / -1; grid-row: 2; }
   }
+  /* ── phone width ────────────────────────────────────────────────────────
+     The top bar carries the brand, the rail, the coin/gem pills, the level chip
+     and the language switch. Before the account chip paints the row fits a phone,
+     and once it paints it does not: an unwrapped flex row laid the page out 527
+     CSS px wide at a 390 viewport, which is why this page alone rendered zoomed
+     out while every other page measured 390. Wrapping only takes effect when the
+     row is actually too narrow, so wide screens keep one line. Same rule
+     bomb.html and rooms.html carry; the Christmas bar's own width is separate. */
+  .ptb-bar { flex-wrap: wrap; row-gap: 8px; }
+  .tb-shell, .tb-shell > * { min-width: 0; max-width: 100%; }
+  .tb-side { max-width: 100%; }
+  /* the solo entry sits beside the room button and wears the arena's own colour */
+  .ptb-cta.ptb-cta--bot { background: linear-gradient(135deg, #FF3D5E, #B91C3C); }
+  @media (max-width: 620px) {
+    .ptb-bar { padding-inline: 12px; box-sizing: border-box; max-width: 100%; }
+    .ptb-nav { order: 0; width: auto; flex-wrap: wrap; gap: 6px; margin-inline-start: 0; }
+    .ptb-bar-end { margin-inline-start: auto; }
+  }
+
   @media (max-width: 720px) {
     .tb-rail { padding: 8px 12px; }
     .tb-tabs { margin-inline-start: 0; width: 100%; }
@@ -572,7 +591,6 @@
 <main class="ptb-wrap">
 
   <div class="ptb-live-banner" id="liveStrip" style="display:none">
-    <img src="assets/ui/badge-live.png" alt="LIVE">
     <b id="liveRoomsCount">0</b>
     <span id="liveRoomsText" data-ar="غرف مستنية خصم دلوقتي" data-en="rooms waiting for a rival right now">غرف مستنية خصم دلوقتي</span>
   </div>
@@ -603,6 +621,12 @@
       <button class="ptb-cta" type="button" onclick="createTurnRoom()">
         <span data-ar="أنشئ غرفة جديدة" data-en="Create new room">أنشئ غرفة جديدة</span>
         <small>1V1</small>
+      </button>
+      <!-- the mode needed two humans online, so a visitor alone could never play it.
+           The bot takes the second seat in the same room and answers on its own turn. -->
+      <button class="ptb-cta ptb-cta--bot" type="button" id="playBotBtn" onclick="window.startTurnBotBattle()">
+        <span data-ar="العب ضد البوت" data-en="Play vs Bot">العب ضد البوت</span>
+        <small data-ar="لوحدك" data-en="solo">لوحدك</small>
       </button>
       <div class="ptb-or" data-ar="أو" data-en="OR">أو</div>
       <div class="ptb-join">
@@ -697,7 +721,7 @@
         <div class="ptb-crest"><img src="assets/ui/crest-01.jpg" alt=""></div>
         <div class="ptb-side-info">
           <span class="ptb-side-sub" data-ar="اللاعب الأول" data-en="Player one">اللاعب الأول</span>
-          <span class="ptb-side-name" id="p1Name">Player 1</span>
+          <span class="ptb-side-name" id="p1Name" data-ar="لاعب" data-en="Player 1">لاعب</span>
           <span class="ptb-side-score"><span id="p1Score">0</span><small data-ar="نقطة" data-en="pts">نقطة</small></span>
         </div>
       </div>
@@ -708,7 +732,7 @@
         <div class="ptb-crest"><img src="assets/ui/crest-02.jpg" alt=""></div>
         <div class="ptb-side-info">
           <span class="ptb-side-sub" data-ar="اللاعب الثاني" data-en="Player two">اللاعب الثاني</span>
-          <span class="ptb-side-name" id="p2Name">Player 2</span>
+          <span class="ptb-side-name" id="p2Name" data-ar="لاعب" data-en="Player 2">لاعب</span>
           <span class="ptb-side-score"><span id="p2Score">0</span><small data-ar="نقطة" data-en="pts">نقطة</small></span>
         </div>
       </div>
@@ -823,6 +847,68 @@ window.createTurnRoom = async () => {
   listenRoom(code);
 };
 
+// ═══════════ BOT OPPONENT ═══════════
+/* Rooms advertise a rival, and until now this mode needed two humans online at the
+   same moment, so a visitor alone could open a room and never play it. The bot takes
+   the player2 seat in the same room doc and answers on its own turn through the same
+   fields the human path writes, so there is one game loop, not two. */
+const BOT_ACCURACY = 0.7;
+let botMoveFor = -1;
+let botTimer = null;
+const isBotRoom = () => !!(roomData && roomData.bot && roomData.player2 === roomData.bot);
+
+window.startTurnBotBattle = async () => {
+  if (!CU) return ptAlert('سجّل اسمك من الرئيسية الأول');
+  questions = buildQuestionPool();
+  if (questions.length === 0) return ptAlert('مفيش أسئلة متاحة، اتأكد إن questions.js محمّل صح');
+  const L = window.PTLang ? window.PTLang.t.bind(window.PTLang) : (ar) => ar;
+  const botName = L('بوت الساحة الخارق', 'Arena Master Bot');
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  roomCode = code;
+  myRole = 'player1';
+  botMoveFor = -1;
+  await set(ref(db, `turn_rooms/${code}`), {
+    player1: CU,
+    player2: botName,
+    bot: botName,
+    player1Score: 0,
+    player2Score: 0,
+    currentTurn: 'player1',
+    currentQ: 0,
+    questions,
+    status: 'playing',
+    vsBot: true,
+    createdAt: Date.now()
+  });
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('pageHead').style.display = 'none';
+  document.getElementById('liveStrip').style.display = 'none';
+  document.getElementById('gameScreen').style.display = 'block';
+  listenRoom(code);
+};
+
+/* the bot's turn: it thinks for a couple of seconds, then answers */
+function scheduleBotMove() {
+  if (!isBotRoom() || !roomData || roomData.status !== 'playing') return;
+  if (roomData.currentTurn !== 'player2') return;
+  const idx = Number(roomData.currentQ) || 0;
+  if (botMoveFor === idx) return; /* already queued for this question */
+  botMoveFor = idx;
+  if (botTimer) clearTimeout(botTimer);
+  botTimer = setTimeout(async () => {
+    botTimer = null;
+    if (!roomData || roomData.status !== 'playing' || roomData.currentTurn !== 'player2') return;
+    const q = (roomData.questions || [])[Number(roomData.currentQ) || 0];
+    if (!q) return;
+    const correct = Math.random() < BOT_ACCURACY;
+    await update(ref(db, `turn_rooms/${roomCode}`), {
+      player2Score: (Number(roomData.player2Score) || 0) + (correct ? 1 : 0),
+      currentQ: (Number(roomData.currentQ) || 0) + 1,
+      currentTurn: 'player1'
+    });
+  }, 1600 + Math.random() * 2200);
+}
+
 // ═══════════ JOIN ROOM ═══════════
 window._rejoinTurnRoom = (code) => {
   roomCode = code; myRole = 'player1';
@@ -896,6 +982,7 @@ function renderRoom() {
 
   renderProgress(currentQ);
   renderStreak();
+  scheduleBotMove();
   const pauseBtnEl = document.getElementById('pauseBtn');
   if (pauseBtnEl && !paused) pauseBtnEl.textContent = window.PTLang ? window.PTLang.t('إيقاف مؤقت', 'Pause') : 'إيقاف مؤقت';
 
