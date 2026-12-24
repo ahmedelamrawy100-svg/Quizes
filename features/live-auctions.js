@@ -36,6 +36,7 @@ const T = {
         returnedMsg: "مفيش حد زايد، بطاقتك رجعت لمخزونك", invalidCard: "البطاقة دي مش عندك!",
         buyBoxTitle: "محتاج بطاقات؟", buyBoxDesc: "اشترِ بطاقة عشوائية بالعملات — الفرص: عادي 45% / نادر 25% / ملحمي 13% / أسطوري 7% / خرافي 4% / إكسوتيك 2.5% / خالد 1.5% / إلهي 0.8% / سري 0.6% / جودلي 0.4% / ترانسندنت 0.2%",
         buyBtn: "اشترِ بطاقة عشوائية (2000 عملة)", boughtCard: "مبروك! كسبت بطاقة",
+        buyConfirm: "تشتري بطاقة عشوائية بـ {n} عملة؟",
     },
     en: {
         title: "Live Auctions", coins: "Coins", back: "Back",
@@ -57,6 +58,7 @@ const T = {
         returnedMsg: "No bids, your card returned to your inventory", invalidCard: "You don't own this card!",
         buyBoxTitle: "Need cards?", buyBoxDesc: "Buy a random card with coins — Odds: Common 45% / Rare 25% / Epic 13% / Legendary 7% / Mythic 4% / Exotic 2.5% / Immortal 1.5% / Divine 0.8% / Secret 0.6% / Godly 0.4% / Transcendent 0.2%",
         buyBtn: "Buy a Random Card (2000 coins)", boughtCard: "Congrats! You got",
+        buyConfirm: "Buy a random card for {n} coins?",
     }
 };
 const t = () => T[lang];
@@ -406,6 +408,13 @@ window._placeBid = async (auctionId) => {
 const RANDOM_CARD_COST = 2000;
 
 window._buyRandomCard = async () => {
+    // ═══ الخطوة 0: تأكيد قبل أي خصم (نفس أسلوب الخروج من المزاد) ═══
+    const askMsg = String(t().buyConfirm || '').replace('{n}', RANDOM_CARD_COST);
+    const sure = (typeof window.ptConfirm === 'function')
+        ? await window.ptConfirm(askMsg, { lang })
+        : window.confirm(askMsg);
+    if (!sure) return;
+
     // ═══ الخطوة 1: خصم الثمن من الرصيد (Transaction بتتحقق من الكفاية) ═══
     const coinRes = await runTransaction(ref(db, `users_data/${currentUser}/coins`), (curr) => {
         const balance = Number(curr) || 0;
