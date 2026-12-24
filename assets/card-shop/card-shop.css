@@ -1,4 +1,3 @@
-@import url('../ui/pt-card.css');
 /* ==========================================================================
    Boss Rush — متجر البطاقات / Card shop
    Built from reference/card-collection.jpg (Dec 23, 2026).
@@ -374,48 +373,170 @@ a { color: inherit; text-decoration: none; }
 .cs-grid::-webkit-scrollbar { width: 8px; }
 .cs-grid::-webkit-scrollbar-thumb { background: rgba(168, 85, 247, 0.3); border-radius: 8px; }
 
-/* ---------- the card ----------
-   The tile is the card itself plus a price strip attached under it. The card
-   is drawn by the shared component (assets/ui/pt-card.css + pt-card.mjs), the
-   same one the live auction uses, so the object is the same on both pages. */
+/* ---------- the shop item ----------
+   A character, not a trading card: the art IS the tile, and the name, the
+   rarity marker and the stats sit stacked under it in the tile's own panel.
+   No frame artwork, no art window, no nameplate. The frame component
+   (assets/ui/pt-card.css) is not loaded here any more: the auction and the
+   collection still draw cards with it, this page draws characters. */
 .cs-card {
   --rar: var(--cs-rar-rare);
   position: relative;
   display: flex; flex-direction: column;
-  padding: 0; border: 0; background: none;
+  container-type: inline-size;
+  padding: 0;
+  border: 1px solid var(--cs-line);
   border-radius: 14px;
-  transition: transform .18s ease;
+  background: linear-gradient(180deg, var(--cs-card-a), var(--cs-card-b));
+  box-shadow: var(--cs-shadow-card);
+  /* clip, not hidden: a scroll container here would stop the art's fixed ratio
+     from measuring the tile, and the row would collapse onto the text */
+  overflow: clip;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.cs-card:hover { transform: translateY(-3px); }
+.cs-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--rar) 45%, var(--cs-line)); }
 .cs-card[data-rarity="legendary"] { --rar: var(--cs-rar-legendary); }
 .cs-card[data-rarity="epic"]      { --rar: var(--cs-rar-epic); }
 .cs-card[data-rarity="rare"]      { --rar: var(--cs-rar-rare); }
 
-.cs-card .pt-card {
-  width: 100%;
-  position: relative; z-index: 1;
-  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .45));
+/* the rarity shows as a thin light along the tile's top edge */
+.cs-card::before {
+  content: "";
+  position: absolute; inset-inline: 0; inset-block-start: 0; height: 2px;
+  z-index: 3;
+  background: linear-gradient(90deg, transparent, var(--rar), transparent);
+  opacity: .85;
+  pointer-events: none;
 }
 
-/* a card you already own reads as owned on the card face itself */
-.cs-card.is-owned .pt-card__img { filter: saturate(.72) contrast(.98) brightness(.92); }
+/* the art: one fixed portrait ratio for every item, so the rows line up */
+/* the wrapper is not a box of its own: the art, the body and the price strip are
+   the tile's flex items, so the art's fixed ratio is measured by the same pass
+   that sizes the tile */
+.cs-char { display: contents; }
+.cs-char__art {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  overflow: hidden;
+  background: #0A0C14;
+}
+/* the fixed ratio lives on the image itself, so the tile's height is measured
+   from the art and every item in the grid is the same shape. object-fit crops
+   the art into that ratio instead of stretching it. */
+.cs-char__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+/* a character you already own reads as owned on the art itself */
+.cs-card.is-owned .cs-char__img { filter: saturate(.72) contrast(.98) brightness(.92); }
 
-/* the price and the buy control are part of the object: same width as the card,
-   tucked under it, tinted by the card's rarity */
+/* how many of this character the player owns */
+.cs-char__dup {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 2;
+  display: inline-flex; align-items: center;
+  height: 18px; padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(8, 10, 18, .78);
+  border: 1px solid rgba(255, 255, 255, .22);
+  color: #fff;
+  font-size: 10px; font-weight: 900; letter-spacing: .04em;
+}
+
+/* the panel under the art: name + rarity, then the stats */
+.cs-char__body {
+  display: flex; flex-direction: column;
+  gap: clamp(2px, 1cqw, 4px);
+  padding: clamp(9px, 3.4cqw, 14px) clamp(9px, 3.4cqw, 14px) clamp(10px, 3.6cqw, 15px);
+  border-top: 1px solid var(--cs-line-2);
+}
+.cs-char__head {
+  display: flex; align-items: center; gap: 6px;
+  min-width: 0;
+}
+.cs-char__name {
+  flex: 1 1 auto; min-width: 0;
+  font-size: clamp(12px, 4.3cqw, 15.5px);
+  font-weight: 900; line-height: 1.25;
+  color: var(--cs-ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cs-char__rar {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center;
+  height: clamp(15px, 5.6cqw, 19px);
+  padding: 0 clamp(5px, 2cqw, 8px);
+  border-radius: var(--cs-r-pill);
+  border: 1px solid color-mix(in srgb, var(--rar) 58%, transparent);
+  background: color-mix(in srgb, var(--rar) 15%, transparent);
+  color: var(--rar);
+  font-size: clamp(8.5px, 3cqw, 11px);
+  font-weight: 800; line-height: 1; letter-spacing: .01em;
+  white-space: nowrap;
+}
+.cs-char__sub {
+  font-size: clamp(9px, 3.2cqw, 11.5px);
+  font-weight: 600; line-height: 1.3;
+  color: var(--cs-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* the stats read as a roster block: label and value on one line, a meter under
+   it in the character's rarity colour */
+.cs-char__stats {
+  display: grid;
+  gap: clamp(5px, 1.9cqw, 8px);
+  margin: clamp(6px, 2.4cqw, 10px) 0 0;
+  padding: 0; list-style: none;
+}
+.cs-char__stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px; row-gap: 3px;
+}
+.cs-char__stat-l {
+  min-width: 0;
+  font-size: clamp(8.5px, 2.9cqw, 10.5px);
+  font-weight: 700; line-height: 1.2;
+  color: var(--cs-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cs-char__stat-v {
+  font-size: clamp(10px, 3.5cqw, 13px);
+  font-weight: 900; line-height: 1;
+  color: var(--cs-ink);
+  font-variant-numeric: tabular-nums;
+}
+.cs-char__stat-bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--cs-ink) 11%, transparent);
+  overflow: hidden;
+}
+.cs-char__stat-bar i {
+  display: block; height: 100%;
+  border-radius: 2px;
+  background: var(--rar);
+}
+
+/* the price and the buy control stay under the item, unchanged */
 .cs-card__foot {
-  position: relative; z-index: 0;
+  margin-top: auto;
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px;
-  margin-top: -10px;
-  padding: 16px 10px 9px;
-  border: 1px solid color-mix(in srgb, var(--rar) 34%, transparent);
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 9%, #10131F), #0A0D16);
-}
-[data-theme="light"] .cs-card__foot {
-  border-color: color-mix(in srgb, var(--rar) 42%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 10%, #FFFFFF), #F7F5FF);
+  padding: clamp(9px, 3.2cqw, 13px) clamp(9px, 3.2cqw, 13px);
+  border-top: 1px solid color-mix(in srgb, var(--rar) 24%, var(--cs-line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 7%, transparent), transparent);
 }
 .cs-price {
   display: inline-flex; align-items: center; gap: 5px;

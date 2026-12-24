@@ -73,6 +73,10 @@ const t = () => T[lang];
 // 2. البطاقات والندرة — من الوحدة المشتركة features/cards-data.js (98 بطاقة)
 // ═══════════════════════════════════════════════════════════════════
 import { RARITY as RARITY_BASE, CARDS, cardById, cardName as cardNameBase, cardPower, upCost, pickWeighted, randomCardId, WELCOME_ODDS } from './cards-data.js';
+/* البطاقة نفسها اللي الموقع بيرسمها في كل حتة: إطار الندرة، الصورة جوّه شباك الإطار،
+   كلمة الندرة على اللوحة، واسم البطاقة على البطاقة. نفس الكومبوننت اللي المجموعة
+   ومسرح المزاد المباشر بيستخدموه. */
+import { createCard } from '../assets/ui/pt-card.mjs';
 
 const RARITY = RARITY_BASE;
 // غلاف بيستخدم لغة الصفحة الحالية (زي ما كانت بتشتغل قبل كده)
@@ -173,21 +177,36 @@ function startCountdown() {
 // ═══════════════════════════════════════════════════════════════════
 // 7. الرسم (Rendering)
 // ═══════════════════════════════════════════════════════════════════
-// ── card component (assets/ui/ptc-card.css) ─────────────────────────
+// ── card component (assets/ui/pt-card.mjs) ──────────────────────────
 const FRAME_RARITIES = ['common','rare','epic','legendary','mythic','exotic','immortal','divine','secret','godly','transcendent'];
 const frameRarity = (card) => (card && FRAME_RARITIES.includes(card.rarity)) ? card.rarity : 'common';
-function cardMedia(card, extra = '') {
+/* المكان اللي البطاقة بتتحط فيه. البطاقة نفسها بتتبني بالكومبوننت المشترك بعد ما
+   الماركب يتحط في الصفحة (hydrateCards)، فالإطار والصورة والاسم بتيجي من نفس الكود
+   اللي باقي الموقع بيرسم بيه، مش من نسخة تانية. */
+function cardMedia(card, dup = 0) {
     const rar = frameRarity(card);
     const r = RARITY[rar];
-    return `<div class="ptc-card" data-rarity="${rar}">
-        <div class="ptc-inner">
-            <img class="ptc-art" src="${card.image}" alt="${escapeHtml(cardName(card))}" loading="lazy">
-            <img class="ptc-frame" src="assets/ui/card-frame-${rar}.png" alt="" aria-hidden="true" loading="lazy"
-                 onerror="this.onerror=null;this.src='assets/ui/card-frame-common.png';">
-            <span class="ptc-rarity">${lang === 'ar' ? r.label_ar : r.label_en}</span>
-            ${extra}
-        </div>
-    </div>`;
+    return `<div class="auction-card__card"
+        data-card-art="${escapeHtml(card.image)}"
+        data-card-rar="${rar}"
+        data-card-name="${escapeHtml(cardName(card))}"
+        data-card-label="${escapeHtml(lang === 'ar' ? r.label_ar : r.label_en)}"
+        ${dup ? `data-card-dup="${Number(dup)}"` : ''}></div>`;
+}
+
+function hydrateCards(root) {
+    (root || document).querySelectorAll('.auction-card__card:not([data-card-built])').forEach((host) => {
+        host.setAttribute('data-card-built', '1');
+        const name = host.getAttribute('data-card-name') || '';
+        host.appendChild(createCard({
+            rarity: host.getAttribute('data-card-rar'),
+            art: host.getAttribute('data-card-art'),
+            name: name,
+            alt: name,
+            rarityLabel: host.getAttribute('data-card-label') || '',
+            dup: Number(host.getAttribute('data-card-dup')) || 0
+        }));
+    });
 }
 
 function render() {
@@ -217,7 +236,6 @@ function renderAuctions() {
         <div class="auction-card ${isMine ? 'mine' : ''}">
             ${cardMedia(card)}
             <div class="auction-info">
-                <div class="card-title">${escapeHtml(cardName(card))}</div>
                 <div class="seller-line"> ${t().seller}: <b>${escapeHtml(a.sellerName || a.seller)}</b></div>
                 <div class="price-line"> ${t().currentPrice}: <b class="price">${price}</b></div>
                 <div class="bidder-line"> ${t().topBidder}: <b>${a.topBidderName ? escapeHtml(a.topBidderName) : `<span class="dim">${t().noBids}</span>`}</b></div>
@@ -228,6 +246,7 @@ function renderAuctions() {
             </div>
         </div>`;
     }).join('');
+    hydrateCards(container);
 }
 
 function remainingClass(a) {
@@ -275,6 +294,7 @@ function renderMyCards() {
 
     if (entries.length === 0) {
         container.innerHTML = buyBox + `<div class="empty"> ${t().emptyCards}<br> ${t().buyBoxDesc}</div>`;
+        hydrateCards(container);
         return;
     }
 
@@ -287,13 +307,13 @@ function renderMyCards() {
         };
         return `
         <div class="auction-card">
-            ${cardMedia(card, `<span class="ptc-qty">x${qty}</span>`)}
+            ${cardMedia(card, qty)}
             <div class="auction-info">
-                <div class="card-title">${escapeHtml(cardName(card))}</div>
                 <button class="btn-bid" onclick="window._openListModal('${cardId}')"> ${t().listBtn}</button>
             </div>
         </div>`;
     }).join('');
+    hydrateCards(container);
 }
 
 // ═══════════════════════════════════════════════════════════════════
