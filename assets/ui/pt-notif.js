@@ -218,7 +218,7 @@
         '<span class="ptnb-txt">' +
           '<span class="ptnb-t">' + esc(clean(n.title) || t('sys')) + '</span>' +
           (clean(n.body) ? '<span class="ptnb-b">' + esc(clean(n.body)) + '</span>' : '') +
-          '<span class="ptnb-when">' + esc(relTime(n.time)) + '</span>' +
+          '<span class="ptnb-when" dir="auto">' + esc(relTime(n.time)) + '</span>' +
         '</span>' +
       '</button>';
     }).join('');
