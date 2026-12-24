@@ -12,13 +12,12 @@
    script missing, the attribute is absent and the sheet matches nothing, so
    the site is exactly what it was before.
 
-   The calendar follows the seasonal theme windows in
-   assets/ui/pt-themes-data.js (christmas 1 Dec – 26 Dec, new year 27 Dec – 8
-   Jan, winter 9 Jan – 20 Feb). It is the global Christmas and New Year, not a
-   local one: the season closes at the turn of the year, on 26 December, where
-   the New Year theme takes over, and no local feast day extends it. Where
-   windows overlap the atmosphere picks one, in this order: Christmas until the
-   26th, New Year until the 8th, then plain winter.
+   The calendar is the WINDOWS table below, and that table is the only place
+   these dates are written down: Christmas is the base state from 1 December to
+   7 January, New Year is a three-day overlay across the turn of the year
+   (31 December to 2 January) that then hands back to Christmas, and winter
+   runs from 8 January to 28 February. The first match wins, so the overlay is
+   listed before the base state it sits inside.
 
    Switching it off:
      · the chip in the bottom corner of the page, or
@@ -40,12 +39,26 @@
   try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var lowEnd = (navigator.hardwareConcurrency || 8) <= 4;
 
-  /* ---------- the calendar ---------- */
+  /* ---------- the calendar ----------
+     The single definition of the season's dates. Nothing else in the layer
+     writes a Christmas or New Year date down; if a window changes, it changes
+     here. MMDD, inclusive at both ends, wrapping the new year when from > to.
+     First match wins, so an overlay sits above the base state it lives in. */
+  var WINDOWS = [
+    { id: 'newyear', from: 1231, to: 102 },    /* 31 Dec – 2 Jan */
+    { id: 'christmas', from: 1201, to: 107 },  /* 1 Dec – 7 Jan */
+    { id: 'winter', from: 108, to: 228 }       /* 8 Jan – 28 Feb */
+  ];
+
+  function inWindow(n, from, to) {
+    return from <= to ? (n >= from && n <= to) : (n >= from || n <= to);
+  }
+
   function occasionFor(d) {
     var n = (d.getMonth() + 1) * 100 + d.getDate();
-    if (n >= 1201 && n <= 1226) { return 'christmas'; }
-    if (n >= 1227 || n <= 108) { return 'newyear'; }
-    if (n >= 109 && n <= 228) { return 'winter'; }
+    for (var i = 0; i < WINDOWS.length; i++) {
+      if (inWindow(n, WINDOWS[i].from, WINDOWS[i].to)) { return WINDOWS[i].id; }
+    }
     return '';
   }
 
