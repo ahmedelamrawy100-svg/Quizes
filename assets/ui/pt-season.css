@@ -1,0 +1,674 @@
+/* ==========================================================================
+   Boss Rush — seasonal atmosphere
+   --------------------------------------------------------------------------
+   assets/ui/pt-season.js decides which occasion is on and builds the layers;
+   this sheet only styles what that script turns on. With the script absent,
+   switched off, or out of season, html[data-occasion] is missing, every rule
+   below stops matching, and the site is exactly as it was before.
+
+   It is a layer, not a reskin: nothing here touches --accent / --gold /
+   --primary (theme-engine writes those inline with !important), and nothing
+   here sets a background on html or body. Snow and tint live on one fixed,
+   pointer-events:none layer, so the user's theme art and the light/dark switch
+   keep working untouched.
+
+   Why the layer sits above the cards (z-index 0) rather than behind them:
+   theme.css gives body its own gradient and theme-engine gives it the user's
+   theme art, and body's background paints above negative layers — a -1 layer
+   is invisible on every page. So the tint is kept to a grade you read but
+   never fight: a few percent of colour, the way a film LUT would sit.
+
+   Snow cost: three tiled gradient layers moved with translate3d, which the
+   compositor animates without repainting anything, plus a handful of small
+   flakes. No canvas, no per-frame JS, no filters on animated elements. This
+   has to hold on an HD 620. Every animation stops while the tab is hidden.
+   ========================================================================== */
+
+html[data-occasion] {
+  --pts-dot: 255, 255, 255;
+}
+
+html[data-occasion="christmas"] {
+  --pts-pine: rgb(15, 74, 53);
+  --pts-berry: rgb(163, 18, 43);
+  --pts-gold: rgb(243, 199, 119);
+  --pts-gold-line: rgba(243, 199, 119, 0.42);
+  --pts-frost: rgb(234, 246, 255);
+}
+
+html[data-occasion="newyear"] {
+  --pts-pine: rgb(12, 26, 62);
+  --pts-berry: rgb(150, 30, 60);
+  --pts-gold: rgb(247, 214, 140);
+  --pts-gold-line: rgba(247, 214, 140, 0.45);
+  --pts-frost: rgb(230, 240, 255);
+}
+
+html[data-occasion="winter"] {
+  --pts-pine: rgb(22, 52, 74);
+  --pts-berry: rgb(96, 132, 168);
+  --pts-gold: rgb(214, 236, 255);
+  --pts-gold-line: rgba(214, 236, 255, 0.4);
+  --pts-frost: rgb(236, 247, 255);
+}
+
+body.light-mode {
+  --pts-dot: 92, 124, 158;
+}
+
+/* ---------- the layer ----------------------------------------------------- */
+#pt-season {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+#pt-season > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* festive tint: warm light from above, pine from below, a berry glow at the
+   edge. Deliberately light — it sits over the cards, so it may only colour
+   them, never wash them. */
+.pts-tint {
+  background-image:
+    radial-gradient(120% 62% at 50% -12%, rgba(243, 199, 119, 0.11), transparent 62%),
+    radial-gradient(78% 58% at 6% 102%, rgba(9, 74, 52, 0.2), transparent 68%),
+    radial-gradient(64% 46% at 100% 86%, rgba(150, 20, 45, 0.14), transparent 72%),
+    linear-gradient(180deg, rgba(4, 16, 13, 0.14), rgba(3, 6, 12, 0.02) 46%, rgba(6, 22, 18, 0.14));
+}
+
+body.light-mode .pts-tint {
+  background-image:
+    radial-gradient(120% 60% at 50% -14%, rgba(243, 199, 119, 0.2), transparent 62%),
+    radial-gradient(74% 54% at 4% 104%, rgba(15, 106, 74, 0.07), transparent 66%),
+    radial-gradient(60% 44% at 100% 88%, rgba(163, 18, 43, 0.05), transparent 70%),
+    linear-gradient(180deg, rgba(255, 246, 226, 0.14), rgba(255, 255, 255, 0) 50%, rgba(238, 250, 242, 0.12));
+}
+
+/* snow grain from the texture: black pixels disappear into the page, the white
+   ones read as fine snowfall. Static, painted once, faded out at the bottom. */
+.pts-grain {
+  background-image: url("season/tex-snow.webp");
+  background-repeat: repeat;
+  background-size: 780px auto;
+  opacity: 0.12;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(180deg, #000 0 58%, transparent 96%);
+  mask-image: linear-gradient(180deg, #000 0 58%, transparent 96%);
+}
+
+/* screen-blending white dots onto a cream page does nothing; the flakes below
+   switch to a cool grey in light mode instead */
+body.light-mode .pts-grain {
+  display: none;
+}
+
+/* the falling snow: three depths, each a tiled dot pattern translated by
+   exactly one tile height, so the loop has no seam and no repaint */
+.pts-drift {
+  top: calc(-1 * var(--h));
+  height: calc(100% + var(--h));
+  background-repeat: repeat;
+  background-size: var(--w) var(--h);
+  will-change: transform;
+  animation: pts-fall var(--dur) linear infinite;
+}
+
+@keyframes pts-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, var(--h), 0); }
+}
+
+.pts-drift--far {
+  --w: 150px;
+  --h: 170px;
+  --dur: 34s;
+  opacity: 0.34;
+  background-image:
+    radial-gradient(circle at 14% 22%, rgba(var(--pts-dot), 0.9) 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 62% 58%, rgba(var(--pts-dot), 0.8) 0 0.8px, transparent 1.4px),
+    radial-gradient(circle at 86% 84%, rgba(var(--pts-dot), 0.75) 0 0.9px, transparent 1.5px);
+}
+
+.pts-drift--mid {
+  --w: 260px;
+  --h: 300px;
+  --dur: 18s;
+  opacity: 0.42;
+  background-image:
+    radial-gradient(circle at 18% 14%, rgba(var(--pts-dot), 0.95) 0 1.3px, transparent 2.1px),
+    radial-gradient(circle at 54% 46%, rgba(var(--pts-dot), 0.85) 0 1.1px, transparent 1.9px),
+    radial-gradient(circle at 82% 72%, rgba(var(--pts-dot), 0.9) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 34% 88%, rgba(var(--pts-dot), 0.7) 0 1px, transparent 1.8px);
+}
+
+.pts-drift--near {
+  --w: 420px;
+  --h: 480px;
+  --dur: 11s;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(var(--pts-dot), 0.98) 0 2px, transparent 3.1px),
+    radial-gradient(circle at 68% 62%, rgba(var(--pts-dot), 0.9) 0 1.7px, transparent 2.8px),
+    radial-gradient(circle at 44% 34%, rgba(var(--pts-dot), 0.75) 0 1.3px, transparent 2.4px);
+}
+
+/* a dozen close flakes for depth — each one its own element so they can be
+   bigger, softer and slower than the tiled field */
+.pts-flake {
+  position: absolute;
+  top: -10vh;
+  inset-inline-start: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(var(--pts-dot), 0.98) 0 34%,
+    rgba(var(--pts-dot), 0.5) 58%,
+    rgba(var(--pts-dot), 0) 74%);
+  opacity: var(--o);
+  animation: pts-flake var(--t) linear infinite;
+  animation-delay: var(--d);
+  will-change: transform;
+}
+
+/* four of them are real six-arm flakes, drawn as a mask so one div is enough */
+.pts-flake.is-arm {
+  border-radius: 0;
+  background: rgba(var(--pts-dot), 0.95);
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='none' stroke='rgb(0,0,0)' stroke-width='1.6' stroke-linecap='round'><path d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'/><path d='M12 5.6l-2 2M12 5.6l2 2M12 18.4l-2-2M12 18.4l2-2M5.7 8.9l2.6-.6M5.7 8.9l-.6-2.6M18.3 15.1l-2.6.6M18.3 15.1l.6 2.6M5.7 15.1l2.6.6M5.7 15.1l-.6 2.6M18.3 8.9l-2.6-.6M18.3 8.9l.6-2.6'/></g></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='none' stroke='rgb(0,0,0)' stroke-width='1.6' stroke-linecap='round'><path d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'/><path d='M12 5.6l-2 2M12 5.6l2 2M12 18.4l-2-2M12 18.4l2-2M5.7 8.9l2.6-.6M5.7 8.9l-.6-2.6M18.3 15.1l-2.6.6M18.3 15.1l.6 2.6M5.7 15.1l2.6.6M5.7 15.1l-.6 2.6M18.3 8.9l-2.6-.6M18.3 8.9l.6-2.6'/></g></svg>") center / contain no-repeat;
+}
+
+@keyframes pts-flake {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--sway), 122vh, 0); }
+}
+
+/* the tab went to the background: every animation in the layer stops */
+#pt-season.is-paused .pts-drift,
+#pt-season.is-paused .pts-flake {
+  animation-play-state: paused;
+}
+
+/* ---------- site chrome --------------------------------------------------- */
+/* a three-pixel ribbon along the top edge: the one thing that says the season
+   is on before you read anything */
+.pts-ribbon {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    var(--pts-pine) 0%, var(--pts-gold) 16%, var(--pts-berry) 38%,
+    var(--pts-gold) 60%, var(--pts-pine) 82%, var(--pts-gold) 100%);
+  box-shadow: 0 0 14px rgba(243, 199, 119, 0.45);
+}
+
+/* the switch, bottom corner, deliberately quiet */
+#pt-season-toggle {
+  position: fixed;
+  inset-block-end: 14px;
+  inset-inline-start: 14px;
+  z-index: 2147482000;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--pts-gold-line);
+  background: rgba(6, 18, 14, 0.72);
+  color: var(--pts-gold);
+  cursor: pointer;
+  opacity: 0.42;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#pt-season-toggle:hover,
+#pt-season-toggle:focus-visible {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+#pt-season-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body.light-mode #pt-season-toggle {
+  background: rgba(255, 255, 255, 0.85);
+  color: rgb(120, 86, 20);
+  border-color: rgba(120, 86, 20, 0.35);
+}
+
+#pt-season-toggle[aria-pressed="false"] {
+  opacity: 0.32;
+}
+
+#pt-season-toggle::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(-45deg) scaleX(0);
+  transition: transform 0.18s ease;
+}
+
+#pt-season-toggle[aria-pressed="false"]::after {
+  transform: rotate(-45deg) scaleX(1);
+}
+
+/* ---------- the hero band: art behind, lights above ----------------------- */
+/* The home hero already owns both of its pseudo-elements (the film strips in
+   pt-home.css), so the season brings its own two elements instead of fighting
+   for them: .pts-hero-art behind the cards and .pts-hero-lights across the
+   top. Both are added by pt-season.js and absolutely positioned, so they take
+   no part in the layout. */
+.pts-hero-art,
+.pts-hero-lights {
+  position: absolute;
+  pointer-events: none;
+}
+
+.pts-hero-art {
+  inset: -14px -14px -8px;
+  z-index: 0;
+  border-radius: 26px;
+  background-size: cover;
+  background-position: 50% 42%;
+  opacity: 0.8;
+  -webkit-mask-image: radial-gradient(132% 104% at 50% 6%, #000 26%, transparent 84%);
+  mask-image: radial-gradient(132% 104% at 50% 6%, #000 26%, transparent 84%);
+}
+
+html[data-occasion="christmas"] .pts-hero-art,
+html[data-occasion="winter"] .pts-hero-art {
+  background-image: url("season/season-winter.webp");
+}
+
+html[data-occasion="newyear"] .pts-hero-art {
+  background-image: url("season/occasion-newyear.webp");
+  background-position: 50% 38%;
+  opacity: 0.6;
+}
+
+/* a string of lights along the top of the band */
+.pts-hero-lights {
+  inset-block-start: -10px;
+  inset-inline: 18px;
+  height: 18px;
+  z-index: 3;
+  background-image:
+    radial-gradient(circle, rgb(255, 232, 168) 0 2.4px, transparent 3.4px),
+    radial-gradient(circle, rgb(255, 128, 148) 0 2.4px, transparent 3.4px),
+    radial-gradient(circle, rgb(168, 236, 255) 0 2.2px, transparent 3.2px);
+  background-size: 54px 18px, 54px 18px, 54px 18px;
+  background-position: 0 1px, 18px 1px, 36px 1px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 6px rgba(255, 208, 130, 0.9));
+}
+
+body.light-mode .pts-hero-lights {
+  filter: drop-shadow(0 0 4px rgba(214, 160, 60, 0.7));
+}
+
+/* the hero cards are the only place the scene can actually be seen: they are
+   glass already, so in season they let a little more of the snow through and
+   read as windows instead of panels */
+html[data-occasion="christmas"] .home-hero-carousel .event-card,
+html[data-occasion="christmas"] .home-hero-carousel .boss-card {
+  background-image: linear-gradient(150deg, rgba(9, 26, 20, 0.78), rgba(7, 18, 26, 0.66));
+}
+
+html[data-occasion="newyear"] .home-hero-carousel .event-card,
+html[data-occasion="newyear"] .home-hero-carousel .boss-card {
+  background-image: linear-gradient(150deg, rgba(9, 14, 34, 0.8), rgba(12, 10, 28, 0.68));
+}
+
+/* light mode keeps its own surfaces: the dark glass above would drop a black
+   slab onto a cream page */
+html[data-occasion] body.light-mode .home-hero-carousel .event-card,
+html[data-occasion] body.light-mode .home-hero-carousel .boss-card {
+  background-image: linear-gradient(150deg, rgba(255, 253, 250, 0.94), rgba(255, 244, 236, 0.86));
+  border-color: rgba(180, 83, 9, 0.18);
+  color: #2a2118;
+}
+
+.home-hero-carousel,
+.shop-hero,
+#authScreen {
+  position: relative;
+}
+
+.home-hero-carousel {
+  isolation: isolate;
+}
+
+.home-hero-carousel > :not(.pts-hero-art):not(.pts-hero-lights):not(.pts-bauble) {
+  position: relative;
+  z-index: 1;
+}
+
+/* a bauble hanging off the hero: the seasonal art cropped into a glass ball,
+   small enough to read as decoration rather than a picture on the page */
+.pts-bauble {
+  position: absolute;
+  inset-block-start: -34px;
+  inset-inline-end: 30px;
+  width: 78px;
+  height: 78px;
+  z-index: 4;
+  border-radius: 50%;
+  pointer-events: none;
+  background-image: url("season/occasion-christmas.webp");
+  background-size: 132% auto;
+  background-position: 50% 46%;
+  box-shadow:
+    0 0 0 2px rgba(243, 199, 119, 0.8),
+    0 0 0 5px rgba(6, 38, 28, 0.5),
+    0 12px 26px -10px rgba(0, 0, 0, 0.8),
+    inset 0 8px 16px rgba(255, 255, 255, 0.24);
+}
+
+/* the thread it hangs from */
+.pts-bauble::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -30px;
+  inset-inline-start: 50%;
+  width: 1.5px;
+  height: 30px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(243, 199, 119, 0), rgba(243, 199, 119, 0.75));
+}
+
+/* glass highlight */
+.pts-bauble::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 11px;
+  width: 26px;
+  height: 15px;
+  border-radius: 50%;
+  transform: rotate(-26deg);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+}
+
+html[data-occasion="newyear"] .pts-bauble {
+  background-image: url("season/occasion-newyear.webp");
+  background-size: cover;
+  background-position: 50% 34%;
+}
+
+/* the shop hero clips its overflow, so a hanging bauble would be cut in half
+   there; it already has the scene and the lights */
+.shop-hero .pts-bauble,
+html[data-occasion="winter"] .pts-bauble {
+  display: none;
+}
+
+/* ---------- cards --------------------------------------------------------- */
+/* the hat: drawn inline so there is no extra request, anchored to the card's
+   top corner where overflow:hidden cannot clip it */
+html[data-occasion="christmas"] .quiz-card::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 7px;
+  right: 9px;
+  width: 54px;
+  height: 38px;
+  z-index: 3;
+  pointer-events: none;
+  transform: rotate(13deg);
+  transform-origin: 78% 78%;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'><path d='M12 31C14 18 27 8 42 6c1 9-4 19-9 25z' fill='rgb(193,18,31)'/><path d='M33 31c5-6 10-16 9-25 4 4 6 12 5 18-1 4-3 6-5 7z' fill='rgb(139,13,24)'/><circle cx='45' cy='6' r='6.4' fill='rgb(253,247,242)'/><rect x='3' y='26.5' width='41' height='11' rx='5.5' fill='rgb(253,247,242)'/><path d='M5 33h37' stroke='rgb(226,212,200)' stroke-width='1.1' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+}
+
+/* the reward chip is pinned to the physical left in both directions, so the
+   hat keeps the opposite corner and needs no mirroring */
+html[dir="rtl"][data-occasion="christmas"] .quiz-card::before {
+  right: 9px;
+  transform: rotate(13deg);
+}
+
+html[data-occasion] .quiz-card {
+  border-color: rgba(234, 246, 255, 0.22);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(243, 199, 119, 0.16),
+    0 20px 44px -28px rgba(163, 18, 43, 0.8);
+}
+
+html[data-occasion] .quiz-card:hover {
+  border-color: var(--pts-gold-line);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.36),
+    0 0 22px -6px rgba(243, 199, 119, 0.5),
+    0 0 0 1px rgba(243, 199, 119, 0.28);
+}
+
+/* the poster's own dark gradient picks up a little pine and berry, so the
+   bottom of every card belongs to the season without hurting the title */
+html[data-occasion] .quiz-card::after {
+  background-image:
+    linear-gradient(to top, rgba(6, 20, 15, 0.95) 0%, rgba(6, 20, 15, 0.45) 34%, transparent 62%),
+    radial-gradient(120% 64% at 50% 104%, rgba(163, 18, 43, 0.3), transparent 72%);
+}
+
+html[data-occasion] .quiz-card h2,
+html[data-occasion] .quiz-card .card-title {
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.75), 0 0 22px rgba(243, 199, 119, 0.28);
+}
+
+/* ---------- home: chrome -------------------------------------------------- */
+html[data-occasion] .navbar {
+  border-color: var(--pts-gold-line);
+  box-shadow:
+    0 12px 34px -22px rgba(163, 18, 43, 0.85),
+    inset 0 1px 0 rgba(243, 199, 119, 0.16);
+}
+
+html[data-occasion] .nav-brand {
+  text-shadow: 0 0 16px rgba(243, 199, 119, 0.55);
+}
+
+html[data-occasion] .pt-rail {
+  border-color: var(--pts-gold-line);
+  box-shadow:
+    0 18px 60px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(243, 199, 119, 0.14);
+}
+
+html[data-occasion] .section-tab,
+html[data-occasion] .sub-btn {
+  border-color: rgba(243, 199, 119, 0.2);
+}
+
+html[data-occasion] .section-tab.active,
+html[data-occasion] .sub-btn.active {
+  border-color: rgba(243, 199, 119, 0.45);
+}
+
+html[data-occasion] #announcement-bar {
+  border: 1px solid var(--pts-gold-line);
+  box-shadow: inset 0 0 0 1px rgba(163, 18, 43, 0.25), 0 0 22px -12px rgba(243, 199, 119, 0.7);
+}
+
+/* ---------- the sign-in screen -------------------------------------------- */
+/* first paint for most visitors: the door gets the snow scene, masked into
+   the page instead of sitting on top of it */
+#authScreen {
+  isolation: isolate;
+}
+
+#authScreen > .pts-hero-art {
+  inset: -6vh -12% auto;
+  height: min(76vh, 640px);
+  border-radius: 0;
+  opacity: 0.6;
+  -webkit-mask-image: radial-gradient(74% 66% at 50% 44%, #000 16%, transparent 80%);
+  mask-image: radial-gradient(74% 66% at 50% 44%, #000 16%, transparent 80%);
+}
+
+body.light-mode #authScreen > .pts-hero-art {
+  opacity: 0.32;
+}
+
+#authScreen .pts-bauble {
+  inset-block-start: -2px;
+  inset-inline-end: -10px;
+  width: 66px;
+  height: 66px;
+}
+
+#authScreen .pts-bauble::before {
+  display: none;
+}
+
+/* ---------- shop ---------------------------------------------------------- */
+html[data-occasion] .shop-hero {
+  position: relative;
+  isolation: isolate;
+  border-color: var(--pts-gold-line);
+  box-shadow:
+    0 22px 60px -34px rgba(163, 18, 43, 0.9),
+    inset 0 0 0 1px rgba(243, 199, 119, 0.12);
+}
+
+/* the shop hero sits on its own purple gradient, so the scene comes in softer
+   there and a warm wash ties it to the panel instead of floating on it */
+html[data-occasion] .shop-hero > .pts-hero-art {
+  opacity: 0.34;
+  background-position: 50% 30%;
+}
+
+html[data-occasion] .shop-hero > .pts-hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(90% 120% at 8% 0%, rgba(243, 199, 119, 0.18), transparent 62%),
+    radial-gradient(80% 120% at 100% 100%, rgba(163, 18, 43, 0.22), transparent 68%);
+}
+
+body.light-mode .shop-hero > .pts-hero-art {
+  opacity: 0.26;
+}
+
+html[data-occasion] .shop-hero > :not(.pts-hero-art):not(.pts-hero-lights):not(.pts-bauble) {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-occasion] .shop-topbar {
+  border-color: var(--pts-gold-line);
+  box-shadow: inset 0 -1px 0 rgba(243, 199, 119, 0.16);
+}
+
+html[data-occasion] .shop-card {
+  border-color: rgba(243, 199, 119, 0.16);
+}
+
+html[data-occasion] .shop-card:hover {
+  border-color: var(--pts-gold-line);
+  box-shadow: 0 12px 34px -24px rgba(163, 18, 43, 0.9), 0 0 18px -8px rgba(243, 199, 119, 0.5);
+}
+
+/* the Christmas, New Year and winter frames are this month's shelf: they get
+   a pine-to-berry rule along the top of their art so the seasonal art reads as
+   seasonal and not as one more frame */
+html[data-occasion="christmas"] .shop-card[data-id="christmas"],
+html[data-occasion="christmas"] .shop-card[data-id="new_year"],
+html[data-occasion="christmas"] .shop-card[data-id="winter_snow"] {
+  border-color: var(--pts-gold-line);
+  box-shadow: 0 0 0 1px rgba(243, 199, 119, 0.22), 0 18px 44px -30px rgba(163, 18, 43, 0.95);
+}
+
+html[data-occasion="christmas"] .shop-card[data-id="christmas"] .shop-card-art,
+html[data-occasion="christmas"] .shop-card[data-id="new_year"] .shop-card-art,
+html[data-occasion="christmas"] .shop-card[data-id="winter_snow"] .shop-card-art {
+  position: relative;
+}
+
+html[data-occasion="christmas"] .shop-card[data-id="christmas"] .shop-card-art::after,
+html[data-occasion="christmas"] .shop-card[data-id="new_year"] .shop-card-art::after,
+html[data-occasion="christmas"] .shop-card[data-id="winter_snow"] .shop-card-art::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, var(--pts-pine), var(--pts-gold), var(--pts-berry));
+}
+
+html[data-occasion] .shop-side {
+  border-color: var(--pts-gold-line);
+}
+
+/* ---------- motion and print ---------------------------------------------- */
+/* small screens: the bauble would hang off the edge and the switch would sit
+   on the bottom nav bar, so the ornament goes and the switch steps above it */
+@media (max-width: 768px) {
+  .pts-bauble {
+    display: none;
+  }
+
+  #pt-season-toggle {
+    inset-block-end: 80px;
+    inset-inline-start: 8px;
+    width: 28px;
+    height: 28px;
+    opacity: 0.4;
+    backdrop-filter: blur(6px);
+  }
+
+  #pt-season-toggle svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pts-drift,
+  .pts-flake {
+    animation: none;
+  }
+
+  .pts-drift--near,
+  .pts-flake {
+    display: none;
+  }
+
+  .pts-drift--far {
+    opacity: 0.3;
+  }
+}
+
+@media print {
+  #pt-season,
+  .pts-ribbon,
+  #pt-season-toggle,
+  .pts-bauble {
+    display: none !important;
+  }
+}

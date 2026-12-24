@@ -1,0 +1,276 @@
+/* ==========================================================================
+   Boss Rush — seasonal atmosphere switch
+   --------------------------------------------------------------------------
+   One small script per page, loaded in <head>:
+
+     <link rel="stylesheet" href="assets/ui/pt-season.css">
+     <script src="assets/ui/pt-season.js" defer></script>
+
+   It answers one question — is a season on right now? — writes it on
+   <html data-occasion="christmas|newyear|winter">, and builds the layers that
+   assets/ui/pt-season.css styles. Out of season, switched off, or with the
+   script missing, the attribute is absent and the sheet matches nothing, so
+   the site is exactly what it was before.
+
+   The calendar follows the seasonal theme windows in
+   assets/ui/pt-themes-data.js (christmas 1 Dec – 6 Jan, new year 20 Dec – 12
+   Jan, winter 10 Dec – 20 Feb). Where those windows overlap, the atmosphere
+   picks one, in this order: Christmas until the 26th, New Year until the 8th,
+   then plain winter.
+
+   Switching it off:
+     · the chip in the bottom corner of the page, or
+     · ?season=off / ?season=christmas / ?season=auto in the URL, or
+     · window.PTSeason.set('off')
+   The choice is kept in localStorage 'pt_season' for that browser.
+
+   Cost: three tiled layers moved by the compositor plus a handful of flakes.
+   Nothing is animated on the CPU, nothing is repainted per frame, and every
+   animation stops while the tab is hidden.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var KEY = 'pt_season';
+  var VALID = { auto: 1, off: 1, christmas: 1, newyear: 1, winter: 1 };
+  var CSS_HREF = 'assets/ui/pt-season.css';
+  var reduced = false;
+  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var lowEnd = (navigator.hardwareConcurrency || 8) <= 4;
+
+  /* ---------- the calendar ---------- */
+  function occasionFor(d) {
+    var n = (d.getMonth() + 1) * 100 + d.getDate();
+    if (n >= 1120 && n <= 1226) { return 'christmas'; }
+    if (n >= 1227 || n <= 108) { return 'newyear'; }
+    if (n >= 109 && n <= 228) { return 'winter'; }
+    return '';
+  }
+
+  function saved() {
+    try {
+      var v = localStorage.getItem(KEY);
+      return VALID[v] ? v : 'auto';
+    } catch (e) { return 'auto'; }
+  }
+
+  function fromUrl() {
+    try {
+      var v = new URLSearchParams(window.location.search).get('season');
+      return VALID[v] ? v : '';
+    } catch (e) { return ''; }
+  }
+
+  function resolve() {
+    var pref = fromUrl() || saved();
+    if (pref === 'off') { return ''; }
+    if (pref === 'auto') { return occasionFor(new Date()); }
+    return pref;
+  }
+
+  /* the season that is on by the calendar, whatever the switch says — the chip
+     needs it to know whether to stay on screen after being switched off */
+  function calendarOccasion() {
+    return occasionFor(new Date());
+  }
+
+  /* ---------- stylesheet, in case a page was missed ---------- */
+  function ensureCss() {
+    if (document.querySelector('link[href*="pt-season.css"]')) { return; }
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = CSS_HREF;
+    document.head.appendChild(l);
+  }
+
+  /* ---------- the layers ---------- */
+  function make(tag, cls) {
+    var el = document.createElement(tag);
+    if (cls) { el.className = cls; }
+    return el;
+  }
+
+  function flakeCount() {
+    if (reduced) { return 0; }
+    return lowEnd ? 6 : 14;
+  }
+
+  function buildSnow(root) {
+    root.appendChild(make('div', 'pts-tint'));
+    root.appendChild(make('div', 'pts-grain'));
+
+    ['far', 'mid', 'near'].forEach(function (depth) {
+      root.appendChild(make('div', 'pts-drift pts-drift--' + depth));
+    });
+
+    var n = flakeCount();
+    for (var i = 0; i < n; i++) {
+      var f = make('i', 'pts-flake');
+      var size = 3 + Math.random() * 7;
+      f.style.setProperty('--x', (Math.random() * 100).toFixed(2) + '%');
+      f.style.setProperty('--s', size.toFixed(1) + 'px');
+      f.style.setProperty('--o', (0.35 + Math.random() * 0.5).toFixed(2));
+      f.style.setProperty('--t', (11 + Math.random() * 13).toFixed(1) + 's');
+      f.style.setProperty('--d', (-Math.random() * 20).toFixed(1) + 's');
+      f.style.setProperty('--sway', ((Math.random() * 2 - 1) * 9).toFixed(1) + 'vw');
+      if (i < 4) { f.className = 'pts-flake is-arm'; }
+      root.appendChild(f);
+    }
+  }
+
+  /* the scene behind each hero and the lights across its top: both are real
+     elements, because the home hero already owns its two pseudo-elements */
+  function heroLayers(occasion) {
+    var hosts = document.querySelectorAll('.home-hero-carousel, .shop-hero, #authScreen');
+    Array.prototype.forEach.call(hosts, function (host) {
+      var art = host.querySelector(':scope > .pts-hero-art');
+      var lights = host.querySelector(':scope > .pts-hero-lights');
+
+      if (!occasion) {
+        if (art) { art.parentNode.removeChild(art); }
+        if (lights) { lights.parentNode.removeChild(lights); }
+        return;
+      }
+
+      if (!art) {
+        art = document.createElement('div');
+        art.className = 'pts-hero-art';
+        art.setAttribute('aria-hidden', 'true');
+        host.insertBefore(art, host.firstChild);
+      }
+
+      if (occasion === 'christmas' && !lights) {
+        lights = document.createElement('div');
+        lights.className = 'pts-hero-lights';
+        lights.setAttribute('aria-hidden', 'true');
+        host.appendChild(lights);
+      } else if (occasion !== 'christmas' && lights) {
+        lights.parentNode.removeChild(lights);
+      }
+    });
+  }
+
+  /* the ornament that hangs off the hero band and the sign-in screen */
+  function baubles(on) {
+    var hosts = document.querySelectorAll('.home-hero-carousel, .shop-hero, #authScreen');
+    Array.prototype.forEach.call(hosts, function (host) {
+      var b = host.querySelector(':scope > .pts-bauble');
+      if (!on) {
+        if (b) { b.parentNode.removeChild(b); }
+        return;
+      }
+      if (b) { return; }
+      var el = document.createElement('span');
+      el.className = 'pts-bauble';
+      el.setAttribute('aria-hidden', 'true');
+      host.appendChild(el);
+    });
+  }
+
+  function ribbon() {
+    if (document.querySelector('.pts-ribbon')) { return; }
+    var r = make('div', 'pts-ribbon');
+    r.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(r);
+  }
+
+  function chip(occasion) {
+    var b = document.getElementById('pt-season-toggle');
+    if (!occasion) {
+      if (b) { b.parentNode.removeChild(b); }
+      return;
+    }
+    if (b) { return; }
+    b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'pt-season-toggle';
+    b.setAttribute('aria-label', 'Christmas atmosphere');
+    b.setAttribute('title', 'Christmas atmosphere');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 2v20M4.2 6.5l15.6 9M4.2 17.5l15.6-9"/>' +
+      '<path d="M9.4 4.2 12 6.8l2.6-2.6M9.4 19.8 12 17.2l2.6 2.6"/>' +
+      '</svg>';
+    b.addEventListener('click', function () { set(isOn() ? 'off' : 'auto'); });
+    document.body.appendChild(b);
+  }
+
+  function isOn() {
+    return !!document.documentElement.getAttribute('data-occasion');
+  }
+
+  function paint(occasion) {
+    if (occasion) {
+      document.documentElement.setAttribute('data-occasion', occasion);
+    } else {
+      document.documentElement.removeAttribute('data-occasion');
+    }
+
+    var old = document.getElementById('pt-season');
+    if (old) { old.parentNode.removeChild(old); }
+
+    if (occasion && document.body) {
+      var root = document.createElement('div');
+      root.id = 'pt-season';
+      root.setAttribute('aria-hidden', 'true');
+      buildSnow(root);
+      document.body.appendChild(root);
+      ribbon();
+    }
+
+    heroLayers(occasion);
+    baubles(occasion === 'christmas' || occasion === 'newyear');
+
+    var chipOccasion = occasion || calendarOccasion();
+    chip(chipOccasion);
+
+    var b = document.getElementById('pt-season-toggle');
+    if (b) {
+      b.setAttribute('aria-pressed', occasion ? 'true' : 'false');
+      b.setAttribute('aria-label', occasion ? 'Turn the Christmas atmosphere off' : 'Turn the Christmas atmosphere on');
+    }
+  }
+
+  function set(pref) {
+    var v = VALID[pref] ? pref : 'auto';
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    paint(v === 'off' ? '' : (v === 'auto' ? calendarOccasion() : v));
+  }
+
+  /* ---------- boot ---------- */
+  ensureCss();
+  paint(resolve());
+
+  function onReady() {
+    paint(resolve());
+    /* pause every animation while the tab is in the background */
+    document.addEventListener('visibilitychange', function () {
+      var root = document.getElementById('pt-season');
+      if (!root) { return; }
+      if (document.hidden) { root.classList.add('is-paused'); }
+      else { root.classList.remove('is-paused'); }
+    });
+    /* the calendar can turn over while a tab stays open */
+    var now = new Date();
+    var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1, 0);
+    window.setTimeout(function () { if (saved() === 'auto') { paint(calendarOccasion()); } },
+      Math.min(midnight - now, 2147483000));
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', onReady, { once: true });
+  } else {
+    onReady();
+  }
+
+  /* another tab changed the switch */
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY) { paint(resolve()); }
+  });
+
+  window.PTSeason = {
+    occasion: function () { return document.documentElement.getAttribute('data-occasion') || ''; },
+    saved: saved,
+    set: set,
+    toggle: function () { set(isOn() ? 'off' : 'auto'); }
+  };
+})();
