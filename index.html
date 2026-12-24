@@ -1639,22 +1639,32 @@
     syncHeroVisibility();
   }
 
-  document.querySelectorAll('.quiz-card').forEach(card => {
-    const reward = document.createElement('span');
-    reward.className = 'quiz-card-reward';
-    /* the number comes from the payout itself (quiz-payout.js), so a card can
-       never advertise a reward the quiz does not pay */
-    const cardCoins = (window.PTQuizPayout && window.PTQuizPayout.maxCoins) || 0;
-    reward.innerHTML = ICO('coin') + ' +' + cardCoins;
-    reward.setAttribute('aria-label', cardCoins + ' coin reward');
+  /* These payout globals are loaded with defer in the head. Wait for deferred
+     scripts before building chips so the first render reads the same reward as
+     the quiz payout and the library cards. */
+  const renderHomeQuizCards = function() {
+    document.querySelectorAll('.quiz-card').forEach(card => {
+      const reward = document.createElement('span');
+      reward.className = 'quiz-card-reward';
+      /* the number comes from the payout itself (quiz-payout.js), so a card can
+         never advertise a reward the quiz does not pay */
+      const cardCoins = (window.PTQuizPayout && window.PTQuizPayout.maxCoins) || 0;
+      reward.innerHTML = ICO('coin') + ' +' + cardCoins;
+      reward.setAttribute('aria-label', cardCoins + ' coin reward');
 
-    const play = document.createElement('span');
-    play.className = 'quiz-card-play';
-    play.setAttribute('data-ar', 'العب الآن');
-    play.setAttribute('data-en', 'Play now');
-    play.textContent = currentLang === 'en' ? 'Play now' : 'العب الآن';
-    card.append(reward, play);
-  });
+      const play = document.createElement('span');
+      play.className = 'quiz-card-play';
+      play.setAttribute('data-ar', 'العب الآن');
+      play.setAttribute('data-en', 'Play now');
+      play.textContent = currentLang === 'en' ? 'Play now' : 'العب الآن';
+      card.append(reward, play);
+    });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderHomeQuizCards, { once: true });
+  } else {
+    renderHomeQuizCards();
+  }
 
   if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); document.documentElement.setAttribute('data-theme','light'); } else { document.documentElement.setAttribute('data-theme','dark'); }
 
