@@ -24,6 +24,7 @@ import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/fireba
 import { spendCoins } from '../../features/coin-spend.js';
 import { levelInfo } from '../ui/pt-level.mjs';
 import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+import { createCard } from '../ui/pt-card.mjs';
 
 (function () {
   'use strict';
@@ -262,63 +263,6 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
     return list;
   }
 
-  /* One shop item: the character. The art is the tile (same fixed portrait
-     ratio for every item, so the grid lines up), and the name, rarity marker
-     and stats are stacked under it in the tile's own panel. Nothing is drawn
-     on top of the art except how many the player already owns. */
-  function characterTile(c, owned) {
-    var name = c['name_' + lang];
-    var sub = c['sub_' + lang];
-    var tile = el('div', 'cs-char');
-
-    var art = el('div', 'cs-char__art');
-    var img = document.createElement('img');
-    img.className = 'cs-char__img';
-    img.src = c.art;
-    img.alt = sub ? (name + ' · ' + sub) : name;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    art.appendChild(img);
-    if (owned > 1) { art.appendChild(el('span', 'cs-char__dup', '×' + owned)); }
-    tile.appendChild(art);
-
-    var body = el('div', 'cs-char__body');
-    var head = el('div', 'cs-char__head');
-    var nameEl = el('b', 'cs-char__name');
-    nameEl.textContent = name;
-    head.appendChild(nameEl);
-    head.appendChild(el('span', 'cs-char__rar', lang === 'ar' ? t('rar.' + c.rarity) : RARITY_EN[c.rarity]));
-    body.appendChild(head);
-
-    if (sub) {
-      var subEl = el('span', 'cs-char__sub');
-      subEl.textContent = sub;
-      body.appendChild(subEl);
-    }
-
-    var stats = el('ul', 'cs-char__stats');
-    c.stats.forEach(function (s) {
-      var li = el('li', 'cs-char__stat');
-      var label = el('span', 'cs-char__stat-l');
-      label.textContent = t('stat.' + s[0]);
-      var value = el('b', 'cs-char__stat-v');
-      value.textContent = String(s[1]);
-      value.setAttribute('dir', 'ltr');
-      var bar = el('span', 'cs-char__stat-bar');
-      var fill = el('i');
-      fill.style.width = Math.max(0, Math.min(100, Number(s[1]) || 0)) + '%';
-      bar.appendChild(fill);
-      li.appendChild(label);
-      li.appendChild(value);
-      li.appendChild(bar);
-      stats.appendChild(li);
-    });
-    body.appendChild(stats);
-    tile.appendChild(body);
-
-    return tile;
-  }
-
   function renderCards() {
     var grid = $('#grid');
     if (!grid) { return; }
@@ -331,12 +275,17 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
       card.setAttribute('data-rarity', c.rarity);
       card.setAttribute('data-id', c.id);
 
-      /* the item is a character, not a trading card: big art, then the name,
-         the rarity marker and the stats under it. No frame artwork, no art
-         window and no nameplate - those belong to the shared card component
-         (assets/ui/pt-card.mjs), which the auction and the collection still
-         use and which this page no longer draws. */
-      card.appendChild(characterTile(c, owned));
+      /* the card itself comes from the shared component, the same one the live
+         auction draws, so the object is identical on both pages */
+      card.appendChild(createCard({
+        rarity: c.rarity,
+        art: c.art,
+        name: c['name_' + lang],
+        alt: c['name_' + lang] + ' · ' + c['sub_' + lang],
+        rarityLabel: lang === 'ar' ? t('rar.' + c.rarity) : RARITY_EN[c.rarity],
+        stats: c.stats.map(function (s) { return { label: t('stat.' + s[0]), value: s[1] }; }),
+        dup: owned
+      }));
 
       var foot = el('div', 'cs-card__foot');
       var price = el('span', 'cs-price' + (owned ? ' is-muted' : ''),
