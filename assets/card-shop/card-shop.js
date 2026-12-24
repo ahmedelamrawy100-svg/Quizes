@@ -197,6 +197,9 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
     renderPills();
     renderCards();
     renderWallet();
+    /* the side panel's name and level are text too: without this they kept the
+       language the page was opened in until the next account snapshot */
+    renderProfile();
     if (window.PTMode && typeof window.PTMode.setLang === 'function') {
       try { window.PTMode.setLang(lang); } catch (e) {}
     }
