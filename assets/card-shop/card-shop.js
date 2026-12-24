@@ -409,8 +409,31 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
       if (label) { label.textContent = t('confirm'); }
     }
     try {
+      /* claim the card first, pay second: the player can never be charged for a
+         card the grant failed to deliver. If the charge does not go through the
+         claim is handed straight back. */
+      try {
+        var res = await runTransaction(ref(db, 'users_data/' + me + '/cards/' + card.id), function (cur) {
+          return (Number(cur) || 0) + 1;
+        });
+        if (!res || !res.committed) throw new Error('grant not committed');
+        acct.cards[card.id] = Number(res.snapshot && res.snapshot.val()) || (ownedCount(card.id) + 1);
+      } catch (e) {
+        toast(t('toast.grant'));
+        return;
+      }
       var paid = await spendCoins(me, card.price);
       if (!paid || !paid.ok) {
+        /* the charge did not happen: take the claimed card back */
+        try {
+          await runTransaction(ref(db, 'users_data/' + me + '/cards/' + card.id), function (cur) {
+            var now = Number(cur) || 0;
+            return now > 0 ? now - 1 : 0;
+          });
+        } catch (e) { /* the claim is the only thing at risk here, never the balance */ }
+        acct.cards[card.id] = ownedCount(card.id);
+        renderCards();
+        renderWallet();
         toast(paid && paid.reason === 'insufficient' ? t('toast.need') : t('toast.err'));
         return;
       }
@@ -418,15 +441,6 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
          the listener fires */
       acct.coins = Number(paid.balance);
       renderWallet();
-      try {
-        var res = await runTransaction(ref(db, 'users_data/' + me + '/cards/' + card.id), function (cur) {
-          return (Number(cur) || 0) + 1;
-        });
-        acct.cards[card.id] = Number(res && res.snapshot && res.snapshot.val()) || (ownedCount(card.id) + 1);
-      } catch (e) {
-        toast(t('toast.grant'));
-        return;
-      }
       renderCards();
       toast(t('toast.bought'));
     } catch (e) {
