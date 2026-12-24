@@ -1,0 +1,121 @@
+name: Apply approved four-site-fix stack
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-final-four-24dec.yml'
+      - '.github/workflows/rooms-remove-shaghala-60f06db5.mbox'
+      - '.github/workflows/boss-rush-brand-sweep-4ca4da40.mbox'
+      - '.github/workflows/boss-rush-install-button-ad7308fa.mbox'
+      - '.github/workflows/plot-twist-remove-christmas-hub-69f96f6a.mbox'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-approved-four-24dec
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Apply and verify the four approved packages in order
+        env:
+          UPLOAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base='5fd65f6ba03dfbeee1daf4a3d6f14c0d9a5e512c'
+          expected_tree='35c7fa96348b427a32e6457637a0ebff1677c2f8'
+          helper='.github/workflows/apply-final-four-24dec.yml'
+          rooms='.github/workflows/rooms-remove-shaghala-60f06db5.mbox'
+          brand='.github/workflows/boss-rush-brand-sweep-4ca4da40.mbox'
+          install='.github/workflows/boss-rush-install-button-ad7308fa.mbox'
+          hub='.github/workflows/plot-twist-remove-christmas-hub-69f96f6a.mbox'
+          stage_paths=("$helper" "$rooms" "$brand" "$install" "$hub")
+          actual_head="$(git rev-parse HEAD)"
+          if [[ "$actual_head" != "$UPLOAD_SHA" ]]; then
+            echo "Checkout $actual_head is not upload commit $UPLOAD_SHA" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$base" "$actual_head"; then
+            echo "Staging upload is not based on $base" >&2
+            exit 1
+          fi
+          expected_upload_paths="$(printf '%s\n' "${stage_paths[@]}" | sort)"
+          actual_upload_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_upload_paths" != "$expected_upload_paths" ]]; then
+            echo 'Unexpected paths in the staging upload' >&2
+            printf '%s\n' "$actual_upload_paths" >&2
+            exit 1
+          fi
+          if [[ "${DRY_RUN:-0}" != '1' ]]; then
+            remote_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+            if [[ "$remote_main" != "$UPLOAD_SHA" ]]; then
+              echo "main moved after the upload; expected $UPLOAD_SHA, found $remote_main" >&2
+              exit 1
+            fi
+          fi
+          printf '%s  %s\n' 'eec14dd383875f2b1a40ac9e9d078aca775e2a7c95d1135b806adad8fd27c273' "$rooms" | sha256sum -c -
+          printf '%s  %s\n' 'db52a5408db1f007c04a479afbf08c59e3297463fd5f8af790b2f0a3e5f6fd9e' "$brand" | sha256sum -c -
+          printf '%s  %s\n' 'cd28e67aecef221163ea3926559ee25f23eacdbd971daf5b255f08c5ea05ac15' "$install" | sha256sum -c -
+          printf '%s  %s\n' '8e64f9cabb2853381296ffc1dd6c81f41e84f6b3ebd3deebfe379f4e3d338d58' "$hub" | sha256sum -c -
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for patch in "$rooms" "$brand" "$install" "$hub"; do
+            patch_count="$(grep -c '^From [0-9a-f]\{40\} ' "$patch" || true)"
+            if [[ "$patch_count" != '1' ]]; then
+              echo "Expected one commit in $patch, got $patch_count" >&2
+              exit 1
+            fi
+            before="$(git rev-parse HEAD)"
+            if ! git am --3way "$patch"; then
+              git am --abort >/dev/null 2>&1 || true
+              echo "Could not apply $patch; no final push was made." >&2
+              exit 1
+            fi
+            commit_count="$(git rev-list --count "$before..HEAD")"
+            if [[ "$commit_count" != '1' ]]; then
+              echo "Expected one commit from $patch, got $commit_count" >&2
+              exit 1
+            fi
+            check_output="$(git diff --check "$before..HEAD" 2>&1 || true)"
+            if [[ -n "$check_output" ]]; then
+              printf '%s\n' "$check_output" >&2
+              echo "Unexpected whitespace diagnostic while applying $patch" >&2
+              exit 1
+            fi
+            echo "Applied $patch; resulting tree $(git rev-parse 'HEAD^{tree}')"
+          done
+          git rm -f -- "${stage_paths[@]}"
+          final_tree="$(git write-tree)"
+          if [[ "$final_tree" != "$expected_tree" ]]; then
+            echo "Final tree after helper removal mismatch: expected $expected_tree, got $final_tree" >&2
+            exit 1
+          fi
+          if git ls-tree -r --name-only "$final_tree" | grep -Eq '(^|/)apply-final-four-24dec\.yml$|rooms-remove-shaghala-60f06db5\.mbox$|boss-rush-brand-sweep-4ca4da40\.mbox$|boss-rush-install-button-ad7308fa\.mbox$|plot-twist-remove-christmas-hub-69f96f6a\.mbox$'; then
+            echo 'A helper or staging mbox remained in the applied tree' >&2
+            exit 1
+          fi
+          final_whitespace="$(git diff --cached --check "$base" 2>&1 || true)"
+          if [[ -n "$final_whitespace" ]]; then
+            printf '%s\n' "$final_whitespace" >&2
+            echo 'Unexpected whitespace diagnostic in final tree' >&2
+            exit 1
+          fi
+          git commit -m 'Apply approved rooms, branding, install and hub fixes'
+          final_sha="$(git rev-parse HEAD)"
+          committed_tree="$(git rev-parse 'HEAD^{tree}')"
+          if [[ "$committed_tree" != "$expected_tree" ]]; then
+            echo "Committed tree mismatch: expected $expected_tree, got $committed_tree" >&2
+            exit 1
+          fi
+          echo "Final main commit: $final_sha"
+          echo "Final tree: $committed_tree"
+          if [[ "${DRY_RUN:-0}" == '1' ]]; then
+            echo 'Dry run: push skipped'
+          else
+            git push origin HEAD:main
+          fi
