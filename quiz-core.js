@@ -136,6 +136,58 @@ const STORY_STAGE_PARTS = {
   ch5_scifi:    ['part1', 'part1']                      // Avatar · Maze Runner
 };
 
+/* The picker cards paint their poster as a background-image on the card itself,
+   so the card could only ever be one fixed shape and the art had to letterbox
+   inside it (dark bands on all four sides, or a cropped middle strip before
+   that). Give every card its own image in the flow instead: the poster sets the
+   card's width and height and the label sits under it, so the poster edge is the
+   card edge. Falls back to the stylesheet's contained background if the image
+   cannot load. */
+function quizCardArtStylesLoaded() {
+  // The rules that make a card hug its poster live in quiz-theme.css, which every
+  // quiz page loads. library.html shares quiz-core.js and .quiz-card but keeps its
+  // own grid, so it must not get the image without the rules for it.
+  const links = document.querySelectorAll('link[rel="stylesheet"]');
+  for (let i = 0; i < links.length; i++) {
+    if ((links[i].getAttribute('href') || '').indexOf('quiz-theme.css') !== -1) return true;
+  }
+  return false;
+}
+
+function upgradeQuizCardArt() {
+  if (!quizCardArtStylesLoaded()) return;
+  const cards = document.querySelectorAll('.quiz-card');
+  Array.prototype.forEach.call(cards, function (card) {
+    if (card.dataset.artReady) return;
+    const bg = window.getComputedStyle(card).backgroundImage || '';
+    const match = bg.match(/url\(["']?(.*?)["']?\)/);
+    if (!match || !match[1]) return;
+    const img = document.createElement('img');
+    img.className = 'quiz-card-art';
+    img.alt = '';
+    img.decoding = 'async';
+    img.src = match[1];
+    img.addEventListener('load', function () {
+      if (img.naturalWidth && img.naturalHeight) {
+        card.style.setProperty('--art-ratio', (img.naturalWidth / img.naturalHeight).toFixed(4));
+      }
+    });
+    img.addEventListener('error', function () {
+      img.remove();
+      card.classList.remove('has-art');
+      delete card.dataset.artReady;
+    });
+    card.dataset.artReady = '1';
+    card.classList.add('has-art');
+    card.insertBefore(img, card.firstChild);
+  });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', upgradeQuizCardArt);
+} else {
+  upgradeQuizCardArt();
+}
+
 window.initQuiz = function(config) {
     try {
         const { title, quizKey, quizData, hasParts, partsList } = config;

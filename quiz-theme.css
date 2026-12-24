@@ -286,6 +286,57 @@ p.subtitle,
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
 }
 
+/* ─── 3b. a card that carries its poster as a real image ─────────
+   quiz-core.js replaces the background-image with an <img class="quiz-card-art">
+   so the card hugs the poster: the artwork sets the card's width and height and
+   the label sits under it, with no letterbox bands. Before that runs (and if the
+   image fails) the contained-background rules above still apply. */
+.quiz-card.has-art {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  aspect-ratio: auto;
+  height: auto;
+  padding: 0;
+  background-image: none !important;
+  background-color: #131724;
+}
+
+.quiz-card-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 15px 15px 0 0;
+}
+
+.quiz-card.has-art::after { display: none; }
+
+.quiz-card.has-art h2,
+.quiz-card.has-art .card-title {
+  position: static;
+  inset: auto;
+  width: 100%;
+  margin: 0;
+  padding: 13px 10px 15px;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* A single-part quiz is the whole page, so its poster is also capped by the
+   viewport height: the artwork sets the width from its own ratio, so the label
+   band and the first mode button stay in view on a laptop instead of the poster
+   pushing everything off the screen. quiz-core.js puts the real ratio on the
+   card as --art-ratio. */
+.grid-container > .quiz-card.has-art:only-child {
+  width: min(100%, 340px, max(200px, calc((100vh - 290px) * var(--art-ratio, 0.667))));
+}
+
+/* the cards hug their own poster now, so a row of them has a ragged bottom
+   instead of forcing every card to the tallest one */
+.grid-container { align-items: start; }
+
 /* ─── 4. action buttons ─────────────────────────────────────────── */
 
 .speedrun-btn {
