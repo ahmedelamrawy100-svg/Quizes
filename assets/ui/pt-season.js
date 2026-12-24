@@ -120,8 +120,11 @@
 
   /* the scene behind each hero and the lights across its top: both are real
      elements, because the home hero already owns its two pseudo-elements */
+  var ART_HOSTS = '.home-hero-carousel, .shop-hero, #authScreen, #selectionScreen, .pt-hero';
+  var LIGHT_HOSTS = '.home-hero-carousel, .shop-hero, #selectionScreen, .pt-hero, .pt-top, .shop-topbar, .lb-top, .msg-bar';
+
   function heroLayers(occasion) {
-    var hosts = document.querySelectorAll('.home-hero-carousel, .shop-hero, #authScreen');
+    var hosts = document.querySelectorAll(ART_HOSTS + ', ' + LIGHT_HOSTS);
     Array.prototype.forEach.call(hosts, function (host) {
       var art = host.querySelector(':scope > .pts-hero-art');
       var lights = host.querySelector(':scope > .pts-hero-lights');
@@ -139,7 +142,7 @@
         host.insertBefore(art, host.firstChild);
       }
 
-      if (occasion === 'christmas' && !lights) {
+      if (occasion === 'christmas' && !lights && host.matches(LIGHT_HOSTS)) {
         lights = document.createElement('div');
         lights.className = 'pts-hero-lights';
         lights.setAttribute('aria-hidden', 'true');
@@ -162,6 +165,25 @@
       if (b) { return; }
       var el = document.createElement('span');
       el.className = 'pts-bauble';
+      el.setAttribute('aria-hidden', 'true');
+      host.appendChild(el);
+    });
+  }
+
+  /* one ornament per page, on the primary panel: a child of the column that
+     holds the panel, because the panel itself clips its own overflow */
+  var CORNER_HOSTS = '.pt-main, .lb-content, .msg-shell';
+
+  function corners(on) {
+    Array.prototype.forEach.call(document.querySelectorAll(CORNER_HOSTS), function (host) {
+      var c = host.querySelector(':scope > .pts-corner');
+      if (!on) {
+        if (c) { c.parentNode.removeChild(c); }
+        return;
+      }
+      if (c) { return; }
+      var el = document.createElement('span');
+      el.className = 'pts-corner';
       el.setAttribute('aria-hidden', 'true');
       host.appendChild(el);
     });
@@ -219,6 +241,7 @@
 
     heroLayers(occasion);
     baubles(occasion === 'christmas' || occasion === 'newyear');
+    corners(occasion === 'christmas' || occasion === 'newyear');
 
     var chipOccasion = occasion || calendarOccasion();
     chip(chipOccasion);
