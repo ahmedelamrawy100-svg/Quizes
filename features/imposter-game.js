@@ -201,8 +201,8 @@ window._joinImposterRoom = function() {
     const code = document.getElementById('joinCode').value.trim().toUpperCase();
     const name = (document.getElementById('playerName').value || '').trim();
     if (!code) { showToast(T('الرجاء إدخال كود الغرفة', 'Enter the room code'), 'error'); return; }
-    if (!name) { showToast('الرجاء إدخال اسمك', 'error'); return; }
-    if (!me) { showToast('سجل دخول الأول', 'error'); return; }
+    if (!name) { showToast(T('الرجاء إدخال اسمك', 'Enter your name'), 'error'); return; }
+    if (!me) { showToast(T('سجل دخول الأول', 'Log in first'), 'error'); return; }
     localStorage.setItem('imp_playerName', name);
     _joinRoomByCode(code);
 };
@@ -355,7 +355,7 @@ function renderWaitingScreen(data) {
 window._addBotToRoom = async function() {
     if (!roomCode || !roomData || me !== roomData.host) return;
     const players = roomData.players || {};
-    if (Object.keys(players).length >= 8) { showToast('الغرفة ممتلئة', 'error'); return; }
+    if (Object.keys(players).length >= 8) { showToast(T('الغرفة ممتلئة', 'The room is full'), 'error'); return; }
 
     const botUid = 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     const botName = getBotName();
@@ -874,14 +874,14 @@ function showImposterGuessUI(data) {
     div.id = 'imposterGuessSection';
     div.style.cssText = 'margin-top:20px;padding:20px;background:rgba(139,0,0,0.3);border:3px dashed #ffd700;border-radius:15px;';
     div.innerHTML = `
-        <h3 style="color:#ffd700;margin-bottom:10px;font-size:20px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></svg> خمّن الفيلم يا جاسوس!</h3>
-        <p style="color:#ddd;font-size:14px;margin-bottom:15px;text-align:center;line-height:1.6;">لازم تخمن اسم الفيلم الصح قبل ما اللعبة تخلص.</p>
+        <h3 style="color:#ffd700;margin-bottom:10px;font-size:20px;text-align:center;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8 5.4 3.6A1 1 0 0 1 6.9 3l12.6 4.2"/><path d="m8.6 5.2 2 3.6"/><path d="m13.4 6.8 2 3.6"/></svg> ${T('خمّن الفيلم يا جاسوس!', 'Guess the movie, impostor!')}</h3>
+        <p style="color:#ddd;font-size:14px;margin-bottom:15px;text-align:center;line-height:1.6;">${T('لازم تخمن اسم الفيلم الصح قبل ما اللعبة تخلص.', 'You must guess the right movie before the game ends.')}</p>
         <select id="imposterGuessSelect" ${hasGuessed ? 'disabled' : ''} style="width:100%;padding:15px;border-radius:10px;background:#000;color:#fff;border:2px solid #ffd700;font-family:Cairo;margin-bottom:10px;font-size:16px;">
-            <option value="">-- اختار الفيلم --</option>
+            <option value="">${T('-- اختار الفيلم --', '-- pick the movie --')}</option>
             ${MOVIES.map(m => `<option value="${m.key}" ${hasGuessed && guess.movieKey === m.key ? 'selected' : ''}>${m.title}</option>`).join('')}
         </select>
         <button onclick="window._submitImposterGuessFromUI()" ${hasGuessed ? 'disabled' : ''} style="width:100%;padding:15px;background:${hasGuessed ? '#555' : 'linear-gradient(135deg,#ffd700,#ff8c00)'};color:${hasGuessed ? '#aaa' : '#000'};border:none;border-radius:10px;font-family:Cairo;font-weight:900;cursor:${hasGuessed ? 'not-allowed' : 'pointer'};font-size:16px;">
-            ${hasGuessed ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> تم تسجيل تخمينك' : 'تأكيد التخمين'}
+            ${hasGuessed ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M20 6.5 9.2 17.3 4 12.1"/></svg> ' + T('تم تسجيل تخمينك', 'Your guess is in') : T('تأكيد التخمين', 'Confirm the guess')}
         </button>
     `;
     votingContainer.appendChild(div);
@@ -1063,9 +1063,20 @@ async function showResultScreen(data) {
         });
         if (!claimResult.committed) return;
 
-        await addCoins(me, reward);
-        await update(claimRef, { paid: true, paidAt: Date.now() });
-        showToast(`مبروك! ربحت ${reward} عملة`, 'success');
+        let shouldReward = false;
+        if (result.winner === 'imposter' && result.imposterUid === me) shouldReward = true;
+        else if (result.winner === 'players_exposed' && result.imposterUid !== me) {
+            const myVote = Object.values(data.votes || {}).find(v => v.voter === me);
+            if (myVote && myVote.target === result.imposterUid) shouldReward = true;
+        } else if (result.winner === 'players_failed_guess' && result.imposterUid !== me) {
+            shouldReward = true;
+        }
+
+        if (shouldReward && reward > 0) {
+            await addCoins(me, reward);
+            await update(claimRef, { paid: true, paidAt: Date.now() });
+            showToast(T(`مبروك! ربحت ${reward} عملة`, `Congrats! You earned ${reward} coins`), 'success');
+        }
     } catch (e) {
         try { await remove(claimRef); } catch (_) {}
         rewardsClaimedThisSession = false;
