@@ -262,7 +262,8 @@
  data-ar="الصفحة بتحمّل notifications.js و pwa-manager.js زي باقي الموقع.">الصفحة بتحمّل notifications.js و pwa-manager.js زي باقي الموقع.</li><li data-en="No login and no database read: this page only checks sound."
  data-ar="مفيش تسجيل دخول ومفيش قراءة من الداتابيز: الصفحة دي بتختبر الصوت بس.">مفيش تسجيل دخول ومفيش قراءة من الداتابيز: الصفحة دي بتختبر الصوت بس.</li><li data-en="The result shows under the button, and the same result is announced to screen readers."
  data-ar="النتيجة بتظهر تحت الزرار، وبتتعلن لقارئ الشاشة كمان.">النتيجة بتظهر تحت الزرار، وبتتعلن لقارئ الشاشة كمان.</li></ul></section></div></main><script type="module">
- var AUDIO_SRC = 'https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg';
+ /* nothing is fetched from the internet any more: the test plays the site's own
+    sound engine (assets/ui/pt-sfx.js), the same sound a correct answer makes */
 
  function setStatus(kind, ar, en) {
  var box = document.getElementById('audioStatus');
@@ -284,14 +285,14 @@
 
  function testAudio() {
  setStatus('', 'بنجرّب نشغّل الصوت...', 'Playing the sound...');
- var audio = new Audio(AUDIO_SRC);
- audio.play().then(function () {
- setStatus('ok', 'ملف الصوت شغال.', 'The sound file works.');
- }).catch(function (err) {
- setStatus('bad', 'ملف الصوت مش شغال (' + err.name + '). بنجرب النطق الآلي بدالها.',
- 'The sound file did not play (' + err.name + '). Trying speech synthesis instead.');
+ var ok = !!(window.ptSfx && window.ptSfx.play('correct'));
+ if (ok) {
+ setStatus('ok', 'الصوت شغال.', 'Sound works.');
+ } else {
+ setStatus('bad', 'الصوت مش شغال. اتأكد إن صوت الموقع مش مكتوم.',
+ 'Sound did not play. Check that the site sound is not muted.');
  speak(document.documentElement.lang === 'en' ? 'Sound works.' : 'الصوت شغال.');
- });
+ }
  }
 
  /* الصفحة بتشتغل كـ module، فلازم نعرّف الدالة عالميًا عشان onclick يلاقيها */

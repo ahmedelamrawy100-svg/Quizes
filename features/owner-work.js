@@ -20,21 +20,9 @@ const escAttr = (s) => esc(String(s ?? '')).replace(/'/g, '&#39;').replace(/"/g,
 
 /* ═══════════  صوت الإشعار (Web Audio — ملفات صفر) ═══════════ */
 let _audioCtx = null;
+/* the admin ping is a cue from the site's sound engine (assets/ui/pt-sfx.js) */
 function ping() {
-    try {
-        if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (_audioCtx.state === 'suspended') _audioCtx.resume();
-        [880, 1245].forEach((f, i) => {
-            const o = _audioCtx.createOscillator(), g = _audioCtx.createGain();
-            o.type = 'sine'; o.frequency.value = f;
-            const t0 = _audioCtx.currentTime + i * 0.12;
-            g.gain.setValueAtTime(0.0001, t0);
-            g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
-            o.connect(g); g.connect(_audioCtx.destination);
-            o.start(t0); o.stop(t0 + 0.25);
-        });
-    } catch (e) { /* مفيش صوت — مش مشكلة */ }
+    if (window.ptSfx) window.ptSfx.play('notify');
 }
 
 /* ═══════════════════════════════════════════════════════════════════

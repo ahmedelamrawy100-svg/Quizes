@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>استوديو الصوت · Boss Rush</title>
+<meta name="description" content="كل صوت في الموقع في صفحة واحدة: اضغط على أي صوت تسمعه، من غير أي ملف بيتحمّل.">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+<style>
+  :root{
+    --bg:#0B0D14; --card:#12141F; --line:rgba(255,255,255,.10);
+    --ink:#EDEAF7; --muted:#A9A3C2; --violet:#7C3AED; --red:#FF3D5E; --gold:#F5B841;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 480px at 78% -10%, rgba(124,58,237,.20), transparent 62%),
+      radial-gradient(700px 420px at 12% 4%, rgba(255,61,94,.12), transparent 60%),
+      linear-gradient(160deg,#0B0D14,#101321,#0B0D14);
+    background-color:var(--bg); color:var(--ink);
+    font-family:Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;
+    min-height:100vh; padding:28px 16px 64px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px}
+  .brand i{font-style:normal;background:linear-gradient(135deg,var(--violet),var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
+  h1{font-size:clamp(24px,5vw,34px);margin:18px 0 6px;line-height:1.25}
+  .lead{color:var(--muted);font-size:15px;line-height:1.8;margin:0 0 22px;max-width:62ch}
+  .lead b{color:var(--ink)}
+  .bar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:12px 14px;margin-bottom:22px;
+  }
+  .bar .grow{flex:1 1 220px;min-width:180px}
+  .bar label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px}
+  .bar input[type=range]{width:100%;accent-color:var(--violet)}
+  .bar .val{font-size:13px;font-weight:900;color:var(--ink);min-width:44px;text-align:left}
+  .playall{
+    border:1px solid rgba(124,58,237,.5);background:rgba(124,58,237,.16);color:var(--ink);
+    font:inherit;font-weight:800;font-size:14px;padding:10px 16px;border-radius:12px;cursor:pointer;
+  }
+  .playall:hover{background:rgba(124,58,237,.26)}
+  h2{font-size:15px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin:26px 0 10px;font-weight:900}
+  .rows{display:flex;flex-direction:column;gap:8px}
+  .row{
+    display:flex;align-items:center;gap:12px;width:100%;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;color:inherit;font:inherit;text-align:right;cursor:pointer;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .row:hover{border-color:rgba(255,255,255,.26);background:#171A29}
+  .row:active{transform:scale(.995)}
+  .row.is-playing{border-color:rgba(124,58,237,.65);background:rgba(124,58,237,.12)}
+  .row .name{flex:1;font-weight:800;font-size:15px}
+  .row .name small{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-top:2px;direction:ltr;text-align:right}
+  .row .play{
+    width:38px;height:38px;border-radius:50%;flex:none;
+    border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .row .play svg{width:16px;height:16px}
+  .row.is-playing .play{border-color:rgba(124,58,237,.8);background:rgba(124,58,237,.3)}
+  .note{color:var(--muted);font-size:13px;line-height:1.9;margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+  .note b{color:var(--ink)}
+  @media (max-width:520px){ body{padding:20px 12px 48px} .row{padding:11px 12px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="brand">BOSS <i>RUSH</i></span>
+    <div id="sfxControl"></div>
+  </div>
+
+  <h1>استوديو الصوت</h1>
+  <p class="lead">
+    كل صوت في الموقع في صفحة واحدة. دوس على أي صوت تسمعه، ولو عايز تغيّر أي واحد قولي رقمه واسمه.
+    <b>مفيش أي ملف بيتحمّل</b>: كل صوت بيتعمل جوه المتصفح ساعة ما تدوس، فمفيش نت ولا داتا بتتصرف، ومفيش صوت متاخد من لعبة أو فيلم.
+  </p>
+
+  <div class="bar">
+    <div class="grow">
+      <label for="vol">مستوى الصوت</label>
+      <input type="range" id="vol" min="0" max="100" step="5" value="65" aria-label="مستوى الصوت">
+    </div>
+    <span class="val" id="volVal">65%</span>
+    <button class="playall" type="button" id="playAll">شغّل كل الأصوات ورا بعض</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <p class="note">
+    الأصوات كلها من عيلة واحدة: جرس زجاجي دافي، تكة ناعمة، وفرشاة نويز مفلترة، وكلها على مقام واحد
+    (لا مينور) عشان أي صوتين مع بعض يبقوا من نفس الحاجة. التكة اللي بتسمعها في أي زرار في الموقع هي
+    أول صوت في القايمة.
+  </p>
+</div>
+
+<script src="assets/ui/pt-sfx.js" defer></script>
+<script>
+(function () {
+  'use strict';
+
+  function boot() {
+    var sfx = window.ptSfx;
+    if (!sfx) { return; }
+
+    /* the volume slider in the bar and the one in the control both write the
+       same saved setting */
+    var range = document.getElementById('vol');
+    var val = document.getElementById('volVal');
+    function paint() {
+      var v = Math.round(sfx.getVolume() * 100);
+      range.value = String(v);
+      val.textContent = v + '%';
+    }
+    paint();
+    range.addEventListener('input', function () { sfx.setVolume(parseFloat(range.value) / 100); paint(); });
+    document.addEventListener('pt-sfx-volume', paint);
+
+    sfx.mountControl(document.getElementById('sfxControl'), { mode: 'both' });
+
+    var groups = document.getElementById('groups');
+    var catalog = sfx.cues();
+    var order = [];
+    var byGroup = {};
+    catalog.forEach(function (cue) {
+      if (!byGroup[cue.group]) { byGroup[cue.group] = []; order.push(cue.group); }
+      byGroup[cue.group].push(cue);
+    });
+
+    function playRow(row, cue) {
+      var ok = sfx.play(cue.id);
+      row.classList.remove('is-playing');
+      if (!ok) {
+        row.classList.add('is-playing');
+        setTimeout(function () { row.classList.remove('is-playing'); }, 240);
+        return;
+      }
+      row.classList.add('is-playing');
+      setTimeout(function () { row.classList.remove('is-playing'); }, 420);
+    }
+
+    order.forEach(function (groupName) {
+      var cues = byGroup[groupName];
+      var h = document.createElement('h2');
+      h.textContent = groupName + ' · ' + cues[0].groupEn + ' (' + cues.length + ')';
+      groups.appendChild(h);
+      var rows = document.createElement('div');
+      rows.className = 'rows';
+      cues.forEach(function (cue) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'row';
+        row.setAttribute('data-cue', cue.id);
+        row.innerHTML =
+          '<span class="name">' + cue.ar + '<small>' + cue.en + '</small></span>' +
+          '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>';
+        row.addEventListener('click', function () { playRow(row, cue); });
+        rows.appendChild(row);
+      });
+      groups.appendChild(rows);
+    });
+
+    /* one pass over everything, spaced so nothing overlaps */
+    var all = document.getElementById('playAll');
+    var timer = null;
+    all.addEventListener('click', function () {
+      if (timer) { clearInterval(timer); timer = null; all.textContent = 'شغّل كل الأصوات ورا بعض'; return; }
+      var list = catalog.slice();
+      var i = 0;
+      all.textContent = 'وقّف';
+      timer = setInterval(function () {
+        if (i >= list.length) { clearInterval(timer); timer = null; all.textContent = 'شغّل كل الأصوات ورا بعض'; return; }
+        var cue = list[i++];
+        var row = document.querySelector('[data-cue="' + cue.id + '"]');
+        if (row) { playRow(row, cue); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      }, 900);
+    });
+  }
+
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); }
+  else { boot(); }
+})();
+</script>
+</body>
+</html>

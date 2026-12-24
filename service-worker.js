@@ -24,6 +24,7 @@ const PRECACHE_ASSETS = [
   './theme-engine.js',
   './pwa-manager.js',
   './quiz-core.js',
+  './assets/ui/pt-sfx.js',
   './pic/Logo.png'
 ];
 
@@ -37,6 +38,8 @@ const ESSENTIAL_OFFLINE = [
   './theme-engine.js',
   './pwa-manager.js',
   './pwa-native.css',
+  // محرك صوت الموقع: كل الأصوات بتتولد في المتصفح، فالكويز بيفضل مسموع أوفلاين
+  './assets/ui/pt-sfx.js',
   // السطور دي مهمة جداً عشان مكتبات فايربيز تشتغل وأنت مفصول عن النت:
   'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js',

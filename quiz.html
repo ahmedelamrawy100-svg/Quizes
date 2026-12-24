@@ -229,11 +229,13 @@
   }
 
   const currentUser = localStorage.getItem('loggedInUser') || 'Unknown';
-  const sndCorrect = new Audio('sounds/click.mp3');
-  const sndWrong = new Audio('sounds/scare.mp3');
-  const sndTick = new Audio('sounds/click.mp3');
-  /* fetch them up front instead of on the first click */
-  [sndCorrect, sndWrong, sndTick].forEach(a => { a.preload = 'auto'; a.load(); });
+  /* the quiz's sounds come from the site's sound engine (assets/ui/pt-sfx.js):
+     same three names as before, no files, one family with the rest of the site */
+  function cue(name) { if (window.ptSfx) { window.ptSfx.play(name); } }
+  const sndCorrect = { play: () => cue('correct') };
+  const sndWrong = { play: () => cue('wrong') };
+  const sndTick = { play: () => cue('tick') };
+  const sndTickUrgent = { play: () => cue('tick-urgent') };
 
   let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
   let isPaused = false;
@@ -374,7 +376,7 @@
       timerEl.style.color = '#00bcd4';
       return;
     }
-    if (timeLeft <= 5) { timerEl.style.color = '#f44336'; sndTick.play(); } else { timerEl.style.color = ''; }
+    if (timeLeft <= 5) { timerEl.style.color = '#f44336'; sndTickUrgent.play(); } else { timerEl.style.color = ''; }
     if (timeLeft <= 0) {
       clearInterval(timerInterval);
       if (!answered) {

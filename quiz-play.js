@@ -186,6 +186,13 @@
       if (on !== paused) { paused = on; paintPause(); }
     });
 
+    /* the volume slider sits beside the site's own mute button: same setting,
+       saved in 'pt_sound_volume', read by the sound engine on every page */
+    if (window.ptSfx && window.ptSfx.mountControl) {
+      var volCtl = window.ptSfx.mountControl(ctrls, { mode: 'volume', buttonClass: 'pt-play-round' });
+      if (volCtl && volCtl.el) { volCtl.el.setAttribute('data-pt-sfx-ctl', '1'); }
+    }
+
     ctrls.append(exitBtn, muteBtn, pauseBtn);
 
     if (timer && timer.parentElement) {

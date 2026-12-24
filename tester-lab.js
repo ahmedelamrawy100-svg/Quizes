@@ -896,7 +896,7 @@ const TWISTS = [
     title: 'المنطق اتقلب!',
     text: 'السؤال ده معكوس: الإجابة الغلط هي اللي بتكسب، والصح هيخسرك نقطة.',
     effect: 'flash',
-    sound: 'sounds/click.mp3',
+    sound: 'twist',
     mark: "twistType = 'reverse'"
   },
   {
@@ -907,7 +907,7 @@ const TWISTS = [
     title: 'كل نقطك على الطاولة!',
     text: 'السؤال الأخير: جاوب صح وهتكسب نص نقطك زيادة. تغلط، والموقع يبلعهم.',
     effect: 'flash',
-    sound: 'sounds/click.mp3',
+    sound: 'twist',
     mark: "twistType = 'allin'"
   },
   {
@@ -918,7 +918,7 @@ const TWISTS = [
     title: 'الزلزال البصري!',
     text: 'الشاشة هتتشقلب ٦ ثواني. اقرأ وانت ثابت لو قدرت.',
     effect: 'quake',
-    sound: 'sounds/scare.mp3',
+    sound: 'glitch',
     mark: "twistType = 'glitch'"
   }
 ];
@@ -974,13 +974,12 @@ async function checkTwistCode() {
   }
 }
 
-function playTwistSound(src) {
+/* the twist sounds are cues from the site's sound engine
+   (assets/ui/pt-sfx.js): the same family as every other click, no files */
+function playTwistSound(name) {
   try {
     if (window.ptSound && typeof window.ptSound.isMuted === 'function' && window.ptSound.isMuted()) return 'مكتوم';
-    const a = new Audio(src);
-    a.volume = 0.8;
-    const p = a.play();
-    if (p && p.catch) p.catch(() => {});
+    if (!window.ptSfx || !window.ptSfx.play(name)) return 'فشل';
     return 'شغال';
   } catch (e) {
     return 'فشل';

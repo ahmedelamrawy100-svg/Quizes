@@ -263,21 +263,14 @@ const S = {
 
 /* ─────────── أنظمة صغيرة ─────────── */
 let audioCtx = null;
-function pop(freq = 660, dur = 0.09, vol = 0.05) {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = 'sine'; o.frequency.value = freq;
-    g.gain.setValueAtTime(vol, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
-  } catch (e) { }
+/* the chat's blips are cues from the site's sound engine (assets/ui/pt-sfx.js) */
+function pop(freq = 660) {
+  if (!window.ptSfx) return;
+  window.ptSfx.play(freq >= 800 ? 'msg-send' : 'msg-receive');
 }
 function ringLoop() {
-  pop(880, 0.25, 0.06);
-  return setInterval(() => pop(880, 0.25, 0.05), 1200);
+  if (window.ptSfx) window.ptSfx.play('bell');
+  return setInterval(() => { if (window.ptSfx) window.ptSfx.play('bell'); }, 1600);
 }
 
 function toast(msg, type = '') {

@@ -1316,23 +1316,12 @@
   function el(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
 
   /* ---------------- sound (tiny, no files) ---------------- */
-  var actx = null;
+  /* the site's sound engine (assets/ui/pt-sfx.js): one family, no files */
   function beep(kind) {
     if (!sound) return;
-    try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      var o = actx.createOscillator(), g = actx.createGain();
-      var f = kind === 'bad' ? 180 : kind === 'good' ? 660 : 440;
-      o.type = kind === 'bad' ? 'sawtooth' : 'triangle';
-      o.frequency.value = f;
-      g.gain.value = 0.05;
-      o.connect(g); g.connect(actx.destination);
-      var now = actx.currentTime;
-      g.gain.setValueAtTime(0.05, now);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
-      if (kind === 'good') o.frequency.linearRampToValueAtTime(990, now + 0.16);
-      o.start(now); o.stop(now + 0.2);
-    } catch (e) {}
+    if (window.ptSfx) {
+      window.ptSfx.play(kind === 'bad' ? 'wrong' : kind === 'good' ? 'correct' : 'tick');
+    }
   }
 
   /* ---------------- toast + modal ---------------- */

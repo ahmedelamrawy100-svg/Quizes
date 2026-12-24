@@ -82,6 +82,14 @@
     });
     left.appendChild(sw);
 
+    /* the site's one sound switch and its volume, on every page with a top bar */
+    if (window.ptSfx && window.ptSfx.mountControl) {
+      var sfxHost = document.createElement('div');
+      sfxHost.className = 'pt-topnav-sfx';
+      left.appendChild(sfxHost);
+      window.ptSfx.mountControl(sfxHost, { mode: 'both' });
+    }
+
     host.appendChild(right);
     host.appendChild(left);
 

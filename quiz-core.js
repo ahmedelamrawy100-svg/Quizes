@@ -283,15 +283,78 @@ window.initQuiz = function(config) {
         const loggedUser = (localStorage.getItem('loggedInUser') || '').trim();
         const IS_GUEST = !loggedUser || loggedUser === 'زائر' || loggedUser.toLowerCase() === 'unknown';
         const currentUser = IS_GUEST ? 'Unknown' : loggedUser;
-        const sndCorrect = new Audio('sounds/click.mp3'); sndCorrect.preload = 'auto'; sndCorrect.load();
-        const sndWrong = new Audio('sounds/scare.mp3'); sndWrong.preload = 'auto'; sndWrong.load();
-        const sndTick = new Audio('sounds/click.mp3'); sndTick.preload = 'auto'; sndTick.load();
-        
+        /* the quiz's three sounds are three cues from the site's own sound
+           engine (assets/ui/pt-sfx.js), not three audio files: the call sites
+           below are unchanged, the sounds are the same family as every other
+           click on the site, and there is nothing left to download. */
+        function cue(name) {
+            if (window.ptSfx) { window.ptSfx.play(name); }
+        }
+        const sndCorrect = { play: function () { cue('correct'); } };
+        const sndWrong = { play: function () { cue('wrong'); } };
+        const sndTick = { play: function () { cue('tick'); } };
+        const sndTickUrgent = { play: function () { cue('tick-urgent'); } };
+
         function playSound(sound) {
             if (!sound) return;
             if (window.ptSound && window.ptSound.isMuted()) return;
-            sound.currentTime = 0; sound.play().catch(e => {});
+            if (typeof sound.play === 'function') { sound.play(); }
         }
+
+        /* one visible sound switch on the play screen: the site's own mute plus
+           the saved volume, so a quiz can be silenced without leaving it. It is
+           the same setting the rest of the site reads (pt_sound_muted /
+           pt_sound_volume), not a second switch. */
+        function mountSoundControl() {
+            if (!window.ptSfx || !window.ptSfx.mountControl) return;
+            const timer = document.getElementById('timer');
+            if (!timer || !timer.parentElement) return;
+            const hud = timer.parentElement;
+            let host = document.getElementById('ptQuizSound');
+            if (host && host.parentElement === hud) return;
+            if (!host) {
+                host = document.createElement('span');
+                host.id = 'ptQuizSound';
+                window.ptSfx.mountControl(host, { mode: 'both' });
+            }
+            host.style.cssText = 'display:inline-flex;align-items:center;gap:6px;vertical-align:middle;';
+            if (window.matchMedia && window.matchMedia('(max-width:640px)').matches) {
+                /* on a phone the row is the header's own three-column grid (the
+                   hearts slot, the timer, the actions), so the control goes in
+                   the left column instead of on top of the progress bar */
+                const slot = hud.querySelector('.quiz-hearts-slot');
+                if (slot) {
+                    host.style.margin = '0';
+                    slot.appendChild(host);
+                    return;
+                }
+                host.style.position = 'fixed';
+                host.style.top = '8px';
+                host.style.left = '8px';
+                host.style.zIndex = '10011';
+                host.style.margin = '0';
+                document.body.appendChild(host);
+                return;
+            }
+            if (hud.classList && hud.classList.contains('quiz-desktop-hud')) {
+                /* the desktop hud is a three-column grid: the title is the middle
+                   column and the timer the right one, so the control takes the
+                   empty left column instead of pushing the row onto a new line */
+                host.style.gridColumn = '1';
+                host.style.gridRow = '1';
+                host.style.justifySelf = 'start';
+                host.style.margin = '0';
+            } else {
+                host.style.marginInlineStart = '10px';
+            }
+            hud.insertBefore(host, timer.nextSibling);
+        }
+        setTimeout(mountSoundControl, 1200);
+        setTimeout(mountSoundControl, 3000);
+        setTimeout(mountSoundControl, 6000);
+        /* the play screen is rebuilt when a question loads, so the control
+           follows the timer instead of staying in the old row */
+        document.addEventListener('nf:question-loaded', mountSoundControl);
 
         if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
         setupStars();
@@ -1857,6 +1920,7 @@ window.initQuiz = function(config) {
             
             document.getElementById('question').classList.add('cinematic-entrance');
             document.getElementById('options').classList.add('cinematic-entrance');
+            try { cue('question-in'); } catch (e) {}
 
             const startTimer = () => { clearInterval(timerInterval); if (isPaused) return; timerInterval = setInterval(updateTimer, 1000); updateTimer(); };
             let twistStarted = false;
@@ -1884,7 +1948,7 @@ window.initQuiz = function(config) {
                 if (!vignette) { vignette = document.createElement('div'); vignette.id = 'redVignette'; vignette.className = 'red-vignette'; document.body.appendChild(vignette); }
             } else { if (vignette) vignette.remove(); }
 
-            if (timeLeft <= 5) { timerEl.style.color = '#f44336'; playSound(sndTick); } else { timerEl.style.color = ''; } 
+            if (timeLeft <= 5) { timerEl.style.color = '#f44336'; playSound(sndTickUrgent); } else { timerEl.style.color = ''; } 
             if (timeLeft <= 0) { 
                 clearInterval(timerInterval); 
                 if (!answered) { 
@@ -2040,6 +2104,8 @@ window.initQuiz = function(config) {
             if (vcControls) vcControls.style.display = 'none';
             
             document.getElementById('progress').style.width = '100%'; 
+            /* the round is over: one ending cue for the whole result screen */
+            try { cue(score > (currentQuestions.length / 2) ? 'win' : 'lose'); } catch (e) {}
             if (score > (currentQuestions.length / 2)) { confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } }); }
             
             let vignette = document.getElementById('redVignette');

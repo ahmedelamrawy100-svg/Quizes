@@ -272,42 +272,30 @@ function avatarFor(uid, player) {
     return PLAYER_AVATARS[sum % PLAYER_AVATARS.length];
 }
 
-/* ─── الصوت (Web Audio — من غير ملفات) ─── */
+/* ─── الصوت: محرك صوت الموقع (assets/ui/pt-sfx.js) — من غير ملفات ─── */
 function ensureAudio() {
-    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* لا صوت */ } }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    /* the engine opens the audio device on the first tap by itself */
+    if (window.ptSfx) window.ptSfx.unlock();
 }
 window._toggleBombSound = () => {
-    soundOn = !soundOn;
+    /* one switch for the whole site, not a second one beside it */
+    if (window.ptSound) { window.ptSound.toggle(); soundOn = !window.ptSound.isMuted(); }
+    else { soundOn = !soundOn; }
     const btn = document.getElementById('soundBtn');
     if (btn) btn.textContent = soundOn ? t().soundOn : t().soundOff;
 };
-function beep(freq, dur, vol) {
-    if (!soundOn || !audioCtx) return;
-    try {
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = 'square'; o.frequency.value = freq;
-        g.gain.setValueAtTime(vol, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + dur);
-    } catch (e) { /* تجاهل */ }
+function beep(freq) {
+    if (!soundOn || !window.ptSfx) return;
+    window.ptSfx.play(freq >= 700 ? 'tap' : 'hurt');
 }
 function tickSound(intensity) {
-    // تكتكة تزيد سرعة وحدة كل ما القرن يقرّب
-    beep(500 + intensity * 800, 0.05, 0.03 + intensity * 0.06);
+    /* the clock: quiet while there is time, urgent at the end */
+    if (!soundOn || !window.ptSfx) return;
+    window.ptSfx.play(intensity > 0.7 ? 'tick-urgent' : 'tick');
 }
 function boomSound() {
-    if (!soundOn || !audioCtx) return;
-    try {
-        const bufferSize = audioCtx.sampleRate * 1.2;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
-        const src = audioCtx.createBufferSource(); src.buffer = buffer;
-        const g = audioCtx.createGain(); g.gain.value = 0.5;
-        src.connect(g); g.connect(audioCtx.destination); src.start();
-    } catch (e) { /* تجاهل */ }
+    if (!soundOn || !window.ptSfx) return;
+    window.ptSfx.play('boom');
 }
 
 /* ─── كود الغرفة ─── */

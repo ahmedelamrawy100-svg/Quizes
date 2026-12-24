@@ -312,8 +312,9 @@
       osc.stop(t0 + dur + 0.02);
     } catch (e) { /* audio is a nicety, never a blocker */ }
   }
-  function sfxBid() { beep(660, 0.10, 'triangle', 0); beep(990, 0.10, 'triangle', 0.08); }
-  function sfxSold() { beep(523, 0.16, 'sine', 0); beep(659, 0.16, 'sine', 0.14); beep(784, 0.24, 'sine', 0.28); }
+  /* the auction's two moments, from the site's sound engine (assets/ui/pt-sfx.js) */
+  function sfxBid() { if (S.sound && window.ptSfx) { window.ptSfx.play('tap'); } }
+  function sfxSold() { if (S.sound && window.ptSfx) { window.ptSfx.play('win'); } }
 
   /* ---------------------------------------------------------------- toast -- */
   function toast(msg, kind) {
