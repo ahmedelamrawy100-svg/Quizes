@@ -1,0 +1,366 @@
+/* ==========================================================================
+   Boss Rush — Christmas World: interactive objects
+   --------------------------------------------------------------------------
+   Scoped to html[data-xm-christmas-objects="on"] and to .xmo-root, so with
+   the system off, or the season off, nothing here matches and the page is
+   exactly as it was. Colour and motion come from the season tokens only.
+   No images: every object is drawn with gradients and a few inline SVG paths,
+   because the site is metered and this block sits on the home page.
+   ========================================================================== */
+
+html[data-xm-christmas-objects="on"] /* The site's body is a centred flex row whose other children can be wider than
+   a phone, so a mounted panel inherits that width and is clipped on the first
+   screen. Clamping to the viewport keeps the panel readable at any width while
+   still filling the page on a desktop. */
+.xmo-root {
+  max-width: 100vw;
+  box-sizing: border-box;
+  --xmo-line: var(--xm-line, rgba(243, 199, 119, .28));
+  --xmo-panel: color-mix(in srgb, var(--xm-ink, #0b1220) 82%, #000);
+  color: var(--xm-snow, #eaf6ff);
+  font-family: var(--xm-font, inherit);
+  display: block;
+}
+
+.xmo-root .xmo-wrap {
+  border: 1px solid var(--xmo-line);
+  border-radius: var(--xm-radius-lg, 20px);
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgba(243, 199, 119, .10), transparent 60%),
+    linear-gradient(180deg, rgba(15, 74, 53, .22), rgba(11, 18, 32, .55));
+  padding: var(--xm-gap-3, 16px);
+  position: relative;
+  overflow: hidden;
+}
+
+.xmo-root .xmo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xm-gap-2, 10px);
+  margin-block-end: var(--xm-gap-3, 16px);
+}
+
+.xmo-root .xmo-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: .2px;
+  margin: 0;
+}
+
+.xmo-root .xmo-clock {
+  font-size: .78rem;
+  opacity: .82;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the village strip: ten objects, two columns on a phone */
+.xmo-root .xmo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--xm-gap-2, 10px);
+}
+
+@media (min-width: 620px) {
+  .xmo-root .xmo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .xmo-root .xmo-cell[data-obj="tree"] { grid-column: span 2; grid-row: span 2; min-height: 0; }
+  .xmo-root .xmo-cell[data-obj="tree"] .xmo-art { width: 120px; height: 120px; }
+}
+
+.xmo-root .xmo-cell {
+  appearance: none;
+  border: 1px solid var(--xmo-line);
+  border-radius: var(--xm-radius, 14px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .18));
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  padding: var(--xm-gap-2, 10px) var(--xm-gap-1, 6px);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 96px;
+  transition: transform var(--xm-dur-fast, 140ms) var(--xm-ease, ease),
+              border-color var(--xm-dur-fast, 140ms) var(--xm-ease, ease);
+}
+
+.xmo-root .xmo-cell:hover,
+.xmo-root .xmo-cell:focus-visible {
+  border-color: var(--xm-gold, #f3c777);
+  transform: translateY(-2px);
+}
+
+.xmo-root .xmo-cell[aria-expanded="true"] {
+  border-color: var(--xm-gold, #f3c777);
+  box-shadow: 0 0 0 1px var(--xm-gold, #f3c777) inset;
+}
+
+.xmo-root .xmo-cell.is-on { border-color: rgba(243, 199, 119, .6); }
+
+.xmo-root .xmo-art { width: 44px; height: 44px; display: block; }
+
+/* the strip needs a subject: the tree is the hero, the fire and the globe are
+   the two things people touch first, everything else is a small door */
+.xmo-root .xmo-cell[data-feature="1"] { min-height: 128px; }
+.xmo-root .xmo-cell[data-feature="1"] .xmo-art { width: 64px; height: 64px; }
+.xmo-root .xmo-cell[data-feature="1"] .xmo-label { font-size: .82rem; font-weight: 700; }
+
+.xmo-root .xmo-cell[data-obj="tree"] {
+  grid-column: span 2;
+  min-height: 168px;
+  justify-content: center;
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(243, 199, 119, .16), transparent 62%),
+    linear-gradient(180deg, rgba(31, 122, 84, .22), rgba(0, 0, 0, .28));
+}
+
+.xmo-root .xmo-cell[data-obj="tree"] .xmo-art { width: 92px; height: 92px; }
+.xmo-root .xmo-label { font-size: .74rem; line-height: 1.25; opacity: .92; }
+
+/* the panel an object opens */
+.xmo-root .xmo-panel {
+  margin-block-start: var(--xm-gap-3, 16px);
+  border: 1px solid var(--xmo-line);
+  border-radius: var(--xm-radius, 14px);
+  background: var(--xmo-panel);
+  padding: var(--xm-gap-3, 16px);
+  position: relative;
+}
+
+.xmo-root .xmo-panel[hidden] { display: none; }
+
+.xmo-root .xmo-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--xm-gap-2, 10px);
+  margin-block-end: var(--xm-gap-2, 10px);
+}
+
+.xmo-root .xmo-panel-title { font-weight: 700; margin: 0; font-size: .95rem; }
+
+.xmo-root .xmo-close {
+  margin-inline-start: auto;
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--xmo-line);
+  color: inherit;
+  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.xmo-root .xmo-line { font-size: .86rem; line-height: 1.6; margin: 0 0 8px; opacity: .92; }
+
+.xmo-root .xmo-btn {
+  appearance: none;
+  border: 1px solid var(--xm-gold, #f3c777);
+  background: linear-gradient(180deg, rgba(243, 199, 119, .22), rgba(243, 199, 119, .06));
+  color: inherit;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.xmo-root .xmo-btn[disabled] { opacity: .45; cursor: not-allowed; }
+.xmo-root .xmo-btn--ghost { border-color: var(--xmo-line); background: transparent; font-weight: 600; }
+
+.xmo-root .xmo-row { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 10px; }
+
+/* the tree */
+.xmo-root .xmo-tree {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1.1;
+}
+
+.xmo-root .xmo-tree svg { width: 100%; height: 100%; display: block; }
+
+.xmo-root .xmo-orn {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 0 8px rgba(243, 199, 119, .25);
+  border: 1px solid rgba(255, 255, 255, .35);
+}
+
+.xmo-root .xmo-orn[data-empty="1"] {
+  background: rgba(255, 255, 255, .07);
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, .25);
+  box-shadow: none;
+}
+
+.xmo-root .xmo-tray { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+
+.xmo-root .xmo-pick {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+}
+
+.xmo-root .xmo-pick[aria-pressed="true"] { border-color: var(--xm-snow, #eaf6ff); }
+
+/* the fireplace glow */
+.xmo-root .xmo-fire {
+  height: 120px;
+  border-radius: var(--xm-radius, 14px);
+  background: linear-gradient(180deg, #1a1410, #0d0a08);
+  border: 1px solid var(--xmo-line);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.xmo-root .xmo-flame {
+  width: 54px;
+  height: 54px;
+  border-radius: 50% 50% 46% 46%;
+  background: radial-gradient(circle at 50% 70%, #ffd98a, #ff8a2b 45%, #b93b12 70%, transparent 72%);
+  filter: blur(.4px);
+  opacity: 0;
+  transition: opacity var(--xm-dur-slow, 380ms) var(--xm-ease, ease);
+  animation: xmo-flicker 2.6s ease-in-out infinite;
+}
+
+.xmo-root .xmo-fire.is-lit .xmo-flame { opacity: 1; }
+
+@keyframes xmo-flicker {
+  0%, 100% { transform: scale(1) translateY(0); }
+  40% { transform: scale(1.06, .95) translateY(-1px); }
+  70% { transform: scale(.97, 1.04); }
+}
+
+html[data-xm-motion="reduced"] .xmo-root .xmo-flame { animation: none; }
+
+/* snow globe */
+.xmo-root .xmo-globe {
+  width: 150px;
+  height: 150px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .35);
+  background:
+    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .5), transparent 42%),
+    linear-gradient(180deg, #16324a, #0a1a2a);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: end center;
+}
+
+.xmo-root .xmo-globe .xmo-snowy {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 20% 30%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 62% 18%, #fff, transparent),
+    radial-gradient(1.8px 1.8px at 44% 60%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 76% 48%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 30% 76%, #fff, transparent);
+  background-size: 100% 100%;
+}
+
+.xmo-root .xmo-globe.is-shaken .xmo-snowy {
+  opacity: .9;
+  animation: xmo-drift 2.4s linear infinite;
+}
+
+@keyframes xmo-drift {
+  from { transform: translateY(-8%); }
+  to { transform: translateY(8%); }
+}
+
+html[data-xm-motion="reduced"] .xmo-root .xmo-globe.is-shaken .xmo-snowy { animation: none; }
+
+/* map */
+.xmo-root .xmo-regions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 620px) {
+  .xmo-root .xmo-regions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.xmo-root .xmo-region {
+  border: 1px solid var(--xmo-line);
+  border-radius: var(--xm-radius-sm, 10px);
+  padding: 8px 10px;
+  font-size: .76rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+}
+
+.xmo-root .xmo-region[data-state="locked"] { opacity: .55; }
+.xmo-root .xmo-region b { font-weight: 700; }
+
+/* notice board + feed */
+.xmo-root .xmo-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.xmo-root .xmo-feed li {
+  border-inline-start: 2px solid var(--xm-gold, #f3c777);
+  padding-inline-start: 10px;
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.xmo-root .xmo-feed time { display: block; font-size: .7rem; opacity: .6; }
+
+/* snow cannon burst */
+.xmo-root .xmo-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.xmo-root .xmo-puff {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: .9;
+  animation: xmo-fall 1.4s linear forwards;
+}
+
+@keyframes xmo-fall {
+  to { transform: translate(var(--dx, 0), 140px); opacity: 0; }
+}
+
+html[data-xm-motion="reduced"] .xmo-root .xmo-puff { animation-duration: .01s; }
+
+/* post-season: objects go quiet, archive note takes over */
+.xmo-root .xmo-dormant {
+  border: 1px dashed var(--xmo-line);
+  border-radius: var(--xm-radius, 14px);
+  padding: var(--xm-gap-3, 16px);
+  font-size: .86rem;
+  line-height: 1.6;
+}
+
+.xmo-root .xmo-sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
