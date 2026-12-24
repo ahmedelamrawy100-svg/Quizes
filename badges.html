@@ -146,6 +146,7 @@
   .audio-status { background: #10131E; }
 </style>
 <link rel="stylesheet" href="assets/ui/pt-season.css">
+<link rel="stylesheet" href="assets/ui/pt-touch.css">
 <script src="assets/ui/pt-season.js" defer></script>
 <script src="assets/christmas/config.js" defer></script>
 <script src="assets/christmas/christmas.js" defer></script>
@@ -408,12 +409,26 @@
       '<svg class="pt-i" aria-hidden="true"><use href="#' + name + '"></use></svg></span>';
   }
 
+  /* A player holds a comma-separated list of ranks (role-multi.js), so a card
+     counts membership and never equality: "Admin,Builder,Manager,Partner,Owner"
+     used to count for nothing, and Owner was hardcoded to one account while two
+     hold it. The list in the modal and the number on the card come from this one
+     function, so they always agree. */
+  function rankHas(user, name) {
+    const value = userRanksData[user];
+    if (window.NFRoles) return window.NFRoles.has(value, name);
+    return String(value || '').split(',').some(function (r) { return r.trim().toLowerCase() === String(name).toLowerCase(); });
+  }
+
+  function rankHolders(rankId) {
+    const names = [];
+    for (const u in userRanksData) { if (rankHas(u, rankId)) names.push(u); }
+    if (rankId === 'Admin') { for (const u in adminsData || {}) { if (names.indexOf(u) < 0) names.push(u); } }
+    return names;
+  }
+
   function countForRank(rankId) {
-    if (rankId === 'Owner') return 1;
-    if (rankId === 'Admin') return Object.keys(adminsData || {}).length;
-    let n = 0;
-    for (const u in userRanksData) { if (userRanksData[u] === rankId) n++; }
-    return n;
+    return rankHolders(rankId).length;
   }
 
   function card(kind, tierKey, item, count) {
@@ -529,15 +544,8 @@
 
     const names = [];
     if (kind === 'rank') {
-      for (const user in allUsersNames) {
-        const rank = userRanksData[user];
-        const rankHas = function (name) {
-          return window.NFRoles ? window.NFRoles.has(rank, name) : String(rank || '').split(',').some(function (r) { return r.trim().toLowerCase() === String(name).toLowerCase(); });
-        };
-        const isOwner = rankHas('Owner');
-        const isAdmin = adminsData[user] || rankHas('Admin');
-        if ((itemId === 'Owner' && isOwner) || (itemId === 'Admin' && isAdmin) || rankHas(itemId)) names.push(user);
-      }
+      /* the same holder set the card counted */
+      rankHolders(itemId).forEach(function (user) { names.push(user); });
     } else {
       /* the same holder set the card counted, so the list always matches the number */
       const holders = itemId.indexOf('extra:') === 0

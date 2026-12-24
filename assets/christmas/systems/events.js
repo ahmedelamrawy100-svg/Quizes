@@ -47,6 +47,7 @@
   var watcher = null;
   var bodyWatch = null;
   var onResize = null;
+  var sizeWatch = null;
   var basePad = null;      /* the page's own body padding, before we touch it */
 
   function dismissed() {
@@ -180,6 +181,7 @@
       if (ticker) { clearInterval(ticker); ticker = null; }
       if (watcher) { watcher.disconnect(); watcher = null; }
       if (bodyWatch) { bodyWatch.disconnect(); bodyWatch = null; }
+      if (sizeWatch) { sizeWatch.disconnect(); sizeWatch = null; }
       if (onResize) {
         window.removeEventListener('resize', onResize);
         window.removeEventListener('orientationchange', onResize);
@@ -262,13 +264,30 @@
         if (isFinite(seasonEnd)) {
           var seasonLeft = seasonEnd - t;
           if (seasonLeft > 0) {
-            line += (lang === 'en' ? ' · season ' : ' · الموسم: ') + days(seasonLeft, lang);
+            /* the Christmas World has its own window (config.js) and the season pass
+               runs a different one, so both can be on screen at once. This bar counts
+               the Christmas World's days and says so. */
+            line += (lang === 'en' ? ' · Christmas World: ' : ' · عالم الكريسماس: ') + days(seasonLeft, lang);
           }
         }
         when.textContent = line;
       }
       paintWhen();
       reserve(box);
+      /* The height published above is what every other fixed thing on the
+         bottom edge stands on, and the bar's own height can change after it is
+         drawn: the countdown gains an hour ("59m" becomes "1h 0m"), a long
+         event name wraps, the language changes the wording. Measured once, the
+         number went stale and the things standing on it - the season switch,
+         the install bar - drifted into the bar. So the bar is measured again
+         whenever its own size changes, not only when the page is resized. */
+      if (sizeWatch) { sizeWatch.disconnect(); }
+      if (window.ResizeObserver) {
+        sizeWatch = new ResizeObserver(function () {
+          if (box.isConnected) { reserve(box); }
+        });
+        sizeWatch.observe(box);
+      }
 
       /* one cheap timer, once a minute, and never in a frozen preview */
       if (!ctx.preview) {

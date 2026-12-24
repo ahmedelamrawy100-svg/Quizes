@@ -1,38 +1,40 @@
 /* ==========================================================================
    AI Movie Analyzer — front end only.
-   There is no model and no backend in this repo: every number below is sample
-   data in the shape the reference mock shows. The controls that do work are the
-   ones that only touch the page (chips, carousel, prompt, mode, language).
+   There is no model and no backend in this repo, so the page shows no result
+   numbers at all: no confidence score, no coin reward. The film list is a set
+   of example titles that only fill the prompt box. The controls that do work
+   are the ones that only touch the page (chips, carousel, prompt, mode,
+   language).
    ========================================================================== */
 (function () {
   'use strict';
 
   var POSTERS = 'assets/ui/movie-analyzer/';
 
-  /* ---- sample data (static) ---- */
+  /* ---- example titles (static, nothing is analyzed) ---- */
   var FILMS = [
     {
-      ar: 'ولد رزق', en: 'Welad Rizk', conf: 88, coins: 250, poster: 'poster-1.jpg',
+      ar: 'ولد رزق', en: 'Welad Rizk', poster: 'poster-1.jpg',
       tags: { ar: ['سرقة وتخطيط', 'مطاردات', 'إثارة'], en: ['Heist', 'Chases', 'Thriller'] }
     },
     {
-      ar: 'كيرة والجن', en: 'Kira & El Gin', conf: 91, coins: 250, poster: 'poster-2.jpg',
+      ar: 'كيرة والجن', en: 'Kira & El Gin', poster: 'poster-2.jpg',
       tags: { ar: ['تاريخي ملحمي', 'مقاومة', 'أكشن'], en: ['Period epic', 'Resistance', 'Action'] }
     },
     {
-      ar: 'تراب الماس', en: 'Diamond Dust', conf: 94, coins: 250, poster: 'poster-3.jpg',
+      ar: 'تراب الماس', en: 'Diamond Dust', poster: 'poster-3.jpg',
       tags: { ar: ['الجريمة', 'جريمة ملحمية', 'الغموض'], en: ['Crime', 'Saga', 'Mystery'] }
     },
     {
-      ar: 'الفيل الأزرق ٢', en: 'The Blue Elephant 2', conf: 98, coins: 250, poster: 'poster-4.jpg',
+      ar: 'الفيل الأزرق ٢', en: 'The Blue Elephant 2', poster: 'poster-4.jpg',
       tags: { ar: ['الإثارة والصادمة', 'الغموض النفسي', 'الأساطير'], en: ['Thriller', 'Psychological', 'Folklore'] }
     },
     {
-      ar: 'الجزيرة', en: 'The Island', conf: 96, coins: 250, poster: 'poster-5.jpg',
+      ar: 'الجزيرة', en: 'The Island', poster: 'poster-5.jpg',
       tags: { ar: ['جريمة منظمة', 'أكشن', 'صراع'], en: ['Organized crime', 'Action', 'Conflict'] }
     },
     {
-      ar: 'عمارة يعقوبيان', en: 'The Yacoubian Building', conf: 89, coins: 250, poster: 'poster-6.jpg',
+      ar: 'عمارة يعقوبيان', en: 'The Yacoubian Building', poster: 'poster-6.jpg',
       tags: { ar: ['دراما اجتماعية', 'رواية مقتبسة', 'فساد'], en: ['Social drama', 'Adaptation', 'Corruption'] }
     }
   ];
@@ -64,10 +66,9 @@
       'genres.label': 'التصنيفات',
       'g1': 'أفلام تاريخية', 'g2': 'خيال علمي', 'g3': 'إثارة وغموض',
       'g4': 'السينما المصرية', 'g5': 'عصف ذهني', 'g6': 'نهاية صادمة',
-      'films.title': 'أحدث الأفلام المحللة وجاهزة للاختبارات',
+      'films.title': 'أمثلة أفلام جاهزة للتجربة',
       'films.prev': 'السابق', 'films.next': 'التالي', 'films.track': 'الأفلام المحللة',
       'film.cta': 'توليد اختيار فوري',
-      'ring': 'ثقة AI',
       'ai.ready': 'الذكاء الاصطناعي: جاهز للاستخدام',
       'hint.analyze': 'واجهة تجريبية: لا يوجد نموذج متصل بهذه الصفحة — التحليل يحتاج خادمًا.',
       'hint.film': 'أضفنا اسم الفيلم إلى مربع الوصف. التوليد نفسه يحتاج نموذجًا متصلًا.'
@@ -97,10 +98,9 @@
       'genres.label': 'Genres',
       'g1': 'Historical', 'g2': 'Sci-Fi', 'g3': 'Thriller',
       'g4': 'Egyptian Cinema', 'g5': 'Mind-Bending', 'g6': 'Plot Twist Ending',
-      'films.title': 'Latest analyzed films, ready for quizzes',
+      'films.title': 'Example films to try',
       'films.prev': 'Previous', 'films.next': 'Next', 'films.track': 'Analyzed films',
       'film.cta': 'Generate quiz now',
-      'ring': 'AI conf.',
       'ai.ready': 'AI: ready',
       'hint.analyze': 'Demo UI: no model is connected to this page — analysis needs a backend.',
       'hint.film': 'Added the film to the prompt box. Generation itself needs a connected model.'
@@ -203,13 +203,6 @@
         '<article class="ma-card">' +
           '<div class="ma-card__art">' +
             '<img src="' + POSTERS + f.poster + '" alt="" width="720" height="400" loading="lazy" decoding="async">' +
-            '<span class="ma-card__coins">' +
-              '<img src="assets/ui/coin-gold.png" alt="" width="16" height="16">+' + f.coins +
-            '</span>' +
-            '<div class="ma-card__ring" style="--conf:' + f.conf + '" role="img" ' +
-                 'aria-label="' + f.conf + '% ' + t('ring') + '">' +
-              '<em><b>' + f.conf + '%</b><i>' + t('ring') + '</i></em>' +
-            '</div>' +
           '</div>' +
           '<div class="ma-perf" aria-hidden="true"></div>' +
           '<div class="ma-card__body">' +

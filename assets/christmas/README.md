@@ -140,9 +140,30 @@ browser's localStorage, so it cannot reach a player.
 
 ## Money
 
-`PTChristmas.reward(claim)` is the only door to a currency change and it writes
-nothing. It hands the claim to the trusted writer, which re-derives the result
-and is the only thing allowed to write a balance. The writer does not exist
-yet, so the call returns `{ ok: false, reason: 'trusted-writer-not-configured' }`.
-No module can pay itself, and the economy flags stay off until that writer is
-live.
+`PTChristmas.reward(claim)` is the only door a seasonal payout can leave
+through, and `reward-writer.js` is the only thing behind it. The engine loads
+that module on the pages that can pay — a game's own page, and any page that
+mounts the events system — and a claim from anywhere else still works: the
+engine injects it on the spot and holds the claim for up to six seconds.
+
+The writer re-derives everything. Who is credited comes from the Firebase Auth
+session, never from the claim. The award has to be one of the sources in its
+`AWARDS` table, the amount comes from the score and the run's own max, one
+transaction over the player's day node refuses the same run twice, refuses an
+award past its daily limit and holds the day's coin and XP ceilings, and the
+payout is recorded with the award, score, coins, XP and time in
+`reward_ledger/<season>/<user>/<day>` and mirrored to
+`reward_log/<season>/<day>/<user>__<claimId>`.
+
+`reward()` returns at once with `{ ok: false, pending: true }` and settles on
+its promise, so a refused or slow payout never breaks a round; the result is
+announced as `xm:reward` on the document, which is how the events system moves
+its card from "being verified" to "cleared".
+
+Honest limit: the writer is still a browser file, and the database is still
+open. A payout is correct, bounded and repeat-proof, and it is not unforgeable.
+`reward-rules.md` in this folder says exactly what the smallest server-side
+piece is and what has to migrate before `users_data/*/coins` can be closed.
+
+No module can pay itself, and the economy flags stay off until that server-side
+piece is live.

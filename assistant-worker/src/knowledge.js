@@ -23,57 +23,57 @@ Site: https://ahmedelamrawy100-svg.github.io/Quizes/ — a player can play the h
 
 ## The ☰ menu on the homepage — this is how players reach everything
 
-| Menu group | Entries |
-|---|---|
-| (top, no group) | الرئيسية · غرف اللعب · تحدي الزعيم · المكتبة · لوحة الصدارة · المتجر · الإنجازات |
-| ألعاب جماعية | كويز تعاوني · لعبة الجاسوس · القنبلة الموقوتة |
-| ساحات ومغامرات | حرب التيمات · خريطة الممالك · وضع القصة · المزاد الحي · معركة البطاقات |
-| الكويزات والأدوات | اعمل كويزك · قارئ الأفلام · المساعد |
-| الترتيب والمتجر | المتصدرين · اللاعبين · الرتب والبادجات · المتجر · السوق · تذاكر الموسم · الشخصيات |
-| المجتمع والحساب | بروفايلي · المجتمع · صندوق الرسائل · الإشعارات |
+| Menu group (AR) | Menu group (EN) | Entries (AR) | Entries (EN) |
+|---|---|---|---|
+| (top, no group) | (top, no group) | الرئيسية · غرف اللعب · تحدي الزعيم · المكتبة · لوحة الصدارة · المتجر · الإنجازات | Home · Game Rooms · Boss Challenge · Library · Leaderboard · Shop · Achievements |
+| ألعاب جماعية | Party games | كويز تعاوني · لعبة الجاسوس · القنبلة الموقوتة | Co-op quiz · Impostor · Bomb |
+| ساحات ومغامرات | Arenas & adventures | حرب التيمات · خريطة الممالك · وضع القصة · المزاد الحي · معركة البطاقات | Team war · World map · Story mode · Live auction · Card battle |
+| الكويزات والأدوات | Quizzes & tools | اعمل كويزك · قارئ الأفلام · المساعد | Quiz builder · Movie genie · Assistant |
+| الترتيب والمتجر | Progress & shop | المتصدرين · اللاعبين · الرتب والبادجات · المتجر · السوق · تذاكر الموسم · الشخصيات | Leaderboard · Players · Ranks & badges · Shop · Market · Season pass · Characters |
+| المجتمع والحساب | Community & account | بروفايلي · المجتمع · صندوق الرسائل · الإشعارات | My profile · Community · Inbox · Notifications |
 The homepage also has its own shortcuts: the world-boss card at the top, the quiz library grid with genre tabs, the daily-quests strip, and the search icon in the top bar.
 
 ## Pages
 
-| Page (AR / EN) | File | What it is | Account? | How to reach it |
-|---|---|---|---|---|
-| الرئيسية / Home | index.html | نقطة البداية: تحدي الزعيم العالمي فوق، مكتبة الكويزات بفلتر النوع، المهام اليومية، والبحث. | مفتوح للزوار | الرئيسية (أول صفحة) |
-| المكتبة / Library | library.html | كل الكويزات الرسمية في صفحة واحدة مع فلتر (مصري/أجنبي/رعب/أكشن) وتاب اختبار عشوائي. | مفتوح للزوار | ☰ ← الرئيسية ← المكتبة |
-| الكويزات / Quizzes | quizzes.html | صفحة تحويل بتفتح على المكتبة؛ مالهاش محتوى لوحدها. | مفتوح للزوار | من season-pass.html |
-| غرف اللعب / Game Rooms | rooms.html | كل الألعاب الجماعية وأكواد الغرف: كويز تعاوني، الجاسوس، القنبلة، وتحدي الأدوار ومعركة البطاقات. | لازم حساب | ☰ ← الرئيسية ← غرف اللعب |
-| تحدي الزعيم / Boss Challenge | boss.html | الزعيم العالمي: كل كويز بتخلصه بيضرب الزعيم، ولما يموت كل اللي شاركوا بياخدوا كوينز. | مفتوح للزوار | ☰ ← الرئيسية ← تحدي الزعيم |
-| لوحة الصدارة / Leaderboard | leaderboard.html | ترتيب اللاعبين والفرق والعشائر والسرعة (سبيد ران). | مفتوح للزوار | ☰ ← الرئيسية ← لوحة الصدارة |
-| المتجر / Shop | shop.html | شراء وسائل المساعدة والصناديق والمضاعفات والحزم وإطارات الأفاتار بالكوينز (حزمة المبتدئين بالجواهر). | لازم حساب | ☰ ← الرئيسية ← المتجر |
-| الإنجازات / Achievements | achievements.html | 58 إنجاز، وتقدمك للرتبة الجاية، ودقتك وأفضل ستريك، والألقاب اللي فتحتها. | لازم حساب | ☰ ← الرئيسية ← الإنجازات |
-| المهام اليومية / Daily Quests | daily-quests.html | 3 مهام يومية + 3 أسبوعية بمكافآت كوينز و XP، وستريك أيام بمكافآت. | لازم حساب | من index.html / season-pass.html |
-| حرب التيمات / Team War | teams.html | انضم لتصنيف (رعب/أكشن/غموض/تشويق/مصري)، واعمل فريق فرعي (كلان) واجمعوا نقاط. | لازم حساب | ☰ ← ساحات ومغامرات ← حرب التيمات |
-| خريطة الممالك / World Map | world-map.html | مغامرة من 10 مراحل في 4 ممالك، كل مرحلة كويز، بطاقة طاقة وتذاكر سينما ومكافآت. | لازم حساب | ☰ ← ساحات ومغامرات ← خريطة الممالك |
-| وضع القصة / Story Mode | story.html | 5 فصول مرتّبة؛ تخلّص مراحل الفصل بالترتيب عشان تفتح اللي بعده وتاخد مكافأة الفصل. | لازم حساب | ☰ ← ساحات ومغامرات ← وضع القصة |
-| المزاد الحي / Live Auctions | auctions.html | زايد على بطاقات نادرة قبل ما الوقت يخلص، أو اعرض بطاقاتك في مزاد. | لازم حساب | ☰ ← ساحات ومغامرات ← المزاد الحي |
-| المزاد المباشر / Live Auction Room | live-auction.html | غرفة المزاد نفسها اللي بتتفتح من صفحة المزاد الحي. | لازم حساب | من صفحة المزاد الحي (زرار روح الساحة) |
-| معركة البطاقات / Card Battle | card-battle.html | اختار 3 بطاقات، طوّرها بالكوينز، وقاتل بوت أو لاعب حقيقي — أفضل من 3 جولات، والكسب 300 كوين + 100 XP. | لازم حساب | ☰ ← ساحات ومغامرات ← معركة البطاقات |
-| اعمل كويزك / Quiz Builder | quiz-builder.html | اعمل كويز بعنوان وغلاف وتصنيف وأسئلة؛ بيتحفظ في حسابك. | مفتوح للزوار | ☰ ← الكويزات والأدوات ← اعمل كويزك |
-| قارئ الأفلام / Movie Genie | movie-genie.html | لعبة تخمين: فكّر في فيلم من القايمة والمساعد يسألك أسئلة قصيرة لحد ما يقراها. | مفتوح للزوار | ☰ ← الكويزات والأدوات ← قارئ الأفلام |
-| المساعد / Assistant | assistant.html | أنا — بجاوب على أسئلة الموقع والكويزات وأقولك تروح فين. | مفتوح للزوار | ☰ ← الكويزات والأدوات ← المساعد |
-| اللاعبين / Players | users.html | دليل اللاعبين: دور على لاعب، شوف المتصلين، وفلتر بالبلد أو الترتيب. | مفتوح للزوار | ☰ ← الترتيب والمتجر ← اللاعبين |
-| بروفايلي / My Profile | profile.html | ملفك: صورتك، مستواك، نقاطك، إحصائياتك، شاراتك، وسجل نشاطك، وصندوقك اليومي. | لازم حساب | ☰ ← المجتمع والحساب ← بروفايلي |
-| المخزون / Inventory | inventory.html | كل اللي اشتريته وكسبته مقسّم: مساعدات، ثيمات، بطاقات. | لازم حساب | من achievements.html / profile.html |
-| الإعدادات / Settings | account.html | صورتك، اللغة، الوضع الليلي/النهاري، الصوت، وتغيير كلمة المرور. | لازم حساب | من achievements.html / profile.html |
-| الرتب والبادجات / Ranks & Badges | badges.html | كل رتبة وبادج في الموقع ومين اللاعبين اللي معاهم كل واحدة. | مفتوح للزوار | ☰ ← الترتيب والمتجر ← الرتب والبادجات |
-| السوق / Market | market.html | بيع واشتري أدوات الكويز وبدّل مع أصحابك؛ عمولة المنصة 5%. | لازم حساب | ☰ ← الترتيب والمتجر ← السوق |
-| تذاكر الموسم / Season Pass | season-pass.html | مسار موسم بـ30 مستوى: مسار مجاني ومسار VIP بالجواهر، وكل مستوى فيه مكافأة. | لازم حساب | ☰ ← الترتيب والمتجر ← تذاكر الموسم |
-| الشخصيات / Avatar Studio | avatars.html | اختار وبدّل شخصية الأفاتار بتاعتك. | لازم حساب | ☰ ← الترتيب والمتجر ← الشخصيات |
-| المجتمع / Community | comments.html | اكتب تعليق أو اقتراح أو اطلب كويز، وقيّم الموقع من 1 لـ5. | مفتوح للزوار | ☰ ← المجتمع والحساب ← المجتمع |
-| صندوق الرسائل / Inbox | inbox.html | طلبات الصداقة، رسايل الإدارة، طلبات الفرق، وطلب للأونر (رتبة أو بادج). | لازم حساب | ☰ ← المجتمع والحساب ← صندوق الرسائل |
-| الرسائل الخاصة / Private Messages | messages.html | محادثاتك الخاصة مع اللاعبين. | لازم حساب | من comments.html / inbox.html |
-| الإشعارات / Notifications | notifications.html | كل إشعاراتك: النظام والمجتمع والإدارة. | لازم حساب | ☰ ← المجتمع والحساب ← الإشعارات |
-| البحث / Search | search.html | بحث واحد على اللاعبين والكويزات الرسمية. | مفتوح للزوار | أيقونة البحث في الشريط العلوي في الرئيسية |
-| المناطق المحظورة / Staff Areas | restricted.html | بوابة لوحات الإدارة والشركاء؛ كل لوحة بتفتح لرتبتها بس. | لازم حساب | من index.html |
-| متجر البطاقات / Card Shop | card-shop.html | بطاقات نادرة وملحمية وأسطورية للبيع بالكوينز. | لازم حساب | مفيش لينك ليه من الموقع |
-| عجلة الحظ / Lucky Wheel | wheel.html | لفة واحدة كل 24 ساعة، والجايزة XP أو إطار أو صورة أفاتار. | مفتوح للزوار | مفيش لينك ليه من الموقع |
-| غرفة الهروب / Escape Room | escape-room.html | 3 أبواب مقفولة كل يوم، كل باب لغز بمكافأة كوينز. | مفتوح للزوار | مفيش لينك ليه من الموقع |
-| الحمض النووي للاعب / Player DNA | player-dna.html | تحليل لأسلوبك: سرعة، دقة، استمرارية، معرفة، ثروة. | مفتوح للزوار | مفيش لينك ليه من الموقع |
-| محلل الأفلام / AI Movie Analyzer | movie-analyzer.html | صفحة تجريبية بتحلل فيلم وتقترح اختيارات. | مفتوح للزوار | مفيش لينك ليه من الموقع |
+| Page (AR / EN) | File | What it is | Account? | How to reach it (AR) | How to reach it (EN) |
+|---|---|---|---|---|---|
+| الرئيسية / Home | index.html | نقطة البداية: تحدي الزعيم العالمي فوق، مكتبة الكويزات بفلتر النوع، المهام اليومية، والبحث. | مفتوح للزوار | الرئيسية (أول صفحة) | الرئيسية (أول صفحة) |
+| المكتبة / Library | library.html | كل الكويزات الرسمية في صفحة واحدة مع فلتر (مصري/أجنبي/رعب/أكشن) وتاب اختبار عشوائي. | مفتوح للزوار | ☰ ← الرئيسية ← المكتبة | ☰ → Home → Library |
+| الكويزات / Quizzes | quizzes.html | صفحة تحويل بتفتح على المكتبة؛ مالهاش محتوى لوحدها. | مفتوح للزوار | من season-pass.html | from season-pass.html |
+| غرف اللعب / Game Rooms | rooms.html | كل الألعاب الجماعية وأكواد الغرف: كويز تعاوني، الجاسوس، القنبلة، وتحدي الأدوار ومعركة البطاقات. | لازم حساب | ☰ ← الرئيسية ← غرف اللعب | ☰ → Home → Game Rooms |
+| تحدي الزعيم / Boss Challenge | boss.html | الزعيم العالمي: كل كويز بتخلصه بيضرب الزعيم، ولما يموت كل اللي شاركوا بياخدوا كوينز. | مفتوح للزوار | ☰ ← الرئيسية ← تحدي الزعيم | ☰ → Home → Boss Challenge |
+| لوحة الصدارة / Leaderboard | leaderboard.html | ترتيب اللاعبين والفرق والعشائر والسرعة (سبيد ران). | مفتوح للزوار | ☰ ← الرئيسية ← لوحة الصدارة | ☰ → Home → Leaderboard |
+| المتجر / Shop | shop.html | شراء وسائل المساعدة والصناديق والمضاعفات والحزم وإطارات الأفاتار بالكوينز (حزمة المبتدئين بالجواهر). | لازم حساب | ☰ ← الرئيسية ← المتجر | ☰ → Home → Shop |
+| الإنجازات / Achievements | achievements.html | 58 إنجاز، وتقدمك للرتبة الجاية، ودقتك وأفضل ستريك، والألقاب اللي فتحتها. | لازم حساب | ☰ ← الرئيسية ← الإنجازات | ☰ → Home → Achievements |
+| المهام اليومية / Daily Quests | daily-quests.html | 3 مهام يومية + 3 أسبوعية بمكافآت كوينز و XP، وستريك أيام بمكافآت. | لازم حساب | من index.html / season-pass.html | from index.html / season-pass.html |
+| حرب التيمات / Team War | teams.html | انضم لتصنيف (رعب/أكشن/غموض/تشويق/مصري)، واعمل فريق فرعي (كلان) واجمعوا نقاط. | لازم حساب | ☰ ← ساحات ومغامرات ← حرب التيمات | ☰ → Arenas & Modes → Team Battles |
+| خريطة الممالك / World Map | world-map.html | مغامرة من 10 مراحل في 4 ممالك، كل مرحلة كويز، بطاقة طاقة وتذاكر سينما ومكافآت. | لازم حساب | ☰ ← ساحات ومغامرات ← خريطة الممالك | ☰ → Arenas & Modes → World Map |
+| وضع القصة / Story Mode | story.html | 5 فصول مرتّبة؛ تخلّص مراحل الفصل بالترتيب عشان تفتح اللي بعده وتاخد مكافأة الفصل. | لازم حساب | ☰ ← ساحات ومغامرات ← وضع القصة | ☰ → Arenas & Modes → Story Mode |
+| المزاد الحي / Live Auctions | auctions.html | زايد على بطاقات نادرة قبل ما الوقت يخلص، أو اعرض بطاقاتك في مزاد. | لازم حساب | ☰ ← ساحات ومغامرات ← المزاد الحي | ☰ → Arenas & Modes → Live Auctions |
+| المزاد المباشر / Live Auction Room | live-auction.html | غرفة المزاد نفسها اللي بتتفتح من صفحة المزاد الحي. | لازم حساب | من صفحة المزاد الحي (زرار روح الساحة) | from صفحة المزاد الحي (زرار روح الساحة) |
+| معركة البطاقات / Card Battle | card-battle.html | اختار 3 بطاقات، طوّرها بالكوينز، وقاتل بوت أو لاعب حقيقي — أفضل من 3 جولات، والكسب 300 كوين + 100 XP. | لازم حساب | ☰ ← ساحات ومغامرات ← معركة البطاقات | ☰ → Arenas & Modes → Card Battle |
+| اعمل كويزك / Quiz Builder | quiz-builder.html | اعمل كويز بعنوان وغلاف وتصنيف وأسئلة؛ بيتحفظ في حسابك. | مفتوح للزوار | ☰ ← الكويزات والأدوات ← اعمل كويزك | ☰ → Quizzes & Tools → Create Quiz |
+| قارئ الأفلام / Movie Genie | movie-genie.html | لعبة تخمين: فكّر في فيلم من القايمة والمساعد يسألك أسئلة قصيرة لحد ما يقراها. | مفتوح للزوار | ☰ ← الكويزات والأدوات ← قارئ الأفلام | ☰ → Quizzes & Tools → Movie Genie |
+| المساعد / Assistant | assistant.html | أنا — بجاوب على أسئلة الموقع والكويزات وأقولك تروح فين. | مفتوح للزوار | ☰ ← الكويزات والأدوات ← المساعد | ☰ → Quizzes & Tools → Assistant |
+| اللاعبين / Players | users.html | دليل اللاعبين: دور على لاعب، شوف المتصلين، وفلتر بالبلد أو الترتيب. | مفتوح للزوار | ☰ ← الترتيب والمتجر ← اللاعبين | ☰ → Progress & Shop → Players |
+| بروفايلي / My Profile | profile.html | ملفك: صورتك، مستواك، نقاطك، إحصائياتك، شاراتك، وسجل نشاطك، وصندوقك اليومي. | لازم حساب | ☰ ← المجتمع والحساب ← بروفايلي | ☰ → Social & Account → Profile |
+| المخزون / Inventory | inventory.html | كل اللي اشتريته وكسبته مقسّم: مساعدات، ثيمات، بطاقات. | لازم حساب | من achievements.html / profile.html | from achievements.html / profile.html |
+| الإعدادات / Settings | account.html | صورتك، اللغة، الوضع الليلي/النهاري، الصوت، وتغيير كلمة المرور. | لازم حساب | من achievements.html / profile.html | from achievements.html / profile.html |
+| الرتب والبادجات / Ranks & Badges | badges.html | كل رتبة وبادج في الموقع ومين اللاعبين اللي معاهم كل واحدة. | مفتوح للزوار | ☰ ← الترتيب والمتجر ← الرتب والبادجات | ☰ → Progress & Shop → Ranks & Badges |
+| السوق / Market | market.html | بيع واشتري أدوات الكويز وبدّل مع أصحابك؛ عمولة المنصة 5%. | لازم حساب | ☰ ← الترتيب والمتجر ← السوق | ☰ → Progress & Shop → Market |
+| تذاكر الموسم / Season Pass | season-pass.html | مسار موسم بـ30 مستوى: مسار مجاني ومسار VIP بالجواهر، وكل مستوى فيه مكافأة. | لازم حساب | ☰ ← الترتيب والمتجر ← تذاكر الموسم | ☰ → Progress & Shop → Season Pass |
+| الشخصيات / Avatar Studio | avatars.html | اختار وبدّل شخصية الأفاتار بتاعتك. | لازم حساب | ☰ ← الترتيب والمتجر ← الشخصيات | ☰ → Progress & Shop → Avatars |
+| المجتمع / Community | comments.html | اكتب تعليق أو اقتراح أو اطلب كويز، وقيّم الموقع من 1 لـ5. | مفتوح للزوار | ☰ ← المجتمع والحساب ← المجتمع | ☰ → Social & Account → Community |
+| صندوق الرسائل / Inbox | inbox.html | طلبات الصداقة، رسايل الإدارة، طلبات الفرق، وطلب للأونر (رتبة أو بادج). | لازم حساب | ☰ ← المجتمع والحساب ← صندوق الرسائل | ☰ → Social & Account → Inbox |
+| الرسائل الخاصة / Private Messages | messages.html | محادثاتك الخاصة مع اللاعبين. | لازم حساب | من comments.html / inbox.html | from comments.html / inbox.html |
+| الإشعارات / Notifications | notifications.html | كل إشعاراتك: النظام والمجتمع والإدارة. | لازم حساب | ☰ ← المجتمع والحساب ← الإشعارات | ☰ → Social & Account → Notifications |
+| البحث / Search | search.html | بحث واحد على اللاعبين والكويزات الرسمية. | مفتوح للزوار | أيقونة البحث في الشريط العلوي في الرئيسية | أيقونة البحث في الشريط العلوي في الرئيسية |
+| المناطق المحظورة / Staff Areas | restricted.html | بوابة لوحات الإدارة والشركاء؛ كل لوحة بتفتح لرتبتها بس. | لازم حساب | من index.html | from index.html |
+| متجر البطاقات / Card Shop | card-shop.html | بطاقات نادرة وملحمية وأسطورية للبيع بالكوينز. | لازم حساب | مفيش لينك ليه من الموقع | no link to it from the site |
+| عجلة الحظ / Lucky Wheel | wheel.html | لفة واحدة كل 24 ساعة، والجايزة XP أو إطار أو صورة أفاتار. | مفتوح للزوار | مفيش لينك ليه من الموقع | no link to it from the site |
+| غرفة الهروب / Escape Room | escape-room.html | 3 أبواب مقفولة كل يوم، كل باب لغز بمكافأة كوينز. | مفتوح للزوار | مفيش لينك ليه من الموقع | no link to it from the site |
+| الحمض النووي للاعب / Player DNA | player-dna.html | تحليل لأسلوبك: سرعة، دقة، استمرارية، معرفة، ثروة. | مفتوح للزوار | مفيش لينك ليه من الموقع | no link to it from the site |
+| محلل الأفلام / AI Movie Analyzer | movie-analyzer.html | صفحة تجريبية بتحلل فيلم وتقترح اختيارات. | مفتوح للزوار | مفيش لينك ليه من الموقع | no link to it from the site |
 
 ## The quiz library — 44 official quizzes
 
@@ -188,18 +188,33 @@ Every room game gives the host a 6-letter room code to send to friends, and ever
 - لوحة الصدارة / Leaderboard: four tabs — اللاعبين (players), الفرق (teams), العشائر (clans), السرعة (speedruns).
 - حرب التيمات / Team war: five categories (رعب، أكشن، غموض، تشويق، مصري). A player joins one category team and can also be in a sub-team (clan), public or by approval. Every quiz point becomes a point for the team, and the season winner gets a legendary frame on their profile.
 
+## الأصدقاء والمجتمع (friends and the social pages)
+
+- إضافة صديق / Add a friend: on صفحة اللاعبين (users.html) every player card has an أضف صديق (Add friend) button, and the same button is on the player's profile (profile.html?user=NAME). The request goes to that player; the two are friends only after it is accepted.
+- قبول الطلب / Accepting a request: friend requests arrive in صندوق الرسائل (inbox.html) under the طلبات الصداقة (Friend requests) tab, where they can be accepted or rejected. Accepting writes the friendship in both directions.
+- قائمة الأصدقاء / Your friends: the الأصدقاء (Friends) card on profile.html and the الأصدقاء tab in users.html?tab=friends. A friend's profile carries إزالة الصديق (Remove friend).
+- الرسائل / Messages: messages.html holds private messages and system alerts; inbox.html gathers friends, admin messages, and the friend, team and owner requests.
+- المجتمع / Community: comments.html — comments, suggestions and quiz requests.
+- الإشعارات / Notifications: notifications.html.
+- شات المملكة / Kingdom chat: inside خريطة الممالك (world-map.html), in the الأصدقاء والتحالف (Friends & alliance) panel, once the player has joined a kingdom.
+- There is no global chat any more: الشات الجماعي / Global chat is closed, so the kingdom chat, the community and private messages are where players talk now.
+
 ## Things that are NOT available (never send a player here)
 
-- الشات الجماعي (chat.html) is closed: "الشات الجماعي مش متاح دلوقتي".
-- كويزات المجتمع (community-quizzes.html, play-community-quiz.html) are closed: "كويزات المجتمع مش متاحة دلوقتي". A quiz built in اعمل كويزك is saved in the player's account but there is no community list to play it from yet.
+- الشات الجماعي / Global chat is closed: "الشات الجماعي مش متاح دلوقتي" — there is no global chat room on the site any more.
+- كويزات المجتمع / Community quizzes are closed: "كويزات المجتمع مش متاحة دلوقتي". A quiz built in اعمل كويزك is saved in the player's account but there is no community list to play it from yet.
 - The five pages marked "مفيش لينك ليه من الموقع" above exist but nothing on the site links to them, so do not tell a player to open them.
 - Staff dashboards (owner, admin, manager, partner, developer, tester, backup, promo codes, seasonal manager, season maker, the sound labs, the database bot) are behind رتب and are not for players.
 
 ## Answering
 
 - Answer only about Boss Rush: its pages, features, rules, rewards and games.
-- When the player asks where something is, name the page and give the way in from the menu exactly as the "How to reach it" column says it.
+- When the player asks where something is, name the page and give the way in exactly as the "How to reach it (AR)" column says it for an Arabic answer, or the "How to reach it (EN)" column for an English one.
 - If a fact is not in this document, say you do not know it instead of guessing, and point at the closest page that does exist.
 - Never invent a price, a reward, a page or a feature.
+- A question about the site itself — its name, a page, a feature, the shop, a reward, a quiz, a game mode, the leaderboard, the player's own account or profile — is always about Boss Rush, never an off-topic question.
+- Never say a section or a feature does not exist just because it is not in this document: only the "Things that are NOT available" list above means a page is gone. Anything else you cannot ground, you say you do not know.
+- Answer in the language of the question, not in the language switch the page is set to, and never put one language's page name inside a sentence in the other language.
+- Never print a file name, a page path or a URL to the player: name the page by its label only.
 `;
 export const KNOWLEDGE_UPDATED = '2026-12-24';

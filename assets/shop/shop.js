@@ -32,15 +32,15 @@ const ITEMS = [
   { id:'hint_half', kind:'assist', cat:'assist', price:100, art:'a-bulb', ar:'تلميح', en:'Hint', arD:'يظهر نصف الإجابة.', enD:'Reveals half the answer.' },
   { id:'reveal', kind:'assist', cat:'assist', price:200, art:'a-eye', ar:'إظهار الإجابة', en:'Reveal Answer', arD:'يظهر الإجابة فوراً.', enD:'Shows the answer right away.' },
   { id:'second_chance', kind:'assist', cat:'assist', price:90, art:'a-dice', ar:'فرصة ثانية', en:'Second Chance', arD:'تجاوب تاني لو غلطت.', enD:'Try again if you answer wrong.' },
-  { id:'shield', kind:'assist', cat:'assist', price:300, art:'a-shield', ar:'درع الحماية', en:'Shield', arD:'يمنع كسر الستريك.', enD:'Prevents a streak break.' },
-  { id:'fix_streak', kind:'assist', cat:'assist', price:250, art:'a-flame', ar:'إصلاح الستريك', en:'Fix Streak', arD:'يرجّع الستريك المكسور.', enD:'Restores a broken streak.' },
+  { id:'shield', kind:'assist', cat:'assist', price:300, art:'a-shield', ar:'درع الحماية', en:'Shield', arD:'يمنع كسر الستريك. بيتحرق تلقائي لما ستريكك يبقى هيتكسر.', enD:'Prevents a streak break. Spent automatically when your streak would break.' },
+  { id:'fix_streak', kind:'assist', cat:'assist', price:250, art:'a-flame', ar:'إصلاح الستريك', en:'Fix Streak', arD:'يرجّع الستريك المكسور. استخدمه من مساعدات الكويز.', enD:'Restores a broken streak. Use it from the quiz helper panel.' },
   { id:'ghost_mode', kind:'assist', cat:'assist', price:200, art:'a-ghost', ar:'وضع الشبح', en:'Ghost Mode', arD:'تلعب من غير اسمك.', enD:'Play without your name showing.' },
-  { id:'team_boost', kind:'assist', cat:'assist', price:300, art:'a-swords', ar:'دعم التيم', en:'Team Boost', arD:'يضيف 1000 XP للتيم.', enD:'Adds 1000 XP to your team.' },
-  { id:'box_bronze', kind:'box', cat:'boxes', price:150, art:'a-box-bronze', ar:'صندوق برونزي', en:'Bronze Box', arD:'جايزة عشوائية.', enD:'A random reward.' },
-  { id:'box_silver', kind:'box', cat:'boxes', price:300, art:'a-box-silver', ar:'صندوق فضي', en:'Silver Box', arD:'جايزة عشوائية أكبر.', enD:'A bigger random reward.' },
-  { id:'box_gold', kind:'box', cat:'boxes', price:600, art:'a-box-gold', ar:'صندوق ذهبي', en:'Gold Box', arD:'جايزة نادرة.', enD:'A rare reward.' },
-  { id:'box_diamond', kind:'box', cat:'boxes', price:1000, art:'a-box-diamond', ar:'صندوق ألماسي', en:'Diamond Box', arD:'أفضل جايزة.', enD:'The best reward.' },
-  { id:'box_legendary', kind:'box', cat:'boxes', price:2000, art:'a-box-legendary', ar:'صندوق أسطوري', en:'Legendary Box', arD:'جايزة أسطورية.', enD:'A legendary reward.' },
+  { id:'team_boost', kind:'assist', cat:'assist', price:300, art:'a-swords', ar:'دعم التيم', en:'Team Boost', arD:'يضيف 1000 XP للتيم. استخدمه من صفحة الفرق.', enD:'Adds 1000 XP to your team. Use it from the Teams page.' },
+  { id:'box_bronze', kind:'box', cat:'boxes', price:150, art:'a-box-bronze', ar:'صندوق برونزي', en:'Bronze Box', arD:'جايزة عشوائية. افتحه من المخزون.', enD:'A random reward. Open it from your inventory.' },
+  { id:'box_silver', kind:'box', cat:'boxes', price:300, art:'a-box-silver', ar:'صندوق فضي', en:'Silver Box', arD:'جايزة عشوائية أكبر. افتحه من المخزون.', enD:'A bigger random reward. Open it from your inventory.' },
+  { id:'box_gold', kind:'box', cat:'boxes', price:600, art:'a-box-gold', ar:'صندوق ذهبي', en:'Gold Box', arD:'جايزة نادرة. افتحه من المخزون.', enD:'A rare reward. Open it from your inventory.' },
+  { id:'box_diamond', kind:'box', cat:'boxes', price:1000, art:'a-box-diamond', ar:'صندوق ألماسي', en:'Diamond Box', arD:'أفضل جايزة. افتحه من المخزون.', enD:'The best reward. Open it from your inventory.' },
+  { id:'box_legendary', kind:'box', cat:'boxes', price:2000, art:'a-box-legendary', ar:'صندوق أسطوري', en:'Legendary Box', arD:'جايزة أسطورية. افتحه من المخزون.', enD:'A legendary reward. Open it from your inventory.' },
   { id:'double_xp', kind:'boost', cat:'boosts', price:200, art:'a-xp', ar:'مضاعف XP', en:'Double XP', arD:'يضاعف نقاط الخبرة.', enD:'Doubles your XP.' },
   { id:'double_coins', kind:'boost', cat:'boosts', price:200, art:'a-coinbag', ar:'مضاعف كوينز', en:'Double Coins', arD:'يضاعف الكوينز.', enD:'Doubles your coins.' },
   { id:'double_lb', kind:'boost', cat:'boosts', price:250, art:'a-trophy', ar:'مضاعف ليدربورد', en:'Double Leaderboard', arD:'يضاعف نقاط المتصدرين.', enD:'Doubles leaderboard points.' },
@@ -185,12 +185,27 @@ function toggleLang() {
 }
 
 /* ---------- toasts ---------- */
+/* which drawer is open, if any: the toast has to know, because on a phone the
+   open drawer is the whole screen and a floating toast lands on the row it is
+   announcing */
+function openDrawerEl() {
+  return [$('cartDrawer'), $('notifDrawer')].find((el) => el && el.classList.contains('is-on')) || null;
+}
 function toast(msg, kind) {
   const el = document.createElement('div');
   el.className = 'shop-toast' + (kind === 'err' ? ' shop-toast--err' : '');
   el.innerHTML = '<svg class="pt-i" aria-hidden="true"><use href="#pt-ico-' + (kind === 'err' ? 'x' : 'check') + '"/></svg><span></span>';
   el.querySelector('span').textContent = msg;
-  $('toasts').appendChild(el);
+  /* inside an open drawer the toast is a row of the drawer's own column, above
+     its footer: it takes room instead of covering a cart row */
+  const host = openDrawerEl();
+  const foot = host && host.querySelector('.drawer-foot');
+  if (host && foot) {
+    el.classList.add('shop-toast--dock');
+    host.insertBefore(el, foot);
+  } else {
+    $('toasts').appendChild(el);
+  }
   setTimeout(() => el.remove(), 3200);
 }
 
@@ -465,9 +480,13 @@ const unitOf = (it) => t(curOf(it) === 'gems' ? 'gem' : 'coin');
 const icoOf = (it) => (curOf(it) === 'gems' ? 'gem' : 'coin');
 const balanceOf = (it) => (curOf(it) === 'gems' ? gems : coins);
 const amountText = (n, cur) => fmt(n) + ' ' + t(cur === 'gems' ? 'gem' : 'coin');
-/* the coin rows print the compact label the header uses (50T); the gems row
-   keeps its own plain number, so the two currencies get two treatments */
-const coinAmountText = (n) => (typeof window.ptCompactNumber === 'function' ? window.ptCompactNumber(n) : fmt(n)) + ' ' + t('coin');
+/* the coin rows print the header's own label, not a second compact one: the
+   header and the buy dialog used to disagree (998,519 above, 999K in the
+   dialog), so "after purchase" read the same as "your balance" for anything
+   under about a thousand coins. coinText prints the exact grouped number below
+   a million and the same T/B/M label above it, on both. The gems row keeps its
+   own plain number, so the two currencies stay two treatments. */
+const coinAmountText = (n) => coinText(n) + ' ' + t('coin');
 
 function priceMarkup(it) {
   if (isFreePrice(it)) return '<span class="shop-price">' + t('free') + '</span>';
@@ -695,6 +714,7 @@ function openDrawer(which) {
   el.classList.add('is-on');
   el.setAttribute('aria-hidden', 'false');
   $('scrim').classList.add('is-on');
+  syncDrawerState();
   const first = el.querySelector('button, a');
   if (first) first.focus();
 }
@@ -702,6 +722,28 @@ function closeDrawers() {
   [$('cartDrawer'), $('notifDrawer')].forEach((el) => { el.classList.remove('is-on'); el.setAttribute('aria-hidden', 'true'); });
   $('shopSide').classList.remove('is-on');
   $('scrim').classList.remove('is-on');
+  syncDrawerState();
+}
+/* the season's switch floats above every layer and sits in the corner the open
+   drawer reaches, so the page tells it when a drawer is up (shop.css hides it
+   then). The same call carries a live toast across: a toast raised while the
+   page was clear is moved into the drawer that opens on top of it, and back out
+   when the drawer closes, so it is never sitting on a cart row. */
+function syncDrawerState() {
+  const host = openDrawerEl();
+  const foot = host && host.querySelector('.drawer-foot');
+  document.documentElement.classList.toggle('shop-drawer-open', !!host || $('shopSide').classList.contains('is-on'));
+  document.querySelectorAll('.shop-toast').forEach((el) => {
+    if (host && foot) {
+      if (el.parentElement !== host) {
+        el.classList.add('shop-toast--dock');
+        host.insertBefore(el, foot);
+      }
+    } else if (el.classList.contains('shop-toast--dock')) {
+      el.classList.remove('shop-toast--dock');
+      $('toasts').appendChild(el);
+    }
+  });
 }
 
 /* ---------- wiring ---------- */
@@ -710,6 +752,7 @@ $('langBtn').addEventListener('click', toggleLang);
 $('menuBtn').addEventListener('click', () => {
   $('shopSide').classList.toggle('is-on');
   $('scrim').classList.toggle('is-on', $('shopSide').classList.contains('is-on'));
+  syncDrawerState();
 });
 $('cartBtn').addEventListener('click', () => openDrawer('cart'));
 $('bellBtn').addEventListener('click', () => openDrawer('notif'));

@@ -176,6 +176,58 @@
     document.head.appendChild(l);
   }
 
+  /* Only a page that can actually pay loads the writer: a game's own page, or
+     a page that mounts the events system (its surprise and its daily
+     challenge both raise claims). Every other page the season touches stays
+     exactly as heavy as it was. A claim made from anywhere else still works:
+     waitWriter() injects the module on the spot. */
+  function canPay() {
+    var here = '';
+    try { here = location.pathname.split('/').pop(); } catch (e) {}
+    var own = false;
+    Object.keys(FILE.systems || {}).forEach(function (id) {
+      var s = FILE.systems[id];
+      if (s && s.page && String(s.page).split('/').pop() === here) { own = true; }
+    });
+    return own || wanted('christmas-events');
+  }
+
+  /* The trusted writer is a module (it has to import Firebase), so it arrives
+     after this file and announces itself on the window. Injected once, from
+     here, so every page the season mounts on gets the same writer without
+     every game page having to remember the tag. A page that already loaded it
+     keeps its own copy: the module sets the same global. */
+  var writerLoading = false;
+  function ensureWriter() {
+    if (writerLoading || window.PTChristmasWriter) { return; }
+    writerLoading = true;
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.src = abs('assets/christmas/reward-writer.js');
+    s.onerror = function () {
+      writerLoading = false;
+      warn('the trusted writer failed to load; rewards stay refused');
+    };
+    document.head.appendChild(s);
+  }
+
+  /* A round can end before the module has finished importing. Hold the claim
+     for a few seconds instead of refusing it on a race. */
+  function waitWriter() {
+    if (window.PTChristmasWriter) { return Promise.resolve(window.PTChristmasWriter); }
+    ensureWriter();
+    return new Promise(function (res) {
+      var waited = 0;
+      var iv = window.setInterval(function () {
+        waited += 100;
+        if (window.PTChristmasWriter || waited >= 6000) {
+          window.clearInterval(iv);
+          res(window.PTChristmasWriter || null);
+        }
+      }, 100);
+    });
+  }
+
   /* --------------------------------- modules ------------------------------- */
   /* A page-surface module owns a page of its own instead of a floating strip.
      It mounts into [data-xm-mount="<id>"] when that page provides one, and
@@ -428,7 +480,7 @@
     if (st.preview) { html.setAttribute('data-xm-preview', '1'); }
     else { html.removeAttribute('data-xm-preview'); }
 
-    if (st.active) { ensureCss(); }
+    if (st.active) { ensureCss(); if (canPay()) { ensureWriter(); } }
 
     Object.keys(st.systems).forEach(function (id) {
       if (st.systems[id]) { html.setAttribute('data-xm-' + id, 'on'); }
@@ -492,11 +544,34 @@
     /* The only way a system asks for a currency change. It never writes a
        balance: it hands the claim to the trusted writer, which re-derives the
        result and is the only thing allowed to write. Until that writer is
-       configured this refuses, loudly, and writes nothing anywhere. */
+       configured this refuses, loudly, and writes nothing anywhere.
+
+       The writer answers asynchronously, so a claim comes back here as
+       `pending` and settles on the promise. Every game calls this for its own
+       result and never waits on it: a refused or slow payout never breaks a
+       round. What settled is announced as `xm:reward` on the document, so a
+       caller that does show the payout can move it from waiting to paid. */
     reward: function (claim) {
       var c = claim || {};
-      warn('reward claim refused — no trusted writer configured (' + (c.source || '?') + ')');
-      return { ok: false, reason: 'trusted-writer-not-configured' };
+      return {
+        ok: false,
+        pending: true,
+        reason: 'claim-submitted',
+        promise: waitWriter().then(function (w) {
+          if (!w || typeof w.claim !== 'function') {
+            warn('reward claim refused — no trusted writer configured (' + (c.source || '?') + ')');
+            return { ok: false, reason: 'trusted-writer-not-configured' };
+          }
+          return w.claim(c);
+        }).catch(function (e) {
+          return { ok: false, reason: 'writer-error', error: String((e && e.message) || e) };
+        }).then(function (result) {
+          try {
+            document.dispatchEvent(new CustomEvent('xm:reward', { detail: { claim: c, result: result } }));
+          } catch (e) {}
+          return result;
+        })
+      };
     }
   };
   window.PTChristmas = api;

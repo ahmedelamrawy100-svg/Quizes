@@ -975,6 +975,24 @@
     }
   };
 
+  /* The writer answers after the claim is made, so a claim that is accepted
+     comes back here as paid. Until then the card says the reward is being
+     verified, which is true; this is what stops it saying that forever. */
+  document.addEventListener('xm:reward', function (e) {
+    var d = (e && e.detail) || {};
+    var r = d.result || {};
+    var c = d.claim || {};
+    if (!r.ok || !c.awardId) { return; }
+    var i = CLAIMS.pending.indexOf(c.awardId);
+    if (i > -1) { CLAIMS.pending.splice(i, 1); }
+    if (CLAIMS.done.indexOf(c.awardId) < 0) { CLAIMS.done.push(c.awardId); }
+    saveClaims(CLAIMS);
+    if (String(c.source || '') === 'christmas-events:daily' && c.proof && c.proof.day) {
+      dailyMark(c.proof.day, { claim: 'paid' });
+    }
+    try { if (E.root) { render(); } } catch (err) {}
+  });
+
   function register() {
     if (window.PTChristmas && typeof window.PTChristmas.register === 'function') {
       window.PTChristmas.register(ID, api);

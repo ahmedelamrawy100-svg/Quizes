@@ -61,6 +61,9 @@ export const ACH = [
   { id: "avatar_first", ar: "أول أفاتار", en: "First Avatar", stat: "avatars_owned", target: 1 },
   { id: "avatars_5", ar: "5 أفاتار", en: "5 Avatars", stat: "avatars_owned", target: 5 },
   { id: "speed_runner", ar: "سريع", en: "Speedster", stat: "speedruns_played", target: 1 },
-  { id: "social_5", ar: "اجتماعي", en: "Social", stat: "friends_count", target: 5 },
+  /* social_5 used to repeat friends_5 (same stat, same target), so the two always
+     unlocked together. It is a real social goal of its own now: three friends,
+     the step before "5 Friends". */
+  { id: "social_5", ar: "اجتماعي", en: "Social", stat: "friends_count", target: 3 },
   { id: "completionist", ar: "كامل", en: "Completionist", stat: "achievements_count", target: 57 },
 ];

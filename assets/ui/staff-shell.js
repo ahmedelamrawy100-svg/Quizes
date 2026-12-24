@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Plot Twist — shared staff shell + role panels (assets/ui/staff-shell.js)
+   Boss Rush — shared staff shell + role panels (assets/ui/staff-shell.js)
    One frame and one renderer for the six staff panels:
      owner.html · admin.html · manager.html · partner.html · tester.html · builder.html
 
@@ -171,17 +171,23 @@
 
   /* ── access ────────────────────────────────────────────────────────── */
   async function readRoles(ctx, user) {
-    var snap = await ctx.get(ctx.ref(ctx.db, 'roles/users/' + user));
-    var raw = snap && snap.exists() ? (snap.val() || '') : '';
-    var list = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(raw)) : String(raw).split(',').filter(Boolean);
     var legacy = { admins: false, managers: false, partners: false };
     var legacyKeys = Object.keys(legacy);
-    for (var i = 0; i < legacyKeys.length; i++) {
-      try {
-        var s = await ctx.get(ctx.ref(ctx.db, 'roles/' + legacyKeys[i] + '/' + user));
-        legacy[legacyKeys[i]] = !!(s && s.exists && s.exists());
-      } catch (e) { /* a missing node is not an error */ }
-    }
+    /* the rank and the three legacy grant nodes are independent: asking for all
+       four at once is one round trip instead of four in a row, and on a slow
+       line that is the difference between the panel appearing in 2s and in 8s */
+    var reads = await Promise.all([
+      ctx.get(ctx.ref(ctx.db, 'roles/users/' + user)).catch(function () { return null; })
+    ].concat(legacyKeys.map(function (k) {
+      return ctx.get(ctx.ref(ctx.db, 'roles/' + k + '/' + user)).catch(function () { return null; });
+    })));
+    var snap = reads[0];
+    var raw = snap && snap.exists() ? (snap.val() || '') : '';
+    var list = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(raw)) : String(raw).split(',').filter(Boolean);
+    legacyKeys.forEach(function (k, i) {
+      var s = reads[i + 1];
+      legacy[k] = !!(s && s.exists && s.exists());
+    });
     var held = list.slice();
     if (legacy.admins && !held.some(function (r) { return r.toLowerCase() === 'admin'; })) held.push('Admin');
     if (legacy.managers && !held.some(function (r) { return r.toLowerCase() === 'manager'; })) held.push('Manager');
@@ -2999,6 +3005,10 @@
     await ensureBits();
     /* nothing is drawn until the gate answers, and a refusal draws only the deny screen */
     var gate = await waitGate(13000);
+    /* the page paints its own loading block before any of this runs; whatever
+       the answer is, that block has done its job and goes away */
+    var boot = document.getElementById('nf-boot');
+    if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
     if (!gate || !gate.ok) {
       var why = (gate && gate.reason === 'rank')
         ? refuseRankText(panelKey)
@@ -3009,14 +3019,20 @@
     var user = (gate.name || '').trim().toLowerCase();
     if (!user) { renderRefused(panelKey, { list: gate.roles || [] }, REFUSE_TEXT['not-account']); return; }
     var ctx = makeCtx(user);
-    var roles = await readRoles(ctx, user);
+    /* the rank, the ranks other people hold, and this viewer's own record are
+       three independent reads: they go out together, so the chrome waits one
+       round trip instead of three */
+    var rolesP = readRoles(ctx, user);
+    var knownP = heldRanks(ctx);
+    var ownP = ctx.node('users_data/' + user).catch(function () { return null; });
+    var roles = await rolesP;
     /* who is looking at this panel decides what is drawn, not only which panel
        opens: private player data is Owner-only everywhere in the shell */
     ctx.rank = roles.rank;
     ctx.isOwner = Number(roles.rank) >= ORDER.owner;
-    var knownRanks = await heldRanks(ctx);
+    var knownRanks = await knownP;
     buildChrome(panelKey, roles, knownRanks);
-    var d = (await ctx.node('users_data/' + user)) || {};
+    var d = (await ownP) || {};
     fillTopUser(user, roles, d.profilePic || '');
     if (!canOpen(roles.rank, panelKey)) { renderRefused(panelKey, roles); return; }
     await renderPanel(panelKey, ctx, roles);

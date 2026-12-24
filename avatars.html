@@ -1157,6 +1157,7 @@ html[data-theme="dark"] body.as-body::before {
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { levelInfo, fmt } from "./assets/ui/pt-profile.js";
+import { ownedThemesFor } from "./features/owned-themes.js";
 
 const CFG = { apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo", authDomain: "quiz-hub-app-f4cd0.firebaseapp.com", databaseURL: "https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com", projectId: "quiz-hub-app-f4cd0", storageBucket: "quiz-hub-app-f4cd0.firebasestorage.app", messagingSenderId: "282772179392", appId: "1:282772179392:web:64646d757592b29ff3a025" };
 const app = getApps().length ? getApp() : initializeApp(CFG);
@@ -1166,9 +1167,16 @@ const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
 if (!me) location.replace('index.html');
 
 /* the theme catalogue is the site's own single source of truth for theme art,
-   names, rarity and price — the same file the shop and the inventory read */
-let THEMES = [];
-try { THEMES = (await import('./assets/ui/pt-themes-data.js')).THEMES || []; } catch (e) { THEMES = []; }
+   names, rarity and price — the same file the shop and the inventory read.
+   The whole catalogue is kept, not only the THEMES list the shop sells: a theme
+   a player owns after it left the shop (a seasonal one out of season, or the
+   VIP season reward whose id predates the current list) still has to show up
+   here and still has to be wearable. */
+let CAT = null;
+try { CAT = await import('./assets/ui/pt-themes-data.js'); } catch (e) { CAT = null; }
+const THEMES = (CAT && CAT.THEMES) || [];
+const SEASONAL_THEMES = (CAT && CAT.SEASONAL_THEMES) || [];
+const LEGACY_THEMES = (CAT && CAT.LEGACY_THEMES) || [];
 
 const RARITY = {
   legendary: { c: '#F5B531', ar: 'أسطوري', en: 'Legendary' },
@@ -1277,15 +1285,25 @@ S.theme = (localStorage.getItem('theme') === 'light') ? 'light' : 'dark';
 const TITLE_IDS = Object.keys(TITLES.ar);
 
 /* ---------------- the bags, built from the player's own record ---------------- */
+/* the whole catalogue in one list: current themes, then the seasonal ones, then
+   the retired ids. themeById below is the catalogue's own lookup, so a theme
+   granted under an id the shop no longer sells still resolves to its name, art
+   and rarity instead of a raw id. */
+const allThemes = () => THEMES.concat(SEASONAL_THEMES, LEGACY_THEMES);
+/* themes claimed before the season pass wrote ownedThemes, and themes that
+   arrived through a trade, live in purchased_themes: the shop and the inventory
+   read both records (features/owned-themes.js), so the studio does too. */
+let extraOwned = {};
+const ownedBag = () => Object.assign({}, extraOwned, S.user.ownedThemes || {});
 const ownedThemes = () => {
-  const bag = S.user.ownedThemes || {};
-  return THEMES.filter(th => bag[th.id] === true);
+  const bag = ownedBag();
+  return allThemes().filter(th => bag[th.id] === true);
 };
 const ownedTitles = () => {
   const bag = S.user.owned_titles || {};
   return Object.keys(bag).filter(id => bag[id]);
 };
-const themeById = (id) => THEMES.find(th => th.id === id) || null;
+const themeById = (id) => (CAT && CAT.themeById ? CAT.themeById(id) : (allThemes().find(th => th.id === id) || null));
 const charById = (id) => CHARS.find(c => c.id === id) || null;
 
 /* what is equipped right now, straight off the record */
@@ -1305,8 +1323,16 @@ const equippedTitleId = () => String(S.user.currentTitle || '');
 function bagFor(tab) {
   if (tab === 'chars') return CHARS.map(c => ({ ...c, owned: true }));
   if (tab === 'themes') {
-    const bag = S.user.ownedThemes || {};
-    return THEMES.map(th => ({
+    const bag = ownedBag();
+    /* the catalogue the shop sells, then every theme this player owns that the
+       shop no longer lists - a seasonal theme out of season, or a VIP season
+       reward. Those rows are always owned and carry no price: the catalogue
+       does not sell them any more, so there is nothing to buy. They come first
+       so a theme the player just earned is not buried under the shop list. */
+    const liveIds = {};
+    THEMES.forEach(th => { liveIds[th.id] = true; });
+    const ownedElsewhere = ownedThemes().filter(th => !liveIds[th.id]);
+    return ownedElsewhere.concat(THEMES).map(th => ({
       id: th.id, ar: th.ar, en: th.en, rarity: th.rarity || 'rare',
       price: th.price, art: th.bg, owned: bag[th.id] === true
     }));
@@ -1639,6 +1665,9 @@ async function primary() {
       if (!it.owned) { location.href = 'shop.html'; return; }
       btn.disabled = true;
       const th = themeById(it.id);
+      /* the card came from the catalogue, so this only fails if the catalogue
+         changed under the open page: say so instead of writing a half theme */
+      if (!th) { toast(t('toastErr')); renderFoot(); return; }
       await update(ref(db, 'users_data/' + me), {
         activeTheme: {
           presetId: th.id,
@@ -1778,6 +1807,15 @@ onValue(ref(db, 'users_data/' + me), (snap) => {
   if (!S.sel.titles) S.sel.titles = equippedTitleId() || ownedTitles()[0] || '';
   renderAll(false);
 });
+
+/* one read of the second theme record; it is read-only and independent of the
+   live listener above, so a theme from either record shows up in the grid */
+if (me) {
+  ownedThemesFor(db, ref, get, me).then((themes) => {
+    extraOwned = themes || {};
+    if (S.loaded && S.tab === 'themes') { renderGrid(); renderFoot(); }
+  }).catch(() => {});
+}
 
 /* one aggregate read of the player base answers "how many people hold this
    title"; it is read-only and independent of the signed-in player's record */

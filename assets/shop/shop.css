@@ -918,7 +918,10 @@ body.shop-body {
 .shop-toasts {
   position: fixed;
   z-index: 80;
-  inset-block-end: 18px;
+  /* the season's live-event bar owns the bottom edge (--xm-bar-h, plus the
+     phone tab bar's --xm-bar-bottom); the stack stands above it instead of
+     behind it, the same way the drawers do */
+  inset-block-end: calc(18px + var(--xm-bar-h, 0px) + var(--xm-bar-bottom, 0px));
   inset-inline: 0;
   display: flex;
   flex-direction: column;
@@ -942,11 +945,55 @@ body.shop-body {
   animation: toastIn 0.2s ease;
 }
 .shop-toast--err { border-color: rgba(255, 46, 84, 0.5); background: rgba(30, 10, 16, 0.96); color: #FFD9E1; }
+/* a toast raised while a drawer is open is docked inside it, above the footer:
+   it is a row of the drawer's own column, so it takes room from the list
+   instead of covering the row it just added */
+.shop-toast--dock {
+  margin: 6px 14px 8px;
+  max-width: none;
+  align-self: stretch;
+  justify-content: flex-start;
+  animation: none;
+}
 .shop-toast .pt-i { font-size: 16px; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---------- install button (site-wide PWA control) ---------- */
 #pwa-install-btn { display: none !important; }
+
+/* ---------- the Christmas band ----------
+   The season's live-event bar (assets/christmas/systems/events.css) is fixed on
+   the bottom edge of every page and publishes its own height as --xm-bar-h,
+   plus the phone tab bar's height as --xm-bar-bottom. Everything on this page
+   that is fixed to the bottom edge stands above it instead of under it:
+
+     · the drawers' footers, which hold the Checkout button;
+     · the sidebar card, whose level bar used to end under the bar;
+     · the toast stack (see the toasts block above).
+
+   Both variables are absent while the season is off, so every rule falls back
+   to 0 and costs nothing out of season. */
+html[data-xm-bar="on"] .shop-drawer {
+  inset-block-end: calc(var(--xm-bar-bottom, 0px) + var(--xm-bar-h, 0px));
+}
+html[data-xm-bar="on"] .shop-side {
+  height: calc(100dvh - 28px - var(--xm-bar-h, 0px));
+}
+@media (max-width: 880px) {
+  /* on a phone the sidebar is a fixed drawer: it ends where the band begins */
+  html[data-xm-bar="on"] .shop-side {
+    height: auto;
+    inset-block-end: calc(var(--xm-bar-bottom, 0px) + var(--xm-bar-h, 0px));
+  }
+}
+/* the season switch is deliberately above every layer (z 2147482000), and an
+   open drawer on a phone reaches its corner: while one is open the switch steps
+   aside rather than sitting on the footer's total or the Checkout button. The
+   PWA status pill ("Online") is the same story - it is lifted above the band
+   below, which puts it over the drawer's footer instead - so it steps aside too;
+   both are readouts, and the drawer is the thing being read. */
+html.shop-drawer-open #pt-season-toggle { display: none; }
+html.shop-drawer-open #pwa-online-indicator { display: none !important; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {

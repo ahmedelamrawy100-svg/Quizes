@@ -10,6 +10,7 @@ import { getDatabase, ref, onValue, get, set, update, remove } from "https://www
 import { planFriendAction, resolveFriendAction, friendButtonState } from './users-directory.friend.js';
 import { levelInfo } from './pt-level.mjs';
 import './pt-notify-core.js';
+import './pt-compact.js';
 
 const FB = {
   apiKey: "AIzaSyBmyW4tZGJfcHJ4jKSD3_6hebZK58Y3jXo",
@@ -189,15 +190,9 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
    here. */
 const wallet = (v) => { const n = num(v); return n > 0 ? n : 0; };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* one compacting helper for the whole site: assets/ui/pt-compact.js */
 function compact(n) {
-  const v = num(n), a = Math.abs(v);
-  const trim = (s) => String(s).replace(/\.0$/, '');
-  if (a >= 1e15) return trim((v / 1e15).toFixed(1)) + 'Q';
-  if (a >= 1e12) return trim((v / 1e12).toFixed(1)) + 'T';
-  if (a >= 1e9) return trim((v / 1e9).toFixed(1)) + 'B';
-  if (a >= 1e6) return trim((v / 1e6).toFixed(1)) + 'M';
-  if (a >= 1e4) return trim((v / 1e3).toFixed(1)) + 'K';
-  return v.toLocaleString('en-US');
+  return window.ptCompactNumber(n);
 }
 function keyOf(obj, name) {
   if (!obj) return null;
@@ -268,7 +263,6 @@ function buildPlayers() {
     const dataKey = keyOf(S.data, name);
     const u = (dataKey && S.data[dataKey]) || {};
     const xp = num(u.xp != null ? u.xp : u.totalXP);
-    const coins = wallet(u.coins);
     const level = levelInfo(xp).level;   /* the site's curve, never a stored or local level */
 
     let got = 0, tot = 0, matches = 0;
@@ -295,7 +289,7 @@ function buildPlayers() {
       (u.kingdom && typeof u.kingdom === 'string' && u.kingdom !== 'owner' ? u.kingdom : '') || '';
 
     out.push({
-      name, lower: l, u, xp, coins, level, acc, matches, online,
+      name, lower: l, u, xp, level, acc, matches, online,
       lastSeen: num(p && p.last_seen),
       verified: !!keyOf(S.verified, name),
       isOwner: l === 'ahmed' || l === 'owner',
@@ -462,9 +456,6 @@ function cardHTML(p) {
         </div>
         <div class="ud-stat-cell">
           <span class="ud-stat-top">${esc(t('matches'))}:</span><b>${p.matches.toLocaleString('en-US')}</b>
-        </div>
-        <div class="ud-stat-cell">
-          <span class="ud-stat-top"><img src="assets/ui/coin-gold.png" alt="">${esc(t('coins'))}:</span><b title="${p.coins.toLocaleString('en-US')}"><bdi dir="ltr">${compact(p.coins)}</bdi></b>
         </div>
       </div>
       ${tags}

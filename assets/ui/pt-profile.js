@@ -5,6 +5,10 @@
    re-export at the bottom of this file is only a shortcut for the profile
    group. XP_PER_LEVEL is gone with the flat 1000-per-level curve. */
 
+/* one compacting helper for the whole site (assets/ui/pt-compact.js); imported
+   here so every page in this group loads it before it prints a balance */
+import './pt-compact.js';
+
 /* One theme key for the whole site: 'theme'. Pages used to save their own
    ('pt-theme' in the card shop and the quiz builder, 'pt_theme' here,
    'sp-theme' on the season pass), so a choice made on one page was lost on the
@@ -56,12 +60,7 @@ export function rankFrameSrc(roleValue) {
 export const fmt = n => Number(n || 0).toLocaleString('en-US');
 
 export function shortNum(n) {
-  const c = Number(n || 0);
-  if (c >= 1e12) return (c / 1e12).toFixed(1).replace(/\.0$/, '') + 'T';
-  if (c >= 1e9) return (c / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
-  if (c >= 1e6) return (c / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (c >= 1e4) return (c / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
-  return c.toLocaleString('en-US');
+  return window.ptCompactNumber(n);
 }
 
 const DICT = {

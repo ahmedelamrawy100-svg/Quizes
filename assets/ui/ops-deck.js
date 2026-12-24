@@ -49,10 +49,10 @@
       last24: 'في آخر ٢٤ ساعة', openRooms: 'غرف مفتوحة الآن',
       online: 'اللاعبون المتصلون حالياً', onlineSub: 'Live Online Players', onlineUnit: 'لاعب نشط',
       now: 'متصلون الآن', since: 'لاعب في آخر ٢٤ ساعة',
-      eventTitle: 'إطلاق حدث مفاجئ:', eventName: 'PLOT TWIST EVENT',
-      eventDesc: 'عند التفعيل: يتفعّل حدث بلوت تويست لكل اللاعبين، ومضاعفة جوائز الكويزات ×3 لحد ما تقفله.',
+      eventTitle: 'إطلاق حدث مفاجئ:', eventName: 'BOSS RUSH EVENT',
+      eventDesc: 'عند التفعيل: يتفعّل حدث بوس راش لكل اللاعبين، ومضاعفة جوائز الكويزات ×3 لحد ما تقفله.',
       activate: 'ACTIVATE EVENT • تفعيل الحدث الشامل', deactivate: 'DEACTIVATE EVENT • إيقاف الحدث',
-      eventOn: 'الحدث شغال دلوقتي', eventOff: 'الحدث متوقف', eventSet: 'تم تحديث حدث بلوت تويست',
+      eventOn: 'الحدث شغال دلوقتي', eventOff: 'الحدث متوقف', eventSet: 'تم تحديث حدث بوس راش',
       pollTitle: 'إطلاق استبيان تفاعلي فوري', pollSub: 'LIVE POLL INJECTOR',
       pollDesc: 'يوصل سؤال لكل اللاعبين على الصفحة الرئيسية — الخيارين أيوه / لأ.',
       pollPh: 'من القاتل في فيلم؟', pollSend: 'إرسال لجميع الفرق', pollOk: 'تم إرسال الاستبيان',
@@ -86,10 +86,10 @@
       last24: 'in the last 24h', openRooms: 'rooms open now',
       online: 'Live online players', onlineSub: 'Live Online Players', onlineUnit: 'active players',
       now: 'online now', since: 'players in the last 24h',
-      eventTitle: 'Trigger a surprise event:', eventName: 'PLOT TWIST EVENT',
-      eventDesc: 'When active: the Plot Twist event turns on for every player and quiz rewards are doubled x3 until you switch it off.',
+      eventTitle: 'Trigger a surprise event:', eventName: 'BOSS RUSH EVENT',
+      eventDesc: 'When active: the Boss Rush event turns on for every player and quiz rewards are doubled x3 until you switch it off.',
       activate: 'ACTIVATE EVENT', deactivate: 'DEACTIVATE EVENT',
-      eventOn: 'Event is live', eventOff: 'Event is off', eventSet: 'Plot Twist event updated',
+      eventOn: 'Event is live', eventOff: 'Event is off', eventSet: 'Boss Rush event updated',
       pollTitle: 'Inject a live poll', pollSub: 'LIVE POLL INJECTOR',
       pollDesc: 'Pushes one question to every player on the homepage — options are Yes / No.',
       pollPh: 'Who is the killer in the movie?', pollSend: 'Send to all teams', pollOk: 'Poll sent',
@@ -163,15 +163,9 @@
   }
   function n(v) { return Number(v) || 0; }
   function fmt(v) { return n(v).toLocaleString('en-US'); }
+  /* one compacting helper for the whole site: assets/ui/pt-compact.js */
   function compact(v) {
-    var x = n(v), a = Math.abs(x);
-    function trim(s) { return String(s).replace(/\.0$/, ''); }
-    if (a >= 1e15) return trim((x / 1e15).toFixed(1)) + 'Q';
-    if (a >= 1e12) return trim((x / 1e12).toFixed(1)) + 'T';
-    if (a >= 1e9) return trim((x / 1e9).toFixed(1)) + 'B';
-    if (a >= 1e6) return trim((x / 1e6).toFixed(1)) + 'M';
-    if (a >= 1e4) return trim((x / 1e3).toFixed(1)) + 'K';
-    return fmt(x);
+    return window.ptCompactNumber(v);
   }
   function hhmmss(ms) {
     var d = new Date(ms || Date.now());
@@ -586,12 +580,12 @@
             '<div class="ptd-iv-card event">' +
               '<div>' +
                 '<div class="ptd-iv-title">' + ico('flame') + ' <span data-ar="إطلاق حدث مفاجئ:" data-en="Trigger a surprise event:">إطلاق حدث مفاجئ:</span> ' +
-                  '<span class="en">PLOT TWIST EVENT</span></div>' +
-                '<div class="ptd-iv-desc" data-ar="عند التفعيل: يتفعّل حدث بلوت تويست لكل اللاعبين، ومضاعفة جوائز الكويزات ×3 لحد ما تقفله." data-en="When active: the Plot Twist event turns on for every player and quiz rewards are doubled x3 until you switch it off.">عند التفعيل: يتفعّل حدث بلوت تويست لكل اللاعبين، ومضاعفة جوائز الكويزات ×3 لحد ما تقفله.</div>' +
+                  '<span class="en">BOSS RUSH EVENT</span></div>' +
+                '<div class="ptd-iv-desc" data-ar="عند التفعيل: يتفعّل حدث بوس راش لكل اللاعبين، ومضاعفة جوائز الكويزات ×3 لحد ما تقفله." data-en="When active: the Boss Rush event turns on for every player and quiz rewards are doubled x3 until you switch it off.">عند التفعيل: يتفعّل حدث بوس راش لكل اللاعبين، ومضاعفة جوائز الكويزات ×3 لحد ما تقفله.</div>' +
                 '<button class="ptd-btn event" id="ptdEventBtn" style="margin-top:10px" data-ar="ACTIVATE EVENT • تفعيل الحدث الشامل" data-en="ACTIVATE EVENT">ACTIVATE EVENT • تفعيل الحدث الشامل</button>' +
                 '<div class="ptd-kpi-meta" id="ptdEventState" style="margin-top:7px"></div>' +
               '</div>' +
-              '<button class="ptd-toggle" id="ptdEventToggle" role="switch" aria-checked="false" aria-label="PLOT TWIST EVENT"><span class="knob"></span></button>' +
+              '<button class="ptd-toggle" id="ptdEventToggle" role="switch" aria-checked="false" aria-label="BOSS RUSH EVENT"><span class="knob"></span></button>' +
             '</div>' +
             '<div class="ptd-iv-card">' +
               '<div class="ptd-iv-title"><span data-ar="إطلاق استبيان تفاعلي فوري" data-en="Inject a live poll">إطلاق استبيان تفاعلي فوري</span> <span class="en">LIVE POLL INJECTOR</span></div>' +

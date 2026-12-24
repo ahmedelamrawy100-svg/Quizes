@@ -13,6 +13,7 @@
    ========================================================================== */
 
 import './pt-notify-core.js';
+import './pt-compact.js';
 /* the site's one level curve (assets/ui/pt-level.js). This panel used to work a
    level out on its own - Math.floor(Math.sqrt(xp / 100)) + 1 - so it disagreed
    with the profile and the players directory about the same player. */
@@ -145,13 +146,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const now = () => Date.now();
 const num = (n) => Number(n || 0).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US');
 const roomOf = (a, b) => [String(a).toLowerCase(), String(b).toLowerCase()].sort().join('_');
-const shortNum = (n) => {
-  n = Number(n || 0);
-  if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B';
-  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
-  if (n >= 1e4) return Math.round(n / 1e3) + 'K';
-  return String(Math.round(n));
-};
+/* one compacting helper for the whole site: assets/ui/pt-compact.js */
+const shortNum = (n) => window.ptCompactNumber(n);
 const AV_FALLBACK = ['assets/ui/av-01.jpg', 'assets/ui/av-02.jpg', 'assets/ui/av-03.jpg', 'assets/ui/av-04.jpg', 'assets/ui/av-05.jpg', 'assets/ui/av-06.jpg', 'assets/ui/pt-avatar-default.png'];
 function meAvatar() {
   if (GUEST) return 'assets/ui/av-04.jpg';
@@ -987,7 +983,6 @@ function openInfoSheet() {
     <div class="sheet-stats">
       <div class="sheet-stat"><b>${esc(String(lvl))}</b><small>${esc(T('level'))}</small></div>
       <div class="sheet-stat"><b>${esc(shortNum(xp))}</b><small>${esc(T('xp'))}</small></div>
-      <div class="sheet-stat"><b>${esc(shortNum(d.coins))}</b><small>${esc(T('coins'))}</small></div>
     </div>
     <div class="sheet-rows">
       <button class="sheet-row" id="shCall">${ICO('phone')}<span>${esc(T('call'))}</span></button>

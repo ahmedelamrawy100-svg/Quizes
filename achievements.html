@@ -26,18 +26,8 @@
   <script src="assets/ui/pt-sfx.js" defer></script>
 
 <style>
-  /* ---- the account nav on a phone ---------------------------------------
-     Under 1000px the sidebar turns into one horizontal row. With seven links
-     it was 801px wide inside a 348px scroller, so Inventory, Shop, Settings
-     and Notifications sat off screen at x -113 to -442 with no visible way to
-     reach them. It wraps now, so every link is on screen at 390 and 1280. */
-  @media (max-width: 1000px) {
-    .pt-side { flex-wrap: wrap; overflow-x: visible; row-gap: 8px; }
-    .pt-nav { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
-    .pt-nav a { flex: 1 1 auto; justify-content: center; min-width: 0; }
-    .pt-side-foot { flex: 1 1 100%; display: flex; }
-    .pt-side-foot .pt-nav-link { flex: 1 1 auto; justify-content: center; }
-  }
+  /* The account nav on a phone lives in assets/ui/pt-profile.css now: one sticky
+     row that scrolls, instead of three wrapped rows of links before the content. */
 </style>
 <script src="assets/ui/pt-tabs-url.js" data-tab-selector=".pt-tab" data-tab-attr="data-filter" defer></script>
 </head>
@@ -118,11 +108,15 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getDatabase, ref, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { PT, levelInfo, fmt, shortNum, rankTitle } from "./assets/ui/pt-profile.js";
+import { achievementStats } from "./assets/ui/pt-achievement-stats.js";
 let ACH = [];
 try { ACH = (await import('./assets/ui/pt-achievements-data.js')).ACH || []; } catch (e) { ACH = []; }
-/* the theme catalogue is the site's own single source of truth for theme names */
-let THEMES = [];
-try { THEMES = (await import('./assets/ui/pt-themes-data.js')).THEMES || []; } catch (e) { THEMES = []; }
+/* the theme catalogue is the site's own single source of truth for theme names.
+   It is read whole: a theme the player owns under an id the shop no longer
+   sells (a VIP season reward, a seasonal theme out of season) still gets its
+   real name here instead of a raw id with its underscores swapped for spaces. */
+let CAT = null;
+try { CAT = await import('./assets/ui/pt-themes-data.js'); } catch (e) { CAT = null; }
 /* title names come from the same table the leaderboard prints */
 const TITLES = {
   ar: { title_beginner: 'المبتدئ', title_pro: 'المحترف', title_expert: 'الخبير', title_genius: 'العبقري', title_legend: 'الأسطورة',
@@ -144,7 +138,7 @@ const TITLES = {
 };
 const titleLabel = id => (TITLES[PT.lang] && TITLES[PT.lang][id]) || TITLES.ar[id] || String(id || '').replace(/^title_/, '').replace(/_/g, ' ');
 const themeLabel = id => {
-  const th = THEMES.find(t => t.id === id);
+  const th = CAT && CAT.themeById ? CAT.themeById(id) : null;
   return th ? (PT.lang === 'en' ? th.en : th.ar) : String(id || '').replace(/_/g, ' ');
 };
 
@@ -163,42 +157,15 @@ if (COMP) COMP.target = Math.max(1, TOTAL - 1);
 const S = { user: {}, scores: {}, friends: {}, runs: {}, clans: {}, boxes: 0, avatars: {}, filter: 'all', loaded: false };
 const granted = new Set();
 
+/* the numbers live in assets/ui/pt-achievement-stats.js: profile.html re-checks
+   the badges it wears with the same ones, so the two pages cannot drift apart.
+   Quizzes played comes from scores/ - a finished round is saved there - and not
+   from users_data/<user>/progress, which only holds the rounds still in play. */
 function stats() {
-  const u = S.user || {};
-  const sc = S.scores || {};
-  let correct = 0, perfect = 0, points = 0, done = 0, totalQ = 0;
-  Object.keys(sc).forEach(q => {
-    const tries = sc[q] || {};
-    let best = 0;
-    Object.keys(tries).forEach(k => {
-      const a = tries[k] || {};
-      const s = Number(a.score) || 0, t = Number(a.total) || 0;
-      if (s > best) best = s;
-      if (t > 0) { const c = Math.max(0, Math.min(s, t)); correct += c; totalQ += t; if (c >= t) perfect++; }
-    });
-    points += best;
-    if (best > 0) done++;
+  return achievementStats({
+    user: S.user || {}, scores: S.scores || {}, friends: S.friends,
+    runs: S.runs, clans: S.clans, boxes: S.boxes, avatars: S.avatars, me: me
   });
-  const runs = S.runs || {};
-  const myRuns = Object.keys(runs).filter(k => String((runs[k] || {}).user || '').trim().toLowerCase() === me).length;
-  const mainTeams = Object.keys(u.main_teams || {});
-  const clans = S.clans || {};
-  const leads = Object.keys(u.joined_clans || {}).some(id => String((clans[id] || {}).owner || '').trim().toLowerCase() === me);
-  return {
-    xp: Number(u.xp || 0), coins: Number(u.coins || 0), streak: Number(u.streak || 0),
-    fast_answers: Number(u.fast_answers || 0),
-    achievements_count: Object.keys(u.achievements || {}).length,
-    items_bought: Object.keys(u.inventory || {}).reduce((s, k) => s + (Number(u.inventory[k]) || 0), 0),
-    themes_owned: Object.keys(u.ownedThemes || {}).length,
-    /* avatars, not quiz cards: users_data/cards is the card collection, the
-       avatars a player owns live on their own record at avatars/owned/<user> */
-    avatars_owned: Object.keys(S.avatars || {}).length,
-    quizzes_played: Object.keys(u.progress || {}).length || done,
-    days_played: new Set(Object.keys(u.history || {}).map(k => { try { return new Date(u.history[k].time).toISOString().slice(0, 10); } catch (e) { return ''; } }).filter(Boolean)).size,
-    perfect_quizzes: perfect, correct_count: correct, level: levelInfo(u.xp).level,
-    friends_count: Object.keys(S.friends || {}).length, boxes_opened: Number(S.boxes) || 0,
-    speedruns_played: myRuns, team_joined: mainTeams.length > 0 ? 1 : 0, is_team_leader: leads ? 1 : 0
-  };
 }
 
 const TINT = {
@@ -211,6 +178,10 @@ const TINT = {
 const isOnMap = (unlocked, id) => unlocked[id] === true || unlocked[id] === 1 || (unlocked[id] && unlocked[id].unlocked === true);
 
 function grantEarned(st, unlocked) {
+  /* no session: 'users_data/' + '' + '/achievements' resolves to
+     users_data/achievements, which is how a stray achievements node was created
+     and then counted as a player by the players list */
+  if (!me) return;
   const toWrite = {};
   ACH.forEach(a => {
     if (!a.stat || isOnMap(unlocked, a.id) || granted.has(a.id)) return;
@@ -243,11 +214,7 @@ function render() {
     }));
     return t ? Math.round((c / t) * 100) + '%' : '0%';
   })();
-  $('pPoints').textContent = fmt(st.quizzes_played ? Object.keys(S.scores || {}).reduce((sum, q) => {
-    const tries = S.scores[q] || {}; let best = 0;
-    Object.keys(tries).forEach(k => { const s = Number((tries[k] || {}).score) || 0; if (s > best) best = s; });
-    return sum + best;
-  }, 0) : 0);
+  $('pPoints').textContent = fmt(st.points);
   $('pStreak').textContent = fmt(st.streak);
   $('xpText').textContent = L.isMax
     ? ('MAX · ' + fmt(L.xp) + ' XP')

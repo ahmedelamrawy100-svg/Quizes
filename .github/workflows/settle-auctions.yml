@@ -1,7 +1,15 @@
 name: settle-auctions
 # Closes auction lots on time instead of waiting for a player to open the page.
-# GitHub's scheduler is best-effort: a run can start a few minutes late, which
-# is still far better than the two-hour gap the site had before.
+#
+# GitHub's cron is best-effort, not a timer: on a public repo an every-five-
+# minutes schedule is deprioritised hard, and this one measured a single fire in
+# its first eight hours (run 1 at 17:27Z for a workflow added at 10:43Z). So the
+# schedule is the backstop, not the mechanism:
+#   - scripts/settle-auctions.mjs keeps sweeping for ~4.5 minutes per fire, so a
+#     late fire still covers a window instead of one instant;
+#   - every page on the site runs the same sweep (firebase-shared.js), so any
+#     visitor closes a due lot within seconds;
+#   - workflow_dispatch is here for a manual run when something needs closing now.
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -14,7 +22,8 @@ concurrency:
 jobs:
   settle:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # the sweep budget inside the script is 260s; this leaves room for checkout
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

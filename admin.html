@@ -33,12 +33,17 @@
 <!-- PWA Styles -->
 <link rel="stylesheet" href="pwa-native.css">
 <!-- Control deck (server strip, KPI cards, user table, interventions, console) -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
 <link rel="stylesheet" href="assets/ui/ops-deck.css">
 <!-- Christmas World: the season's config and its Control Center -->
 <link rel="stylesheet" href="assets/christmas/control.css">
+<link rel="stylesheet" href="assets/ui/pt-touch.css">
 <script src="assets/christmas/config.js" defer></script>
 <script src="assets/christmas/control.js" defer></script>
 <script src="assets/ui/pt-mode.js"></script>
+<script src="assets/ui/pt-compact.js"></script>
 <script src="assets/ui/ops-deck.js" defer></script>
 <style>
   :root {
@@ -902,7 +907,11 @@
       currentUser = access.name;
       try { localStorage.setItem('loggedInUser', currentUser); } catch (e) {}
 
-      const adminSnap = await get(ref(db, 'roles/admins/' + currentUser));
+      /* the panel does not wait for this read: it only decides whether the
+         legacy roles/admins grant adds "Admin" to the label, and it is applied
+         when it lands. Awaiting it kept the whole panel off screen for one more
+         round trip on every load. */
+      const adminSnapP = get(ref(db, 'roles/admins/' + currentUser)).catch(() => null);
       const isOwner = hasRank(access.roles, 'Owner');
 
       document.getElementById('adminPanel').classList.add('show');
@@ -912,8 +921,13 @@
         ? window.NFRoles.normalize(window.NFRoles.parse(access.roles.join(',')))
         : access.roles.slice();
       if (isOwner && !roleSet.some(r => r.toLowerCase() === 'owner')) roleSet.unshift('Owner');
-      if (adminSnap.exists() && !roleSet.some(r => r.toLowerCase() === 'admin')) roleSet.push('Admin');
       document.getElementById('adminRole').textContent = roleSet.length ? roleSet.join(' · ') : 'Admin';
+      adminSnapP.then((adminSnap) => {
+        if (adminSnap && adminSnap.exists() && !roleSet.some(r => r.toLowerCase() === 'admin')) {
+          roleSet.push('Admin');
+          document.getElementById('adminRole').textContent = roleSet.join(' · ');
+        }
+      });
 
       get(ref(db, 'users_data/' + currentUser + '/profilePic')).then(s => {
         if (s.exists()) document.getElementById('adminAvatar').innerHTML = `<img src="${s.val()}">`;
