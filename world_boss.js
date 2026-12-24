@@ -106,16 +106,27 @@ export function listenToWorldBoss() {
         const timeEl = document.getElementById('bossTimeLeft');
         if (timeEl) {
             if (timeEl._bossTimer) clearInterval(timeEl._bossTimer);
+            /* Separate boxes, never one text run: "21\u064a 22:01:13" in a
+               right-to-left line is what read as "2121:55:37" on the card. A
+               number in its own element cannot be reordered by bidi. */
+            const en = () => {
+                const lang = (document.documentElement.lang || '').toLowerCase();
+                return lang.indexOf('en') === 0 || document.documentElement.dir === 'ltr';
+            };
             const renderTime = () => {
-                if (!boss.endTime) { timeEl.innerText = '--:--:--'; return; }
+                if (!boss.endTime) { timeEl.textContent = '--:--:--'; return; }
                 const left = Math.max(0, boss.endTime - Date.now());
-                const totalSeconds = Math.floor(left / 1000);
-                const days = Math.floor(totalSeconds / 86400);
-                const hours = Math.floor((totalSeconds % 86400) / 3600);
-                const minutes = Math.floor((totalSeconds % 3600) / 60);
-                const seconds = totalSeconds % 60;
+                const total = Math.floor(left / 1000);
+                const days = Math.floor(total / 86400);
+                const hours = Math.floor((total % 86400) / 3600);
+                const minutes = Math.floor((total % 3600) / 60);
+                const seconds = total % 60;
                 const pad = (n) => String(n).padStart(2, '0');
-                timeEl.innerText = (days > 0 ? days + '\u064a ' : '') + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+                const unit = (n, u) => '<span class="boss-cd-n">' + n + '</span><span class="boss-cd-u">' + u + '</span>';
+                timeEl.innerHTML = days > 0
+                    ? unit(days, en() ? 'd' : '\u064a\u0648\u0645') + unit(hours, en() ? 'h' : '\u0633\u0627\u0639\u0629') +
+                      '<span class="boss-cd-n">' + pad(minutes) + ':' + pad(seconds) + '</span>'
+                    : '<span class="boss-cd-n">' + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds) + '</span>';
             };
             renderTime();
             timeEl._bossTimer = setInterval(renderTime, 1000);

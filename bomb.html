@@ -481,6 +481,53 @@
   .q-panel .option:hover { border-color: rgba(168, 85, 247, 0.7); }
   .log-box { border-radius: var(--pt-r-md); border: 1px solid var(--pt-line); background: rgba(8, 10, 18, 0.55); color: var(--pt-muted); }
   #roundBadge { background: linear-gradient(135deg, var(--pt-violet-2), var(--pt-violet)) !important; color: #fff !important; font-family: var(--pt-font-head); font-weight: 900; }
+  /* الفتيلة ظاهرة: اللعبة كلها "عدّيها قبل ما تنفجر"، فلازم اللاعب يشوف الوقت */
+  .round-head { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 5px; }
+  .fuse-timer {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(8, 10, 18, 0.86); border: 1px solid rgba(255, 209, 102, 0.45);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    font-family: var(--pt-font-head); color: var(--pt-ink); z-index: 4;
+    direction: ltr; unicode-bidi: isolate; white-space: nowrap;
+  }
+  .fuse-timer .fuse-label { font-size: 11px; font-weight: 800; color: var(--pt-muted); direction: rtl; unicode-bidi: isolate; }
+  .fuse-timer b { font-size: 24px; font-weight: 900; color: #FFD166; font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; }
+  .fuse-timer .fuse-unit { font-size: 12px; font-weight: 800; color: var(--pt-muted); }
+  .fuse-timer.warn { border-color: rgba(255, 138, 61, 0.75); }
+  .fuse-timer.warn b { color: #FF8A3D; }
+  .fuse-timer.danger { border-color: rgba(255, 61, 94, 0.9); box-shadow: 0 0 22px rgba(255, 61, 94, 0.45); animation: fuseBlink 0.6s steps(2, end) infinite; }
+  .fuse-timer.danger b { color: #FF3D5E; }
+  @keyframes fuseBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .elim-strip {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 10px;
+    font-family: var(--pt-font-head); font-size: 12px; font-weight: 800; color: var(--pt-muted);
+  }
+  .elim-strip .elim-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255, 61, 94, 0.12); border: 1px solid rgba(255, 61, 94, 0.35); color: #FFB3C0;
+  }
+  .out-note { border-color: rgba(255, 61, 94, 0.6) !important; }
+  .out-note .big { color: #FF6B81 !important; }
+  /* زر مقفول لازم يبان مقفول — الشكل القديم كان لسه جراديينت أحمر */
+  .btn:disabled, .btn[aria-disabled="true"], .btn.is-disabled {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #8B8FA0 !important;
+    border: 1px dashed rgba(255, 255, 255, 0.18) !important;
+    box-shadow: none !important;
+    filter: grayscale(1);
+    opacity: 0.7;
+    cursor: not-allowed !important;
+    transform: none !important;
+  }
+  .btn:disabled:hover, .btn[aria-disabled="true"]:hover { transform: none !important; filter: grayscale(1); }
+  /* خيارات الإجابة بقت أزرار حقيقية: كيبورد وفوكس وسكرين ريدر */
+  .q-panel .option { width: 100%; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .q-panel .option:focus-visible, .btn:focus-visible { outline: 2px solid #FFD166; outline-offset: 3px; }
+  /* مسقط لازم يتقري: الاسم كان رمادي غامق على خلفية غامقة */
+  .seat.dead { opacity: 0.8; }
+  .seat.dead .seat-name { color: #C9CFDF; text-decoration: line-through; text-decoration-color: rgba(255, 61, 94, 0.8); }
+  .seat.dead .seat-avatar { opacity: 0.55; }
   @media (max-width: 560px) {
     .container.screen { padding: 16px 12px; border-radius: var(--pt-r-md); }
   }
@@ -625,10 +672,18 @@
 
 <!-- شاشة اللعب -->
 <div id="gameScreen" class="container screen">
-  <div style="text-align:center;margin-bottom:5px;"><span class="status-text" id="roundBadge" style="display:inline-block;background:var(--bomb-orange);color:#fff;padding:5px 16px;border-radius:20px;"></span></div>
+  <div class="round-head">
+    <span class="status-text" id="roundBadge" style="display:inline-block;background:var(--bomb-orange);color:#fff;padding:5px 16px;border-radius:20px;"></span>
+    <div class="fuse-timer" id="fuseTimer" role="timer" aria-live="polite">
+      <span class="fuse-label" data-ar="الفتيلة" data-en="Fuse">الفتيلة</span>
+      <b id="fuseSeconds">--</b>
+      <span class="fuse-unit" data-ar="ث" data-en="s">ث</span>
+    </div>
+  </div>
   <div class="bomb-arena" id="bombArena">
     <div class="bomb-center" id="bombCenter"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-bomb"/></svg></div>
   </div>
+  <div class="elim-strip" id="elimStrip" hidden></div>
   <div id="holderPanel"></div>
   <div class="log-box" id="bombLog"></div>
 </div>

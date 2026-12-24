@@ -478,18 +478,29 @@
     if (!indicator) {
       indicator = document.createElement('div');
       indicator.id = 'pwa-online-indicator';
+      /* The status pill is a readout, never a control: it sits on the bottom
+         edge (above the mobile tab bar when one exists), it never takes a
+         pointer event, and it cannot grow wider than the screen. It used to
+         float 84px up the page, right on top of buttons like "ادخل بكود" and
+         "تحدي صديق", so a tap meant for the button landed on the pill. */
       indicator.style.cssText = `
         position: fixed;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + ${document.querySelector('.mobile-tabbar') ? 84 : 20}px + 64px);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + ${document.querySelector('.mobile-tabbar') ? 84 : 6}px);
         left: 50%;
         transform: translateX(-50%);
-        z-index: 99999;
-        padding: 8px 20px;
+        z-index: 9999;
+        padding: 6px 16px;
         border-radius: 20px;
         font-family: 'Cairo', sans-serif;
         font-weight: 900;
-        font-size: 13px;
-        transition: all 0.3s;
+        font-size: 12px;
+        white-space: nowrap;
+        max-width: calc(100% - 24px);
+        box-sizing: border-box;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+        transition: opacity 0.3s;
         display: none;
       `;
       document.body.appendChild(indicator);

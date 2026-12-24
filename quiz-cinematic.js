@@ -54,11 +54,22 @@
     const toggle = document.createElement('button');
     toggle.className = 'cinema-toggle-btn';
     toggle.id = 'cinemaToggleBtn';
-    toggle.innerHTML = isCinemaActive ? 'سينمائي' : 'عادي';
+    toggle.innerHTML = cinemaLabel(isCinemaActive);
     if (!isCinemaActive) toggle.classList.add('off');
     toggle.onclick = toggleCinema;
     document.body.appendChild(toggle);
   }
+
+  /* the button said the Arabic word on an English page: it now follows the page language */
+  function cinemaLabel(active) {
+    const en = (localStorage.getItem('lang') || 'ar') === 'en';
+    if (active) return en ? 'Cinematic' : 'سينمائي';
+    return en ? 'Normal' : 'عادي';
+  }
+  window.refreshCinematicLabel = function () {
+    const t = document.getElementById('cinemaToggleBtn');
+    if (t) t.innerHTML = cinemaLabel(isCinemaActive);
+  };
 
   function toggleCinema() {
     isCinemaActive = !isCinemaActive;
@@ -66,7 +77,7 @@
     document.body.classList.toggle('cinema-active', isCinemaActive);
     const toggle = document.getElementById('cinemaToggleBtn');
     if (toggle) {
-      toggle.innerHTML = isCinemaActive ? 'سينمائي' : 'عادي';
+      toggle.innerHTML = cinemaLabel(isCinemaActive);
       toggle.classList.toggle('off', !isCinemaActive);
     }
     if (!isCinemaActive) {
@@ -78,7 +89,31 @@
   function showToggle() {
     const toggle = document.getElementById('cinemaToggleBtn');
     if (toggle) toggle.style.display = 'flex';
+    anchorHud();
   }
+
+  /* The toggle and the difficulty chip were pinned to the window corners, so on
+     a wide screen they floated in the starfield a long way from the quiz. They
+     flank the quiz card's top edge instead, and follow it on resize. */
+  function anchorHud() {
+    const card = document.getElementById('playScreen');
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    if (!r.width) return;
+    const pad = 12;
+    const top = Math.max(70, Math.round(r.top) - 50);
+    const toggle = document.getElementById('cinemaToggleBtn');
+    if (toggle) {
+      toggle.style.top = top + 'px';
+      toggle.style.left = Math.max(pad, Math.round(r.left - toggle.offsetWidth - pad)) + 'px';
+    }
+    const badge = document.getElementById('cinemaDifficultyBadge');
+    if (badge) {
+      badge.style.top = top + 'px';
+      badge.style.right = Math.max(pad, Math.round(window.innerWidth - r.right - badge.offsetWidth - pad)) + 'px';
+    }
+  }
+  window.addEventListener('resize', anchorHud);
 
   /* ─── Difficulty ─── */
   function getDifficulty(question, index, total) {
@@ -110,6 +145,7 @@
     badge.setAttribute('lang', lang === 'en' ? 'en' : 'ar');
     badge.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
     badge.classList.add('show');
+    anchorHud();
   }
   document.addEventListener('pt:lang', function () { paintDifficultyBadge(); });
 

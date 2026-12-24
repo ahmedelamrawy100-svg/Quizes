@@ -40,7 +40,11 @@
   --xm-dur-slow: 380ms;
   --xm-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 
-  --xm-z-banner: 2147481500;   /* under the season chip, over the page */
+  /* Over the page (navbar 1000), under the phone tab bar (1200), the side
+     menu (2000) and every dialog (99999+). A banner that outranks a dialog
+     covers the one control a player is trying to reach, which is exactly the
+     bug this number used to cause. */
+  --xm-z-banner: 1080;
   --xm-font: 'Cairo', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
@@ -61,38 +65,35 @@
 }
 
 /* ------------------------- the floating layer (overlay) ------------------ */
+/* The overlay layer is one band on the bottom edge of the viewport, and the
+   only thing the season puts over a page lives in it. It is a real box on
+   purpose: the height it reports is what the page's own fixed furniture
+   measures to stand above it (the install prompt docks on this element), so a
+   zero-height container would leave that furniture sitting on top of the bar.
+   --xm-bar-h and --xm-bar-bottom are written by the module that fills it. */
 #xm-root {
   position: fixed;
-  inset-block-end: 14px;
-  inset-inline-end: 14px;
-  z-index: var(--xm-z-banner, 2147481500);
+  inset-inline: 0;
+  inset-block-end: var(--xm-bar-bottom, 0px);
+  z-index: var(--xm-z-banner, 1080);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: var(--xm-gap-2, 10px);
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  max-width: none;
   pointer-events: none;
-  max-width: min(420px, calc(100vw - 28px));
 }
 
 #xm-root .xm-host {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: var(--xm-gap-2, 10px);
+  align-items: stretch;
+  gap: 0;
   width: 100%;
 }
 
 #xm-root .xm-host > * { pointer-events: auto; }
-
-@media (max-width: 560px) {
-  #xm-root {
-    inset-inline: 10px;
-    inset-block-end: 56px;      /* clears the season chip in the corner */
-    align-items: stretch;
-    max-width: none;
-  }
-  #xm-root .xm-host { align-items: stretch; }
-}
 
 /* --------------------- in the page flow (page / inline) ------------------ */
 .xm-page,
@@ -113,6 +114,16 @@
    stops the page's own `section` styling from landing on the slot: the only
    box that ever appears is the one the mounted module draws for itself. */
 [data-xm-mount],
-.xm-home-slots {
+.xm-home-slots > .xm-slot {
   display: contents;
+}
+
+/* The home band: one full-width row in the page's own content grid, so the
+   cards stack in the content column and can never be auto-placed into the nav
+   column, where the sticky menu would paint over them. The container itself
+   is a real (but empty and invisible) box; its slots dissolve. */
+.xm-home-slots {
+  display: block;
+  grid-column: 1 / -1;
+  margin-top: var(--xm-gap-4, 24px);
 }

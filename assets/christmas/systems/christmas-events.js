@@ -660,7 +660,11 @@
     var top = h('div', 'xme-live-top');
     top.appendChild(h('span', 'xme-pill', t('daily', L)));
     var stamp = h('span', 'xme-left');
-    stamp.textContent = today.key;
+    /* the day as a date, in the page's language: the raw key is
+       "2026-12-24", which is not a date anyone reads in an Arabic card */
+    stamp.textContent = fmtDate(today.key);
+    stamp.setAttribute('title', today.key);
+    stamp.setAttribute('data-day', today.key);
     top.appendChild(stamp);
     card.appendChild(top);
 

@@ -23,13 +23,13 @@
 
   var T = {
     ar: { title: 'ترافيا الكريسماس', ready: 'جاهز؟',
-      blurb: '١٠ أسئلة، ٤ اختيارات، ٢٠ ثانية للسؤال. الإجابة الصح ١٠٠ نقطة، وأسرع من ٨ ثواني تاخد بونص لحد ٦٠.',
+      blurb: '{n} أسئلة، ٤ اختيارات، ٢٠ ثانية للسؤال. الإجابة الصح ١٠٠ نقطة، وأسرع من ٨ ثواني تاخد بونص لحد ٦٠.',
       easy: '10', normal: '15', long: '20', qcount: 'عدد الأسئلة', start: 'ابدأ', best: 'أفضل نتيجة:',
       question: 'سؤال', score: 'نقاط', next: 'التالي', result: 'النتيجة', again: 'العب تاني',
       correct: 'صح', questions: 'أسئلة', right: 'صح! +', timeUp: 'خلص الوقت. الصح: ',
       notQuite: 'غلط. الصح: ', legendary: 'أسطورة!', nice: 'تمام!', goodTry: 'محاولة كويسة' },
     en: { title: 'Christmas Trivia', ready: 'Ready?',
-      blurb: '10 questions, 4 choices, 20 seconds each. A right answer is 100 points; under 8 seconds adds a bonus up to 60.',
+      blurb: '{n} questions, 4 choices, 20 seconds each. A right answer is 100 points; under 8 seconds adds a bonus up to 60.',
       easy: '10', normal: '15', long: '20', qcount: 'Questions', start: 'Start', best: 'Best:',
       question: 'Question', score: 'Score', next: 'Next', result: 'Result', again: 'Play again',
       correct: 'Correct', questions: 'Questions', right: 'Right! +', timeUp: 'Time up. Answer: ',
@@ -77,7 +77,9 @@
   {q:["العد التنازلي لرأس السنة بيخلص الساعة كام؟","The New Year countdown ends at what time?"],o:[["٩ بالليل","9 PM"],["١٢ بالليل","Midnight"],["١ الصبح","1 AM"],["٦ المغرب","6 PM"]],a:1}
 ];
 
-  var S = { lang: 'ar', diff: 'normal', count: 10, list: [], i: 0, score: 0, correct: 0,
+  /* the count starts on the difficulty the page pre-selects (normal = 15);
+     starting at 10 is what made the intro promise ١٠ أسئلة and then play 15 */
+  var S = { lang: 'ar', diff: 'normal', count: COUNTS.normal, list: [], i: 0, score: 0, correct: 0,
             answered: false, left: PER_Q, timer: null, qStart: 0, runStart: 0, el: null, ctx: null };
 
   function L(k) { var d = T[S.lang] || T.ar; return d[k] !== undefined ? d[k] : k; }
@@ -276,6 +278,10 @@
 
   function applyLang() {
     qa('[data-i18n]').forEach(function (e) { e.textContent = L(e.getAttribute('data-i18n')); });
+    /* the blurb carries the question count, so it is written from the count the
+       run will actually use instead of a number typed into the copy */
+    var blurb = q('[data-i18n="blurb"]');
+    if (blurb) { blurb.textContent = L('blurb').replace('{n}', String(S.count)); }
     setBest();
     var item = S.list[S.i];
     if (item && !q('[data-screen="play"]').hidden) {

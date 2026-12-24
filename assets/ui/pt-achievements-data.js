@@ -1,4 +1,9 @@
 /* Boss Rush — achievement catalogue shared by profile.html and achievements.html */
+/* "all themes" means the whole catalogue, so its target is the catalogue size,
+   not a number that can drift below "20 themes". The seasonal themes are sold
+   only inside their window, so they are not part of this count. */
+import { THEMES } from './pt-themes-data.js';
+
 export const ACH = [
   { id: "first_quiz", ar: "أول خطوة", en: "First Step", stat: "quizzes_played", target: 1 },
   { id: "quiz_10", ar: "10 كويزات", en: "10 Quizzes", stat: "quizzes_played", target: 10 },
@@ -29,7 +34,7 @@ export const ACH = [
   { id: "themes_5", ar: "5 ثيمات", en: "5 Themes", stat: "themes_owned", target: 5 },
   { id: "themes_10", ar: "10 ثيمات", en: "10 Themes", stat: "themes_owned", target: 10 },
   { id: "themes_20", ar: "20 ثيم", en: "20 Themes", stat: "themes_owned", target: 20 },
-  { id: "themes_all", ar: "كل الثيمات", en: "All Themes", stat: "themes_owned", target: 15 },
+  { id: "themes_all", ar: "كل الثيمات", en: "All Themes", stat: "themes_owned", target: THEMES.length },
   { id: "first_friend", ar: "أول صديق", en: "First Friend", stat: "friends_count", target: 1 },
   { id: "friends_5", ar: "5 أصدقاء", en: "5 Friends", stat: "friends_count", target: 5 },
   { id: "friends_10", ar: "10 أصدقاء", en: "10 Friends", stat: "friends_count", target: 10 },

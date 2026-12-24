@@ -99,6 +99,9 @@
 </script>
 
 <script src="questions.js"></script>
+<!-- the reward numbers, then the one payout that reads them -->
+<script src="assets/data/quiz-rewards.js"></script>
+<script src="quiz-payout.js"></script>
 
 <script>
   if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
@@ -116,7 +119,7 @@
   const sndWrong = { play: () => cue('wrong') };
   const sndTick = { play: () => cue('tick') };
 
-  let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
+  let currentQuestions = []; let current = 0, score = 0, correctAnswers = 0, answered = false, timerInterval = null, timeLeft = 20;
   let isChallengeMode = false; let isSpeedrun = false;
 
   function openFriendListModal() { document.getElementById('challengeModal').style.display = 'flex'; loadFriends(); }
@@ -158,7 +161,7 @@
     document.getElementById('selectionScreen').style.display = 'none';
     document.getElementById('playScreen').style.display = 'block';
     document.getElementById('backBtn').style.display = 'none';
-    current = 0; score = 0; loadQuestion();
+    current = 0; score = 0; correctAnswers = 0; loadQuestion();
   }
 
   function startSpeedrun() {
@@ -220,6 +223,7 @@
     allOpts.forEach(o => { if(o.innerText === opts[q.answer]) o.classList.add('correct'); });
     
     if (isCorrect) { 
+      correctAnswers++;
       score += isSpeedrun ? 2 : 1; 
       sndCorrect.play(); 
     } else { 
@@ -247,8 +251,14 @@
     if (isChallengeMode) {
        setTimeout(() => { window.location.href = 'index.html'; }, 3000);
     } else {
-      if (window.db && currentUser !== 'Unknown') {
-          window.set(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey.split('_')[0] + '/' + Date.now()), { score: score, total: currentQuestions.length, time: new Date().toISOString() });
+      /* the payout is the same one every quiz uses (quiz-payout.js), and the
+         stored pair is right answers / questions, never the doubled speedrun score */
+      const payout = window.PTQuizPayout ? window.PTQuizPayout.compute({ speedrun: isSpeedrun }) : { coins: 0, gems: 0 };
+      const correctCount = Math.max(0, Math.min(correctAnswers, currentQuestions.length));
+      const signedIn = !!currentUser && currentUser !== 'Unknown';
+      if (window.db && signedIn) {
+          if (window.PTQuizPayout) window.PTQuizPayout.grant(currentUser, payout);
+          window.set(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey.split('_')[0] + '/' + Date.now()), { score: correctCount, total: currentQuestions.length, time: new Date().toISOString() });
           
           window.get(window.ref(window.db, 'users_data/' + currentUser + '/xp')).then(snap => {
               let xp = snap.exists() ? snap.val() : 0;
@@ -264,12 +274,13 @@
           }
       }
 
-      if (score > highestScore) { highestScore = score; localStorage.setItem(currentSaveKey, highestScore); }
+      if (correctCount > highestScore) { highestScore = correctCount; localStorage.setItem(currentSaveKey, highestScore); }
       
       document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;">
         <h2 style="color:#ff0000; font-size:36px;">انتهى الكويز! </h2>
-        <p style="color:#fff; font-size:22px;">نتيجتك: ${score} / ${currentQuestions.length}</p>
+        <p style="color:#fff; font-size:22px;">نتيجتك: ${correctCount} / ${currentQuestions.length}</p>
         <p style="color:#ffcc00; font-size:18px; margin-top:10px; font-weight:bold;">أعلى نتيجة: ${highestScore}</p>
+        ${signedIn ? `<p style="margin:10px 0 0; font-size:17px; font-weight:900; color:#ffd700;"><span dir="ltr">+${payout.coins}</span> عملة · <span dir="ltr">+${payout.gems}</span> جوهرة</p>` : ''}
         <button onclick="location.reload()" style="margin-top:10px; padding:12px 30px; background:#8b0000; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px; width:100%; max-width:250px; display:block; margin-left:auto; margin-right:auto;">العب تاني</button>
       </div>`;
       document.getElementById('options').innerHTML = ''; document.getElementById('timer').style.display = 'none';

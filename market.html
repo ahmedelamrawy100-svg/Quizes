@@ -264,12 +264,49 @@ let allListings = [];
 
 /* اللغة + نصوص مترجمة */
 const L = () => localStorage.getItem('lang') || 'ar';
-const SHOP_ITEMS = [
-  { id: 'fifty', ar: '50/50', en: '50/50' }, { id: 'shield', ar: 'درع', en: 'Shield' },
-  { id: 'freeze10', ar: 'تجميد 10ث', en: 'Freeze 10s' }, { id: 'add30', ar: '+30ث', en: '+30s' },
-  { id: 'box_gold', ar: 'صندوق ذهبي', en: 'Gold Box' }, { id: 'box_legendary', ar: 'صندوق أسطوري', en: 'Legendary Box' }
-];
-const itemName = (id) => { const i = SHOP_ITEMS.find(x => x.id === id); return i ? i[L()] : id; };
+/* أسماء الأدوات اللي المتجر بيبيعها (نفس أسماء assets/shop/shop.js).
+   القايمة اللي بتتعرض في الاختيار مش بتيجي من هنا: بتيجي من المخزون نفسه،
+   فأي أداة الحساب بيملكها بتبقى قابلة للبيع. دي الأسماء بس. */
+const ITEM_NAMES = {
+  freeze10: { ar: 'تجميد الوقت 10ث', en: 'Freeze 10s' },
+  freeze20: { ar: 'تجميد الوقت 20ث', en: 'Freeze 20s' },
+  add10: { ar: 'إضافة 10 ثواني', en: '+10 Seconds' },
+  add30: { ar: 'إضافة 30 ثانية', en: '+30 Seconds' },
+  stop_timer: { ar: 'إيقاف العداد', en: 'Stop Timer' },
+  fifty: { ar: 'حذف إجابتين (50/50)', en: 'Remove two answers (50/50)' },
+  skip: { ar: 'تخطي سؤال', en: 'Skip Question' },
+  hint_half: { ar: 'تلميح', en: 'Hint' },
+  reveal: { ar: 'إظهار الإجابة', en: 'Reveal Answer' },
+  second_chance: { ar: 'فرصة ثانية', en: 'Second Chance' },
+  shield: { ar: 'درع الحماية', en: 'Shield' },
+  fix_streak: { ar: 'إصلاح الستريك', en: 'Fix Streak' },
+  ghost_mode: { ar: 'وضع الشبح', en: 'Ghost Mode' },
+  team_boost: { ar: 'دعم التيم', en: 'Team Boost' },
+  box_bronze: { ar: 'صندوق برونزي', en: 'Bronze Box' },
+  box_silver: { ar: 'صندوق فضي', en: 'Silver Box' },
+  box_gold: { ar: 'صندوق ذهبي', en: 'Gold Box' },
+  box_diamond: { ar: 'صندوق ألماسي', en: 'Diamond Box' },
+  box_legendary: { ar: 'صندوق أسطوري', en: 'Legendary Box' },
+  double_xp: { ar: 'مضاعف XP', en: 'Double XP' },
+  double_coins: { ar: 'مضاعف كوينز', en: 'Double Coins' },
+  double_lb: { ar: 'مضاعف ليدربورد', en: 'Double Leaderboard' },
+  starter_bundle: { ar: 'حزمة المبتدئين', en: 'Starter Bundle' },
+  survival_kit: { ar: 'حقيبة النجاة', en: 'Survival Kit' },
+  speed_demon: { ar: 'شيطان السرعة', en: 'Speed Demon' },
+  ultimate_pack: { ar: 'الحزمة المطلقة', en: 'Ultimate Pack' }
+};
+/* ترتيب العرض: ترتيب المتجر، وأي id مش في المتجر بعدهم بالحروف */
+const ITEM_ORDER = Object.keys(ITEM_NAMES);
+const itemName = (id) => { const n = ITEM_NAMES[id]; return n ? n[L()] : id; };
+const ownedItemIds = (inv) => Object.keys(inv || {})
+  .filter((id) => Number(inv[id]) > 0)
+  .sort((a, b) => {
+    const ia = ITEM_ORDER.indexOf(a), ib = ITEM_ORDER.indexOf(b);
+    if (ia === -1 && ib === -1) return a < b ? -1 : 1;
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  });
 const S = {
   ar: { noItems: 'مفيش أدوات', noListings: 'مفيش إعلانات', seller: 'البائع:', cancel: 'إلغاء', buy: 'شراء', pickItem: 'اختار أداة', listed: 'الإعلان اتعمل', bought: 'اشتريت!', cancelled: 'اتلغى' },
   en: { noItems: 'No items', noListings: 'No listings', seller: 'Seller:', cancel: 'Cancel', buy: 'Buy', pickItem: 'Pick an item', listed: 'Listing created', bought: 'Purchased!', cancelled: 'Cancelled' }
@@ -285,10 +322,15 @@ onValue(ref(db, `users_data/${currentUser}/coins`), snap => {
 onValue(ref(db, `users_data/${currentUser}/inventory`), snap => {
   const inv = snap.val() || {};
   const sel = document.getElementById('listItemId');
-  sel.innerHTML = SHOP_ITEMS
-    .filter(i => (inv[i.id] || 0) > 0)
-    .map(i => `<option value="${i.id}">${i[L()]} (x${inv[i.id]})</option>`)
-    .join('');
+  /* كل حاجة الحساب بيملكها، مش قايمة ثابتة: قبل كده كان 6 أنواع بس من 26،
+     فـ15 نوع مملوكين مكانوش بيتعرضوا خالص */
+  const ids = ownedItemIds(inv);
+  sel.innerHTML = ids.map(id => {
+    const n = ITEM_NAMES[id];
+    const ar = (n && n.ar) || id, en = (n && n.en) || id;
+    const qty = inv[id];
+    return `<option value="${id}" data-ar="${ar} (x${qty})" data-en="${en} (x${qty})">${L() === 'en' ? en : ar} (x${qty})</option>`;
+  }).join('');
   if (!sel.innerHTML) sel.innerHTML = `<option value="">${s().noItems}</option>`;
 });
 

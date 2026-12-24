@@ -587,7 +587,7 @@
     <div class="tb-rules" id="tbRules">
       <h3 data-ar="قوانين معركة الفرق" data-en="Team battle rules">قوانين معركة الفرق</h3>
       <ul>
-        <li data-ar="١٠ أسئلة للفريقين، ٢٠ ثانية للسؤال الواحد." data-en="10 questions per team, 20 seconds each.">١٠ أسئلة للفريقين، ٢٠ ثانية للسؤال الواحد.</li>
+        <li data-ar="١٠ أسئلة مشتركة بين الفريقين، والدور بيتبادل كل سؤال، و٢٠ ثانية للسؤال الواحد." data-en="10 shared questions, the turn alternates every question, 20 seconds each.">١٠ أسئلة مشتركة بين الفريقين، والدور بيتبادل كل سؤال، و٢٠ ثانية للسؤال الواحد.</li>
         <li data-ar="الإجابة الصح بتضيف نقاط، والغلط بيحوّل الدور للخصم." data-en="A correct answer scores; a miss hands the turn over.">الإجابة الصح بتضيف نقاط، والغلط بيحوّل الدور للخصم.</li>
         <li data-ar="٣ إجابات صح ورا بعض بتضاعف النقاط لحد x3." data-en="Three correct answers in a row multiply points up to x3.">٣ إجابات صح ورا بعض بتضاعف النقاط لحد x3.</li>
         <li data-ar="اللي يجيب أعلى نقاط بعد السؤال العاشر يكسب الجولة." data-en="Whoever has more points after question ten takes the round.">اللي يجيب أعلى نقاط بعد السؤال العاشر يكسب الجولة.</li>
@@ -1241,8 +1241,19 @@ function renderRooms(all) {
 }
 
 if (listEl) {
-  onValue(ref(db, 'turn_rooms'), (snap) => { lastRooms = snap.val() || {}; renderRooms(lastRooms); },
-    () => { listEl.innerHTML = '<div class="tb-open-empty">' + L('مش قادر أجيب الغرف دلوقتي.', 'Could not load the rooms right now.') + '</div>'; });
+  /* The list sat on "بجيب الغرف من السيرفر" for 16 seconds when there were no
+     rooms, because the placeholder only leaves when the first snapshot lands.
+     If nothing comes back in two seconds the empty state shows itself, and the
+     real snapshot replaces it the moment it arrives. */
+  let roomsArrived = false;
+  const roomsFallback = setTimeout(() => { if (!roomsArrived) renderRooms({}); }, 2000);
+  onValue(ref(db, 'turn_rooms'), (snap) => {
+    roomsArrived = true;
+    clearTimeout(roomsFallback);
+    lastRooms = snap.val() || {};
+    renderRooms(lastRooms);
+  },
+    () => { clearTimeout(roomsFallback); listEl.innerHTML = '<div class="tb-open-empty">' + L('مش قادر أجيب الغرف دلوقتي.', 'Could not load the rooms right now.') + '</div>'; });
   listEl.addEventListener('click', (e) => {
     const join = e.target.closest('[data-join]');
     if (join) {

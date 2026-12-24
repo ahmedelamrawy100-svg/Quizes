@@ -29,8 +29,34 @@
 <script src="assets/christmas/config.js" defer></script>
 <script src="assets/christmas/christmas.js" defer></script>
   <script src="assets/ui/pt-sfx.js" defer></script>
+
+<style>
+  /* ---- the account nav on a phone ---------------------------------------
+     Under 1000px the sidebar turns into one horizontal row. With seven links
+     it was 801px wide inside a 348px scroller, so Inventory, Shop, Settings
+     and Notifications sat off screen at x -113 to -442 with no visible way to
+     reach them. It wraps now, so every link is on screen at 390 and 1280. */
+  @media (max-width: 1000px) {
+    .pt-side { flex-wrap: wrap; overflow-x: visible; row-gap: 8px; }
+    .pt-nav { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
+    .pt-nav a { flex: 1 1 auto; justify-content: center; min-width: 0; }
+    .pt-side-foot { flex: 1 1 100%; display: flex; }
+    .pt-side-foot .pt-nav-link { flex: 1 1 auto; justify-content: center; }
+  }
+</style>
+<style>
+  /* The page paints before the account arrives, and what it painted was the
+     hardcoded markup: level 1, 0 / 100 XP, 0 coins, 0 points on an account
+     with 997.7K. Nothing that reads as a number shows until the snapshot that
+     carries the real one has landed. */
+  body.pt-wait .pt-hero,
+  body.pt-wait .pt-stat-tile,
+  body.pt-wait #coinPill,
+  body.pt-wait #topLevel { visibility: hidden; }
+  body.pt-wait .pt-hero { min-height: 190px; }
+</style>
 </head>
-<body>
+<body class="pt-wait">
 <div class="pt-surface" data-theme="dark">
   <div class="pt-app">
 
@@ -544,8 +570,11 @@ const safe = p => p.catch(() => null);
   onValue(ref(db, 'users_data/' + target), snap => {
     S.user = snap.val() || {};
     S.loaded = true;
+    document.body.classList.remove('pt-wait');
     render();
   });
+  /* a connection that never answers must not leave the page blank forever */
+  setTimeout(() => { if (!S.loaded) document.body.classList.remove('pt-wait'); }, 10000);
 })();
 setInterval(renderBoxButton, 30000);
 </script>
@@ -553,5 +582,27 @@ setInterval(renderBoxButton, 30000);
         <section class="xm-slot" data-xm-mount="christmas-identity"></section>
 <script src="pwa-manager.js" defer></script>
   <script src="assets/ui/pt-gems.js" defer></script>
+
+<script>
+  /* ---- two labels the shared helper gets wrong -------------------------
+     pt-profile.js labels the language button with a bare "ع" once the site is
+     in English, and account.html had one label written in both languages at
+     once ("الصوت · Sound"). Both follow the page language here. */
+  (function () {
+    function langLabel() {
+      var b = document.querySelector('[data-role="lang"]');
+      if (b) b.textContent = (document.documentElement.lang === 'en') ? 'AR' : 'EN';
+    }
+    function soundLabel() {
+      var el = document.getElementById('soundLabel');
+      if (el) el.textContent = (document.documentElement.lang === 'en') ? 'Sound' : 'الصوت';
+    }
+    function paint() { langLabel(); soundLabel(); }
+    document.addEventListener('pt:lang', paint);
+    document.addEventListener('DOMContentLoaded', paint);
+    paint();
+    setTimeout(paint, 0);
+  })();
+</script>
 </body>
 </html>

@@ -12,6 +12,7 @@
 
 <meta name="theme-color" content="#080A12">
 <link rel="stylesheet" href="assets/ui/pt-theme.css">
+<link rel="stylesheet" href="assets/ui/pt-card.css">
 <link rel="stylesheet" href="assets/ui/live/live-auction.css">
 <style>
   /* honest empty state — this page shows only auctions that really exist */
@@ -143,17 +144,8 @@
       <div class="la-showcase">
         <img class="la-podium" src="assets/ui/live/podium.png" alt="" aria-hidden="true">
         <div class="la-frame">
-        <div class="la-card">
-          <img class="la-card__art" id="stageArt" src="assets/ui/live/card-lord.jpg" alt="">
-          <div class="la-card__plate">
-            <span class="la-card__name" id="stageName">—</span>
-            <span class="la-card__latin" id="stageLatin"></span>
-            <span class="la-card__meta" id="stageMeta">—</span>
-            <div class="la-card__stats">
-              <div class="la-stat"><span data-i18n="statPower">القوة</span><b id="stagePower">—</b></div>
-            </div>
-          </div>
-        </div>
+        <!-- the lot is the same card the shop sells, drawn by assets/ui/pt-card.mjs -->
+        <div class="la-card" id="stageCard"></div>
         <img class="la-case" src="assets/ui/live/case-glass.png" alt="" aria-hidden="true">
         </div>
         <span class="la-showcase__glow" aria-hidden="true"></span>
@@ -280,6 +272,7 @@
 <script type="module">
 import { db, ref, get, onValue, currentUser } from './firebase-shared.js';
 import { RARITY, cardById, cardName } from './features/cards-data.js';
+import { createCard } from './assets/ui/pt-card.mjs';
 import { levelInfo } from './assets/ui/pt-profile.js';
 import { settleAuction } from './features/auction-settle.js';
 import { spendCoins } from './features/coin-spend.js';
@@ -493,19 +486,30 @@ function renderStage() {
   const name = card ? cardName(card, lang) : a.cardId;
   const art = card ? card.image : 'assets/ui/live/card-lord.jpg';
 
-  $('stageArt').src = art;
-  $('stageArt').alt = name;
-  $('stageName').textContent = name;
-  $('stageLatin').textContent = card ? card.name_en : '';
-  $('stageMeta').textContent = rar ? (lang === 'ar' ? rar.label_ar : rar.label_en) : '';
-  $('stagePower').textContent = rar ? rar.power : '—';
+  /* the lot is drawn by the shared card component, so the thing being bid on is
+     the same object the shop sells - frame, plates and numbers included */
+  const holder = $('stageCard');
+  if (holder) {
+    holder.innerHTML = '';
+    holder.appendChild(createCard({
+      rarity: card ? card.rarity : 'common',
+      art: art,
+      name: name,
+      alt: name,
+      rarityLabel: rar ? (lang === 'ar' ? rar.label_ar : rar.label_en) : '',
+      stats: rar ? [{ label: t('statPower'), value: rar.power }] : []
+    }));
+  }
   $('specName').textContent = name;
   $('specRarity').textContent = rar ? (lang === 'ar' ? rar.label_ar + ' · ' + rar.label_en : rar.label_en) : '—';
   $('specPower').textContent = rar ? rar.power : '—';
   $('specSeller').textContent = a.seller || '—';
   $('specThumb').src = art;
   $('specThumb').alt = name;
-  $('specEnds').textContent = new Date(Number(a.endsAt)).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+  /* Latin digits in both languages: every other number on the page (clock,
+     price, bid, balance) is Latin, and Arabic-Indic digits here were the one
+     exception. The Arabic day period (ص/م) is kept. */
+  $('specEnds').textContent = new Date(Number(a.endsAt)).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { hour: '2-digit', minute: '2-digit' });
 
   const price = Number(a.currentPrice || a.startPrice) || 0;
   $('topBid').textContent = fmt(price);
@@ -659,7 +663,10 @@ async function placeBid(amount) {
       toast(t('tOutbid'), 'bad');
       return;
     }
-    if (old && old.topBidder && old.topBidder !== me) {
+    /* refund whoever was leading, this player included: raising your own bid
+       charges the new amount in full, so the old one has to come back or the
+       same player pays twice for one lot */
+    if (old && old.topBidder) {
       await runTransaction(ref(db, 'users_data/' + old.topBidder + '/coins'), (cur) =>
         (Number(cur) || 0) + (Number(old.currentPrice) || 0));
     }

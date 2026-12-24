@@ -14,6 +14,10 @@ import './assets/ui/pt-dialog.js';
 import { levelInfo } from './assets/ui/pt-level.mjs';
 // guest mode: a visitor with no session plays the whole quiz and writes nothing
 import './assets/ui/pt-guest.js';
+/* the reward numbers (assets/data/quiz-rewards.js) first, then the one payout
+   calculation that reads them: quiz-payout.js */
+import './assets/data/quiz-rewards.js';
+import './quiz-payout.js';
 /* the shared avatar helper. Loaded after the quiz is running, and never fatal:
    a quiz page that cannot fetch it shows the letter it always did. */
 import('./assets/ui/pt-avatar.js').then(function () {
@@ -194,7 +198,7 @@ window.initQuiz = function(config) {
         let currentLang = localStorage.getItem('lang') || 'ar';
         let highestScore = 0; 
         let currentSaveKey = quizKey;
-        let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
+        let currentQuestions = []; let current = 0, score = 0, correctAnswers = 0, answered = false, timerInterval = null, timeLeft = 20;
         let twistType = null, twistsUsed = 0, allInStake = 0, twistDismissPromise = null;
         let isChallengeMode = false; let isSpeedrun = false; let myRoomCode = null; let myRole = null;
         let ghostTimes = []; let playerAnswers = [];
@@ -429,6 +433,16 @@ window.initQuiz = function(config) {
         let voiceRecognition = null;
         let isListening = false;
 
+        /* the language pass used to rewrite the whole button, which wiped the mic
+           icon: the label is a span now, so the icon survives a language switch */
+        function setVoiceBtnLabel(text) {
+            const btn = document.getElementById('voiceBtn');
+            if (!btn) return;
+            const label = btn.querySelector('.vc-label');
+            if (label) label.textContent = text;
+            else btn.innerText = text;
+        }
+
         window.startVoiceRecognition = function() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
@@ -446,7 +460,7 @@ window.initQuiz = function(config) {
                 isListening = true;
                 const btn = document.getElementById('voiceBtn');
                 if(btn) { 
-                    btn.innerText = currentLang === 'en' ? 'Listening...' : 'جاري الاستماع...'; 
+                    setVoiceBtnLabel(currentLang === 'en' ? 'Listening...' : 'جاري الاستماع...');
                     btn.classList.add('listening'); 
                 }
             };
@@ -480,7 +494,7 @@ window.initQuiz = function(config) {
                 isListening = false;
                 const btn = document.getElementById('voiceBtn');
                 if(btn) { 
-                    btn.innerText = currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث'; 
+                    setVoiceBtnLabel(currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث');
                     btn.classList.remove('listening'); 
                 }
             };
@@ -545,7 +559,7 @@ window.initQuiz = function(config) {
 
             const voiceBtn = document.getElementById('voiceBtn');
             if (voiceBtn && !isListening) {
-                voiceBtn.innerText = currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث';
+                setVoiceBtnLabel(currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث');
             }
         }
 
@@ -553,6 +567,7 @@ window.initQuiz = function(config) {
             currentLang = currentLang === 'ar' ? 'en' : 'ar';
             localStorage.setItem('lang', currentLang);
             applyLangOnLoad();
+            if (window.refreshCinematicLabel) window.refreshCinematicLabel();
             const playScreen = document.getElementById('playScreen');
             if (playScreen && playScreen.style.display === 'block' && currentQuestions.length > 0) {
                 applyQuestionLanguage();
@@ -594,7 +609,7 @@ window.initQuiz = function(config) {
             if (!document.getElementById('voice-controls')) {
                 const vcHtml = `
                     <div id="voice-controls">
-                        <button id="voiceBtn" class="vc-btn voice" onclick="window.startVoiceRecognition()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="9" y="2.8" width="6" height="10.4" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0"/><path d="M12 18v3.2"/><path d="M8.8 21.2h6.4"/></svg> ${currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث'}</button>
+                        <button id="voiceBtn" class="vc-btn voice" onclick="window.startVoiceRecognition()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="9" y="2.8" width="6" height="10.4" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0"/><path d="M12 18v3.2"/><path d="M8.8 21.2h6.4"/></svg> <span class="vc-label">${currentLang === 'en' ? 'Speak Answer' : 'اضغط للتحدث'}</span></button>
                     </div>
                 `;
                 document.getElementById('playScreen').insertAdjacentHTML('beforeend', vcHtml);
@@ -1289,6 +1304,7 @@ window.initQuiz = function(config) {
             isSpeedrun = !!(opts && opts.speedrun); ghostTimes = []; playerAnswers = [];
             activeBoosts.double_xp = false; activeBoosts.double_coins = false; activeBoosts.double_lb = false; activeBoosts.ghost_mode = false;
             secondChanceActive = false; isFrozen = false;
+            livesLeft = 3; renderQuizLives();
             if (currentFreezeTick) { clearInterval(currentFreezeTick); currentFreezeTick = null; }
             updateBoostIndicator();
             setupHelperUI();
@@ -1316,7 +1332,7 @@ window.initQuiz = function(config) {
             
             document.getElementById('selectionScreen').style.display = 'none'; document.getElementById('playScreen').style.display = 'block'; 
             const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.style.display = 'none'; 
-            current = 0; score = 0; 
+            current = 0; score = 0; correctAnswers = 0; 
             
             // A story launch already showed its own "استعد" countdown, so it stays quiet here.
             if (!(opts && opts.skipReadySpeech)) speakText(currentLang === 'ar' ? "استعد.. اللعبة هتبدأ الآن!" : "Get ready.. The game is about to begin!", currentLang);
@@ -1952,7 +1968,7 @@ window.initQuiz = function(config) {
             if (timeLeft <= 0) { 
                 clearInterval(timerInterval); 
                 if (!answered) { 
-                    answered = true; document.querySelectorAll('.option').forEach(o => o.classList.add('disabled')); 
+                    answered = true; spendLife(); document.querySelectorAll('.option').forEach(o => o.classList.add('disabled')); 
                     let activeLang = localStorage.getItem('lang') || 'ar'; const q = currentQuestions[current]; let opts = activeLang === 'ar' ? q.options_ar : q.options_en; if (!opts) opts = q.options_en || q.options_ar; 
                     document.querySelectorAll('.option').forEach(o => { if(o.innerText === opts[q.answer]) o.classList.add('correct'); }); 
                     document.getElementById('next').style.display = 'inline-block'; 
@@ -1968,6 +1984,34 @@ window.initQuiz = function(config) {
                     } catch (e) { console.warn('twist-timeout', e); }
                 } 
             } timeLeft--; 
+        }
+
+        /* The three hearts in the strip were only a picture: the markup even said
+           "preview only", and nothing ever took one away, so three wrong answers
+           cost the player nothing. They are lives now: one per missed question, and
+           the run ends when the third is spent. */
+        let livesLeft = 3;
+        function renderQuizLives() {
+            const box = document.querySelector('.quiz-lives-preview');
+            if (!box) return;
+            box.removeAttribute('title');
+            box.querySelectorAll('.quiz-heart-icons img').forEach(function (img, i) {
+                img.classList.toggle('is-spent', i >= livesLeft);
+            });
+            box.setAttribute('aria-label', currentLang === 'en'
+                ? livesLeft + ' of 3 lives left'
+                : livesLeft + ' من 3 محاولات متبقية');
+        }
+        function spendLife() {
+            if (livesLeft <= 0) return;
+            livesLeft -= 1;
+            renderQuizLives();
+            /* the result screen already comes after the last question: only end the
+               run early when there are questions left to lose */
+            if (livesLeft === 0 && current < currentQuestions.length - 1) {
+                toastT('خلصت المحاولات الثلاثة', 'Out of lives');
+                setTimeout(function () { showFinal(); }, 1400);
+            }
         }
 
         function checkAnswer(isCorrect, el) { 
@@ -2036,11 +2080,15 @@ window.initQuiz = function(config) {
             } catch (e) { console.warn('twist-score', e); }
 
             if (isCorrect) { 
+                /* the real number of right answers: the score can be doubled by a
+                   speedrun and moved by a twist, this counter cannot */
+                correctAnswers++;
                 if (twistType !== 'reverse' && twistType !== 'allin') score += isSpeedrun ? 2 : 1; playSound(sndCorrect);
                 const rect = el.getBoundingClientRect(); const x = (rect.left + rect.width / 2) / window.innerWidth; const y = (rect.top + rect.height / 2) / window.innerHeight;
                 confetti({ particleCount: 30, spread: 60, origin: { x: x, y: y }, colors: ['#ffd700', '#ff3333', '#ffffff'], ticks: 100, gravity: 0.8, scalar: 0.8 });
             } else { 
                 el.classList.add('wrong'); playSound(sndWrong); 
+                spendLife();
                 
                 document.getElementById('playScreen').classList.add('screen-glitch');
                 document.getElementById('playScreen').classList.add('cinematic-glitch');
@@ -2123,10 +2171,13 @@ window.initQuiz = function(config) {
 
             if (isChallengeMode && !myRoomCode) { setTimeout(() => { window.location.href = 'index.html'; }, 3000); return; }
             {   // one end screen for solo and duel: the duel only fills the comparison slot
+                /* every stored pair below is right-answers / questions. `score` is
+                   not: a speedrun doubles it and a twist moves it, so writing it
+                   next to the question count is what produced "20 من 19" rows. */
                 let realHighScore = Number(localStorage.getItem(currentSaveKey)) || highestScore || 0;
-                if (score > realHighScore) {
-                    localStorage.setItem(currentSaveKey, score);
-                    realHighScore = score;
+                if (correctAnswers > realHighScore) {
+                    localStorage.setItem(currentSaveKey, correctAnswers);
+                    realHighScore = correctAnswers;
                 }
 
                 let avgTime = 0;
@@ -2135,29 +2186,9 @@ window.initQuiz = function(config) {
                     avgTime = Math.round(sum / playerAnswers.length);
                 }
 
-                const { persona, personaDesc } = getPlayerPersona(score, currentQuestions.length, avgTime);
+                const { persona, personaDesc } = getPlayerPersona(correctAnswers, currentQuestions.length, avgTime);
                 
                 let xpGain = score;
-
-                // ── reward tiers ────────────────────────────────────────────────
-                // Absolute correct-answer counts, set by Ahmed (not percentages):
-                //   10+ correct → 1 gem + 20 coins | 5–9 → 5 coins | under 5 → 1 coin
-                // Gems are a premium currency: they are never multiplied by the
-                // seasonal multiplier or the double-coins boost.
-                // ── payout ─────────────────────────────────────────────────────
-                // 75 coins and 5 gems at 70% or better. Below 70% both scale by
-                // score/70: coins floored to the whole coin, gems floored and zero
-                // under 20%. Ahmed's two worked examples decide the rounding — 50%
-                // pays 53 and 30% pays 32, which is floor(75 × pct/70), not the
-                // nearest integer (that would pay 54 at 50%). A finished quiz never
-                // pays 0 coins: the floor is one coin.
-                const PAYOUT_COINS = 75, PAYOUT_GEMS = 5, PAYOUT_FULL_PCT = 70, PAYOUT_GEM_CUTOFF = 20;
-                const scorePct = currentQuestions.length ? (score / currentQuestions.length) * 100 : 0;
-                const payoutScale = scorePct >= PAYOUT_FULL_PCT ? 1 : Math.max(0, scorePct) / PAYOUT_FULL_PCT;
-                let coinGain = payoutScale >= 1 ? PAYOUT_COINS : Math.max(1, Math.floor(PAYOUT_COINS * payoutScale));
-                const gemGain = scorePct < PAYOUT_GEM_CUTOFF ? 0 : Math.floor(PAYOUT_GEMS * payoutScale);
-                const payoutReduced = payoutScale < 1;
-                const payoutPctShown = Math.round(scorePct);
                 let lbScore = score;
 
                 let seasonalMultiplier = 1;
@@ -2170,10 +2201,21 @@ window.initQuiz = function(config) {
                 }
 
                 xpGain = Math.floor(xpGain * seasonalMultiplier);
-                coinGain = Math.floor(coinGain * seasonalMultiplier);
-
                 if (activeBoosts.double_xp) xpGain *= 2;
-                if (activeBoosts.double_coins) coinGain *= 2;
+
+                /* ── payout ─────────────────────────────────────────────────────
+                   The numbers live in quiz-payout.js and nowhere else: 75 coins
+                   and 5 gems for a finished quiz, 112 and 7 for a speedrun, and
+                   no scaling by score. Only the coin multipliers the result
+                   screen already prints (seasonal event × Double Coins) are
+                   handed over here; gems are premium currency and never
+                   multiplied. */
+                const payout = window.PTQuizPayout.compute({
+                    speedrun: isSpeedrun,
+                    coinMultiplier: seasonalMultiplier * (activeBoosts.double_coins ? 2 : 1)
+                });
+                let coinGain = payout.coins;
+                const gemGain = payout.gems;
 
                 /* the equipped character's perk, in the same place the seasonal
                    and boost multipliers land, so the number shown on the result
@@ -2197,6 +2239,10 @@ window.initQuiz = function(config) {
 
                 const playScreen = document.getElementById('playScreen');
                 if (playScreen) playScreen.classList.remove('cinema-difficulty-easy', 'cinema-difficulty-medium', 'cinema-difficulty-hard');
+                /* the chip names the current question's difficulty; there is no
+                   current question on the results screen */
+                const cinBadge = document.getElementById('cinemaDifficultyBadge');
+                if (cinBadge) cinBadge.classList.remove('show');
 
                 // ── victory summary ────────────────────────────────────────────
                 // Built to the reference end screen: crest, headline, big score, level/XP
@@ -2212,7 +2258,7 @@ window.initQuiz = function(config) {
                 const isEn = activeLang === 'en';
                 const V = (ar, en) => (isEn ? en : ar);
                 const totalQ = currentQuestions.length || 1;
-                const correctCount = Math.max(0, Math.min(score, totalQ));
+                const correctCount = Math.max(0, Math.min(correctAnswers, totalQ));
                 const pct = Math.round((correctCount / totalQ) * 100);
                 const lvNow = levelInfo(userXp);
                 const levelNow = lvNow.level;
@@ -2256,7 +2302,7 @@ window.initQuiz = function(config) {
                     <h1 class="ptv-title">${verdict}</h1>
                     <p class="ptv-sub">${verdictSub}</p>
 
-                    <div class="ptv-score"><b>${correctCount}</b><span>/</span><i>${totalQ}</i></div>
+                    <div class="ptv-score" dir="ltr"><b>${correctCount}</b><span>/</span><i>${totalQ}</i></div>
                     <div class="ptv-score-label">${V('النقاط الإجمالية', 'Total score')}</div>
                     ${bonus > 0 && !IS_GUEST ? `<div class="ptv-bonus">+${bonus} ${V('مكافأة الماتش', 'match bonus')}</div>` : ''}
                     ${IS_GUEST ? `<div class="ptv-guest" style="margin:16px auto 6px;padding:16px;border-radius:16px;border:1px solid rgba(255,215,0,.45);background:rgba(255,215,0,.08);text-align:center;max-width:460px;">
@@ -2270,7 +2316,7 @@ window.initQuiz = function(config) {
                         <div class="ptv-xp">
                             <div class="ptv-xp-head">
                                 <span>${levelAfter > levelNow ? V('مستوى جديد: ', 'New level: ') + levelAfter : V('مستواك: ', 'Level: ') + levelNow}</span>
-                                <span class="ptv-xp-num">${lvNow.isMax ? 'MAX · ' + lvNow.xp.toLocaleString('en-US') + ' XP' : xpInLevel.toLocaleString('en-US') + ' / ' + lvNow.xpForNext.toLocaleString('en-US') + ' XP'} (+${Math.max(0, xpGain)} XP)</span>
+                                <span class="ptv-xp-num">${lvNow.isMax ? 'MAX · ' + lvNow.xp.toLocaleString('en-US') + ' XP' : xpInLevel.toLocaleString('en-US') + ' / ' + lvNow.xpForNext.toLocaleString('en-US') + ' XP'}${xpGain > 0 ? ' (+' + xpGain + ' XP)' : ' ' + V('(من غير XP المرة دي)', '(no XP this run)')}</span>
                             </div>
                             <div class="ptv-bar"><i style="width:${xpPct}%"></i></div>
                         </div>
@@ -2279,7 +2325,6 @@ window.initQuiz = function(config) {
                     ${IS_GUEST ? '' : `<div class="ptv-rewards">
                         <div class="ptv-chip">${IC.coin}<b>+${coinGain}</b><small>${V('عملة', 'coins')}</small></div>
                         <div class="ptv-chip">${IC.gem}<b>+${gemGain}</b><small>${V('جوهرة', 'gem')}</small></div>
-                        ${payoutReduced ? `<div class="ptv-payout-note" style="margin-top:10px;font-size:13px;font-weight:800;color:#ffd700;text-align:center;">${V('الدفعة اتحسبت على ' + payoutPctShown + '% من النتيجة (الحد الكامل 70%)', 'Payout scaled to ' + payoutPctShown + '% of the score (full payout at 70%)')}</div>` : ''}
                         ${lbScore > 0 ? `<div class="ptv-chip">${IC.trophySmall}<b>+${lbScore}</b><small>${V('نقاط الصدارة', 'leaderboard')}</small></div>` : ''}
                     </div>`}
 
@@ -2341,7 +2386,7 @@ window.initQuiz = function(config) {
                 }
 
                 if (window.db && currentUser !== 'Unknown') { 
-                    window.set(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey + '/' + Date.now()), { score: score, total: currentQuestions.length, time: new Date().toISOString() }); 
+                    window.set(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey + '/' + Date.now()), { score: correctAnswers, total: currentQuestions.length, time: new Date().toISOString() }); 
                     
                     // تذاكر الموسم: إضافة نقاط (نضرب السكور في 2)
                     if (window.NFSeasonPass) {
@@ -2356,22 +2401,18 @@ window.initQuiz = function(config) {
                         let xp = snap.exists() ? snap.val() : 0; window.set(window.ref(window.db, 'users_data/' + currentUser + '/xp'), xp + xpGain); 
                     }); 
                     
-                    window.get(window.ref(window.db, 'users_data/' + currentUser + '/coins')).then(coinSnap => {
-                        let currentCoins = coinSnap.exists() ? coinSnap.val() : 0; window.set(window.ref(window.db, 'users_data/' + currentUser + '/coins'), currentCoins + coinGain);
-                    });
+                    /* one write path for both balances (quiz-payout.js): the same
+                       coins and gems nodes the shop, the card shop and the profile read */
+                    window.PTQuizPayout.grant(currentUser, { coins: coinGain, gems: gemGain },
+                        { db: window.db, ref: window.ref, runTransaction: runTransaction });
 
                     // win / loss counters — same line the confetti already uses:
                     // more than half the questions right counts as a win
-                    const roundWin = score > (currentQuestions.length / 2);
+                    const roundWin = correctAnswers > (currentQuestions.length / 2);
                     runTransaction(window.ref(window.db, 'users_data/' + currentUser + '/stats/' + (roundWin ? 'quizWins' : 'quizLosses')), (cur) => (Number(cur) || 0) + 1)
                         .catch(e => console.warn('stat write failed', e));
 
-                    if (gemGain > 0) {
-                        runTransaction(window.ref(window.db, 'users_data/' + currentUser + '/gems'), (cur) => (Number(cur) || 0) + gemGain)
-                            .catch(e => console.warn('gem award failed', e));
-                    }
-
-                    window.push(window.ref(window.db, 'activity_feed'), { user: currentUser, action: "أنهى", detail: "كويز " + (quizKey.toUpperCase()) + " بنتيجة " + score, time: Date.now() });
+                    window.push(window.ref(window.db, 'activity_feed'), { user: currentUser, action: "أنهى", detail: "كويز " + (quizKey.toUpperCase()) + " بنتيجة " + correctAnswers, time: Date.now() });
 
                     window.get(window.ref(window.db, 'users_data/' + currentUser + '/team')).then(teamSnap => {
                         if (teamSnap.exists()) {
@@ -2384,7 +2425,7 @@ window.initQuiz = function(config) {
                     });
 
                     window.push(window.ref(window.db, 'users_data/' + currentUser + '/history'), {
-                        title: "أنهى كويز: " + quizKey.toUpperCase(), description: "بنتيجة " + score + " من " + currentQuestions.length, time: Date.now()
+                        title: "أنهى كويز: " + quizKey.toUpperCase(), description: "بنتيجة " + correctAnswers + " من " + currentQuestions.length, time: Date.now()
                     });
                     
                     const today = new Date().toDateString();
@@ -2406,7 +2447,7 @@ window.initQuiz = function(config) {
 
                     if (isSpeedrun) {
                         const totalTime = Math.floor((Date.now() - startTime) / 1000);
-                        window.push(window.ref(window.db, 'speedrun_scores'), { user: currentUser, quiz: quizKey, score: score, total: currentQuestions.length, time: totalTime, date: Date.now() });
+                        window.push(window.ref(window.db, 'speedrun_scores'), { user: currentUser, quiz: quizKey, score: correctAnswers, total: currentQuestions.length, time: totalTime, date: Date.now() });
                         window.get(window.ref(window.db, 'users_data/' + currentUser + '/speedruns_played')).then(snap => {
                             let sr = snap.exists() ? snap.val() : 0;
                             window.set(window.ref(window.db, 'users_data/' + currentUser + '/speedruns_played'), sr + 1);
@@ -2425,10 +2466,10 @@ window.initQuiz = function(config) {
                     if (window.NFDailyQuests) {
                         try {
                             window.NFDailyQuests.trackProgress('play_count', 1);
-                            window.NFDailyQuests.trackProgress('correct_count', score);
+                            window.NFDailyQuests.trackProgress('correct_count', correctAnswers);
                             window.NFDailyQuests.trackProgress('unique_quizzes', 1, { quizKey });
                             window.NFDailyQuests.trackProgress('coins_earned', coinGain);
-                            if (score === currentQuestions.length) {
+                            if (correctAnswers === currentQuestions.length) {
                                 window.NFDailyQuests.trackProgress('perfect_quiz', 1);
                             }
                             if (isSpeedrun) {
@@ -2490,7 +2531,7 @@ window.initQuiz = function(config) {
         window.shareResult = function(platform) { 
             const activeLang = localStorage.getItem('lang') || 'ar';
             const quizName = currentSaveKey.split('_')[0].toUpperCase(); 
-            const text = activeLang === 'en' ? `I scored ${score}/${currentQuestions.length} on the ${quizName} quiz on Boss Rush. Can you beat my score?` : `حصلت على ${score}/${currentQuestions.length} في كويز ${quizName} على Boss Rush. تقدر تكسر رقمي؟`; 
+            const text = activeLang === 'en' ? `I scored ${score}/${currentQuestions.length} on the ${quizName} quiz on Boss Rush. Can you beat my score?` : `حصلت على ‎${score}/${currentQuestions.length}‎ في كويز ${quizName} على Boss Rush. تقدر تكسر رقمي؟`; 
             const url = window.location.href; const encodedText = encodeURIComponent(text); const encodedUrl = encodeURIComponent(url); 
             if (platform === 'whatsapp') window.open(`https://api.whatsapp.com/send?text=${encodedText}%20${encodedUrl}`, '_blank'); 
             else if (platform === 'telegram') window.open(`https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`, '_blank'); 
@@ -2513,7 +2554,7 @@ window.initQuiz = function(config) {
             function runGhost() {
                 if (current >= currentQuestions.length) {
                     clearInterval(ghostInterval);
-                    document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><h2 style="color:var(--blue); font-size:36px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg> ${activeLang === 'en' ? 'Ghost Mode Over!' : 'انتهى وضع الشبح!'}</h2><p style="font-size:22px;">${activeLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${ghostScore} / ${currentQuestions.length}</p><button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background:#0088cc; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px;">${activeLang === 'en' ? 'Play Again' : 'العب تاني'}</button></div>`;
+                    document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;"><h2 style="color:var(--blue); font-size:36px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M5.4 21V10.4a6.6 6.6 0 0 1 13.2 0V21l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z"/><circle cx="9.8" cy="10.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="10.6" r="1" fill="currentColor" stroke="none"/></svg> ${activeLang === 'en' ? 'Ghost Mode Over!' : 'انتهى وضع الشبح!'}</h2><p style="font-size:22px;">${activeLang === 'en' ? 'Your Score' : 'نتيجتك'}: <span dir="ltr">${ghostScore} / ${currentQuestions.length}</span></p><button onclick="location.reload()" style="margin-top:20px; padding:12px 30px; background:#0088cc; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:18px;">${activeLang === 'en' ? 'Play Again' : 'العب تاني'}</button></div>`;
                     document.getElementById('options').innerHTML = ''; return;
                 }
                 let currentGhostTime = ghostTimes[current] !== undefined ? ghostTimes[current] : 20; if (currentGhostTime <= 0) currentGhostTime = 1;
@@ -2573,10 +2614,10 @@ window.initQuiz = function(config) {
           box.className = 'resume-notice';
           box.setAttribute('role', 'status');
           box.innerHTML = `
-            <span class="resume-notice-text">\u0639\u0646\u062f\u0643 \u062a\u0642\u062f\u0645 \u0645\u062d\u0641\u0648\u0638 (\u0633\u0624\u0627\u0644 ${prog.current + 1})</span>
+            <span class="resume-notice-text">${currentLang === 'en' ? 'You have saved progress (question ' + (prog.current + 1) + ')' : 'عندك تقدم محفوظ (سؤال ' + (prog.current + 1) + ')'}</span>
             <span class="resume-notice-actions">
-              <button type="button" class="resume-notice-btn resume-notice-primary" onclick="window._resumeQuiz()">\u0643\u0645\u0644</button>
-              <button type="button" class="resume-notice-btn resume-notice-ghost" onclick="window._discardSavedProgress(this)">\u062c\u062f\u064a\u062f</button>
+              <button type="button" class="resume-notice-btn resume-notice-primary" onclick="window._resumeQuiz()">${currentLang === 'en' ? 'Continue' : 'كمل'}</button>
+              <button type="button" class="resume-notice-btn resume-notice-ghost" onclick="window._discardSavedProgress(this)">${currentLang === 'en' ? 'New' : 'جديد'}</button>
             </span>`;
           const anchor = document.getElementById('main-title') || document.querySelector('#selectionScreen h1');
           if (anchor && anchor.parentElement) anchor.insertAdjacentElement('afterend', box);
@@ -2801,7 +2842,7 @@ window.initQuiz = function(config) {
                 else { msg = isEN ? 'You drew with ' + chName : 'تعادلت مع ' + chName; color = '#FFD166'; }
                 box.innerHTML = '<div style="margin:0 0 14px;padding:14px;border-radius:14px;border:1px solid ' + color + ';background:rgba(255,255,255,0.06);">'
                     + '<p style="color:' + color + ';font-size:17px;font-weight:900;margin:0 0 8px;">' + msg + '</p>'
-                    + '<p style="color:#A9A3C2;font-size:13px;margin:0 0 12px;">' + chName + ': ' + chScore + (chTotal ? ' / ' + chTotal : '') + ' — ' + (isEN ? 'You' : 'انت') + ': ' + score + (total ? ' / ' + total : '') + '</p>'
+                    + '<p dir="ltr" style="color:#A9A3C2;font-size:13px;margin:0 0 12px;">' + chName + ': ' + chScore + (chTotal ? ' / ' + chTotal : '') + ' — ' + (isEN ? 'You' : 'انت') + ': ' + score + (total ? ' / ' + total : '') + '</p>'
                     + '<button onclick="window.NFChallengeLink.share()" class="ptv-btn ptv-purple" style="width:100%;">' + (isEN ? 'Send your challenge back' : 'رد التحدي عليه') + '</button>'
                     + '</div>';
                 try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}

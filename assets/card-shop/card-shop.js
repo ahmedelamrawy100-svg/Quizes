@@ -24,6 +24,7 @@ import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/fireba
 import { spendCoins } from '../../features/coin-spend.js';
 import { levelInfo } from '../ui/pt-level.mjs';
 import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
+import { createCard } from '../ui/pt-card.mjs';
 
 (function () {
   'use strict';
@@ -272,30 +273,17 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
       card.setAttribute('data-rarity', c.rarity);
       card.setAttribute('data-id', c.id);
 
-      var panel = el('div', 'cs-card__panel');
-
-      var art = el('div', 'cs-card__art');
-      art.innerHTML = '<img src="' + c.art + '" alt="' + c['name_' + lang] + ' · ' + c['sub_' + lang] + '" loading="eager" decoding="sync">';
-      panel.appendChild(art);
-      if (owned > 1) {
-        panel.appendChild(el('span', 'cs-card__dup', '×' + owned));
-      }
-
-      var name = el('h3', 'cs-card__name');
-      name.innerHTML = c['name_' + lang] + '<i>•</i>' + c['sub_' + lang];
-      panel.appendChild(name);
-
-      var stats = el('div', 'cs-card__stats');
-      stats.innerHTML = c.stats.map(function (s) {
-        return '<span>' + t('stat.' + s[0]) + ': <b>' + s[1] + '</b></span>';
-      }).join('<i>|</i>');
-      panel.appendChild(stats);
-
-      var chip = el('div', 'cs-card__chip');
-      chip.innerHTML = '<i>◆</i><span>' + RARITY_EN[c.rarity] + '</span>' +
-        (lang === 'ar' ? '<i>•</i><span class="ar">' + t('rar.' + c.rarity) + '</span>' : '');
-      panel.appendChild(chip);
-      card.appendChild(panel);
+      /* the card itself comes from the shared component, the same one the live
+         auction draws, so the object is identical on both pages */
+      card.appendChild(createCard({
+        rarity: c.rarity,
+        art: c.art,
+        name: c['name_' + lang],
+        alt: c['name_' + lang] + ' · ' + c['sub_' + lang],
+        rarityLabel: lang === 'ar' ? t('rar.' + c.rarity) : RARITY_EN[c.rarity],
+        stats: c.stats.map(function (s) { return { label: t('stat.' + s[0]), value: s[1] }; }),
+        dup: owned
+      }));
 
       var foot = el('div', 'cs-card__foot');
       var price = el('span', 'cs-price' + (owned ? ' is-muted' : ''),

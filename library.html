@@ -7,6 +7,11 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/Quizes/icons/favicon-48x48.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/Quizes/icons/apple-touch-icon.png">
 <script src="assets/ui/pt-guest.js"></script>
+<script>try{var L=localStorage.getItem('lang')==='en'?'en':'ar';document.documentElement.lang=L;document.documentElement.dir=L==='en'?'ltr':'rtl';}catch(e){}</script>
+<script src="assets/ui/pt-lang.js"></script>
+<!-- the reward numbers and the payout that reads them: the card's chip reads its number from here -->
+<script src="assets/data/quiz-rewards.js"></script>
+<script src="quiz-payout.js"></script>
 
 <meta charset="UTF-8">
 <script src="assets/ui/pt-mode.js"></script>
@@ -45,6 +50,17 @@
   .pt-brand, .pt-back, .pt-coin { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
   .pt-back, .pt-lang { background: #151A28; }
   .lib-chip, .lb-tab, .shop-tab { background: #151A28; }
+  .pt-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .pt-head-row > div:first-child { flex: 1; min-width: 0; }
+  .pt-lang {
+    padding: 7px 13px; flex: 0 0 auto; border: 1px solid var(--pt-line-strong); border-radius: 10px;
+    background: #151A28; color: var(--pt-muted);
+    font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
+  }
+  .pt-lang:hover { color: var(--pt-text); border-color: rgba(167, 139, 250, 0.55); }
+  .lib-random[disabled] { opacity: 0.45; cursor: not-allowed; }
+  /* subpages.css pins the bar to rtl; the page direction decides it instead */
+  html[dir="ltr"] .lib-bar { direction: ltr; }
 </style>
   <link rel="stylesheet" href="assets/ui/pt-gems.css">
 <link rel="stylesheet" href="assets/ui/pt-season.css">
@@ -57,7 +73,7 @@
 <svg class="pt-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="pi-check" viewBox="0 0 24 24"><path d="M20 6.5 9.2 17.3 4 12.1"/></symbol><symbol id="pi-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></symbol><symbol id="pi-dice" viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor" stroke="none"/></symbol><symbol id="pi-flame" viewBox="0 0 24 24"><path d="M12 3c3.2 4 5.6 6.2 5.6 9.7A5.6 5.6 0 0 1 6.4 12.7C6.4 9.6 8 7.6 9.4 5.6c.4 2 1.4 3 2.5 3.6.7-2 .4-4.1.1-6.2z"/></symbol><symbol id="pi-play" viewBox="0 0 24 24"><path d="M8 5.2 18.6 12 8 18.8z"/></symbol></svg>
 
 <div class="pt-topbar">
-  <a class="pt-back" href="index.html">&#8594; رجوع للرئيسية</a>
+  <a class="pt-back" href="index.html" data-ar="&#8594; رجوع للرئيسية" data-en="&#8592; Back to home">&#8594; رجوع للرئيسية</a>
   <span class="pt-gem-row">
   <a class="pt-coin" href="shop.html" id="navCoinDisplay" title="الكوينز"><span aria-hidden="true"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-coin"/></svg></span><b id="navCoinValue">0</b></a>
   <a class="pt-coin" href="shop.html" data-gem-chip title="جواهر"><img class="pt-i" data-gem-ico src="assets/ui/sp-ic-gem.png" alt="" aria-hidden="true"><b data-gem-bal>0</b></a>
@@ -66,24 +82,27 @@
 </div>
 
 <main class="pt-wrap">
-  <div class="pt-page-head">
-    <h1>مكتبة الكويزات</h1>
-    <p>كل الكويزات في مكان واحد. اختار فيلمك، ابدأ اللعب، واجمع الكوينز.</p>
+  <div class="pt-page-head pt-head-row">
+    <div>
+      <h1 data-ar="مكتبة الكويزات" data-en="Quiz library">مكتبة الكويزات</h1>
+      <p data-ar="كل الكويزات في مكان واحد. اختار فيلمك، ابدأ اللعب، واجمع الكوينز." data-en="Every quiz in one place. Pick your film, start playing and collect coins.">كل الكويزات في مكان واحد. اختار فيلمك، ابدأ اللعب، واجمع الكوينز.</p>
+    </div>
+    <button class="pt-lang" type="button" id="langBtn" data-pt-lang-btn aria-label="تبديل اللغة">EN</button>
   </div>
 
   <div class="lib-bar">
     <label class="lib-search">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="libSearch" type="search" placeholder="ابحث عن كويز..." autocomplete="off">
+      <input id="libSearch" type="search" placeholder="ابحث عن كويز..." data-ar-ph="ابحث عن كويز..." data-en-ph="Search for a quiz..." autocomplete="off">
     </label>
     <div class="lib-chips" id="libChips">
-      <button class="lib-chip active" data-filter="all" type="button">الكل</button>
-      <button class="lib-chip" data-filter="egyptian" type="button">مصري</button>
-      <button class="lib-chip" data-filter="foreign" type="button">أجنبي</button>
-      <button class="lib-chip" data-filter="horror" type="button">رعب</button>
-      <button class="lib-chip" data-filter="action" type="button">أكشن</button>
+      <button class="lib-chip active" data-filter="all" type="button" data-ar="الكل" data-en="All">الكل</button>
+      <button class="lib-chip" data-filter="egyptian" type="button" data-ar="مصري" data-en="Egyptian">مصري</button>
+      <button class="lib-chip" data-filter="foreign" type="button" data-ar="أجنبي" data-en="Foreign">أجنبي</button>
+      <button class="lib-chip" data-filter="horror" type="button" data-ar="رعب" data-en="Horror">رعب</button>
+      <button class="lib-chip" data-filter="action" type="button" data-ar="أكشن" data-en="Action">أكشن</button>
     </div>
-    <button class="lib-random" id="randomBtn" type="button"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-dice"/></svg> اختبار عشوائي</button>
+    <button class="lib-random" id="randomBtn" type="button"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-dice"/></svg> <span data-ar="اختبار عشوائي" data-en="Random quiz">اختبار عشوائي</span></button>
   </div>
 
   <div class="pt-grid" id="cardsContainer">
@@ -107,6 +126,7 @@
 
     <a href="Wednesday Quiz.html" class="quiz-card" data-quiz-key="Wednesday" data-category="mystery"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Wednesday.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">Wednesday</h2><span class="quiz-card-meta"></span></a>
     <a href="Knives Out Quiz.html" class="quiz-card" data-quiz-key="knivesout" data-category="mystery"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Knives Out.jpeg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">Knives Out</h2><span class="quiz-card-meta"></span></a>
+    <a href="Cartoon Quiz.html" class="quiz-card" data-quiz-key="cartoon" data-category="cartoon"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Cartoon.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">كويز الكرتون</h2><span class="quiz-card-meta"></span></a>
 
     <a href="El Harifa Quiz.html" class="quiz-card" data-quiz-key="elharifa" data-category="egyptian comedy-eg"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Harifa.jpeg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">الحريفة</h2><span class="quiz-card-meta"></span></a>
     <a href="The Blue Elephant Quiz.html" class="quiz-card" data-quiz-key="blueelephant" data-category="egyptian mystery-eg"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Blue Elephant.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">الفيل الأزرق</h2><span class="quiz-card-meta"></span></a>
@@ -135,47 +155,135 @@
     <a href="Restart Quiz.html" class="quiz-card" data-quiz-key="restart" data-category="egyptian comedy-eg"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Restart.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">ريستارت</h2><span class="quiz-card-meta"></span></a>
     <a href="Tag Quiz.html" class="quiz-card" data-quiz-key="tag" data-category="egyptian action-eg"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Tag.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">تاج</h2><span class="quiz-card-meta"></span></a>
   </div>
-  <div class="pt-empty" id="emptyState" style="display:none">مفيش كويز بالاسم ده. جرّب كلمة تانية.</div>
+  <div class="pt-empty" id="emptyState" style="display:none" data-ar="مفيش كويز بالاسم ده. جرّب كلمة تانية." data-en="No quiz by that name. Try another word.">مفيش كويز بالاسم ده. جرّب كلمة تانية.</div>
 </main>
 
+<script src="assets/data/quiz-catalog.js"></script>
+<script src="assets/data/quiz-rewards.js"></script>
 <script>
 (function () {
   const ICO = (n) => '<svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#pi-' + n + '"/></svg>';
   var grid = document.getElementById('cardsContainer');
   var cards = Array.prototype.slice.call(grid.querySelectorAll('.quiz-card'));
+  var chips = document.getElementById('libChips');
+  var search = document.getElementById('libSearch');
+  var empty = document.getElementById('emptyState');
+  var randomBtn = document.getElementById('randomBtn');
+  var activeFilter = 'all';
+
+  /* the quiz list is shared with search.html, so a quiz that search finds by its
+     English or Arabic name is found here by the same names */
+  var CATALOG = window.PT_QUIZ_CATALOG || [];
+  var GENRES = window.PT_QUIZ_GENRES || {};
+  var byFile = {}, byKey = {};
+  CATALOG.forEach(function (q) {
+    byFile[q.file] = q;
+    byKey[String(q.key || '').toLowerCase()] = q;
+  });
+
+  var lang = 'ar';
+  try { lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ar'; } catch (e) {}
+  function T(ar, en) { return lang === 'en' ? en : ar; }
+
+  /* Arabic is typed with or without hamza and with ة written as ه, so both
+     spellings have to fold to the same letters — same rule search.html uses */
+  function normChar(c) {
+    return String(c || '').toLowerCase()
+      .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/[ًٌٍَُِّْـ]/g, '');
+  }
+  function normalize(str) {
+    var out = '';
+    String(str || '').split('').forEach(function (c) { out += normChar(c); });
+    return out.trim();
+  }
+  function wordsMatch(q, text) {
+    if (!q) return true;
+    if (String(text).indexOf(q) >= 0) return true;
+    var words = q.split(/\s+/).filter(Boolean);
+    return words.length > 1 && words.every(function (w) { return String(text).indexOf(w) >= 0; });
+  }
 
   // decorate each card the same way the homepage does
   cards.forEach(function (card) {
+    var href = card.getAttribute('href') || '';
     var key = card.getAttribute('data-quiz-key') || '';
-    var title = (card.querySelector('.card-title') || {}).textContent || '';
-    if (!card.querySelector('.quiz-card-reward')) {
+    var entry = byFile[href] || byKey[key.toLowerCase()] || null;
+    var titleEl = card.querySelector('.card-title');
+    var title = titleEl ? titleEl.textContent : '';
+    var category = card.getAttribute('data-category') || '';
+
+    /* the card shows the name it was written with in Arabic; English mode gets
+       the English name instead of leaving Arabic text on an English page */
+    if (titleEl && entry && entry.en) {
+      titleEl.setAttribute('data-ar', title);
+      titleEl.setAttribute('data-en', entry.en);
+    }
+
+    /* the payout top comes from assets/data/quiz-rewards.js, which mirrors
+       quiz-core.js, so the card cannot quote a different number than the quiz
+       pays. A card cannot know the score, so it shows the top of the base payout. */
+    var rewards = window.PT_QUIZ_REWARDS || {};
+    var topCoins = Number(rewards.coins) || 0;
+    if (topCoins && !card.querySelector('.quiz-card-reward')) {
       var r = document.createElement('span');
       r.className = 'quiz-card-reward';
-      /* the real payout is score-tiered: 20 coins for 10+ correct, 5 for 5-9, 1 below that
-         (quiz-core.js REWARD_TIERS). A card cannot know the score, so it shows the top tier. */
-      r.setAttribute('aria-label', 'up to 20 coins');
-      r.innerHTML = ICO('coin') + ' حتى +20';
+      r.setAttribute('data-ar-label', 'حتى ' + topCoins + ' كوين');
+      r.setAttribute('data-en-label', 'up to ' + topCoins + ' coins');
+      r.innerHTML = ICO('coin') + ' <span data-ar="حتى +' + topCoins + '" data-en="up to +' + topCoins + '">حتى +' + topCoins + '</span>';
       card.appendChild(r);
     }
     if (!card.querySelector('.quiz-card-play')) {
       var p = document.createElement('span');
       p.className = 'quiz-card-play';
-      p.innerHTML = 'العب الآن ' + ICO('play');
+      p.innerHTML = '<span data-ar="العب الآن" data-en="Play now">العب الآن</span> ' + ICO('play');
       card.appendChild(p);
     }
-    var state = document.createElement('span');
-    var done = false;
-    try { done = !!localStorage.getItem('quiz_progress_' + key); } catch (e) {}
-    state.className = 'card-state ' + (done ? 'done' : 'new');
-    state.innerHTML = done ? ICO('check') + ' مكتمل' : ICO('flame') + ' جديد';
-    card.appendChild(state);
-    card.dataset.searchText = (title + ' ' + key).toLowerCase();
+    card.appendChild(document.createElement('span')).className = 'card-state new';
+    setState(card, false);
+
+    /* every name this quiz answers to, in both languages, plus its genre words */
+    var names = [title];
+    if (entry) names.push(entry.ar, entry.en, entry.key, entry.file);
+    else names.push(key);
+    category.split(/\s+/).forEach(function (g) {
+      if (!g) return;
+      names.push(g);
+      var genre = GENRES[g];
+      if (genre) names.push(genre.ar, genre.en);
+    });
+    if (category.indexOf('egyptian') !== 0) names.push('أجنبي', 'foreign');
+    card.dataset.searchText = normalize(names.join(' '));
   });
 
-  var chips = document.getElementById('libChips');
-  var search = document.getElementById('libSearch');
-  var empty = document.getElementById('emptyState');
-  var activeFilter = 'all';
+  /* "مكتمل" used to come from quiz_progress_<key>, which quiz-core.js writes for
+     a half-finished run and deletes the moment the quiz is finished — so it lit
+     up for abandoned runs and never for a finished one. Completion is recorded
+     in scores/<user>/<quizKey> (plus _all and _partN for parts), so the badge
+     reads that instead, once per visit, and stays "جديد" until it answers. */
+  function setState(card, done) {
+    var state = card.querySelector('.card-state');
+    if (!state) return;
+    var ar = done ? 'مكتمل' : 'جديد', en = done ? 'Done' : 'New';
+    state.className = 'card-state ' + (done ? 'done' : 'new');
+    /* the scores read answers after the page language was applied, so this text
+       is written in the language the page is in now; data-ar/data-en keep the
+       toggle working afterwards */
+    state.innerHTML = (done ? ICO('check') : ICO('flame')) +
+      '<span data-ar="' + ar + '" data-en="' + en + '">' + T(ar, en) + '</span>';
+  }
+
+  window.PTMarkPlayed = function (keys) {
+    var played = {};
+    (keys || []).forEach(function (k) {
+      var base = String(k || '').toLowerCase().replace(/_(all|part\d+)$/, '');
+      if (base) played[base] = true;
+    });
+    cards.forEach(function (card) {
+      var key = (card.getAttribute('data-quiz-key') || '').toLowerCase();
+      if (key && played[key]) setState(card, true);
+    });
+  };
 
   function matchesFilter(card, f) {
     var cat = (card.getAttribute('data-category') || '').toLowerCase();
@@ -186,16 +294,43 @@
     return cat.indexOf(f) >= 0;
   }
 
+  /* with nothing on screen there is nothing to pick, so say that instead of
+     leaving a button that quietly does nothing */
+  function syncRandom(shown) {
+    var none = shown === 0;
+    var label = none ? T('مفيش كويز في الفلتر ده', 'No quiz in this filter') : T('اختبار عشوائي', 'Random quiz');
+    randomBtn.disabled = none;
+    randomBtn.setAttribute('aria-disabled', none ? 'true' : 'false');
+    randomBtn.setAttribute('aria-label', label);
+    randomBtn.title = label;
+  }
+
   function apply() {
-    var q = (search.value || '').trim().toLowerCase();
+    var q = normalize(search.value);
     var shown = 0;
     cards.forEach(function (card) {
-      var ok = matchesFilter(card, activeFilter) && (!q || card.dataset.searchText.indexOf(q) >= 0);
+      var ok = matchesFilter(card, activeFilter) && wordsMatch(q, card.dataset.searchText || '');
       card.style.display = ok ? '' : 'none';
       if (ok) shown++;
     });
     empty.style.display = shown ? 'none' : '';
+    syncRandom(shown);
   }
+
+  /* the question counts are written by quiz-card-counts.js in the language the
+     page had at load; repaint them from its data-ar/data-en when the page
+     language changes */
+  function paintCounts() {
+    Array.prototype.forEach.call(document.querySelectorAll('.quiz-card-meta[data-ar][data-en]'), function (m) {
+      m.textContent = lang === 'en' ? m.getAttribute('data-en') : m.getAttribute('data-ar');
+    });
+  }
+
+  document.addEventListener('pt-lang-change', function (e) {
+    lang = (e.detail && e.detail.lang) === 'en' ? 'en' : 'ar';
+    paintCounts();
+    apply();
+  });
 
   chips.addEventListener('click', function (e) {
     var chip = e.target.closest('.lib-chip');
@@ -208,7 +343,7 @@
 
   search.addEventListener('input', apply);
 
-  document.getElementById('randomBtn').addEventListener('click', function () {
+  randomBtn.addEventListener('click', function () {
     var pool = cards.filter(function (c) { return c.style.display !== 'none'; });
     if (!pool.length) return;
     var pick = pool[Math.floor(Math.random() * pool.length)];
@@ -222,9 +357,10 @@
       var s = document.createElement('script');
       s.type = 'module';
       s.textContent = [
-        "import { db, ref, onValue } from './firebase-shared.js';",
+        "import { db, ref, onValue, get } from './firebase-shared.js';",
         "import { getDatabase } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';",
         "var u = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();",
+        "if (u && window.PTMarkPlayed) { get(ref(db, 'scores/' + u)).then(function (snap) { window.PTMarkPlayed(Object.keys(snap.val() || {})); }).catch(function () {}); }",
         "if (u) { onValue(ref(db, 'users_data/' + u + '/coins'), function (snap) {",
         "  var n = Number(snap.val()) || 0;",
         "  var el = document.getElementById('navCoinValue');",
@@ -236,6 +372,10 @@
       document.body.appendChild(s);
     }
   } catch (e) {}
+
+  /* a link can carry the search, so ?q= opens the library already filtered */
+  var urlQ = new URLSearchParams(location.search).get('q');
+  if (urlQ) search.value = urlQ;
 
   apply();
 })();

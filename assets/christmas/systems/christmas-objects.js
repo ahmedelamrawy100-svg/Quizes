@@ -393,19 +393,43 @@
     return null;
   }
 
+  /* The seven regions, and which of them are open, come from the season's own
+     config - the same list the engine and the Control Center read. They used to
+     come from a world module that is still `status:'planned'` and therefore
+     never loads, so this panel fell back to "the first region is open and the
+     rest are soon" and kept saying it after every unlock date had passed. */
+  function regionCfg() {
+    var cfg = (S.ctx && S.ctx.config) || window.CHRISTMAS_CONFIG || {};
+    return Array.isArray(cfg.regions) ? cfg.regions : [];
+  }
+
+  function regionState(cfgRegion, now) {
+    if (!cfgRegion) { return 'soon'; }
+    if (cfgRegion.enabled === false) { return 'locked'; }
+    var at = Date.parse(cfgRegion.unlockAt || '');
+    if (!isFinite(at)) { return 'open'; }
+    return now >= at ? 'open' : 'soon';
+  }
+
   function regions() {
     var w = window.PTChristmasWorld;
-    var list = [];
     if (w && typeof w.regions === 'function') {
       try {
         var got = w.regions();
         if (Array.isArray(got) && got.length) { return got; }
       } catch (e) {}
     }
-    T.regions.forEach(function (r, i) {
-      list.push({ id: r[0], ar: r[1], en: r[2], state: i === 0 ? 'open' : 'soon' });
+    var cfg = regionCfg();
+    var now = (S.ctx && S.ctx.now) || Date.now();
+    return T.regions.map(function (r, i) {
+      var c = cfg[i];
+      return {
+        id: (c && c.id) || r[0],
+        ar: (c && c.ar) || r[1],
+        en: (c && c.en) || r[2],
+        state: regionState(c, now)
+      };
     });
-    return list;
   }
 
   /* ---------- panels ---------- */

@@ -881,6 +881,17 @@ body[dir="ltr"] #playScreen #options .answer-option::before {
   letter-spacing: 2px;
   white-space: nowrap;
 }
+/* the lives are heart.png icons, not artwork: with no size rule the three images
+   rendered at their natural 110px, which made the bottom strip 304px tall and
+   pushed the play screen past the window, and on a phone they spilled out of the
+   56px header and covered the timer */
+.quiz-heart-icons img {
+  width: 17px;
+  height: 17px;
+  display: inline-block;
+  vertical-align: -3px;
+  margin-inline-start: 2px;
+}
 #playScreen #quizBottomStrip #quizHelperBtn {
   position: relative !important;
   inset: auto !important;
@@ -2035,4 +2046,45 @@ body[dir="rtl"] .nf-tug-fill { transform-origin: right center; }
   font-weight: 700;
   text-align: center;
   color: #EDE9F7;
+}
+
+/* ==========================================================================
+   The play screen never hides the question behind the top bar
+   --------------------------------------------------------------------------
+   Measured on a 1280x800 window: the play screen is 1115px tall, so the page
+   itself scrolled, and the fixed back/theme/language bar (52px at top:10) then
+   painted over the top of the question card. Scrolling down to the strip left
+   the player reading half a question.
+   On desktop the play screen now owns the window: it is capped to the space
+   under the bar and scrolls inside itself, so its content is clipped at a line
+   below the bar and the question can never slide under it again.
+   On a phone the question was capped at 92px with overflow hidden, which cut a
+   three-line question mid-sentence; it now grows, and the answers take the
+   scroll instead.
+   ========================================================================== */
+@media (min-width: 681px) {
+  body:has(#playScreen.quiz-presentation-ready) { height: 100dvh; overflow: hidden; }
+  #playScreen.quiz-presentation-ready {
+    max-height: calc(100dvh - 142px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* a spent life greys out, the same way the play screen's own hearts do */
+.quiz-heart-icons img.is-spent { filter: grayscale(1) brightness(0.45); opacity: 0.45; }
+
+
+@media (max-width: 680px) {
+  body.quiz-play-active #playScreen #question { max-height: none; overflow: visible; }
+  body.quiz-play-active #playScreen #options { min-height: 0; overflow-y: auto; }
+}
+
+/* the sound control (pt-sfx) is fixed at 8px,8px on a phone; the top bar started at
+   12px, so its language pill was drawn underneath the speaker. The bar now starts
+   after the speaker at both 390 and 360. */
+@media (max-width: 680px) {
+  /* the theme sheet's padding shorthand keeps resetting the bar's padding, so the
+     language pill itself is nudged clear of the speaker instead */
+  .top-buttons-container #langBtn { margin-left: 46px; }
 }

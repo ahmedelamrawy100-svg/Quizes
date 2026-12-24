@@ -531,10 +531,18 @@ function renderQuestionOptions(question) {
     if (question.type === 'options' && options.length > 0) {
         optionsArea.innerHTML = '';
         options.forEach((opt, i) => {
-            const d = document.createElement('div');
+            /* a real button: focusable by keyboard, announced by a screen
+               reader, and with a pressed state after the answer is sent */
+            const d = document.createElement('button');
+            d.type = 'button';
             d.className = 'option';
+            d.setAttribute('aria-pressed', 'false');
             d.textContent = opt;
-            d.onclick = () => submitQNAAnswer(opt, i === question.answer);
+            d.onclick = () => {
+                d.setAttribute('aria-pressed', 'true');
+                optionsArea.querySelectorAll('.option').forEach(o => { if (o !== d) o.setAttribute('aria-pressed', 'false'); });
+                submitQNAAnswer(opt, i === question.answer);
+            };
             optionsArea.appendChild(d);
         });
     } else {
@@ -714,7 +722,7 @@ function scheduleBotAnswers(data, round) {
             
             try {
                 await push(ref(db, `imposter_rooms/${roomCode}/answers`), { uid: botUid, round, text: ans.text, isCorrect: !!ans.isCorrect, time: Date.now() });
-                await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: botUid, text: ans.text, time: Date.now() });
+                await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: botUid, round, text: ans.text, time: Date.now() });
             } catch (e) { console.warn(e); }
             delete botAnswerTimers[botUid];
         }, delay);
@@ -728,7 +736,7 @@ async function submitQNAAnswer(text, isCorrect) {
         await push(ref(db, `imposter_rooms/${roomCode}/answers`), {
             uid: me, round: currentRound, text, isCorrect: !!isCorrect, time: Date.now()
         });
-        await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: me, text, time: Date.now() });
+        await push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: me, round: currentRound, text, time: Date.now() });
         showToast(isCorrect ? T('إجابة صحيحة!', 'Correct answer!') : T('تم تسجيل إجابتك', 'Answer recorded'), isCorrect ? 'success' : 'info');
     } catch (e) {
         answeredCurrent = false;
@@ -786,13 +794,28 @@ function initImposterChat(code) {
     if (!box) return;
     chatUnsubscribe = onValue(chatRef, (snap) => {
         const data = snap.val() || {};
-        const msgs = Object.entries(data).sort((a, b) => (a[1].time || 0) - (b[1].time || 0));
+        const all = Object.entries(data).sort((a, b) => (a[1].time || 0) - (b[1].time || 0));
         const players = roomData?.players || {};
+        /* The room chat is the answer feed during the rounds, and it used to
+           show the whole game: round 2 still listed round 1's answers and round
+           3 listed everything. During a round only that round's lines show; the
+           lobby keeps the full history. */
+        const inRound = roomData?.status === 'qna';
+        const roundNow = Number(roomData?.round) || 0;
+        const msgs = inRound ? all.filter(([, m]) => Number(m.round) === roundNow) : all;
         renderLobbyChat(msgs, players);
+        const nameOf = (uid) => {
+            const n = players[uid]?.name;
+            if (n) return n;
+            if (isBot(uid)) return 'بوت';
+            return uid || '?';
+        };
         box.innerHTML = msgs.map(([id, m]) => {
             const isMine = (m.uid || '').toLowerCase() === me;
-            const senderName = players[m.uid]?.name || (isBot(m.uid) ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg> بوت' : m.uid);
-            return `<div class="chat-msg ${isMine ? 'me' : 'them'}">${isMine ? '' : `<div style="font-size:10px;opacity:0.7;margin-bottom:2px;">${esc(senderName)}</div>`}${esc(m.text)}</div>`;
+            /* my own answer gets a name too — a bare line with no author read as
+               a system message and nobody could tell who said it */
+            const senderName = esc(nameOf(m.uid)) + (isMine ? T(' (أنت)', ' (you)') : '');
+            return `<div class="chat-msg ${isMine ? 'me' : 'them'}"><div style="font-size:10px;opacity:0.7;margin-bottom:2px;">${senderName}</div>${esc(m.text)}</div>`;
         }).join('');
         box.scrollTop = box.scrollHeight;
     });
@@ -842,12 +865,13 @@ function showVotingScreen(data) {
         const isMine = uid === me;
         const isSelected = myVote && myVote.target === uid;
         return `
-            <div class="vote-option ${isSelected ? 'selected' : ''}"
-                 onclick="${isMine ? '' : `window._selectVote('${uid}', this)`}"
+            <button type="button" class="vote-option ${isSelected ? 'selected' : ''}"
+                 aria-pressed="${isSelected ? 'true' : 'false'}"
+                 ${isMine ? 'disabled aria-disabled="true"' : `onclick="window._selectVote('${uid}', this)"`}
                  style="${isMine ? 'opacity:0.5;cursor:not-allowed;' : ''}">
                 <div style="font-size:18px;font-weight:bold;margin-bottom:5px;">${esc(p.name)}${isMine ? ' (أنت)' : ''}</div>
                 <div style="color:#888;font-size:13px;">${isBot(uid) ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="4" r="1.1"/><circle cx="9" cy="13.6" r="1.1"/><circle cx="15" cy="13.6" r="1.1"/><path d="M2 12.5v3.4"/><path d="M22 12.5v3.4"/></svg> بوت' : 'لاعب'}</div>
-            </div>
+            </button>
         `;
     }).join('');
 
@@ -911,8 +935,9 @@ function scheduleBotVotes(data) {
 window._selectVote = function(uid, el) {
     if (voted) return;
     selectedVoteTarget = uid;
-    document.querySelectorAll('.vote-option').forEach(o => o.classList.remove('selected'));
+    document.querySelectorAll('.vote-option').forEach(o => { o.classList.remove('selected'); o.setAttribute('aria-pressed', 'false'); });
     el.classList.add('selected');
+    el.setAttribute('aria-pressed', 'true');
     const btn = document.getElementById('submitVoteBtn');
     if (btn) btn.style.display = 'inline-block';
 };
@@ -969,13 +994,21 @@ window._endImposterGame = async function() {
     const voteCounts = {};
     for (const v of Object.values(votes)) { if (v.target) voteCounts[v.target] = (voteCounts[v.target] || 0) + 1; }
     
-    const maxVotes = Math.max(...Object.values(voteCounts), 0);
-    const revealedUid = Object.entries(voteCounts).find(([, c]) => c === maxVotes && c > 0)?.[0] || null;
-    const imposterExposed = revealedUid === imposterUid;
+    /* A tie is a tie. The old code took the first name with the top count, so a
+       1-1-1-1 split still "revealed" whoever happened to be written first and
+       the impostor could be caught by a single vote. Only a vote that actually
+       decides the count exposes anyone. */
+    const counted = Object.entries(voteCounts).filter(([, c]) => c > 0);
+    const maxVotes = counted.length ? Math.max(...counted.map(([, c]) => c)) : 0;
+    const top = counted.filter(([, c]) => c === maxVotes);
+    const tied = top.length > 1;
+    const revealedUid = (!tied && top.length) ? top[0][0] : null;
+    const imposterExposed = !tied && revealedUid === imposterUid;
     const imposterGuessedCorrectly = imposterGuess.uid === imposterUid && imposterGuess.movieKey === movie.key;
 
     let winner;
-    if (!imposterExposed && imposterGuessedCorrectly) winner = 'imposter';
+    if (tied) winner = 'tie';
+    else if (!imposterExposed && imposterGuessedCorrectly) winner = 'imposter';
     else if (imposterExposed) winner = 'players_exposed';
     else winner = 'players_failed_guess';
 
@@ -984,7 +1017,7 @@ window._endImposterGame = async function() {
         finalResult: {
             winner, imposterUid, imposterName: data.players?.[imposterUid]?.name || T('مجهول', 'Unknown'),
             imposterGuess, imposterExposed, imposterGuessedCorrectly,
-            voteCounts, revealedUid, movieTitle: movie?.title || '—', computedAt: Date.now(),
+            voteCounts, revealedUid, tied, movieTitle: movie?.title || '—', computedAt: Date.now(),
             votesLog: votes // سجل التصويت
         }
     });
@@ -999,7 +1032,8 @@ async function showResultScreen(data) {
     let winnerText = '';
     let roundReward = 0;
 
-    if (result.winner === 'imposter') { winnerText = T(`الجاسوس ربح! ${result.imposterName}`, `The impostor won! ${result.imposterName}`); roundReward = 100; }
+    if (result.winner === 'tie') { winnerText = T('التصويت انتهى بالتعادل — محدش اتكشف', 'The vote ended in a tie — nobody was exposed'); roundReward = 0; }
+    else if (result.winner === 'imposter') { winnerText = T(`الجاسوس ربح! ${result.imposterName}`, `The impostor won! ${result.imposterName}`); roundReward = 100; }
     else if (result.winner === 'players_exposed') { winnerText = T('تم كشف الجاسوس! اللاعبون ربحوا', 'The impostor was exposed. The players won!'); roundReward = 30; }
     else { winnerText = T('الجاسوس فشل في التخمين، اللاعبون ربحوا', 'The impostor guessed wrong. The players won!'); roundReward = 30; }
 

@@ -29,17 +29,19 @@ const T = {
         botName: "بوت الساحة الخارق", you: "أنت", vs: "ضد",
         modeBot: "العب ضد البوت", modePvp: "تحدَّ لاعب حقيقي",
         thinking: "البوت بيفكر...", oppPicking: "الخصم بيختار بطاقته...",
-        youWinRound: "كسبت الجولة!", botWinRound: "الخصم كسب الجولة!", drawRound: "طاقة متساوية — حسم العشوائية!",
+        youWinRound: "كسبت الجولة!", botWinRound: "الخصم كسب الجولة!", drawRound: "طاقة متساوية — الجولة تعادل",
         winMatch: "كسبت المعركة!", loseMatch: "خسرت المعركة!", drawMatch: "تعادل!",
         roundDraw: "تعادل",
-        drawDesc: "الجولات خلصت بالتعادل — خدت 25 XP. جرّب تاني!",
-        winDesc: "خدت 300 عملة + 100 XP!", loseDesc: "خدت 25 XP خبرة تعويضية... جرّب تاني!",
+        drawDesc: "الجولات خلصت بالتعادل — خدت <bdi dir=\"ltr\">25 XP</bdi>. جرّب تاني!",
+        winDesc: "خدت <bdi dir=\"ltr\">300</bdi> عملة + <bdi dir=\"ltr\">100 XP</bdi>!", loseDesc: "خدت <bdi dir=\"ltr\">25 XP</bdi> خبرة تعويضية... جرّب تاني!",
         winPvpDesc: "خدت 300 عملة + 100 XP + بطاقات الخصم الـ 3!",
         losePvpDesc: "بطاقاتك الـ 3 اللي لعبت بيها رحت للخصم! خدت 25 XP تعويض.",
         stealLine: "بطاقات الخصم اتضافات لمخزونك", loseCardsLine: "بطاقاتك الـ 3 رحت للخصم",
         finalScore: "النتيجة النهائية",
         playAgain: "معركة جديدة", loginFirst: "سجل دخول الأول عشان تقاتل",
         needCards: "محتاج 3 بطاقات على الأقل عشان تقاتل!", emptyInv: "مخزونك فاضي!",
+        unknownCard: "بطاقة مش موجودة في قاعدة البطاقات",
+        starterGiven: "خدت 3 بطاقات بداية عشان تقدر تلعب",
         goBuy: "روح اشتري بطاقات من المزاد",
         botTaunt: ["فريقك ضعيف يا بطل...", "أنا اتحسنت.. وريني شطارتك!", "هيجي دمك قريب!", "بطاقاتي جاهزة للقتل!"],
         // التطوير
@@ -62,10 +64,12 @@ const T = {
         botName: "Arena Master Bot", you: "You", vs: "vs",
         modeBot: "Play vs Bot", modePvp: "Challenge a Real Player",
         thinking: "Bot is thinking...", oppPicking: "Opponent is picking...",
-        youWinRound: "You won the round!", botWinRound: "Opponent won the round!", drawRound: "Equal power — luck decides!",
+        youWinRound: "You won the round!", botWinRound: "Opponent won the round!", drawRound: "Equal power — the round is a draw",
         winMatch: "You won the battle!", loseMatch: "You lost the battle!", drawMatch: "It's a draw!",
         roundDraw: "Draw",
         drawDesc: "All three rounds drawn — you got 25 XP. Try again!",
+        unknownCard: "Card missing from the card database",
+        starterGiven: "You got 3 starter cards so you can play",
         winDesc: "You got 300 coins + 100 XP!", loseDesc: "You got 25 XP as consolation... Try again!",
         winPvpDesc: "You got 300 coins + 100 XP + your opponent's 3 cards!",
         losePvpDesc: "Your 3 battle cards went to your opponent! You got 25 XP consolation.",
@@ -153,7 +157,21 @@ function renderSelect() {
 
     grid.innerHTML = entries.map(([cardId, qty]) => {
         const card = cardById(cardId);
-        if (!card) return '';
+        if (!card) {
+            /* an id the card database does not know used to vanish without a
+               word: the account owned it and the grid never showed it */
+            return `
+        <div class="battle-card unknown" title="${escapeHtml(cardId)}">
+            <div class="poster-wrap">
+                <div class="poster unknown-art"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.6 2.6 0 1 1 3.4 2.5v1.4"/><circle cx="12.8" cy="16.6" r="0.9" fill="currentColor" stroke="none"/></svg></div>
+                <span class="qty-badge">x${qty}</span>
+            </div>
+            <div class="bc-info">
+                <div class="bc-name">${escapeHtml(cardId)}</div>
+                <div class="bc-power" style="color:#FF8A3D;">${t().unknownCard}</div>
+            </div>
+        </div>`;
+        }
         const r = RARITY[card.rarity];
         const lvl = cardLevels[cardId] || 1;
         const pw = cardPower(card, lvl);
@@ -185,6 +203,10 @@ function renderSelect() {
 
 function renderTeamBar() {
     const bar = document.getElementById('teamBar');
+    /* a card that dropped to 0 must leave the strip at once, not on the next
+       Play press */
+    const ownedTeam = validTeamIds();
+    if (ownedTeam.length !== teamIds.length) teamIds = ownedTeam;
     const slots = [0, 1, 2].map(i => {
         const card = teamIds[i] ? cardById(teamIds[i]) : null;
         return card
@@ -242,7 +264,8 @@ window._upgradeCard = async (cardId) => {
         return showToast('' + t().upFailed, 'error');
     }
     const newLvl = lvRes.snapshot.val();
-    showToast(`${t().upgraded} ${newLvl}! (+${(newLvl - 1) * POWER_PER_LV} ${t().power})`, 'success');
+    /* +15 طاقة لكل مستوى — مش إجمالي الزيادة من Lv.1 (كان بيطبع +75 وهو كسب 15) */
+    showToast(`${t().upgraded} ${newLvl}! (+${POWER_PER_LV} ${t().power})`, 'success');
 };
 
 // ═══════════════════════════════════════════════════════════════════
@@ -436,7 +459,7 @@ window._playCard = (cardId) => {
                 roundWinner === 'draw' ? `${t().drawRound} (${pPow} ${t().vs} ${bPow})` :
                 roundWinner === 'player' ? `${t().youWinRound} (${pPow} ${t().vs}${bPow})` :
                 `${t().botWinRound} (${bPow} ${t().vs}${pPow})`;
-            banner.className = 'round-banner show ' + (roundWinner === 'player' ? 'win' : 'lose');
+            banner.className = 'round-banner show ' + (roundWinner === 'player' ? 'win' : roundWinner === 'bot' ? 'lose' : 'draw');
             updateScoreboard();
 
             setTimeout(() => {
@@ -461,9 +484,14 @@ function clashAndJudge(pCard, pLvl, bCard, bLvl, onJudge) {
         const bcEl = document.querySelector('#botSlot .slot-card');
         const pPow = cardPower(pCard, pLvl);
         const bPow = cardPower(bCard, bLvl);
-        const pWin = pPow > bPow || (pPow === bPow && Math.random() < 0.5);
-        (pWin ? pcEl : bcEl).classList.add('winner');
-        (pWin ? bcEl : pcEl).classList.add('loser');
+        const pWin = pPow > bPow;
+        /* Equal power used to pick a random winner for the animation while the
+           score stayed put and the banner said تعادل — the screen claimed a
+           winner the rules denied. A tie marks nobody. */
+        if (pPow !== bPow) {
+            (pWin ? pcEl : bcEl).classList.add('winner');
+            (pWin ? bcEl : pcEl).classList.add('loser');
+        }
         onJudge(pWin, pPow, bPow);
     }, 550);
 }
@@ -525,7 +553,11 @@ function showResultScreen(won, isPvp, forfeited = false, draw = false) {
 
     const title = draw ? t().drawMatch : (won ? t().winMatch : t().loseMatch);
     const cls = draw ? 'draw' : (won ? 'win' : 'lose');
-    const icon = won ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a7 7 0 0 0-4 12.7V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3.2z"/><circle cx="9.4" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11" r="1.3" fill="currentColor" stroke="none"/><path d="M10.6 15.6h2.8"/></svg>';
+    const iconWin = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>';
+    const iconLose = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a7 7 0 0 0-4 12.7V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3.2z"/><circle cx="9.4" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11" r="1.3" fill="currentColor" stroke="none"/><path d="M10.6 15.6h2.8"/></svg>';
+    /* a draw had no icon of its own, so it fell through to the sad face */
+    const iconDraw = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M7.6 10.4h8.8"/><path d="M7.6 13.6h8.8"/></svg>';
+    const icon = draw ? iconDraw : (won ? iconWin : iconLose);
     let desc = draw ? t().drawDesc : (won ? (isPvp ? t().winPvpDesc : t().winDesc) : (isPvp ? t().losePvpDesc : t().loseDesc));
     if (forfeited && !won) desc = t().oppForfeit;
     const extra = isPvp ? (won ? `<div class="steal-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().stealLine}</div>` : `<div class="steal-line lose-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().loseCardsLine}</div>`) : '';
@@ -543,7 +575,7 @@ function showResultScreen(won, isPvp, forfeited = false, draw = false) {
              </div>`).join('')}</div>`
         : '';
     box.innerHTML = `
-        <div class="result-icon">${icon}</div>
+        <div class="result-icon ${cls}">${icon}</div>
         <div class="result-title ${cls}">${title}</div>
         <div class="result-desc">${desc}</div>
         ${scoreBlock}
@@ -1004,12 +1036,30 @@ window.toggleBattleLang = () => {
 applyLang();
 cleanupStaleChallenges();
 
+/* A brand-new account opened this page to "مخزونك فاضي" and a link to the
+   auction: no cards, no bot match, no way in. Three common cards are enough to
+   build a team and play, and the flag keeps it to once per account. */
+const STARTER_CARDS = ['rambo', 'rocky', 'tag'];
+async function grantStarterDeck() {
+    if (!currentUser) return;
+    try {
+        const flagRef = ref(db, `users_data/${currentUser}/starterDeckGiven`);
+        const res = await runTransaction(flagRef, (cur) => cur ? undefined : { at: Date.now() });
+        if (!res.committed) return;
+        for (const id of STARTER_CARDS) {
+            await runTransaction(ref(db, `users_data/${currentUser}/cards/${id}`), (c) => (Number(c) || 0) + 1);
+        }
+        showToast(t().starterGiven, 'success');
+    } catch (e) { console.warn('starter deck', e); }
+}
+
 if (!isLoggedIn()) {
     document.getElementById('loginGate').style.display = 'flex';
     document.getElementById('battleApp').style.display = 'none';
 } else {
     onValue(ref(db, `users_data/${currentUser}/cards`), (snap) => {
         myCards = snap.val() || {};
+        if (!Object.values(myCards).some(q => Number(q) > 0)) grantStarterDeck();
         renderSelect();
     });
     onValue(ref(db, `users_data/${currentUser}/cardLevels`), (snap) => {

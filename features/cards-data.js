@@ -7,6 +7,8 @@
        • فلوس الترقية أغلى (costMult)
    ═══════════════════════════════════════════════════════════════════ */
 
+import { CARD_SHOP_CARDS } from './card-shop-cards.js';
+
 export const RARITY = {
     common:       { label_ar: 'عادي',       label_en: 'Common',       color: '#9e9e9e', power: 50,   costMult: 1   },
     rare:         { label_ar: 'نادر',       label_en: 'Rare',         color: '#2196f3', power: 80,   costMult: 1.5 },
@@ -113,6 +115,10 @@ export const CARDS = [
 
     // ═══ رامبو ═══
     { id: 'rambo1',        name_ar: 'رامبو 1: الدم الأول',    name_en: 'First Blood',          image: 'pic/Rambo 1.jpeg',               rarity: 'epic'         },
+    /* بطاقات الشخصيات اللي بتتباع في متجر الكروت (features/card-shop-cards.js) —
+       كانت بتتسجل في حساب اللاعب وبعدين تختفي من شبكة المعركة لأن الـ id مش هنا */
+    { id: 'intern',        name_ar: 'المتدرب',                name_en: 'The Intern',           image: 'assets/ui/pt-av-intern.jpg',     rarity: 'rare'         },
+    { id: 'reporter',      name_ar: 'المراسل',                name_en: 'The Reporter',         image: 'assets/ui/pt-av-reporter.jpg',   rarity: 'rare'         },
     { id: 'rambo2',        name_ar: 'رامبو 2',                name_en: 'Rambo: First Blood Part II', image: 'pic/Rambo 2.jpeg',         rarity: 'mythic'       },
     { id: 'rambo3',        name_ar: 'رامبو 3',                name_en: 'Rambo III',            image: 'pic/Rambo 3.jpeg',               rarity: 'common'       },
     { id: 'rambo4',        name_ar: 'رامبو 4',                name_en: 'Rambo (2008)',         image: 'pic/Rambo 4.jpeg',               rarity: 'common'       },
@@ -163,7 +169,17 @@ export const CARDS = [
 ];
 
 /* ═══ مساعدات مشتركة ═══ */
-export const cardById = (id) => CARDS.find(c => c.id === id);
+/* كل بطاقة بيبيعها المتجر بطاقة كاملة: اسمها وصورتها وندرتها من ملف المتجر
+   نفسه، فمفيش بطاقة موجودة في المتجر وتغيب عن المجموعة أو المزاد أو الساحة.
+   CARDS نفسها تفضل مجموعة السحب والفرص زي ما هي، عشان فرص البطاقات العشوائية
+   ما تتغيرش من غير ما حد يطلب. */
+export const ALL_CARDS = CARDS.concat(
+    CARD_SHOP_CARDS
+        .map(c => ({ id: c.id, name_ar: c.name_ar, name_en: c.name_en, image: c.art, rarity: c.rarity }))
+        .filter(c => !CARDS.some(k => k.id === c.id))
+);
+
+export const cardById = (id) => ALL_CARDS.find(c => c.id === id) || null;
 
 export function cardName(card, lang = 'ar') {
     return lang === 'ar' ? card.name_ar : card.name_en;

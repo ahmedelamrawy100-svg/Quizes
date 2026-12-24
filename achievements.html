@@ -24,6 +24,21 @@
 <script src="assets/christmas/config.js" defer></script>
 <script src="assets/christmas/christmas.js" defer></script>
   <script src="assets/ui/pt-sfx.js" defer></script>
+
+<style>
+  /* ---- the account nav on a phone ---------------------------------------
+     Under 1000px the sidebar turns into one horizontal row. With seven links
+     it was 801px wide inside a 348px scroller, so Inventory, Shop, Settings
+     and Notifications sat off screen at x -113 to -442 with no visible way to
+     reach them. It wraps now, so every link is on screen at 390 and 1280. */
+  @media (max-width: 1000px) {
+    .pt-side { flex-wrap: wrap; overflow-x: visible; row-gap: 8px; }
+    .pt-nav { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
+    .pt-nav a { flex: 1 1 auto; justify-content: center; min-width: 0; }
+    .pt-side-foot { flex: 1 1 100%; display: flex; }
+    .pt-side-foot .pt-nav-link { flex: 1 1 auto; justify-content: center; }
+  }
+</style>
 </head>
 <body>
 <div class="pt-surface" data-theme="dark">
@@ -74,7 +89,7 @@
       <section class="pt-card">
         <div class="pt-card-head">
           <h2 id="achHead">الإنجازات</h2>
-          <span class="pt-chip-tag pt-chip-tag--gold" id="achCount">0 / 58</span>
+          <span class="pt-chip-tag pt-chip-tag--gold" id="achCount" dir="ltr">0 / 58</span>
         </div>
         <div class="pt-tabs" style="margin-bottom:12px">
           <button class="pt-tab is-active" type="button" data-filter="all" data-i18n="tab_all">الكل</button>
@@ -144,7 +159,7 @@ const TOTAL = ACH.length;
 const COMP = ACH.find(a => a.id === 'completionist');
 if (COMP) COMP.target = Math.max(1, TOTAL - 1);
 
-const S = { user: {}, scores: {}, friends: {}, runs: {}, clans: {}, boxes: 0, filter: 'all', loaded: false };
+const S = { user: {}, scores: {}, friends: {}, runs: {}, clans: {}, boxes: 0, avatars: {}, filter: 'all', loaded: false };
 const granted = new Set();
 
 function stats() {
@@ -174,7 +189,9 @@ function stats() {
     achievements_count: Object.keys(u.achievements || {}).length,
     items_bought: Object.keys(u.inventory || {}).reduce((s, k) => s + (Number(u.inventory[k]) || 0), 0),
     themes_owned: Object.keys(u.ownedThemes || {}).length,
-    avatars_owned: Object.keys(u.cards || {}).length,
+    /* avatars, not quiz cards: users_data/cards is the card collection, the
+       avatars a player owns live on their own record at avatars/owned/<user> */
+    avatars_owned: Object.keys(S.avatars || {}).length,
     quizzes_played: Object.keys(u.progress || {}).length || done,
     days_played: new Set(Object.keys(u.history || {}).map(k => { try { return new Date(u.history[k].time).toISOString().slice(0, 10); } catch (e) { return ''; } }).filter(Boolean)).size,
     perfect_quizzes: perfect, correct_count: correct, level: levelInfo(u.xp).level,
@@ -251,7 +268,7 @@ function render() {
       '<img src="assets/ui/' + (on ? 'pt-medal-unlocked.png' : 'pt-medal-locked.png') + '" alt="" style="filter:' + (on ? 'hue-rotate(' + (TINT[a.stat] || 0) + 'deg) saturate(0.92) brightness(1.02)' : 'none') + '">' +
       '<b>' + esc(PT.lang === 'en' ? a.en : a.ar) + '</b>' +
       (on ? '<small>' + PT.t('done') + '</small>'
-          : '<div class="pt-mini"><i style="width:' + pct + '%"></i></div><small>' + fmt(have) + ' / ' + fmt(a.target) + '</small>') +
+          : '<div class="pt-mini"><i style="width:' + pct + '%"></i></div><small dir="ltr">' + fmt(have) + ' / ' + fmt(a.target) + '</small>') +
       '</div>';
   }).join('') || '<div class="pt-empty" style="grid-column:1/-1"><span>' + PT.t('inv_empty') + '</span></div>';
 
@@ -298,20 +315,44 @@ document.addEventListener('pt:lang', () => { if (S.loaded) render(); });
 
 const safe = p => p.catch(() => null);
 (async () => {
-  const [sc, fr, runs, cl, bx] = await Promise.all([
+  const [sc, fr, runs, cl, bx, av] = await Promise.all([
     safe(get(ref(db, 'scores/' + me))), safe(get(ref(db, 'friends/' + me))),
     safe(get(ref(db, 'speedrun_scores'))), safe(get(ref(db, 'clans'))),
-    safe(get(ref(db, 'mystery_boxes/' + me + '/totalOpened')))
+    safe(get(ref(db, 'mystery_boxes/' + me + '/totalOpened'))),
+    safe(get(ref(db, 'avatars/owned/' + me)))
   ]);
   S.scores = sc ? (sc.val() || {}) : {};
   S.friends = fr ? (fr.val() || {}) : {};
   S.runs = runs ? (runs.val() || {}) : {};
   S.clans = cl ? (cl.val() || {}) : {};
   S.boxes = bx ? (Number(bx.val()) || 0) : 0;
+  S.avatars = av ? (av.val() || {}) : {};
   onValue(ref(db, 'users_data/' + me), snap => { S.user = snap.val() || {}; S.loaded = true; render(); });
 })();
 </script>
 <script src="pwa-manager.js" defer></script>
   <script src="assets/ui/pt-gems.js" defer></script>
+
+<script>
+  /* ---- two labels the shared helper gets wrong -------------------------
+     pt-profile.js labels the language button with a bare "ع" once the site is
+     in English, and account.html had one label written in both languages at
+     once ("الصوت · Sound"). Both follow the page language here. */
+  (function () {
+    function langLabel() {
+      var b = document.querySelector('[data-role="lang"]');
+      if (b) b.textContent = (document.documentElement.lang === 'en') ? 'AR' : 'EN';
+    }
+    function soundLabel() {
+      var el = document.getElementById('soundLabel');
+      if (el) el.textContent = (document.documentElement.lang === 'en') ? 'Sound' : 'الصوت';
+    }
+    function paint() { langLabel(); soundLabel(); }
+    document.addEventListener('pt:lang', paint);
+    document.addEventListener('DOMContentLoaded', paint);
+    paint();
+    setTimeout(paint, 0);
+  })();
+</script>
 </body>
 </html>

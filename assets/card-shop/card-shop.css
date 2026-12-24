@@ -1,3 +1,4 @@
+@import url('../ui/pt-card.css');
 /* ==========================================================================
    Boss Rush — متجر البطاقات / Card shop
    Built from reference/card-collection.jpg (Dec 23, 2026).
@@ -364,8 +365,8 @@ a { color: inherit; text-decoration: none; }
   overflow-x: hidden;
   padding: 20px 24px 24px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
   align-content: start;
   scrollbar-width: thin;
   scrollbar-color: rgba(168, 85, 247, 0.35) transparent;
@@ -373,149 +374,48 @@ a { color: inherit; text-decoration: none; }
 .cs-grid::-webkit-scrollbar { width: 8px; }
 .cs-grid::-webkit-scrollbar-thumb { background: rgba(168, 85, 247, 0.3); border-radius: 8px; }
 
+/* ---------- the card ----------
+   The tile is the card itself plus a price strip attached under it. The card
+   is drawn by the shared component (assets/ui/pt-card.css + pt-card.mjs), the
+   same one the live auction uses, so the object is the same on both pages. */
 .cs-card {
   --rar: var(--cs-rar-rare);
   position: relative;
-  isolation: isolate;
   display: flex; flex-direction: column;
-  padding: 10px;
-  border-radius: var(--cs-r-lg);
-  background: linear-gradient(180deg, var(--cs-card-a), var(--cs-card-b));
-  border: 1px solid color-mix(in srgb, var(--rar) 24%, transparent);
-  box-shadow: var(--cs-shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  padding: 0; border: 0; background: none;
+  border-radius: 14px;
+  transition: transform .18s ease;
 }
-.cs-card:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--rar) 48%, transparent);
-  box-shadow: var(--cs-shadow-card), 0 0 26px color-mix(in srgb, var(--rar) 22%, transparent);
-}
+.cs-card:hover { transform: translateY(-3px); }
 .cs-card[data-rarity="legendary"] { --rar: var(--cs-rar-legendary); }
 .cs-card[data-rarity="epic"]      { --rar: var(--cs-rar-epic); }
 .cs-card[data-rarity="rare"]      { --rar: var(--cs-rar-rare); }
 
-/* the rarity frame: art + name + stats + chip live inside it, the price row outside */
-.cs-card__panel {
-  position: relative;
-  display: flex; flex-direction: column;
-  padding: 9px 12px 11px;
-  border-radius: 13px;
-  border: 1.5px solid color-mix(in srgb, var(--rar) 60%, transparent);
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--rar) 7%, var(--cs-card-a)),
-    var(--cs-card-b));
-  box-shadow: 0 0 20px color-mix(in srgb, var(--rar) 14%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  margin-bottom: 10px;
-}
-/* the two cards peeking out from behind the frame */
-.cs-card__panel::before,
-.cs-card__panel::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: 14px;
-  border: 1.5px solid color-mix(in srgb, var(--rar) 60%, transparent);
-  background: var(--cs-card-b);
-  pointer-events: none;
-}
-.cs-card__panel::before { transform: rotate(3.2deg) translate(5px, -4px); opacity: .75; }
-.cs-card__panel::after  { transform: rotate(-2.6deg) translate(-4px, 3px); opacity: .45; }
-
-.cs-card__art {
-  position: relative;
-  z-index: 1;
-  aspect-ratio: 3 / 4;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--rar) 45%, transparent);
-  background: #0A0C14;
-}
-.cs-card__art img {
-  width: 100%; height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-  filter: saturate(1.02) contrast(1.02);
-}
-.cs-card__art::after {
-  content: '';
-  position: absolute; inset: 0;
-  background: linear-gradient(180deg, transparent 58%, rgba(8, 10, 18, 0.5) 100%);
-  pointer-events: none;
-}
-[data-theme="light"] .cs-card__art::after {
-  background: linear-gradient(180deg, transparent 64%, rgba(26, 22, 48, 0.26) 100%);
+.cs-card .pt-card {
+  width: 100%;
+  position: relative; z-index: 1;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .45));
 }
 
-.cs-card__name {
-  margin: 10px 0 5px;
-  text-align: center;
-  font-size: 14.5px; font-weight: 800;
-  line-height: 1.35;
-  color: var(--cs-ink);
-}
-.cs-card__name i { font-style: normal; color: var(--cs-muted-2); margin: 0 5px; opacity: .8; }
+/* a card you already own reads as owned on the card face itself */
+.cs-card.is-owned .pt-card__img { filter: saturate(.72) contrast(.98) brightness(.92); }
 
-.cs-card__stats {
-  display: flex; align-items: center; justify-content: center;
-  gap: 6px;
-  font-size: 10.5px; font-weight: 600;
-  color: var(--cs-muted);
-  margin-bottom: 9px;
-  white-space: nowrap;
-}
-.cs-card__stats b { color: var(--cs-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
-.cs-card__stats i { font-style: normal; color: var(--cs-muted-2); opacity: .55; margin: 0 -1px; }
-
-.cs-card__chip {
-  align-self: center;
-  display: inline-flex; align-items: center; gap: 6px;
-  direction: ltr;
-  height: 23px; padding: 0 11px;
-  border-radius: var(--cs-r-pill);
-  border: 1px solid color-mix(in srgb, var(--rar) 55%, transparent);
-  background: color-mix(in srgb, var(--rar) 10%, transparent);
-  color: var(--rar);
-  font-size: 9.5px; font-weight: 900;
-  letter-spacing: .08em;
-}
-.cs-card__chip i { font-style: normal; font-size: 8px; opacity: .9; }
-.cs-card__chip span.ar { letter-spacing: 0; font-weight: 800; }
-
-/* light theme: rarity is information, so the frame stays gold / violet / blue on white */
-[data-theme="light"] .cs-card {
-  border-color: color-mix(in srgb, var(--rar) 42%, transparent);
-}
-[data-theme="light"] .cs-card:hover {
-  border-color: color-mix(in srgb, var(--rar) 78%, transparent);
-  box-shadow: var(--cs-shadow-card), 0 0 0 3px color-mix(in srgb, var(--rar) 14%, transparent);
-}
-[data-theme="light"] .cs-card__panel {
-  border-color: color-mix(in srgb, var(--rar) 92%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 16%, #FFFFFF), #FFFFFF 68%);
-  box-shadow: 0 8px 20px rgba(26, 22, 48, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-[data-theme="light"] .cs-card__panel::before,
-[data-theme="light"] .cs-card__panel::after {
-  border-color: color-mix(in srgb, var(--rar) 70%, transparent);
-  background: color-mix(in srgb, var(--rar) 7%, #FFFFFF);
-}
-[data-theme="light"] .cs-card__art {
-  border-color: color-mix(in srgb, var(--rar) 62%, transparent);
-}
-[data-theme="light"] .cs-card__chip {
-  border-color: color-mix(in srgb, var(--rar) 76%, transparent);
-  background: color-mix(in srgb, var(--rar) 13%, transparent);
-}
-[data-theme="light"] .cs-card__dup {
-  border-color: color-mix(in srgb, var(--rar) 70%, transparent);
-}
-
+/* the price and the buy control are part of the object: same width as the card,
+   tucked under it, tinted by the card's rarity */
 .cs-card__foot {
+  position: relative; z-index: 0;
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px;
-  margin-top: auto;
-  padding: 0 2px;
+  margin-top: -10px;
+  padding: 16px 10px 9px;
+  border: 1px solid color-mix(in srgb, var(--rar) 34%, transparent);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 9%, #10131F), #0A0D16);
+}
+[data-theme="light"] .cs-card__foot {
+  border-color: color-mix(in srgb, var(--rar) 42%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 10%, #FFFFFF), #F7F5FF);
 }
 .cs-price {
   display: inline-flex; align-items: center; gap: 5px;
@@ -545,13 +445,6 @@ a { color: inherit; text-decoration: none; }
 .cs-buy .cs-ico { width: 15px; height: 15px; }
 
 /* owned state */
-.cs-card.is-owned .cs-card__art img { filter: saturate(.72) contrast(.98) brightness(.92); }
-.cs-card.is-owned .cs-card__art::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: rgba(8, 10, 18, 0.18);
-  pointer-events: none;
-}
 .cs-owned {
   display: inline-flex; align-items: center; gap: 5px;
   height: 34px; padding: 0 11px;
@@ -564,20 +457,6 @@ a { color: inherit; text-decoration: none; }
 }
 .cs-owned .cs-ico { width: 14px; height: 14px; }
 .cs-price.is-muted b { color: var(--cs-muted-2); }
-.cs-card__dup {
-  position: absolute;
-  top: 20px; inset-inline-start: 22px;
-  z-index: 2;
-  height: 21px; padding: 0 8px;
-  display: inline-flex; align-items: center;
-  border-radius: 7px;
-  background: rgba(8, 10, 18, 0.78);
-  border: 1px solid color-mix(in srgb, var(--rar) 60%, transparent);
-  color: var(--rar);
-  font-size: 10px; font-weight: 900;
-  letter-spacing: .04em;
-  backdrop-filter: blur(4px);
-}
 
 .cs-empty[hidden] { display: none; }
 .cs-empty {
@@ -693,12 +572,17 @@ a { color: inherit; text-decoration: none; }
   font-size: 11px; font-weight: 900;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
+.cs-ava__lv:empty { display: none; }
 .cs-profile__name { display: inline-flex; align-items: baseline; gap: 5px; margin-top: 6px; }
 .cs-profile__name i { font-style: normal; font-size: 9px; color: var(--cs-muted-2); }
 .cs-profile__name b { font-size: 14.5px; font-weight: 800; color: var(--cs-ink); }
 .cs-profile__name span { font-size: 11px; font-weight: 900; color: var(--cs-gold-2); letter-spacing: .02em; }
 [data-theme="light"] .cs-profile__name span { color: var(--cs-gold); }
 .cs-profile__xp { margin-top: 5px; font-size: 10px; font-weight: 600; color: var(--cs-muted); font-variant-numeric: tabular-nums; }
+/* signed out, or before the account arrives: these two are empty, and an empty
+   pill under the avatar reads as a broken element, so they stay hidden until
+   renderProfile() puts something in them */
+.cs-profile__xp:empty, .cs-xp:empty { display: none; }
 .cs-profile__xp b { color: var(--cs-ink); font-weight: 800; }
 .cs-profile__xp i { font-style: normal; color: var(--cs-muted-2); }
 
@@ -804,7 +688,7 @@ a { color: inherit; text-decoration: none; }
 /* ══════════ responsive ══════════ */
 @media (max-width: 1240px) {
   :root { --cs-rail: 190px; }
-  .cs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   .cs-search { flex-basis: 240px; }
   .cs-tab { padding: 0 11px; font-size: 12.5px; }
 }
@@ -860,12 +744,10 @@ a { color: inherit; text-decoration: none; }
   .cs-tab .cs-ico { width: 15px; height: 15px; }
   .cs-filters { padding: 9px 14px; gap: 10px; }
   .cs-sort { height: 32px; padding: 0 10px; font-size: 11.5px; }
-  .cs-grid { padding: 14px; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-grid { padding: 14px; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cs-bottom { padding: 0 14px; gap: 10px; min-height: 52px; }
   .cs-bundle__txt b { font-size: 11.5px; }
   .cs-progress__bar { display: none; }
-  .cs-card__name { font-size: 13px; }
-  .cs-card__stats { font-size: 9.5px; gap: 4px; }
 }
 
 @media (max-width: 620px) {
@@ -883,10 +765,7 @@ a { color: inherit; text-decoration: none; }
   .cs-lang span { min-width: 20px; height: 19px; font-size: 10px; }
   .cs-brand { gap: 7px; }
   .cs-brand__txt b { font-size: 14px; letter-spacing: .04em; }
-  .cs-card { padding: 9px; border-radius: 15px; }
-  .cs-card__name { font-size: 12px; margin-bottom: 4px; }
-  .cs-card__stats { font-size: 8.8px; gap: 3px; margin-bottom: 7px; }
-  .cs-card__chip { height: 20px; font-size: 8.5px; padding: 0 8px; margin-bottom: 8px; gap: 4px; }
+  .cs-card__foot { padding: 14px 8px 8px; }
   .cs-card__foot { flex-direction: column; align-items: stretch; gap: 6px; }
   .cs-price { justify-content: center; font-size: 11px; }
   .cs-price b { font-size: 12px; }

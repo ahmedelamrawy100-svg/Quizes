@@ -1099,8 +1099,16 @@ function renderPass() {
   const xp = Number(prog.xp || 0);
   const m = maxTier(tiers);
   const cur = currentTier(xp, tiers);
-  const nextXP = tiers[cur + 1] ? Number(tiers[cur + 1].xpNeeded) : null;
-  const baseXP = tiers[cur] ? Number(tiers[cur].xpNeeded) : 0;
+  /* Below the first tier the ladder has not started yet, so the bar has to
+     count from zero to the first reward. Reading the first tier's own
+     threshold as the base is what showed 0 / 100 at 0 percent to a player who
+     already had 24 points, while the footer on the same page said 24. */
+  const reachedCur = !!(tiers[cur] && xp >= Number(tiers[cur].xpNeeded || 0));
+  const firstXP = tiers[1] ? Number(tiers[1].xpNeeded || 0) : 0;
+  const baseXP = reachedCur ? Number(tiers[cur].xpNeeded || 0) : 0;
+  const nextXP = reachedCur
+    ? (tiers[cur + 1] ? Number(tiers[cur + 1].xpNeeded) : null)
+    : (firstXP > 0 ? firstXP : null);
   const span = nextXP ? Math.max(1, nextXP - baseXP) : 1;
   const inTier = Math.max(0, xp - baseXP);
   const pct = nextXP ? Math.min(100, Math.round((inTier / span) * 100)) : 100;

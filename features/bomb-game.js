@@ -56,6 +56,8 @@ const T = {
         winnerIs: (n) => `${n} هو الناجي الوحيد!`, youWin: (c, x) => `مبروك! كسبت ${c} + ${x} XP!`,
         someoneWon: (n, c, x) => `${n} كسب ${c} + ${x} XP!`, eliminatedTitle: "المسقطين:",
         roundOf: (r) => `الجولة ${r}`, eliminated: "خارج", hostOnly: "المضيف بس",
+        youAreOut: "أنت خارج!", outHint: "القنبلة انفجرت في إيدك — بتتفرج على الباقي",
+        fuseLabel: "الفتيلة", passedIn: (s) => `فاضل ${s} ثانية والفتيلة بتنتهي`,
         soundOn: "", soundOff: "", playing: "بيلعب", bot: "", waitingPlayers: "استنى باقي اللاعبين..."
     },
     en: {
@@ -71,6 +73,8 @@ const T = {
         winnerIs: (n) => `${n} is the sole survivor!`, youWin: (c, x) => `Congrats! You won ${c} + ${x} XP!`,
         someoneWon: (n, c, x) => `${n} won ${c} + ${x} XP!`, eliminatedTitle: "Eliminated:",
         roundOf: (r) => `Round ${r}`, eliminated: "out", hostOnly: "Host only",
+        youAreOut: "You are out!", outHint: "The bomb went off in your hands — you are spectating now",
+        fuseLabel: "Fuse", passedIn: (s) => `${s}s left on the fuse`,
         soundOn: "", soundOff: "", playing: "playing", bot: "", waitingPlayers: "Waiting for others..."
     }
 };
@@ -504,8 +508,10 @@ function renderGame(data) {
     /* the seat art stays; a player who has a real picture gets it on top */
     if (window.PTAvatar) window.PTAvatar.upgradePhotos(arena);
 
-    // القنبلة: كل ما الوقت يعدي بتتوهج أكتر (من غير ما نكشف الانفجار)
+    // القنبلة: كل ما الوقت يعدي بتتوهج أكتر
     updateBombGlow(data);
+    updateFuseTimer(data);
+    renderElimStrip(data);
 
     renderHolderPanel(data);
     renderLog(data);
@@ -526,6 +532,35 @@ function updateBombGlow(data) {
     bombEl.style.animationDuration = (1.1 - intensity * 0.9) + 's';
 }
 
+/* الفتيلة على الشاشة: اللعبة كلها "عدّي القنبلة قبل ما تنفجر"، وكان مفيش أي
+   عدّاد خالص. explodeAt محفوظ في الغرفة، فالعدّاد بيتحسب منه مباشرة — يعني
+   الفتيلة بتخلص سواء صاحب القنبلة جاوب أو ساب السؤال مفتوح. */
+function updateFuseTimer(data) {
+    const el = document.getElementById('fuseTimer');
+    const num = document.getElementById('fuseSeconds');
+    if (!el || !num) return;
+    const at = Number(data && data.explodeAt) || 0;
+    if (!at) { num.textContent = '--'; el.classList.remove('warn', 'danger'); return; }
+    const leftMs = Math.max(0, at - Date.now());
+    const left = Math.ceil(leftMs / 1000);
+    num.textContent = String(left);
+    el.classList.toggle('warn', left <= 10 && left > 5);
+    el.classList.toggle('danger', left <= 5);
+    el.setAttribute('aria-label', t().passedIn(left));
+}
+
+/* المسقطين ظاهرين في نص اللعب، مش في شاشة النهاية بس */
+function renderElimStrip(data) {
+    const strip = document.getElementById('elimStrip');
+    if (!strip) return;
+    const players = (data && data.players) || {};
+    const out = Object.values(players).filter(p => p && p.alive === false);
+    if (!out.length) { strip.hidden = true; strip.innerHTML = ''; return; }
+    strip.hidden = false;
+    strip.innerHTML = `<span style="align-self:center;">${t().eliminatedTitle}</span>` + out.map(p =>
+        `<span class="elim-chip">${esc(p.name || '?')} — ${t().eliminated}</span>`).join('');
+}
+
 /* محدّث الواجهة الحي — بيعالج مشكلة بقاء التجميد أكتر من ثانيتين:
    اللوحة بتترسم بس لما الـ snapshot يوصل، فمن غير المحدّث ده مفيش write
    وقت التجميد يعمل re-render واللوحة تفضل مجمّدة للأبد! */
@@ -534,6 +569,7 @@ function startUIInterval() {
     uiInterval = setInterval(() => {
         if (!roomData || roomData.status !== 'playing') return;
         updateBombGlow(roomData);
+        updateFuseTimer(roomData);
         const players = roomData.players || {};
         // كلاسات التجميد على الكراسي حي
         document.querySelectorAll('#bombArena .seat').forEach(seat => {
@@ -570,6 +606,17 @@ function renderHolderPanel(data) {
     const frozen = Date.now() < (holderP.frozenUntil || 0);
     const q = data.currentQuestion;
 
+    const iAmOut = players[me] && players[me].alive === false;
+    if (iAmOut) {
+        panel.dataset.pstate = 'out';
+        panel.innerHTML = `
+            <div class="spectate-box out-note">
+                <div class="big">${t().youAreOut}</div>
+                <div style="color:#888;font-size:13px;margin-top:6px;">${t().outHint}</div>
+            </div>`;
+        return;
+    }
+
     if (isMyTurn) {
         if (frozen || !q) {
             panel.dataset.pstate = 'mine-frozen';
@@ -587,8 +634,8 @@ function renderHolderPanel(data) {
                 <div class="q-panel">
                     <div class="q-hint"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="10.6" cy="14.2" r="6.6"/><path d="m14.4 7.4 1.9-1.9a1.9 1.9 0 0 1 2.7 0l1.4 1.4a1.9 1.9 0 0 1 0 2.7l-1.9 1.9"/><path d="m21.4 2.6-1.4 1.4"/></svg> ${t().yourTurn}</div>
                     <div class="q-title">${escText(q.q)}</div>
-                    <div class="options-grid">
-                        ${q.options.map((opt, i) => `<div class="option" onclick="window._bombAnswer(${i})">${escText(opt)}</div>`).join('')}
+                    <div class="options-grid" role="group">
+                        ${q.options.map((opt, i) => `<button type="button" class="option" onclick="window._bombAnswer(${i})">${escText(opt)}</button>`).join('')}
                     </div>
                 </div>`;
         }
@@ -687,7 +734,12 @@ function startTickLoop(data) {
 function startBoomLoop() {
     if (boomInterval) return;
     boomInterval = setInterval(async () => {
-        if (!roomCode || !roomData || roomData.status !== 'playing' || me !== roomData.host) return;
+        if (!roomCode || !roomData || roomData.status !== 'playing') return;
+        /* المضيف هو اللي بينفذ الانفجار، لكن لو تاب المضيف اتقفل أو نام
+           الفتيلة كانت بتخلص ومفيش حاجة بتحصل واللعبة بتكمل زي ما هي.
+           فبعد مهلة قصيرة أي عميل يقدر ينفذ نفس الـ transaction الذرية. */
+        const late = Date.now() > (Number(roomData.explodeAt) || 0) + 1200;
+        if (me !== roomData.host && !late) return;
         if (Date.now() < (roomData.explodeAt || 0)) return;
         // الانفجار — transaction واحدة ذرية: إقصاء + جولة جديدة أو إنهاء
         const roomRef = ref(db, `bomb_rooms/${roomCode}`);

@@ -150,6 +150,9 @@
 </script>
 
 <script src="questions.js"></script>
+<!-- the reward numbers, then the one payout that reads them -->
+<script src="assets/data/quiz-rewards.js"></script>
+<script src="quiz-payout.js"></script>
 
 <script>
   if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
@@ -237,7 +240,7 @@
   const sndTick = { play: () => cue('tick') };
   const sndTickUrgent = { play: () => cue('tick-urgent') };
 
-  let currentQuestions = []; let current = 0, score = 0, answered = false, timerInterval = null, timeLeft = 20;
+  let currentQuestions = []; let current = 0, score = 0, correctAnswers = 0, answered = false, timerInterval = null, timeLeft = 20;
   let isPaused = false;
   let isChallengeMode = false; let isSpeedrun = false;
   let myRoomCode = null; let myRole = null;
@@ -320,7 +323,7 @@
     highestScore = 0; 
     
     document.getElementById('selectionScreen').style.display = 'none'; document.getElementById('playScreen').style.display = 'block'; document.getElementById('backBtn').style.display = 'none';
-    current = 0; score = 0; loadQuestion();
+    current = 0; score = 0; correctAnswers = 0; loadQuestion();
   }
 
   function startSpeedrun() { startGame('solo', true); }
@@ -406,7 +409,7 @@
     if (!opts && currentLang === 'ar') opts = q.options_en;
     const allOpts = document.querySelectorAll('.option'); allOpts.forEach(o => o.classList.add('disabled'));
     allOpts.forEach(o => { if(o.innerText === opts[q.answer]) o.classList.add('correct'); });
-    if (isCorrect) { score += isSpeedrun ? 2 : 1; sndCorrect.play(); } 
+    if (isCorrect) { correctAnswers++; score += isSpeedrun ? 2 : 1; sndCorrect.play(); } 
     else { el.classList.add('wrong'); sndWrong.play(); document.getElementById('playScreen').classList.add('shake-animation'); setTimeout(() => document.getElementById('playScreen').classList.remove('shake-animation'), 400); }
     document.getElementById('score').innerText = currentLang === 'en' ? `Question ${current + 1} of ${currentQuestions.length} | Score: ${score}` : `سؤال ${current + 1} من ${currentQuestions.length} | النقاط: ${score}`;
     document.getElementById('next').style.display = 'inline-block';
@@ -417,7 +420,7 @@
   async function showFinal() {
     clearInterval(timerInterval); document.getElementById('progress').style.width = '100%';
     
-    if (score > (currentQuestions.length / 2)) { confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } }); }
+    if (correctAnswers > (currentQuestions.length / 2)) { confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } }); }
 
     if (isChallengeMode && myRoomCode) {
       let updateData = {}; if (myRole === 'player1') updateData.player1_score = score; else updateData.player2_score = score;
@@ -443,9 +446,16 @@
         setTimeout(() => { window.location.href = 'index.html'; }, 3000);
     } else {
       let realHighScore = highestScore;
+      /* the payout: the one calculation every quiz uses (quiz-payout.js) */
+      /* if quiz-payout.js somehow did not load, the result screen still draws
+         and simply pays nothing rather than throwing */
+      const payout = window.PTQuizPayout ? window.PTQuizPayout.compute({ speedrun: isSpeedrun }) : { coins: 0, gems: 0 };
+      const correctCount = Math.max(0, Math.min(correctAnswers, currentQuestions.length));
+      const signedIn = !!currentUser && currentUser !== 'Unknown';
 
-      if (window.db && currentUser !== 'Unknown') {
-          await window.set(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey + '/' + Date.now()), { score: score, total: currentQuestions.length, time: new Date().toISOString() });
+      if (window.db && signedIn) {
+          /* the stored pair is right answers / questions, never the doubled speedrun score */
+          await window.set(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey + '/' + Date.now()), { score: correctCount, total: currentQuestions.length, time: new Date().toISOString() });
           try {
               const snap = await window.get(window.ref(window.db, 'scores/' + currentUser + '/' + currentSaveKey));
               if (snap.exists()) {
@@ -462,14 +472,19 @@
               let xp = snap.exists() ? snap.val() : 0;
               window.set(window.ref(window.db, 'users_data/' + currentUser + '/xp'), xp + score);
           });
+
+          /* coins and gems, to the same two nodes the shop, the card shop and
+             the profile read */
+          if (window.PTQuizPayout) window.PTQuizPayout.grant(currentUser, payout);
       }
 
       if (realHighScore > highestScore) { localStorage.setItem(currentSaveKey, realHighScore); }
       
       document.getElementById('question').innerHTML = `<div style="text-align:center; padding:20px;">
         <h2 style="color:${themeColor}; font-size:36px;">${currentLang === 'en' ? 'Quiz Over!' : 'انتهى الكويز!'}</h2>
-        <p style="color:var(--text-color); font-size:22px;">${currentLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${score} / ${currentQuestions.length}</p>
+        <p style="color:var(--text-color); font-size:22px;">${currentLang === 'en' ? 'Your Score' : 'نتيجتك'}: ${correctCount} / ${currentQuestions.length}</p>
         <p style="color:#ffcc00; font-size:18px; margin-top:10px; font-weight:bold;">${currentLang === 'en' ? 'High Score' : 'أعلى نتيجة'}: ${realHighScore}</p>
+        ${signedIn ? `<p class="pt-quiz-reward" style="display:inline-flex; flex-wrap:wrap; justify-content:center; gap:14px; margin:14px 0 0; font-size:17px; font-weight:900; color:#ffd700;"><span>+${payout.coins} ${currentLang === 'en' ? 'coins' : 'عملة'}</span><span>+${payout.gems} ${currentLang === 'en' ? 'gems' : 'جوهرة'}</span></p>` : ''}
         
         ${window.ptChallengeFriend ? `<p style="color:#ffcc00; font-size:17px; margin:14px 0 0; font-weight:bold;">${currentLang === 'en' ? 'Now send it to ' + window.ptChallengeFriend + ':' : 'دلوقتي ابعتها لـ ' + window.ptChallengeFriend + ':'}</p>` : ''}
         <div class="share-container">
@@ -493,7 +508,7 @@
 
   window.shareResult = function(platform) {
     const quizName = quizDisplayTitle;
-    const text = currentLang === 'en' ? `I scored ${score}/${currentQuestions.length} on the ${quizName} quiz on Boss Rush! Can you beat my score? ` : `حصلت على ${score}/${currentQuestions.length} في كويز ${quizName} على Boss Rush! تقدر تكسر رقمي؟ `;
+    const text = currentLang === 'en' ? `I scored ${correctAnswers}/${currentQuestions.length} on the ${quizName} quiz on Boss Rush! Can you beat my score? ` : `حصلت على ${correctAnswers}/${currentQuestions.length} في كويز ${quizName} على Boss Rush! تقدر تكسر رقمي؟ `;
     const url = window.location.href;
     const encodedText = encodeURIComponent(text);
     const encodedUrl = encodeURIComponent(url);

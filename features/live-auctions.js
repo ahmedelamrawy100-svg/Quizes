@@ -9,6 +9,8 @@
 
 import { db, ref, get, set, remove, push, onValue, currentUser, isLoggedIn, showToast, escapeHtml, openModal } from '../firebase-shared.js';
 import { runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+/* الحسم مكان واحد (features/auction-settle.js) — الصفحتين بيستخدموه */
+import { settleAuction, settleDueAuctions } from './auction-settle.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // 1. الترجمة (i18n)
@@ -22,6 +24,8 @@ const T = {
         currentPrice: "السعر الحالي", startPrice: "سعر البداية", topBidder: "أعلى مزايد",
         seller: "البائع", noBids: "لا مزايدات بعد", bidBtn: "زايد دلوقتي",
         myAuction: "مزادك", placeBid: "زايد", bidAmount: "مبلغ المزايدة",
+        escrowTitle: "بطاقاتك المحجوزة في المزاد", escrowHint: "البطاقة دي متشالة من مخزونك لحد ما المزاد يخلص، وبعدها تتباع أو ترجع لك.",
+        escrowPrice: "السعر الحالي",
         confirm: "تأكيد", cancel: "إلغاء", listBtn: "اعرض في المزاد",
         listTitle: "اعرض بطاقة في المزاد", startPriceLabel: "سعر البداية (عملة)",
         durationLabel: "مدة المزاد", d5: "5 دقائق (تجربة سريعة)", d30: "30 دقيقة", d120: "ساعتين",
@@ -44,6 +48,8 @@ const T = {
         currentPrice: "Current Price", startPrice: "Start Price", topBidder: "Top Bidder",
         seller: "Seller", noBids: "No bids yet", bidBtn: "Bid Now",
         myAuction: "Your Auction", placeBid: "Bid", bidAmount: "Bid Amount",
+        escrowTitle: "Your cards held in auctions", escrowHint: "These are out of your inventory until the auction ends, then they sell or come back.",
+        escrowPrice: "Current price",
         confirm: "Confirm", cancel: "Cancel", listBtn: "List in Auction",
         listTitle: "List a Card", startPriceLabel: "Start Price (coins)",
         durationLabel: "Auction Duration", d5: "5 min (quick test)", d30: "30 min", d120: "2 hours",
@@ -114,6 +120,8 @@ function startListeners() {
     onValue(ref(db, 'auctions'), (snap) => {
         auctionsState = snap.val() || {};
         render();
+        /* أي مزاد وقته خلص بيتحسم هنا، مش بس اللي عدادُه مرسوم على التاب المفتوح */
+        settleDueAuctions(settleAndToast).catch(() => {});
     });
 
     onValue(ref(db, `users_data/${currentUser}/cards`), (snap) => {
@@ -143,7 +151,7 @@ function startCountdown() {
                 el.textContent = ' ' + t().ended;
                 el.classList.add('expired');
                 // حسم المزاد تلقائياً (أول شخص يشوفه يحسمه — الـ Transaction بيمنع التكرار)
-                if (auction && auction.status === 'active') settleAuction(id, auction);
+                if (auction && auction.status === 'active') settleAndToast(id);
             } else {
                 const mins = Math.floor(remaining / 60000);
                 const secs = Math.floor((remaining % 60000) / 1000);
@@ -226,6 +234,31 @@ function remainingClass(a) {
     return (a.endsAt - Date.now()) < 60000 ? 'urgent' : '';
 }
 
+/* البطاقة اللي صاحبها عارضها في مزاد متشالة من المخزون (escrow)، فمن غير السطر
+   ده صاحبها بيشوف العدد ناقص ومش عارف ليه ولا إمتى ترجع */
+function escrowBanner() {
+    const mine = Object.entries(auctionsState || {})
+        .filter(([, a]) => a && a.status === 'active' && a.seller === currentUser)
+        .sort(([, a], [, b]) => Number(a.endsAt) - Number(b.endsAt));
+    if (!mine.length) return '';
+    const rows = mine.map(([id, a]) => {
+        const card = cardById(a.cardId);
+        const title = card ? cardName(card) : a.cardId;
+        return `<div class="escrow-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid rgba(255,255,255,0.08); font-size:13px;">
+            <span class="escrow-name" style="font-weight:800;">${escapeHtml(title)}</span>
+            <span class="escrow-price" style="color:#ffd700;">${Number(a.currentPrice) || Number(a.startPrice) || 0}</span>
+            <span class="countdown" data-ends="${a.endsAt}" data-id="${id}">${t().timeLeft}...</span>
+        </div>`;
+    }).join('');
+    return `<div class="auction-card escrow-card" style="grid-column:1/-1;">
+        <div class="auction-info" style="width:100%;">
+            <div class="card-title"> ${t().escrowTitle}</div>
+            <div style="font-size:12px; color:#aaa; line-height:1.7;">${t().escrowHint}</div>
+            ${rows}
+        </div>
+    </div>`;
+}
+
 function renderMyCards() {
     const container = document.getElementById('myCardsContainer');
     if (!container) return;
@@ -245,9 +278,13 @@ function renderMyCards() {
         return;
     }
 
-    container.innerHTML = buyBox + entries.map(([cardId, qty]) => {
-        const card = cardById(cardId);
-        if (!card) return '';
+    container.innerHTML = buyBox + escrowBanner() + entries.map(([cardId, qty]) => {
+        /* a card with no data still gets a row: a card you own can never be
+           silently missing from the list you can auction from */
+        const card = cardById(cardId) || {
+            id: cardId, name_ar: cardId, name_en: cardId,
+            image: 'assets/ui/quiz-card-fallback.jpg', rarity: 'common'
+        };
         return `
         <div class="auction-card">
             ${cardMedia(card, `<span class="ptc-qty">x${qty}</span>`)}
@@ -394,8 +431,10 @@ window._placeBid = async (auctionId) => {
         return;
     }
 
-    // ═══ الخطوة 4: إرجاع المبلغ تلقائياً لأعلى مزايد سابق ═══
-    if (oldState && oldState.topBidder && oldState.topBidder !== currentUser) {
+    // ═══ الخطوة 4: إرجاع المبلغ لأعلى مزايد سابق ═══
+    /* حتى لو كان هو نفسه: رفع المزايد على مزاد هو متصدره بيخصم المبلغ الجديد
+       كامل، فلازم القديم يرجع، وإلا نفس اللاعب بيدفع مرتين على نفس المزاد */
+    if (oldState && oldState.topBidder) {
         await runTransaction(ref(db, `users_data/${oldState.topBidder}/coins`), (curr) => (Number(curr) || 0) + (Number(oldState.currentPrice) || 0));
     }
 
@@ -440,33 +479,18 @@ window._buyRandomCard = async () => {
 // ═══════════════════════════════════════════════════════════════════
 // 12. الحسم التلقائي عند انتهاء الوقت
 // ═══════════════════════════════════════════════════════════════════
-async function settleAuction(auctionId, snapshot) {
-    // ═══ الخطوة 1: حجز الحسم (أول واحد يوصل بيكسب حق الحسم — Transaction بتفضل الباقي) ═══
-    const claimRes = await runTransaction(ref(db, `auctions/${auctionId}`), (a) => {
-        if (!a || a.status !== 'active' || Date.now() < a.endsAt) return; // abort — محسوم قبل كده أو لسه الوقت
-        return { ...a, status: a.topBidder ? 'settled' : 'returned', settledAt: Date.now() };
-    });
-    if (!claimRes.committed) return;
-
-    const a = claimRes.snapshot.val();
+async function settleAndToast(auctionId) {
+    const a = await settleAuction(auctionId).catch(() => null);
+    if (!a) return null;
     const card = cardById(a.cardId);
     const title = card ? cardName(card) : a.cardId;
-
     if (a.topBidder) {
-        // ═══ البطاقة تتنقل للفائز + الفلوس للبائع ═══
-        await runTransaction(ref(db, `users_data/${a.topBidder}/cards/${a.cardId}`), (curr) => (Number(curr) || 0) + 1);
-        await runTransaction(ref(db, `users_data/${a.seller}/coins`), (curr) => (Number(curr) || 0) + (Number(a.currentPrice) || 0));
-
         if (a.topBidder === currentUser) showToast(` ${t().youWon} (${title})`, 'success');
         if (a.seller === currentUser) showToast(` ${t().soldMsg} ${a.currentPrice} ${t().toYourBalance} (${title})`, 'success');
-    } else {
-        // ═══ مفيش مزايدات → البطاقة ترجع للبائع ═══
-        await runTransaction(ref(db, `users_data/${a.seller}/cards/${a.cardId}`), (curr) => (Number(curr) || 0) + 1);
-        if (a.seller === currentUser) showToast('' + t().returnedMsg + ` (${title})`, 'info');
+    } else if (a.seller === currentUser) {
+        showToast('' + t().returnedMsg + ` (${title})`, 'info');
     }
-
-    // ═══ الخطوة 2: نسيب المزاد المحسوم 4 ثواني (عشان باقي العملاء يشوفوا النتيجة) وبعدين نمسحه ═══
-    setTimeout(() => remove(ref(db, `auctions/${auctionId}`)).catch(() => {}), 4000);
+    return a;
 }
 
 // ═══════════════════════════════════════════════════════════════════

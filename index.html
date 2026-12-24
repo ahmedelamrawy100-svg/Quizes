@@ -10,6 +10,9 @@
 <script src="assets/ui/pt-founder.js"></script>
 <script src="hard-cache.js"></script>
 <script src="role-multi.js"></script>
+<!-- the reward numbers and the payout that reads them: the card's chip reads its number from here -->
+<script src="assets/data/quiz-rewards.js"></script>
+<script src="quiz-payout.js"></script>
 <script src="assets/ui/pt-guest.js"></script>
 <meta charset="UTF-8">
 <script src="assets/ui/pt-mode.js"></script>
@@ -454,6 +457,69 @@
     color: var(--subtitle-color); font-size: 14px; line-height: 1.7; text-align: center;
   }
   #authGuestNote.is-on { display: block; }
+
+  /* ---- sign-in / sign-up card ------------------------------------------
+     The card used to be bare text laid on the page: the seasonal atmosphere
+     layer (position:fixed, z-index 0) painted over it, so the crimson heading
+     went muddy and the fireworks ran through the fields. It is now a solid
+     panel above that layer, and every control on it has a visible edge. */
+  #authScreen {
+    position: relative;
+    z-index: 5;
+    max-width: 460px;
+    width: 100%;
+    min-height: 0;
+    margin: 36px auto 48px;
+    padding: 28px 24px 24px;
+    border-radius: 20px;
+    background: #0d1020;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  body.pt-auth-view #authScreen { margin: 36px auto 48px !important; }
+  #authTitle { color: #ffffff !important; font-size: 30px !important; line-height: 1.3; text-align: center; text-shadow: 0 2px 16px rgba(225, 29, 72, 0.6); }
+  #authDesc { color: #c7cbdd !important; text-align: center; }
+  #authScreen .auth-input,
+  #authScreen .gender-box {
+    background: #171b2d;
+    border: 2px solid rgba(255, 255, 255, 0.26);
+    color: #ffffff;
+  }
+  #authScreen .auth-input::placeholder { color: rgba(255, 255, 255, 0.52); }
+  #authScreen .auth-input:focus { border-color: #ff5a76; box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.22); }
+  #authScreen .gender-box { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #authScreen .gender-box.active { border-color: #ff5a76; background: rgba(225, 29, 72, 0.16); color: #ff97a8; }
+  #authScreen .auth-switch { color: #b9bed4; }
+  #authScreen .auth-guest-hint { color: #9aa0b8; }
+  /* the field that is empty says so under the field, not in a toast */
+  .auth-error {
+    display: none; margin: -4px 0 10px; padding: 9px 12px; border-radius: 10px;
+    background: #2a1220; border: 1px solid #ff5a76;
+    color: #ffdbe2; font-size: 13px; font-weight: 700; text-align: center;
+  }
+  .auth-error.is-on { display: block; }
+  .auth-input.is-bad { border-color: #ff5a76; background: #241322; }
+  @media (max-width: 560px) {
+    #authScreen { padding: 22px 16px 20px; border-radius: 16px; }
+    #authTitle { font-size: 26px !important; }
+  }
+  /* pt-season mounts the season's art inside the sign-in screen, so the card and
+     its fields sat on top of a snow scene. The card keeps its own flat panel and
+     the season art stays on the page around it. */
+  #authScreen .pts-hero-art { display: none !important; }
+  /* toasts sit below the fixed theme/language pair and above the season layer */
+  #toast-container { top: 78px; z-index: 2147483000; max-width: min(92vw, 360px); }
+
+  /* ---- world boss card --------------------------------------------------
+     In English the heading and the reward line were clipped to stubs: the title
+     kept nowrap with a shrinking box, and the reward pill could not wrap. Both
+     are allowed to take the room they need now. */
+  #worldBossWidget .boss-top { flex-wrap: wrap; row-gap: 4px; }
+  #worldBossWidget .boss-title { flex: 1 1 220px; min-width: 0; white-space: normal; }
+  #worldBossWidget .boss-title-text { white-space: normal; overflow: visible; text-overflow: clip; }
+  #worldBossWidget .boss-reward { white-space: normal; overflow-wrap: anywhere; text-align: start; }
 </style>
 <link rel="stylesheet" href="assets/ui/pt-season.css">
 <script src="assets/ui/pt-season.js" defer></script>
@@ -603,7 +669,7 @@
     <button onclick="toggleTheme()" id="authThemeBtn" class="icon-btn" aria-label="Theme"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-sun"/></svg></button>
   </div>
   
-  <h1 style="color:var(--accent); margin-bottom:20px; font-size: 32px; text-shadow: 0 0 15px rgba(255,0,0,0.4);" id="authTitle"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> <span data-ar="أهلاً بيك" data-en="Welcome">أهلاً بيك</span></h1>
+  <h1 style="color:var(--accent); margin-bottom:20px; font-size: 32px; text-shadow: 0 0 15px rgba(255,0,0,0.4);" id="authTitle"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-film"/></svg> <span id="authTitleText" data-ar="أهلاً بيك" data-en="Welcome">أهلاً بيك</span></h1>
   <p style="margin-bottom: 20px; color: var(--subtitle-color); font-size: 16px;" id="authDesc" data-ar="سجل دخولك عشان نبدأ التحدي!" data-en="Log in to start the challenge!">سجل دخولك عشان نبدأ التحدي!</p>
   
   <div id="genderSection" class="gender-selector" style="display: none;">
@@ -611,8 +677,10 @@
     <div class="gender-box" onclick="selectGender('female')" id="genderFemale"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-user-female"/></svg> <span data-ar="بنت" data-en="Girl">بنت</span></div>
   </div>
 
-  <input type="text" id="usernameInput" class="auth-input" placeholder="اسم المستخدم" data-ar="اسم المستخدم" data-en="Username">
-  <input type="password" id="passwordInput" class="auth-input" placeholder="كلمة المرور" data-ar="كلمة المرور" data-en="Password">
+  <input type="text" id="usernameInput" class="auth-input" placeholder="اسم المستخدم" data-ar="اسم المستخدم" data-en="Username" autocomplete="username" aria-describedby="usernameError">
+  <p class="auth-error" id="usernameError" role="alert"></p>
+  <input type="password" id="passwordInput" class="auth-input" placeholder="كلمة المرور" data-ar="كلمة المرور" data-en="Password" autocomplete="current-password" aria-describedby="passwordError">
+  <p class="auth-error" id="passwordError" role="alert"></p>
   
   <button id="loginBtn" class="auth-btn" onclick="loginUser()" data-ar="تسجيل الدخول" data-en="Login">تسجيل الدخول</button>
   <button id="signupBtn" class="auth-btn" onclick="signupUser()" style="display:none;" data-ar="إنشاء حساب" data-en="Sign Up">إنشاء حساب</button>
@@ -844,6 +912,17 @@
     <a href="Akhy Fok El Shagara Quiz.html" class="quiz-card" data-quiz-key="akhyfok" data-category="egyptian comedy-eg"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Akhy Fok El Shagara.jpeg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">أخي فوق الشجرة</h2><span class="quiz-card-meta"></span></a>
     <a href="Restart Quiz.html" class="quiz-card" data-quiz-key="restart" data-category="egyptian comedy-eg"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Restart.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">ريستارت</h2><span class="quiz-card-meta"></span></a>
     <a href="Tag Quiz.html" class="quiz-card" data-quiz-key="tag" data-category="egyptian action-eg"><span class="quiz-card-media" aria-hidden="true"><svg class="quiz-card-glyph"><use href="#pt-clapper"></use></svg><img class="quiz-card-poster" src="pic/Tag.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><h2 class="card-title">تاج</h2><span class="quiz-card-meta"></span></a>
+  </div>
+
+  <!-- Christmas World: the home-page systems mount here while their flags are on.
+       Inside the content column, not beside it: the slots dissolve
+       (display:contents) and their cards become items of this column, so a card
+       can never be auto-placed into the nav column and painted under the menu. -->
+  <div id="xmHomeSlots" class="xm-home-slots">
+    <section class="xm-slot" data-xm-mount="christmas-objects"></section>
+    <section class="xm-slot" data-xm-mount="christmas-radio"></section>
+    <section class="xm-slot" data-xm-mount="christmas-events"></section>
+    <section class="xm-slot" data-xm-mount="christmas-archive"></section>
   </div>
 </div>
 
@@ -1125,6 +1204,36 @@
      banner, the offers marquee. They read the same for every visitor, so a guest
      sees them too - a real poll and a real contest, never a placeholder. Nothing
      in here belongs to a player's own record. */
+  /* ---- the announcement bar ---------------------------------------------
+     One admin string in site_settings/announcement. Written in both languages as
+     "العربي | English" (a line break works too) the bar shows the reader's own
+     language; a single string is shown exactly as it was written. */
+  let ptAnnouncementRaw = '';
+  function ptAnnouncementParts(raw) {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s) return { ar: '', en: '' };
+      const halves = s.split(/\s*[|\n]+\s*/).filter(Boolean);
+      if (halves.length === 2) {
+          const isAr = h => /[\u0600-\u06FF]/.test(h);
+          const ar = isAr(halves[0]) ? halves[0] : halves[1];
+          const en = (ar === halves[0]) ? halves[1] : halves[0];
+          return { ar, en };
+      }
+      return { ar: s, en: s };
+  }
+  function ptAnnouncementFor(raw) {
+      const p = ptAnnouncementParts(raw);
+      return (currentLang === 'en' ? (p.en || p.ar) : (p.ar || p.en));
+  }
+  window.ptPaintAnnouncement = function () {
+      const bar = document.getElementById('announcement-bar');
+      if (!bar || !ptAnnouncementRaw || bar.style.display === 'none') return;
+      const msg = bar.querySelector('.announcement-text');
+      if (msg) msg.textContent = ptAnnouncementFor(ptAnnouncementRaw);
+      bar.setAttribute('dir', currentLang === 'en' ? 'ltr' : 'rtl');
+      const closeBtn = bar.querySelector('.announcement-dismiss');
+      if (closeBtn) closeBtn.setAttribute('aria-label', currentLang === 'en' ? 'Dismiss the announcement' : 'إغلاق الإعلان');
+  };
   let publicSiteWidgetsLoaded = false;
   /* the guest entry calls this the first time a visitor steps into the site */
   window.ptShowPublicWidgets = function () { loadPublicSiteWidgets(); };
@@ -1142,18 +1251,19 @@
           const bar = document.getElementById('announcement-bar');
           if (!bar) return;
           const text = (snap.exists() && snap.val()) ? String(snap.val()).trim() : '';
-          if (!text) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+          if (!text) { bar.style.display = 'none'; bar.innerHTML = ''; ptAnnouncementRaw = ''; return; }
           let dismissed = null;
           try { dismissed = localStorage.getItem('ptAnnouncementDismissed'); } catch (e) {}
           if (dismissed === text) { bar.style.display = 'none'; return; }
+          ptAnnouncementRaw = text;
           bar.innerHTML = '';
           const msg = document.createElement('p');
           msg.className = 'announcement-text';
-          msg.textContent = text;
+          msg.textContent = ptAnnouncementFor(text);
           const closeBtn = document.createElement('button');
           closeBtn.type = 'button';
           closeBtn.className = 'announcement-dismiss';
-          closeBtn.setAttribute('aria-label', 'إغلاق الإعلان');
+          closeBtn.setAttribute('aria-label', currentLang === 'en' ? 'Dismiss the announcement' : 'إغلاق الإعلان');
           closeBtn.innerHTML = '&times;';
           closeBtn.addEventListener('click', function() {
               try { localStorage.setItem('ptAnnouncementDismissed', text); } catch (e) {}
@@ -1161,6 +1271,7 @@
           });
           bar.append(msg, closeBtn);
           bar.style.display = 'flex';
+          bar.setAttribute('dir', currentLang === 'en' ? 'ltr' : 'rtl');
       });
 
       window.onValue(window.ref(window.db, 'verified_users/' + username), snap => {
@@ -1430,7 +1541,21 @@
           window.NFPromoCodes.renderPromoSection(promoContainer);
           // تظبيط ستايل الانبوت والزرار عشان يليق بالنافذة
           const promoInput = promoContainer.querySelector('.promo-input');
-          const promoBtn = promoContainer.querySelector('.promo-btn');
+          let promoBtn = promoContainer.querySelector('.promo-btn');
+          /* promo-codes.js writes the icon inside the data-ar/data-en attributes,
+             and the icon's own double quotes end the attribute: the label leaks
+             into the page as literal text and the icon is drawn as a red slab.
+             The button is rebuilt here with the icon as a child and the label in
+             a span, which is the shape applyLanguage() expects. */
+          if (promoBtn) {
+              const fresh = document.createElement('button');
+              fresh.type = 'button';
+              fresh.className = 'promo-btn';
+              fresh.setAttribute('onclick', 'window._redeemPromo()');
+              fresh.innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M3.5 8.5h17v3.2h-17z"/><path d="M5 11.7h14v8.8H5z"/><path d="M12 8.5v12"/><path d="M12 8.5C10 8.5 7.3 8 7.3 6a2.4 2.4 0 0 1 4.7-.5A2.4 2.4 0 0 1 16.7 6c0 2-2.7 2.5-4.7 2.5z"/></svg> <span data-ar="استخدم" data-en="Use">' + (currentLang === 'en' ? 'Use' : 'استخدم') + '</span>';
+              promoBtn.replaceWith(fresh);
+              promoBtn = fresh;
+          }
           if (promoInput) {
               promoInput.style.background = 'rgba(0,0,0,0.4)';
               promoInput.style.color = 'var(--text-color)';
@@ -1510,8 +1635,11 @@
   document.querySelectorAll('.quiz-card').forEach(card => {
     const reward = document.createElement('span');
     reward.className = 'quiz-card-reward';
-    reward.innerHTML = ICO('coin') + ' +250';
-    reward.setAttribute('aria-label', '250 coin reward');
+    /* the number comes from the payout itself (quiz-payout.js), so a card can
+       never advertise a reward the quiz does not pay */
+    const cardCoins = (window.PTQuizPayout && window.PTQuizPayout.maxCoins) || 0;
+    reward.innerHTML = ICO('coin') + ' +' + cardCoins;
+    reward.setAttribute('aria-label', cardCoins + ' coin reward');
 
     const play = document.createElement('span');
     play.className = 'quiz-card-play';
@@ -1581,11 +1709,17 @@
         ? (isSignupMode ? 'Already have an account? Login' : "Don't have an account? Sign up")
         : (isSignupMode ? 'عندك حساب بالفعل؟ سجّل دخول' : 'ليس لديك حساب؟ سجل الآن');
     ptSyncGuestEntry();
+    ptAuthHeading();
+    try { if (window.ptPaintAnnouncement) window.ptPaintAnnouncement(); } catch (e) {}
+    try { if (window.ptBossPaint) window.ptBossPaint(); } catch (e) {}
     try { if (window.PTFirst20) ptFirstRepaint(); } catch (e) {}
   }
   applyLanguage();
 
-  window.showToast = function(msg, type = 'success') {
+  window.showToast = function(msg, type = 'success', legacyType) {
+      /* older call sites pass (msg, '', 'error'); the real type is the third one */
+      if (legacyType) type = legacyType;
+      if (type === 'gold') type = 'success';
       const toast = document.createElement('div'); toast.className = 'toast';
       if(type === 'error') toast.style.borderRightColor = '#ff0000';
       toast.innerHTML = `<span>${type === 'success' ? ICO('check') : ICO('x')}</span> <span>${msg}</span>`;
@@ -1691,46 +1825,124 @@
       isSignupMode = !isSignupMode;
       document.getElementById('loginBtn').style.display = isSignupMode ? 'none' : 'block';
       document.getElementById('signupBtn').style.display = isSignupMode ? 'block' : 'none';
-      document.getElementById('genderSection').style.display = isSignupMode ? 'flex' : 'none'; 
-      if (isSignupMode) selectGender('male'); 
+      document.getElementById('genderSection').style.display = isSignupMode ? 'flex' : 'none';
+      if (isSignupMode) selectGender('male');
+      /* a fresh card: the attempt typed for the other mode does not carry over,
+         so one tap on Sign Up can never submit someone else's half-typed login */
+      document.getElementById('usernameInput').value = '';
+      document.getElementById('passwordInput').value = '';
+      ptClearAuthErrors();
       applyLanguage();
+      try { document.getElementById('usernameInput').focus(); } catch (e) {}
+  }
+
+  /* ---- the sign-in card's own strings -----------------------------------
+     One table for both languages, so a validation message can never come back
+     in the other language than the card it is printed on. */
+  function ptAuthText(key) {
+      const K = {
+          needUser: { ar: 'اكتب اسم المستخدم الأول', en: 'Enter your username first' },
+          needPass: { ar: 'اكتب كلمة المرور', en: 'Enter your password' },
+          needBoth: { ar: 'اكتب الاسم وكلمة المرور', en: 'Enter your username and password' },
+          badLogin: { ar: 'الاسم أو كلمة المرور غلط', en: 'Wrong username or password' },
+          reserved: { ar: 'الاسم ده محجوز بالفعل', en: 'That username is already taken' },
+          badChars: { ar: 'الاسم مش مسموح فيه النقطة أو الهاش أو الدولار أو الأقواس المربعة أو السلاش', en: 'A username cannot contain . # $ [ ] or /' },
+          adminOnly: { ar: 'الحساب ده مخصص للوحة التحكم فقط', en: 'That account is for the control panel only' },
+          made: { ar: 'تم إنشاء الحساب! سجل دخولك', en: 'Account created! You can log in now' },
+          welcome: { ar: 'أهلاً بيك تاني!', en: 'Welcome back!' },
+          failed: { ar: 'حصلت مشكلة، جرب تاني', en: 'Something went wrong, try again' }
+      };
+      const k = K[key];
+      return k ? k[ptLang()] : '';
+  }
+
+  /* the heading and the line under it follow the card's mode, not only the page language */
+  function ptAuthHeading() {
+      const T = (ptLang() === 'en')
+          ? { login: 'Welcome', signup: 'Create your account', dlogin: 'Log in to start the challenge!', dsignup: 'A username and a password, then every quiz is yours.' }
+          : { login: 'أهلاً بيك', signup: 'اعمل حسابك', dlogin: 'سجل دخولك عشان نبدأ التحدي!', dsignup: 'اسم وكلمة مرور وخلاص، وتقدر تلعب كل الكويزات.' };
+      const t = document.getElementById('authTitleText');
+      const d = document.getElementById('authDesc');
+      if (t) { const v = isSignupMode ? T.signup : T.login; t.textContent = v; t.setAttribute('data-ar', v); t.setAttribute('data-en', v); }
+      if (d) { const v = isSignupMode ? T.dsignup : T.dlogin; d.textContent = v; d.setAttribute('data-ar', v); d.setAttribute('data-en', v); }
+  }
+
+  function ptFieldError(id, msg) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = msg || '';
+      el.classList.toggle('is-on', !!msg);
+  }
+  function ptMarkField(id, bad) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('is-bad', !!bad);
+  }
+  function ptClearAuthErrors() {
+      ptFieldError('usernameError', '');
+      ptFieldError('passwordError', '');
+      ptMarkField('usernameInput', false);
+      ptMarkField('passwordInput', false);
   }
 
   window.loginUser = async function() {
-      let u = document.getElementById('usernameInput').value.trim().toLowerCase(); 
+      let u = document.getElementById('usernameInput').value.trim().toLowerCase();
       const p = document.getElementById('passwordInput').value.trim();
-      if(!u || !p) return window.showToast('اكتب الاسم والباسورد', '', 'error');
-          if (u === 'owner' || u === 'banned') {
-          return window.showToast('الحساب ده مخصص للوحة التحكم فقط', '', 'error');
+      ptClearAuthErrors();
+      if (!u && !p) {
+          ptFieldError('passwordError', ptAuthText('needBoth'));
+          ptMarkField('usernameInput', true); ptMarkField('passwordInput', true);
+          return document.getElementById('usernameInput').focus();
       }
-      
-      try { 
-          await window.signInWithEmailAndPassword(window.auth, u + "@quizhub.com", p); 
-          window.showToast('Welcome back!'); 
-      } 
-      catch(e) { 
-          window.showToast('خطأ: كلمة المرور أو الاسم غلط', '', 'error');
+      if (!u) { ptFieldError('usernameError', ptAuthText('needUser')); ptMarkField('usernameInput', true); return document.getElementById('usernameInput').focus(); }
+      if (!p) { ptFieldError('passwordError', ptAuthText('needPass')); ptMarkField('passwordInput', true); return document.getElementById('passwordInput').focus(); }
+      if (u === 'owner' || u === 'banned') {
+          ptFieldError('usernameError', ptAuthText('adminOnly'));
+          ptMarkField('usernameInput', true);
+          return;
+      }
+
+      try {
+          await window.signInWithEmailAndPassword(window.auth, u + "@quizhub.com", p);
+          window.showToast(ptAuthText('welcome'));
+      }
+      catch(e) {
+          ptFieldError('passwordError', ptAuthText('badLogin'));
+          ptMarkField('usernameInput', true); ptMarkField('passwordInput', true);
       }
   }
 
   window.signupUser = async function() {
-      let u = document.getElementById('usernameInput').value.trim().toLowerCase(); 
+      let u = document.getElementById('usernameInput').value.trim().toLowerCase();
       const p = document.getElementById('passwordInput').value.trim();
-      
-      if(!u || !p) return window.showToast('اكتب الاسم والباسورد', '', 'error');
-      // Firebase treats . # $ [ ] / as path separators, so a name with any of them creates the
-      // Auth account and then throws on the usernames/<name> write, leaving an orphaned user
-      // with no profile. Reject the name before anything is created.
-      if (/[.#$\[\]\/]/.test(u)) return window.showToast('الاسم مش مسموح فيه النقطة أو الهاش أو الدولار أو الأقواس المربعة أو السلاش', '', 'error');
-      
+      ptClearAuthErrors();
+      if (!u && !p) {
+          ptFieldError('passwordError', ptAuthText('needBoth'));
+          ptMarkField('usernameInput', true); ptMarkField('passwordInput', true);
+          return document.getElementById('usernameInput').focus();
+      }
+      if (!u) { ptFieldError('usernameError', ptAuthText('needUser')); ptMarkField('usernameInput', true); return document.getElementById('usernameInput').focus(); }
+      if (!p) { ptFieldError('passwordError', ptAuthText('needPass')); ptMarkField('passwordInput', true); return document.getElementById('passwordInput').focus(); }
+      /* Firebase treats . # $ [ ] / as path separators, so a name with any of them creates the
+         Auth account and then throws on the usernames/<name> write, leaving an orphaned user
+         with no profile. Reject the name before anything is created. */
+      if (/[.#$\[\]\/]/.test(u)) {
+          ptFieldError('usernameError', ptAuthText('badChars'));
+          ptMarkField('usernameInput', true);
+          return;
+      }
+
       try {
           const userSnap = await window.get(window.ref(window.db, 'usernames/' + u));
-          if (userSnap.exists()) return window.showToast('الاسم ده محجوز بالفعل!', '', 'error');
-          
+          if (userSnap.exists()) {
+              ptFieldError('usernameError', ptAuthText('reserved'));
+              ptMarkField('usernameInput', true);
+              return;
+          }
+
           await window.createUserWithEmailAndPassword(window.auth, u + "@quizhub.com", p);
           await window.set(window.ref(window.db, 'usernames/' + u), true);
           await window.set(window.ref(window.db, 'roles/users/' + u), 'Player');
-          
+
           /* where this account came from, if the link carried it. A hint only:
              the reward and every gate in the site ignore it. */
           const src = window.PTSource && window.PTSource.get ? window.PTSource.get() : '';
@@ -1740,9 +1952,9 @@
              but it is the fallback when a browser does not expose that. */
           const bornAt = { gender: selectedGender, joinedAt: Date.now() };
           await window.update(window.ref(window.db, 'users_data/' + u), src ? Object.assign(bornAt, { src: src }) : bornAt);
-          
-          window.showToast('تم إنشاء الحساب بنجاح!');
-      } catch(e) { window.showToast('Error: ' + e.message, '', 'error'); }
+
+          window.showToast(ptAuthText('made'));
+      } catch(e) { ptFieldError('usernameError', ptAuthText('failed')); }
   }
 
   window.logoutUser = async function() {
@@ -1825,13 +2037,6 @@
 <script type="module" src="theme-engine.js"></script>
 <script type="module" src="geo-detect.js"></script>
 <script src="assets/ui/pt-notif.js" defer></script>
-  <!-- Christmas World: the home-page systems mount here while their flags are on -->
-  <div id="xmHomeSlots" class="xm-home-slots">
-    <section class="xm-slot" data-xm-mount="christmas-objects"></section>
-    <section class="xm-slot" data-xm-mount="christmas-radio"></section>
-    <section class="xm-slot" data-xm-mount="christmas-events"></section>
-    <section class="xm-slot" data-xm-mount="christmas-archive"></section>
-  </div>
   <script src="pwa-manager.js" defer></script>
 <script type="module">
     import { listenToWorldBoss } from './world_boss.js';
@@ -1903,12 +2108,20 @@
   window.addEventListener('resize', syncPh);
 
   var bt = document.getElementById('bossTimeLeft');
+  /* world_boss.js writes the countdown itself: days, then the unit with no space
+     ("21ي 21:46:17"). The old pattern needed a space there, so it never matched
+     and the raw string went to the screen, where bidi tore it apart. Parse the
+     forms the card can actually hold and render one clean countdown. */
   function fmtBoss(t) {
-    var txt = (t || '').trim(), days = 0, h = 0, mi = '00', se = '00', m;
+    var txt = (t || '').replace(/[\u200e\u200f]/g, '').trim(), days = 0, h = 0, mi = '00', se = '00', m;
     if ((m = /^(\d{1,4}):(\d{2}):(\d{2})$/.exec(txt))) {
       h = parseInt(m[1], 10); mi = m[2]; se = m[3];
-    } else if ((m = /^(\d+)\s+\S+\s+(\d{1,2}):(\d{2}):(\d{2})$/.exec(txt))) {
+    } else if ((m = /^(\d+)\s*[^\d\s]{0,8}\s+(\d{1,2}):(\d{2}):(\d{2})$/.exec(txt))) {
+      /* 21 يوم 21:46:17 / 21ي 21:46:17 / 21d 21:46:17 */
       days = parseInt(m[1], 10); h = parseInt(m[2], 10); mi = m[3]; se = m[4];
+    } else if ((m = /^(\d{1,2}):(\d{2}):(\d{2})\s*(\d+)\s*[^\d\s]{0,8}$/.exec(txt))) {
+      /* the clock written before the day count */
+      h = parseInt(m[1], 10); mi = m[2]; se = m[3]; days = parseInt(m[4], 10);
     } else { return null; }
     var hours = days * 24 + h;
     var en = document.documentElement.dir === 'ltr';
@@ -1922,6 +2135,29 @@
     }).observe(bt, { childList: true, characterData: true, subtree: true });
     var f0 = fmtBoss(bt.textContent);
     if (f0) bt.textContent = f0;
+  }
+
+  /* ---- the boss name ----------------------------------------------------
+     The database stores the boss name in Arabic only (boss.json), so an English
+     page showed Arabic inside an English card. The site's own bosses are named
+     here; a name that is not in the table is shown exactly as stored. */
+  var PT_BOSS_EN = { '\u0641\u0627\u0644\u0627\u0643 (\u0627\u0644\u0631\u0627\u0647\u0628\u0629)': 'Falak (The Nun)' };
+  var bossNameEl = document.getElementById('bossName');
+  var bossRawAr = '', bossWritten = '';
+  function ptBossPaint() {
+    if (!bossNameEl || !bossRawAr) return;
+    var en = (document.documentElement.lang || '').toLowerCase() === 'en' || document.documentElement.dir === 'ltr';
+    var out = en ? (PT_BOSS_EN[bossRawAr] || bossRawAr) : bossRawAr;
+    if (bossNameEl.textContent !== out) { bossWritten = out; bossNameEl.textContent = out; }
+  }
+  window.ptBossPaint = ptBossPaint;
+  if (bossNameEl && window.MutationObserver) {
+    new MutationObserver(function () {
+      var now = bossNameEl.textContent.trim();
+      if (now && now !== bossWritten) { bossRawAr = now; ptBossPaint(); }
+    }).observe(bossNameEl, { childList: true, characterData: true, subtree: true });
+    var n0 = bossNameEl.textContent.trim();
+    if (n0 && n0 !== '\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...') { bossRawAr = n0; ptBossPaint(); }
   }
 })();
 </script>

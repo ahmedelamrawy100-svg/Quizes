@@ -2156,3 +2156,127 @@ const allQuizzesData = {
         ]
     },
 };
+
+/* ================= أسئلة مكمّلة =================
+   كل جزء عادي 15 سؤال والشامل 20 (قاعدة أحمد). الأسئلة دي بتتضاف في آخر
+   كل مجموعة، والأسئلة القديمة زي ما هي. */
+(function () {
+    const extra = {
+        "annabelle": {
+            "part1": [
+            { q_ar: "في الجزء الأول، مين اللي بيهجم على ميا جوه البيت؟", q_en: "In part 1, who attacks Mia inside the house?", options_ar: ["أعضاء طائفة", "حرامي", "جار", "راجل من الشارع"], options_en: ["Members of a cult", "A burglar", "A neighbour", "A man from the street"], answer: 0 },
+            ],
+            "comprehensive": [
+            { q_ar: "في الجزء الأول، إيفلين صاحبة البيت عملت إيه في النهاية؟", q_en: "In part 1, what does Evelyn, the owner of the house, do at the end?", options_ar: ["ضحت بنفسها وخدت الروح معاها", "هربت من البيت", "باعت الدمية", "اتصلت بالكنيسة"], options_en: ["She sacrifices herself and takes the spirit with her", "She runs away", "She sells the doll", "She calls the church"], answer: 0 },
+            ],
+        },
+        "conjuring": {
+            "part1": [
+            { q_ar: "عيلة بيرون عندها كام بنت؟", q_en: "How many daughters do the Perrons have?", options_ar: ["خمسة", "تلاتة", "أربعة", "ستة"], options_en: ["Five", "Three", "Four", "Six"], answer: 0 },
+            ],
+            "part2": [
+            { q_ar: "في الجزء الثاني، إد وارن بيرسم إيه بشكل متكرر؟", q_en: "In part 2, what does Ed Warren keep drawing?", options_ar: ["فالاك", "البيت", "جانت", "صليب"], options_en: ["Valak", "The house", "Janet", "A cross"], answer: 0 },
+            ],
+            "part3": [
+            { q_ar: "في الجزء الثالث، إد وارن كان بيعاني من مشكلة في إيه؟", q_en: "In part 3, what is Ed Warren suffering from?", options_ar: ["قلبه", "نظره", "رجله", "ذاكرته"], options_en: ["His heart", "His eyesight", "His leg", "His memory"], answer: 0 },
+            ],
+            "comprehensive": [
+            { q_ar: "إيه اسم الكلبة بتاعة عيلة بيرون في الجزء الأول؟", q_en: "What is the Perron family's dog called in part 1?", options_ar: ["سادي", "بيلا", "ليدي", "ديزي"], options_en: ["Sadie", "Bella", "Lady", "Daisy"], answer: 0 },
+            ],
+        },
+        "FNAF": {
+            "comprehensive": [
+            { q_ar: "في الفيلم التاني، إيه اسم مهرجان الرعب اللي اتعمل بسبب جرائم المطعم؟", q_en: "In the second film, what is the horror festival inspired by the restaurant murders called?", options_ar: ["فازفيست", "فريديز فيست", "نايت فيست", "بازار"], options_en: ["Fazfest", "Freddy Fest", "Night Fest", "Bazaar"], answer: 0 },
+            { q_ar: "في الفيلم التاني، مين اللي بيوقف صندوق الموسيقى اللي بيصحّي الـ Marionette؟", q_en: "In the second film, who switches off the music box that wakes the Marionette?", options_ar: ["ليزا", "أبي", "مايك", "فانيسا"], options_en: ["Lisa", "Abby", "Mike", "Vanessa"], answer: 0 },
+            { q_ar: "في الفيلم التاني، إيه اسم اللعبة اللي بتتكلم مع أبي؟", q_en: "In the second film, what is the talking toy that messages Abby called?", options_ar: ["فاز توكر", "فريدي بلاي", "توي تشيكا", "بوني"], options_en: ["FazTalker", "Freddy Play", "Toy Chica", "Bonnie"], answer: 0 },
+            { q_ar: "في بداية الفيلم التاني (1982)، مين اللي بيحاول ينقذ الطفل من ويليام؟", q_en: "At the start of the second film (1982), who tries to save the boy from William?", options_ar: ["شارلوت إميلي", "فانيسا", "مايك", "ليزا"], options_en: ["Charlotte Emily", "Vanessa", "Mike", "Lisa"], answer: 0 },
+            ],
+        },
+        "fall": {
+            "comprehensive": [
+            { q_ar: "في فيلم Fall، البرج اللي بيطلعوه ارتفاعه كام قدم تقريباً؟", q_en: "In Fall, roughly how tall is the tower they climb?", options_ar: ["2000 قدم", "500 قدم", "1000 قدم", "3000 قدم"], options_en: ["2,000 feet", "500 feet", "1,000 feet", "3,000 feet"], answer: 0 },
+            ],
+        },
+        "rambo": {
+            "comprehensive": [
+            { q_ar: "في أول فيلم، مين اللي بييجي عشان يقنع رامبو يسلّم نفسه؟", q_en: "In the first film, who comes to talk Rambo into surrendering?", options_ar: ["الكولونيل تراوتمان", "الشريف تيسل", "الصحفية", "أخوه"], options_en: ["Colonel Trautman", "Sheriff Teasle", "The journalist", "His brother"], answer: 0 },
+            { q_ar: "في الجزء التاني، رامبو بيرجع فيتنام عشان يدوّر على إيه؟", q_en: "In part 2, what does Rambo go back to Vietnam to look for?", options_ar: ["أسرى أمريكان", "كنز", "سلاح", "جثة أخوه"], options_en: ["American POWs", "A treasure", "Weapons", "His brother's body"], answer: 0 },
+            { q_ar: "في الجزء التالت، رامبو بيروح أفغانستان عشان ينقذ مين؟", q_en: "In part 3, who does Rambo go to Afghanistan to rescue?", options_ar: ["تراوتمان", "تيسل", "الصحفية", "القبائل"], options_en: ["Trautman", "Teasle", "The journalist", "The tribes"], answer: 0 },
+            { q_ar: "في الجزء الرابع، الأحداث بتحصل في أي دولة؟", q_en: "In part 4, which country are the events set in?", options_ar: ["بورما", "فيتنام", "تايلاند", "أفغانستان"], options_en: ["Burma", "Vietnam", "Thailand", "Afghanistan"], answer: 0 },
+            { q_ar: "في الجزء الخامس، رامبو بيروح المكسيك عشان ينقذ مين؟", q_en: "In part 5, who does Rambo go to Mexico to save?", options_ar: ["جابرييلا", "ماريا", "كارمن", "آنا"], options_en: ["Gabriela", "Maria", "Carmen", "Ana"], answer: 0 },
+            ],
+        },
+        "scream": {
+            "part3": [
+            { q_ar: "في الجزء الثالث، مين المحقق اللي بيساعد سيدني؟", q_en: "In part 3, which detective helps Sidney?", options_ar: ["مارك كينكيد", "ديوي", "رومان", "ميلتون"], options_en: ["Mark Kincaid", "Dewey", "Roman", "Milton"], answer: 0 },
+            ],
+        },
+        "spiderman": {
+            "part2": [
+            { q_ar: "في Spider-Man 2، مين اللي بيقول لبيتر \"Go get 'em, tiger\"؟", q_en: "In Spider-Man 2, who tells Peter \"Go get 'em, tiger\"?", options_ar: ["العمة ماي", "ماري جين", "هاري", "بن"], options_en: ["Aunt May", "Mary Jane", "Harry", "Ben"], answer: 0 },
+            ],
+        },
+        "SquidGame": {
+            "part2": [
+            { q_ar: "في الموسم التاني، مين اللي بيدخل اللعبة كرقم 001؟", q_en: "In season 2, who enters the game as player 001?", options_ar: ["إنهو (الفرونت مان)", "جي هون", "جونج بيه", "سانج وو"], options_en: ["In-ho (the Front Man)", "Gi-hun", "Jung-bae", "Sang-woo"], answer: 0 },
+            ],
+        },
+        "venom": {
+            "part3": [
+            { q_ar: "في الجزء الثالث، إيه اسم العملية الحكومية اللي بتدرس السيمبيوتس؟", q_en: "In part 3, what is the government operation studying symbiotes called?", options_ar: ["إمبريوم", "إس.إتش.آي.إل.د", "أوسكورب", "ستارك"], options_en: ["Imperium", "S.H.I.E.L.D.", "Oscorp", "Stark"], answer: 0 },
+            ],
+        },
+        "TrainToBusan": {
+            "part1": [
+            { q_ar: "في الجزء الأول، البطل بيشتغل إيه؟", q_en: "In part 1, what does the hero do for a living?", options_ar: ["مدير صندوق استثمار", "طبيب", "مدرس", "شرطي"], options_en: ["A fund manager", "A doctor", "A teacher", "A policeman"], answer: 0 },
+            ],
+            "comprehensive": [
+            { q_ar: "في الجزء الأول، إيه اسم بنت البطل؟", q_en: "In part 1, what is the hero's daughter called?", options_ar: ["سو آن", "سو هي", "مين جو", "يو نا"], options_en: ["Soo-an", "Soo-hee", "Min-joo", "Yu-na"], answer: 0 },
+            { q_ar: "في الجزء التاني (Peninsula)، البطل الجديد اسمه إيه؟", q_en: "In part 2 (Peninsula), what is the new lead called?", options_ar: ["جونج سوك", "سوك وو", "سانج وا", "جونج بيه"], options_en: ["Jung-seok", "Seok-woo", "Sang-hwa", "Jung-bae"], answer: 0 },
+            { q_ar: "في الجزء التاني، الوحدة العسكرية اللي بتحكم المنطقة اسمها إيه؟", q_en: "In part 2, what is the militia unit that runs the zone called?", options_ar: ["الوحدة 631", "الوحدة 101", "الوحدة 51", "الوحدة 7"], options_en: ["Unit 631", "Unit 101", "Unit 51", "Unit 7"], answer: 0 },
+            ],
+        },
+        "TheNun": {
+            "part2": [
+            { q_ar: "في الجزء الثاني، مين الراهبة الشابة اللي بتسافر مع إيرين؟", q_en: "In part 2, which young nun travels with Irene?", options_ar: ["الأخت ديبرا", "الأخت أوفيليا", "الأخت ماري", "الأخت فيكتوريا"], options_en: ["Sister Debra", "Sister Ophilia", "Sister Marie", "Sister Victoria"], answer: 0 },
+            { q_ar: "في الجزء الثاني، مين اللي بيشتغل في المدرسة وبيبقى صاحب صوفي؟", q_en: "In part 2, who works at the school and befriends Sophie?", options_ar: ["موريس (فرينش)", "الأب بيرك", "الكاردينال", "جاك"], options_en: ["Maurice (Frenchie)", "Father Burke", "The Cardinal", "Jacques"], answer: 0 },
+            ],
+            "comprehensive": [
+            { q_ar: "في الجزء التاني، الأحداث بتحصل في بلدة فرنسية اسمها إيه؟", q_en: "In part 2, which French town are the events set in?", options_ar: ["تاراسكون", "باريس", "ليون", "نيس"], options_en: ["Tarascon", "Paris", "Lyon", "Nice"], answer: 0 },
+            { q_ar: "في الجزء التاني، إيرين مش بتحترق لما فالاك بتولّع فيها لأنها من نسل مين؟", q_en: "In part 2, Irene does not burn when Valak sets her alight because she descends from whom?", options_ar: ["القديسة لوسي", "المسيح", "الرسل", "فالاك"], options_en: ["Saint Lucy", "Christ", "The apostles", "Valak"], answer: 0 },
+            { q_ar: "في الجزء التاني، الماعز المرسوم على الزجاج المعشق بيرشدهم لإيه؟", q_en: "In part 2, what does the goat in the stained glass point them to?", options_ar: ["مكان عينين القديسة لوسي", "باب المدرسة", "بئر قديم", "سرداب الكنيسة"], options_en: ["Where Saint Lucy's eyes are buried", "The school door", "An old well", "The church crypt"], answer: 0 },
+            { q_ar: "في الجزء التاني، صوفي مين؟", q_en: "In part 2, who is Sophie?", options_ar: ["طالبة في المدرسة", "راهبة", "مدرسة في المدرسة", "بنت الكاردينال"], options_en: ["A student at the school", "A nun", "A teacher at the school", "The Cardinal's daughter"], answer: 0 },
+            { q_ar: "في الجزء التاني، إيه اللي بيحصل للأب نواريه في أول الفيلم (1956)؟", q_en: "In part 2, what happens to Father Noiret at the start of the film (1956)?", options_ar: ["بيتحرق وهو معلق في الهوا", "بيختفي", "بيتدفن حي", "بيتسمم"], options_en: ["He is burned while raised in the air", "He vanishes", "He is buried alive", "He is poisoned"], answer: 0 },
+            { q_ar: "في الجزء التاني، إيرين بتعرف حكاية القديسة لوسي من مين؟", q_en: "In part 2, who tells Irene the story of Saint Lucy?", options_ar: ["أمين مكتبة في قصر البابوات", "الكاردينال", "الأخت ديبرا", "موريس"], options_en: ["A librarian at the Palace of the Popes", "The Cardinal", "Sister Debra", "Maurice"], answer: 0 },
+            { q_ar: "في الجزء الأول، إيه اسم الدير اللي بتحصل فيه الأحداث؟", q_en: "In part 1, what is the monastery where the events happen called?", options_ar: ["سانت كارثا", "سان ميشيل", "سانت لوسي", "سان بيير"], options_en: ["Saint Cartha's", "Saint Michel", "Saint Lucy", "Saint Pierre"], answer: 0 },
+            ],
+        },
+        "blueelephant": {
+            "comprehensive": [
+            { q_ar: "في الجزء التاني، يحيى ساب الطب واشتغل إيه؟", q_en: "In part 2, what does Yehia do after leaving medicine?", options_ar: ["عقارات", "تجارة", "تدريس", "صحافة"], options_en: ["Real estate", "Trade", "Teaching", "Journalism"], answer: 0 },
+            { q_ar: "في الجزء التاني، مين اللي بتدخل قسم النساء وبتطلب تقابل يحيى؟", q_en: "In part 2, who is admitted to the women's ward and asks to see Yehia?", options_ar: ["فريدة", "لبنى", "سلمى", "نور"], options_en: ["Farida", "Lobna", "Salma", "Nour"], answer: 0 },
+            { q_ar: "في الجزء التاني، فريدة بتقول إن عيلة يحيى هتموت في خلال كام ليلة؟", q_en: "In part 2, how many nights does Farida say Yehia's family has left?", options_ar: ["تلات ليالٍ", "خمس ليالٍ", "سبع ليالٍ", "عشر ليالٍ"], options_en: ["Three nights", "Five nights", "Seven nights", "Ten nights"], answer: 0 },
+            { q_ar: "في الجزء التاني، أول تنبؤ لفريدة بيتحقق إزاي؟", q_en: "In part 2, how does Farida's first prediction come true?", options_ar: ["الكلب بيموت", "البيت بيتحرق", "البنت بتمرض", "لبنى بتسافر"], options_en: ["The dog dies", "The house burns", "The daughter falls ill", "Lobna travels"], answer: 0 },
+            { q_ar: "في الجزء التاني، يحيى بيرجع ياخد إيه عشان يتحكم في اللي بيحصل؟", q_en: "In part 2, what does Yehia take again to control what is happening?", options_ar: ["حبوب الفيل الأزرق", "منومات", "مسكنات", "فيتامينات"], options_en: ["The blue elephant pills", "Sleeping pills", "Painkillers", "Vitamins"], answer: 0 },
+            { q_ar: "في الجزء الأول، يحيى بيشتغل إيه؟", q_en: "In part 1, what is Yehia's job?", options_ar: ["طبيب نفسي", "محامي", "مهندس", "ضابط شرطة"], options_en: ["A psychiatrist", "A lawyer", "An engineer", "A police officer"], answer: 0 },
+            { q_ar: "في الجزء الأول، إيه اسم المستشفى اللي بيشتغل فيه يحيى؟", q_en: "In part 1, what is the hospital Yehia works in called?", options_ar: ["العقاد", "القصر العيني", "النور", "السلام"], options_en: ["El-Akkad", "Kasr El Aini", "El-Nour", "El-Salam"], answer: 0 },
+            { q_ar: "في الجزء التاني، يحيى بيصطدم بعربية نقل عليها صورة إيه؟", q_en: "In part 2, what picture is on the truck Yehia crashes into?", options_ar: ["فيل أزرق", "فيل أحمر", "أسد", "تمساح"], options_en: ["A blue elephant", "A red elephant", "A lion", "A crocodile"], answer: 0 },
+            ],
+        },
+    };
+    Object.keys(extra).forEach(function (quizKey) {
+        const quiz = allQuizzesData[quizKey];
+        if (!quiz) return;
+        Object.keys(extra[quizKey]).forEach(function (partKey) {
+            if (!Array.isArray(quiz[partKey])) return;
+            extra[quizKey][partKey].forEach(function (item) { quiz[partKey].push(item); });
+        });
+    });
+})();
+
+/* سؤال مكمّل لكويز Wednesday: الجزء التاني = الموسم التاني */
+(function () {
+    const quiz = allQuizzesData['Wednesday'];
+    if (!quiz || !Array.isArray(quiz.part2)) return;
+    quiz.part2.push({ q_ar: "في الموسم التاني، مين اللي بيطلع هو الـ stalker بتاع الأربعاء؟", q_en: "In season 2, who turns out to be Wednesday's stalker?", options_ar: ["أجنيس ديميل", "إنيد", "تايلر", "بيانكا"], options_en: ["Agnes DeMille", "Enid", "Tyler", "Bianca"], answer: 0 });
+})();

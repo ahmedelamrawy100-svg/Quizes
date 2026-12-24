@@ -48,7 +48,7 @@
     bottom: 0;
     display: grid;
     place-items: center;
-    width: 40%;
+    width: 33%;
     overflow: hidden;
     pointer-events: none;
     color: #FF3D5E;
@@ -164,7 +164,8 @@
     padding: 7px 11px;
     border: 1px solid var(--pt-line);
     border-radius: 11px;
-    background: rgba(255, 255, 255, 0.03);
+    /* opaque enough to stay readable where the boss art sits behind it */
+    background: rgba(10, 7, 12, 0.72);
     color: var(--pt-muted);
     font-size: 12.5px;
     font-weight: 800;
@@ -172,7 +173,19 @@
 
   .boss-row-label { display: inline-flex; align-items: center; gap: 6px; }
   .boss-ico { width: 14px; height: 14px; color: #FF8098; }
-  .boss-time { color: var(--pt-gold); font-size: 12.5px; direction: ltr; }
+  .boss-time {
+    color: var(--pt-gold);
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  /* bidi cannot reorder a box: the number and its unit are separate elements,
+     so "21 يوم 22:01:13" keeps its order in Arabic and in English */
+  .boss-cd-n { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+  .boss-cd-u { font-size: 11.5px; color: var(--pt-muted); }
   .boss-reward { display: inline-flex; align-items: center; gap: 5px; color: var(--pt-gold); }
   .boss-contrib { color: #FF8098; }
   .boss-contrib b { color: #FF3D5E; }
@@ -270,7 +283,7 @@
 
   <section class="boss-solo" aria-label="World boss">
     <div id="worldBossWidget">
-      <div class="boss-art" aria-hidden="true"><img class="boss-dragon" src="assets/ui/dragon-mascot.png" alt="" width="612" height="620" decoding="async"></div>
+      <div class="boss-art" aria-hidden="true"><img class="boss-portrait" src="assets/ui/falak-boss-cathedral.webp" alt="" width="612" height="620" decoding="async"></div>
       <div class="boss-body">
         <div class="boss-top">
           <h2 class="boss-title"><span class="boss-title-mark" aria-hidden="true"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-monster"/></svg></span><span class="boss-title-text"><span data-ar="تحدي الزعيم العالمي:" data-en="World Boss Challenge:">تحدي الزعيم العالمي:</span> <span id="bossName">جاري التحميل...</span></span></h2>
@@ -350,19 +363,31 @@
   }
 
   let timerId = null;
+  /* The countdown is drawn as separate boxes - a number, its unit, the clock -
+     so the bidi algorithm has nothing to reorder. A single text run of
+     "21 يوم 22:01:13" is what read as "21 21:59:02 يوم" on the page. */
+  function countdownHtml(msLeft) {
+    const en = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0
+      || document.documentElement.dir === 'ltr';
+    const total = Math.max(0, Math.floor(msLeft / 1000));
+    const d = Math.floor(total / 86400);
+    const h = Math.floor((total % 86400) / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    const unit = (n, u) => '<span class="boss-cd-n">' + n + '</span><span class="boss-cd-u">' + u + '</span>';
+    if (d > 0) {
+      return unit(d, en ? 'd' : 'يوم') + unit(h, en ? 'h' : 'ساعة') +
+        '<span class="boss-cd-n">' + pad(m) + ':' + pad(s) + '</span>';
+    }
+    return '<span class="boss-cd-n">' + pad(h) + ':' + pad(m) + ':' + pad(s) + '</span>';
+  }
   function startTimer(endTime) {
     if (timerId) { clearInterval(timerId); timerId = null; }
     if (!timeEl) return;
     if (!endTime) { timeEl.textContent = '—'; return; }
-    const pad = (n) => String(n).padStart(2, '0');
     const tick = () => {
-      const left = Math.max(0, endTime - Date.now());
-      const total = Math.floor(left / 1000);
-      const d = Math.floor(total / 86400);
-      const h = Math.floor((total % 86400) / 3600);
-      const m = Math.floor((total % 3600) / 60);
-      const s = total % 60;
-      timeEl.textContent = (d > 0 ? d + ' يوم ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+      timeEl.innerHTML = countdownHtml(Math.max(0, endTime - Date.now()));
     };
     tick();
     timerId = setInterval(tick, 1000);
@@ -403,13 +428,10 @@
     }
   }
 
-  // Wait for the stored session so the boss node is read with the player's auth.
-  await new Promise((resolve) => {
-    let done = false;
-    const finish = () => { if (!done) { done = true; resolve(); } };
-    try { onAuthStateChanged(auth, () => finish()); } catch (e) {}
-    setTimeout(finish, 4000);
-  });
+  /* The boss node is world-readable, so the card is filled from the first
+     snapshot and never waits for a session. Waiting on auth is what left the
+     page on "جاري التحميل" with dashes for 10-15 seconds; the session only
+     decides whether the join button is offered. */
 
   onValue(ref(db, 'world_boss/current'), (snap) => {
     const boss = snap.val();

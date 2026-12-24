@@ -18,6 +18,22 @@
    ctx gives you: el (your own empty element), state (active, phase, now,
    systems, preview), config (the whole merged config), now, preview and
    lang() which returns 'ar' or 'en'. Nothing else on the page is yours.
+
+   ---- the bar, and why it reserves its own room --------------------------
+   This strip is the one thing the season puts over every page, so it is the
+   one thing that must never hide a page. Three rules, all of them here and
+   nowhere else:
+
+     1. it is docked to the bottom edge of the viewport and the document gets
+        the room back as padding on <body>, measured from the bar itself, so
+        the last row of any page - a logout button, an XP row, the next
+        button in a quiz - ends above the bar instead of under it;
+     2. it sits under everything that owns the bottom of the screen: the
+        phone tab bar (1200), the side menu (2000) and every dialog (99999+)
+        paint over it, so a modal is never covered by a banner;
+     3. it follows the page language, including a language switch made after
+        it was drawn, and it publishes --xm-bar-h / --xm-bar-bottom so other
+        fixed furniture can stand above it instead of under it.
    ========================================================================== */
 (function () {
   'use strict';
@@ -26,14 +42,21 @@
   if (!X) { return; }
 
   var DISMISS_KEY = 'pt_xm_dismissed_v1';
+  var WEEK = 7 * 86400000;
   var ticker = null;
+  var watcher = null;
+  var bodyWatch = null;
+  var onResize = null;
+  var basePad = null;      /* the page's own body padding, before we touch it */
 
   function dismissed() {
     try { return JSON.parse(localStorage.getItem(DISMISS_KEY) || '{}'); } catch (e) { return {}; }
   }
   function dismiss(id, end) {
     var d = dismissed();
-    d[id] = end;
+    /* an event without a readable end is dismissed for a week rather than for
+       NaN, which JSON turns into null and which would bring it straight back */
+    d[id] = isFinite(end) ? end : Date.now() + WEEK;
     try { localStorage.setItem(DISMISS_KEY, JSON.stringify(d)); } catch (e) {}
   }
 
@@ -80,27 +103,107 @@
     return lang === 'en' ? en : ar;
   }
 
+  /* ---------- the room the bar takes ----------
+     Measured, never guessed: the bar's own height, plus whatever fixed
+     furniture already owns the bottom edge (the phone tab bar), plus a small
+     gap. The document gets the same amount back as padding so no page has to
+     know this bar exists. */
+  function tabBarHeight() {
+    var tab = document.querySelector('.mobile-tabbar');
+    if (!tab) { return 0; }
+    var cs;
+    try { cs = getComputedStyle(tab); } catch (e) { return 0; }
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position !== 'fixed') { return 0; }
+    var r = tab.getBoundingClientRect();
+    if (!r.height || r.bottom < window.innerHeight - 4) { return 0; }
+    return Math.round(r.height);
+  }
+
+  function reserve(box) {
+    var root = document.documentElement;
+    if (!document.body) { return; }
+    var h = box ? Math.round(box.getBoundingClientRect().height) : 0;
+    var bottom = tabBarHeight();
+    root.style.setProperty('--xm-bar-h', h + 'px');
+    root.style.setProperty('--xm-bar-bottom', bottom + 'px');
+    if (!h) { release(); return; }
+    root.setAttribute('data-xm-bar', 'on');
+    if (basePad === null) {
+      basePad = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+    }
+    /* the bar is fixed, so it never pushes anything by itself: the document
+       ends above it because the document is told how tall it is */
+    document.body.style.paddingBottom = (basePad + h + bottom + 8) + 'px';
+  }
+
+  function release() {
+    var root = document.documentElement;
+    root.removeAttribute('data-xm-bar');
+    root.style.removeProperty('--xm-bar-h');
+    root.style.removeProperty('--xm-bar-bottom');
+    if (document.body && basePad !== null) {
+      document.body.style.paddingBottom = basePad ? basePad + 'px' : '';
+    }
+  }
+
   var mod = {
-    mount: function (ctx) { this.draw(ctx); },
-    update: function (ctx) { this.draw(ctx); },
+    mount: function (ctx) {
+      this.ctx = ctx;
+      this.draw(ctx);
+      if (!onResize) {
+        onResize = function () { if (mod.ctx) { mod.draw(mod.ctx); } };
+        window.addEventListener('resize', onResize);
+        window.addEventListener('orientationchange', onResize);
+      }
+      /* the page language can change after this was drawn (the site's own
+         toggle only rewrites <html lang/dir> and the data-ar/data-en nodes),
+         so the bar watches that attribute and redraws itself in the new
+         language instead of staying in the one it was built in */
+      /* the phone tab bar can appear after this mounts (the sign-in card hides
+         it, entering the site shows it again), so the height the bar stands on
+         is measured again whenever the body's own classes change */
+      if (!bodyWatch && window.MutationObserver) {
+        bodyWatch = new MutationObserver(function () {
+          if (mod.ctx) { mod.draw(mod.ctx); }
+        });
+        bodyWatch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      }
+      if (!watcher && window.MutationObserver) {
+        watcher = new MutationObserver(function () {
+          if (mod.ctx) { mod.draw(mod.ctx); }
+        });
+        watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
+      }
+    },
+    update: function (ctx) { this.ctx = ctx; this.draw(ctx); },
     unmount: function () {
       if (ticker) { clearInterval(ticker); ticker = null; }
+      if (watcher) { watcher.disconnect(); watcher = null; }
+      if (bodyWatch) { bodyWatch.disconnect(); bodyWatch = null; }
+      if (onResize) {
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('orientationchange', onResize);
+        onResize = null;
+      }
+      release();
+      this.ctx = null;
     },
 
     draw: function (ctx) {
       if (ticker) { clearInterval(ticker); ticker = null; }
+      this.ctx = ctx;
       ctx.el.innerHTML = '';
 
       var now = ctx.state ? ctx.state.now : Date.now();
       var found = pick(ctx.config, now);
       var ev = found.live || found.next;
-      if (!ev) { return; }
+      if (!ev) { release(); return; }
 
       /* a dismissed event stays dismissed until it ends */
       var id = ev.id || label(ev, 'en');
       var end = ms(ev.end);
       var d = dismissed();
-      if (d[id] && now < d[id]) { return; }
+      if (d[id] && now < d[id]) { release(); return; }
 
       var isLive = !!found.live;
       var lang = ctx.lang();
@@ -133,7 +236,8 @@
       close.innerHTML = '&times;';
       close.addEventListener('click', function () {
         dismiss(id, end);
-        box.parentNode && box.parentNode.removeChild(box);
+        if (box.parentNode) { box.parentNode.removeChild(box); }
+        release();
       });
 
       box.appendChild(dot);
@@ -164,6 +268,7 @@
         when.textContent = line;
       }
       paintWhen();
+      reserve(box);
 
       /* one cheap timer, once a minute, and never in a frozen preview */
       if (!ctx.preview) {

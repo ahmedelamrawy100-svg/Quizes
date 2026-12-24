@@ -1247,7 +1247,7 @@ const T = {
   notOwned:       { ar: 'مش عندك', en: 'Not owned' },
   buy:            { ar: 'اشتري من المتجر', en: 'Buy it in the shop' },
   price:          { ar: 'السعر', en: 'Price' },
-  noTitles:       { ar: 'لسه مفيش ألقاب. الألقاب بتتفتح من الإنجازات وأكواد البرومو.', en: 'No titles yet. Titles come from achievements and promo codes.' },
+  noTitles:       { ar: 'لسه مفيش ألقاب. الألقاب بتتفتح بأكواد البرومو أو من فريق الموقع.', en: 'No titles yet. Titles come from promo codes or from the site team.' },
   noTitlesShort:  { ar: 'لسه مفيش ألقاب', en: 'No titles yet' },
   noThemes:       { ar: 'لسه مفيش ثيمات. اشتري واحد من المتجر.', en: 'No themes yet. Buy one in the shop.' },
   toastChar:      { ar: 'تم تجهيز الشخصية', en: 'Character set' },
@@ -1355,8 +1355,13 @@ function renderHeader() {
 function renderFilters() {
   const host = $('filters');
   if (S.tab !== 'themes') { host.innerHTML = ''; return; }
+  /* only the rarities the catalogue actually holds: a filter that can never
+     match anything is a button that only ever empties the grid */
+  const present = {};
+  bagFor('themes').forEach(it => { present[it.rarity] = true; });
+  if (S.filter !== 'all' && !present[S.filter]) S.filter = 'all';
   let html = '<button class="as-filter" type="button" data-filter="all" aria-pressed="' + (S.filter === 'all') + '">' + t('all') + '</button>';
-  RARITY_ORDER.forEach(r => {
+  RARITY_ORDER.filter(r => present[r]).forEach(r => {
     const sparkle = r === 'legendary' ? '<svg aria-hidden="true"><use href="#i-spark"></use></svg>' : '<i style="background:' + RARITY[r].c + '"></i>';
     html += '<button class="as-filter" type="button" data-filter="' + r + '" aria-pressed="' + (S.filter === r) + '">' + sparkle + (S.lang === 'en' ? RARITY[r].en : RARITY[r].ar) + '</button>';
   });
@@ -1461,7 +1466,9 @@ function renderGrid() {
 
 /* ---------------- render: footer ---------------- */
 function currentItem() {
-  const list = bagFor(S.tab);
+  /* the footer describes what the grid is showing, so it obeys the same
+     rarity filter: a theme the filter hides is never offered below it */
+  const list = bagFor(S.tab).filter(it => S.filter === 'all' || it.rarity === S.filter);
   const hit = list.find(it => it.id === S.sel[S.tab]);
   if (hit) return hit;
   /* the title list carries the whole catalogue, so its fallback is the first
@@ -1585,6 +1592,9 @@ function select(id) {
    only place a theme is recorded, so dropping it is what returns the account to
    the site's default look - not to another theme, and nothing else is written. */
 let themeBusy = false;
+/* the theme was applied this recently: a second click on the same button is the
+   rest of a double-click, not a request to take the theme off again */
+let lastThemeApply = { id: '', at: 0 };
 async function removeTheme() {
   if (themeBusy) return;
   themeBusy = true;
@@ -1617,7 +1627,15 @@ async function primary() {
       /* the worn theme is removed before the ownership check: a theme can be
          active without an ownedThemes entry, and the button under the preview
          must take it off, not send the player to the shop */
-      if (it.id === equippedThemeId()) { await removeTheme(); return; }
+      /* a double-click lands its second click on the same button after the
+         first one already wrote the theme, and by then the button reads
+         "remove". Inside the double-click window it is one gesture, so the
+         theme stays on instead of being applied and dropped at once. */
+      if (it.id === equippedThemeId()) {
+        if (lastThemeApply.id === it.id && Date.now() - lastThemeApply.at < 900) return;
+        await removeTheme();
+        return;
+      }
       if (!it.owned) { location.href = 'shop.html'; return; }
       btn.disabled = true;
       const th = themeById(it.id);
@@ -1631,6 +1649,7 @@ async function primary() {
         }
       });
       S.user.activeTheme = { presetId: th.id, color: th.color, bgColor: th.bgColor, bgImage: th.bg, animation: 'none' };
+      lastThemeApply = { id: th.id, at: Date.now() };
       toast(t('toastTheme'), true);
     } else {
       await setTitle(it.id);
@@ -1702,7 +1721,11 @@ $('filters').addEventListener('click', (e) => {
   const b = e.target.closest('.as-filter');
   if (!b) return;
   S.filter = b.getAttribute('data-filter');
-  renderFilters(); renderGrid();
+  /* a selection the filter hides is dropped, so the stage, the grid and the
+     footer keep describing the same theme */
+  const sel = S.sel[S.tab] ? bagFor(S.tab).find(it => it.id === S.sel[S.tab]) : null;
+  if (sel && S.filter !== 'all' && sel.rarity !== S.filter) S.sel[S.tab] = '';
+  renderAll(false);
 });
 $('grid').addEventListener('click', (e) => {
   const tog = e.target.closest('.as-toggle[data-id]');
