@@ -79,6 +79,7 @@
 <link rel="stylesheet" href="quiz-play.css">
 <link rel="stylesheet" href="assets/ui/pt-season.css">
 <script src="assets/ui/pt-season.js" defer></script>
+  <script src="assets/character-perks.js"></script>
 </head>
 <body>
 
@@ -515,6 +516,14 @@
      every id the account owns, not a hard-coded subset.
      ========================================================================== */
   var PT_SKIP_COST = 150;      // the price printed on the skip button
+  /* the Shadow Agent pays 10% less, so the number shown, the number checked and
+     the number charged all come from here at the moment of use (the equipped
+     character is resolved asynchronously, so this cannot be a constant) */
+  function ptSkipCost() {
+    return (window.PTPerks && window.PTPerks.perk && window.PTPerks.perk())
+      ? window.PTPerks.skipCost(PT_SKIP_COST)
+      : PT_SKIP_COST;
+  }
   var PT_ITEMS = {
     freeze10:      { ar: 'تجميد الوقت 10ث', en: 'Freeze 10s', art: 'assets/shop/a-freeze.png', usable: true, apply: function () { ptFreeze(10); } },
     freeze20:      { ar: 'تجميد الوقت 20ث', en: 'Freeze 20s', art: 'assets/shop/a-freeze.png', usable: true, apply: function () { ptFreeze(20); } },
@@ -854,18 +863,18 @@
     function ptPayAndSkip() {
       return ptWaitForCoins().then(function () {
         if (ptCoins === null) { ptToast(ptT('مش قادر أقرأ رصيدك، جرّب تاني.', 'Could not read your balance, try again.')); return finish(false); }
-        if (ptCoins < PT_SKIP_COST) {
-          ptToast(ptT('معاك ' + ptCoins + ' عملة، والتخطي بـ' + PT_SKIP_COST + '.', 'You have ' + ptCoins + ' coins; a skip costs ' + PT_SKIP_COST + '.'));
+        if (ptCoins < ptSkipCost()) {
+          ptToast(ptT('معاك ' + ptCoins + ' عملة، والتخطي بـ' + ptSkipCost() + '.', 'You have ' + ptCoins + ' coins; a skip costs ' + ptSkipCost() + '.'));
           return finish(false);
         }
-        return ptCharge(-PT_SKIP_COST).then(function (paid) {
+        return ptCharge(-ptSkipCost()).then(function (paid) {
           if (!paid) { ptToast(ptT('الرصيد مش كافي لتخطي السؤال.', 'Not enough coins to skip.')); return finish(false); }
           try {
-            ptAdvanceQuestion(ptT('تم تخطي السؤال · -' + PT_SKIP_COST + ' عملة', 'Question skipped · -' + PT_SKIP_COST + ' coins'));
+            ptAdvanceQuestion(ptT('تم تخطي السؤال · -' + ptSkipCost() + ' عملة', 'Question skipped · -' + ptSkipCost() + ' coins'));
           } catch (err) {
             console.error('skip failed after charge', err);
-            ptCharge(PT_SKIP_COST);
-            ptToast(ptT('التخطي فشل ورجّعنا الـ' + PT_SKIP_COST + ' عملة.', 'The skip failed, your coins were refunded.'));
+            ptCharge(ptSkipCost());
+            ptToast(ptT('التخطي فشل ورجّعنا الـ' + ptSkipCost() + ' عملة.', 'The skip failed, your coins were refunded.'));
             return finish(false);
           }
           return finish(true);
@@ -880,8 +889,8 @@
     var span = btn.querySelector('span');
     if (!span) { return; }
     var have = Number(ptInv['skip']) || 0;
-    var ar = have > 0 ? ('تخطي السؤال · ×' + have) : ('تخطي السؤال · ' + PT_SKIP_COST);
-    var en = have > 0 ? ('Skip question · x' + have) : ('Skip question · ' + PT_SKIP_COST);
+    var ar = have > 0 ? ('تخطي السؤال · ×' + have) : ('تخطي السؤال · ' + ptSkipCost());
+    var en = have > 0 ? ('Skip question · x' + have) : ('Skip question · ' + ptSkipCost());
     span.setAttribute('data-ar', ar);
     span.setAttribute('data-en', en);
     span.textContent = currentLang === 'en' ? en : ar;

@@ -415,9 +415,19 @@ function renderNotifs() {
    pricing.js applies the multiplier to the base price, so an item already on
    discount is halved again. The rank discounts the price in whichever currency
    the item is priced in, and no price ever goes up. */
-function priceOf(it) {
+function basePriceOf(it) {
   const base = Number(it && it.price) || 0;
   return window.PTPricing ? window.PTPricing.price(base, window.PTPricing.cached().value) : base;
+}
+
+/* the Neon Hacker pays 10% less; every price on the page and at checkout goes
+   through this one function, so the label and the charge cannot disagree */
+function priceOf(it) {
+  const base = basePriceOf(it);
+  if (window.PTPerks && window.PTPerks.perk && window.PTPerks.perk() && window.PTPerks.perk().shopDiscount) {
+    return window.PTPerks.shopPrice(base);
+  }
+  return base;
 }
 
 /* pricing.js resolves the account's ranks with one fetch and fires
