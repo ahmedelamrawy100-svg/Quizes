@@ -90,6 +90,7 @@ const T = {
     price:'السعر', balance:'رصيدك', after:'بعد الشراء', cancel:'إلغاء', confirm:'تأكيد الشراء', notNow:'مش دلوقتي',
     ok:'تمام', inCartAlready:'الحاجة دي في السلة بالفعل.', cartFull:'السلة وصلت الحد الأقصى.',
     close:'إغلاق', results:'نتيجة', noResults:'مفيش حاجة بالاسم ده. جرّب كلمة تانية.',
+    noResultsAll:'مفيش حاجة بالاسم ده في أي قسم. البحث بيشمل كل الأقسام، مش القسم المفتوح بس.',
     cart:'سلة الشراء', notifs:'الإشعارات', yourItems:'اللي في سلتك', total:'الإجمالي',
     notifAll:'كل الإشعارات', notifSystem:'إشعار', minAgo:'د', hourAgo:'س', dayAgo:'ي', now:'الآن',
     notifsEmpty:'مفيش إشعارات جديدة.', loginCta:'دخول',
@@ -110,6 +111,7 @@ const T = {
     price:'Price', balance:'Your balance', after:'After purchase', cancel:'Cancel', confirm:'Confirm purchase', notNow:'Not now',
     ok:'OK', inCartAlready:'That item is already in your cart.', cartFull:'Your cart is full.',
     close:'Close', results:'results', noResults:'Nothing matches that. Try another word.',
+    noResultsAll:'Nothing by that name in any category. The search covers every category, not just the open tab.',
     cart:'Your cart', notifs:'Notifications', yourItems:'In your cart', total:'Total',
     notifAll:'All notifications', notifSystem:'Notice', minAgo:'m', hourAgo:'h', dayAgo:'d', now:'now',
     notifsEmpty:'No new notifications.', loginCta:'Sign in',
@@ -265,7 +267,10 @@ function cardHTML(it) {
 }
 function visibleItems() {
   const q = query.trim().toLowerCase();
-  let list = ALL.filter((it) => (cat === 'all' || it.cat === cat));
+  /* a search looks at every category, the way card-shop.html does it: typing
+     "box" with the Bundles tab open used to claim no such item existed, though
+     five of them are on the shelf */
+  let list = q ? ALL.slice() : ALL.filter((it) => (cat === 'all' || it.cat === cat));
   if (q) {
     list = list.filter((it) => (it.ar + ' ' + it.en + ' ' + (it.arD || '') + ' ' + (it.enD || '')).toLowerCase().includes(q));
   }
@@ -280,6 +285,10 @@ function visibleItems() {
 function renderGrid() {
   const list = visibleItems();
   $('shopGrid').innerHTML = list.map(cardHTML).join('');
+  /* the empty state has to say the search covered every category, or "nothing
+     with that name" reads as a lie while five matching items sit in another tab */
+  const emptyMsg = $('shopEmpty').querySelector('span');
+  if (emptyMsg) emptyMsg.textContent = t(query.trim() ? 'noResultsAll' : 'noResults');
   $('shopEmpty').classList.toggle('is-on', list.length === 0);
   $('shopGrid').style.display = list.length ? '' : 'none';
 }
