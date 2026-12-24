@@ -1,0 +1,57 @@
+name: Apply Boss Rush brand refresh and share card
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-brand-refresh.yml'
+      - '.github/workflows/brand-refresh-v3.mbox'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-brand-refresh
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply the validated brand patch
+        run: |
+          set -euo pipefail
+          base='a2b58600c95c24ef65dde4c873beee93f46604d1'
+          expected_tree='80e93da63e3b3e762231d93484f35936bb7211df'
+          if ! git merge-base --is-ancestor "$base" HEAD; then
+            echo 'Expected base is not an ancestor of this upload' >&2
+            exit 1
+          fi
+          expected_paths="$(printf '%s\n' '.github/workflows/apply-brand-refresh.yml' '.github/workflows/brand-refresh-v3.mbox' | sort)"
+          actual_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_paths" != "$expected_paths" ]]; then
+            echo 'Unexpected files changed before patch application' >&2
+            printf '%s\n' "$actual_paths" >&2
+            exit 1
+          fi
+          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/brand-refresh-v3.mbox || true)"
+          if [[ "$patch_count" != '2' ]]; then
+            echo "Expected 2 patches, found $patch_count" >&2
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git am .github/workflows/brand-refresh-v3.mbox
+          git diff HEAD~2 HEAD --check
+          echo "Applied tree before removing temporary files: $(git rev-parse HEAD^{tree})"
+          git rm -f -- .github/workflows/apply-brand-refresh.yml .github/workflows/brand-refresh-v3.mbox
+          actual_tree="$(git write-tree)"
+          if [[ "$actual_tree" != "$expected_tree" ]]; then
+            echo "Unexpected cleaned tree: $actual_tree" >&2
+            exit 1
+          fi
+          git commit -m 'Apply Boss Rush brand refresh and share card'
+          echo "Final main commit: $(git rev-parse HEAD)"
+          echo "Final tree: $(git rev-parse HEAD^{tree})"
+          git push origin HEAD:main
