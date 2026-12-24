@@ -1,0 +1,118 @@
+/* ==========================================================================
+   Boss Rush — Christmas World · foundation styles
+   --------------------------------------------------------------------------
+   Loaded by christmas.js only when the season is actually on, so out of
+   season this file costs nothing. Everything is scoped under the attributes
+   the engine writes on <html>:
+
+     [data-xm="on"]              the season is live
+     [data-xm-<id>="on"]         one per running system
+
+   Each system brings its own stylesheet (assets/christmas/systems/<id>.css)
+   and the engine loads it with the module, so this file holds only the tokens
+   and the places a module can mount. No backdrop-filter, no animated
+   box-shadow, no large images: his laptop is a dual-core i7 with integrated
+   graphics and his connection is metered.
+   ========================================================================== */
+
+:root[data-xm="on"] {
+  --xm-crimson: #b3243b;
+  --xm-crimson-deep: #7d1526;
+  --xm-pine: #1f5c43;
+  --xm-pine-deep: #12382a;
+  --xm-snow: #f4f8ff;
+  --xm-gold: #e8b64c;
+  --xm-gold-soft: #f3d68d;
+  --xm-ink: #08120f;
+  --xm-ink-soft: rgba(8, 18, 15, 0.72);
+  --xm-line: rgba(232, 182, 76, 0.42);
+
+  /* spacing, radius, motion — a module uses these instead of its own numbers */
+  --xm-gap-1: 6px;
+  --xm-gap-2: 10px;
+  --xm-gap-3: 16px;
+  --xm-gap-4: 24px;
+  --xm-radius-sm: 10px;
+  --xm-radius: 14px;
+  --xm-radius-lg: 20px;
+  --xm-dur-fast: 140ms;
+  --xm-dur: 220ms;
+  --xm-dur-slow: 380ms;
+  --xm-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  --xm-z-banner: 2147481500;   /* under the season chip, over the page */
+  --xm-font: 'Cairo', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* one switch for motion: a module that reads these tokens is accessible by
+   default, and nothing has to re-implement the media query */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-xm="on"] {
+    --xm-dur-fast: 0ms;
+    --xm-dur: 0ms;
+    --xm-dur-slow: 0ms;
+  }
+}
+
+:root[data-xm="on"][data-xm-motion="reduced"] {
+  --xm-dur-fast: 0ms;
+  --xm-dur: 0ms;
+  --xm-dur-slow: 0ms;
+}
+
+/* ------------------------- the floating layer (overlay) ------------------ */
+#xm-root {
+  position: fixed;
+  inset-block-end: 14px;
+  inset-inline-end: 14px;
+  z-index: var(--xm-z-banner, 2147481500);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--xm-gap-2, 10px);
+  pointer-events: none;
+  max-width: min(420px, calc(100vw - 28px));
+}
+
+#xm-root .xm-host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--xm-gap-2, 10px);
+  width: 100%;
+}
+
+#xm-root .xm-host > * { pointer-events: auto; }
+
+@media (max-width: 560px) {
+  #xm-root {
+    inset-inline: 10px;
+    inset-block-end: 56px;      /* clears the season chip in the corner */
+    align-items: stretch;
+    max-width: none;
+  }
+  #xm-root .xm-host { align-items: stretch; }
+}
+
+/* --------------------- in the page flow (page / inline) ------------------ */
+.xm-page,
+.xm-inline {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  pointer-events: auto;
+  font-family: var(--xm-font);
+}
+
+/* A slot the site provides is not a box: it generates no background, no border,
+   no padding and no height, and it collapses to nothing while it is empty.
+   Most systems are off most of the time, and an empty dark panel on a page
+   that is otherwise fine reads as broken layout. `display: contents` also
+   stops the page's own `section` styling from landing on the slot: the only
+   box that ever appears is the one the mounted module draws for itself. */
+[data-xm-mount],
+.xm-home-slots {
+  display: contents;
+}
