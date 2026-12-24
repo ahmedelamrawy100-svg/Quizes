@@ -330,11 +330,16 @@ function buildBotHand(hand) {
 /* ═══ BOT-DECK-END ═══ */
 
 window._startBotBattle = () => {
-    if (teamIds.length < 3) return showToast('' + t().needThree, 'error');
+    /* a card that is no longer owned (sold, listed on the auction, traded away)
+       must not stay in the team: the count is the truth, so drop those ids and
+       rebuild the selection before the three-card check */
+    const owned = validTeamIds();
+    if (owned.length !== teamIds.length) { teamIds = owned.slice(); renderSelect(); }
+    if (owned.length < 3) return showToast('' + t().needThree, 'error');
     mode = 'bot';
     hideForfeit();
 
-    playerHand = teamIds.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
+    playerHand = owned.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
     playerScore = 0; botScore = 0; round = 0; busy = false; roundLog = [];
 
     // فريق البوت بيتظبط على مقاس يد اللاعب
