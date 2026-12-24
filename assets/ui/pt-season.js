@@ -186,35 +186,39 @@
 
   /* the scene behind each hero and the lights across its top: both are real
      elements, because the home hero already owns its two pseudo-elements */
-  var ART_HOSTS = '.home-hero-carousel, .shop-hero, #authScreen, #selectionScreen, .pt-hero';
+  /* the scene paints on two hosts only: the home hero and the sign-in card.
+     On a quiz picker, a shop hero or a profile header it read as another page's
+     art dropped behind the content, so it is not mounted there at all. */
+  var ART_HOSTS = '.home-hero-carousel, #authScreen';
   var LIGHT_HOSTS = '.home-hero-carousel, .shop-hero, #selectionScreen, .pt-hero, .pt-top, .shop-topbar, .lb-top, .msg-bar';
 
   function heroLayers(occasion) {
     var hosts = document.querySelectorAll(ART_HOSTS + ', ' + LIGHT_HOSTS);
     Array.prototype.forEach.call(hosts, function (host) {
+      /* the two are decided separately: a host can take the lights and never
+         the scene. Testing the combined list for both is what put a scene
+         behind the quiz picker and the leaderboard bars. */
+      var wantsArt = host.matches(ART_HOSTS);
+      var wantsLights = occasion === 'christmas' && host.matches(LIGHT_HOSTS);
       var art = host.querySelector(':scope > .pts-hero-art');
       var lights = host.querySelector(':scope > .pts-hero-lights');
 
-      if (!occasion) {
+      if (!occasion || !wantsArt) {
         if (art) { art.parentNode.removeChild(art); }
-        if (lights) { lights.parentNode.removeChild(lights); }
-        return;
-      }
-
-      if (!art) {
+      } else if (!art) {
         art = document.createElement('div');
         art.className = 'pts-hero-art';
         art.setAttribute('aria-hidden', 'true');
         host.insertBefore(art, host.firstChild);
       }
 
-      if (occasion === 'christmas' && !lights && host.matches(LIGHT_HOSTS)) {
+      if (!wantsLights) {
+        if (lights) { lights.parentNode.removeChild(lights); }
+      } else if (!lights) {
         lights = document.createElement('div');
         lights.className = 'pts-hero-lights';
         lights.setAttribute('aria-hidden', 'true');
         host.appendChild(lights);
-      } else if (occasion !== 'christmas' && lights) {
-        lights.parentNode.removeChild(lights);
       }
     });
   }
