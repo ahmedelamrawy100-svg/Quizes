@@ -232,6 +232,8 @@ import { createCard } from '../ui/pt-card.mjs';
     CATS.forEach(function (c) {
       var b = el('button', 'cs-pill' + (filter === c ? ' is-on' : ''), t('cat.' + c));
       b.type = 'button';
+      /* the pill's category, so a link can land on it (assets/ui/pt-tabs-url.js) */
+      b.setAttribute('data-cat', c);
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', filter === c ? 'true' : 'false');
       b.addEventListener('click', function () { filter = c; renderPills(); renderCards(); });
