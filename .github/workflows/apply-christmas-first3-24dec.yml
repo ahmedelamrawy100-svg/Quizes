@@ -1,0 +1,130 @@
+name: Apply Christmas season, sound and hub update
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-christmas-first3-24dec.yml'
+      - '.github/workflows/christmas-open-season-8caa5045.mbox'
+      - '.github/workflows/sound-engine-66ca730-f863b42b.mbox'
+      - '.github/workflows/xmas-hub-v3-901f905-c566048e.mbox'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-christmas-first3-24dec
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Apply and verify the approved three-package stack
+        env:
+          UPLOAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base='418aeab1f39ec9ad6ddfc0ec8d66ce4e2901796c'
+          expected_tree='a5ea097e6a49a80d79246273794f701d17adf12a'
+          helper='.github/workflows/apply-christmas-first3-24dec.yml'
+          season='.github/workflows/christmas-open-season-8caa5045.mbox'
+          sound='.github/workflows/sound-engine-66ca730-f863b42b.mbox'
+          hub='.github/workflows/xmas-hub-v3-901f905-c566048e.mbox'
+          stage_paths=("$helper" "$season" "$sound" "$hub")
+          actual_head="$(git rev-parse HEAD)"
+          if [[ "$actual_head" != "$UPLOAD_SHA" ]]; then
+            echo "Checkout $actual_head is not upload commit $UPLOAD_SHA" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$base" "$actual_head"; then
+            echo "Staging upload is not based on $base" >&2
+            exit 1
+          fi
+          expected_upload_paths="$(printf '%s\n' "${stage_paths[@]}" | sort)"
+          actual_upload_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_upload_paths" != "$expected_upload_paths" ]]; then
+            echo 'Unexpected paths in the staging upload' >&2
+            printf '%s\n' "$actual_upload_paths" >&2
+            exit 1
+          fi
+          if [[ "${DRY_RUN:-0}" != '1' ]]; then
+            remote_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+            if [[ "$remote_main" != "$UPLOAD_SHA" ]]; then
+              echo "main moved after the upload; expected $UPLOAD_SHA, found $remote_main" >&2
+              exit 1
+            fi
+          fi
+          printf '%s  %s\n' 'e88add514115e2a9a77502ded364ec25ef341691d9659c44ee7a0f19a99e40ce' "$season" | sha256sum -c -
+          printf '%s  %s\n' 'd75e6b1e5cdc31efe9c0d563fe1cb49bfb01f9043b3c5385fe7a1c56f6d20049' "$sound" | sha256sum -c -
+          printf '%s  %s\n' '978d6fdeacfbeb12a3087db317ed3db8e0a3bc53d07c8cdea61e624fc68b2c88' "$hub" | sha256sum -c -
+          for patch in "$season" "$sound" "$hub"; do
+            patch_count="$(grep -c '^From [0-9a-f]\{40\} ' "$patch" || true)"
+            if [[ "$patch_count" != '1' ]]; then
+              echo "Expected one commit in $patch, got $patch_count" >&2
+              exit 1
+            fi
+            before="$(git rev-parse HEAD)"
+            if ! git am --3way "$patch"; then
+              git am --abort >/dev/null 2>&1 || true
+              echo "Could not apply $patch; no final push was made." >&2
+              exit 1
+            fi
+            commit_count="$(git rev-list --count "$before..HEAD")"
+            if [[ "$commit_count" != '1' ]]; then
+              echo "Expected one commit from $patch, got $commit_count" >&2
+              exit 1
+            fi
+            check_output="$(git diff --check "$before..HEAD" 2>&1 || true)"
+            if [[ -n "$check_output" ]]; then
+              sound_warning_lines="$(printf '%s\n' "$check_output" | wc -l | tr -d ' ')"
+              if [[ "$patch" == "$sound" && "$sound_warning_lines" == '2' ]] && grep -q '^quiz-core.js:1951: trailing whitespace\.$' <<<"$check_output" && grep -q 'playSound(sndTickUrgent)' <<<"$check_output"; then
+                echo 'Known carried whitespace on the changed quiz-core timer line; old line also had the same trailing space.'
+              else
+                printf '%s\n' "$check_output" >&2
+                echo "Unexpected whitespace diagnostic while applying $patch" >&2
+                exit 1
+              fi
+            fi
+            echo "Applied $patch; resulting tree $(git rev-parse 'HEAD^{tree}')"
+          done
+          final_tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "Stack with staged helper files: $final_tree"
+          git rm -f -- "${stage_paths[@]}"
+          final_tree="$(git write-tree)"
+          if [[ "$final_tree" != "$expected_tree" ]]; then
+            echo "Final tree after helper removal mismatch: expected $expected_tree, got $final_tree" >&2
+            exit 1
+          fi
+          if git ls-tree -r --name-only "$final_tree" | grep -Eq '(^|/)apply-christmas-first3-24dec\.yml$|christmas-open-season-8caa5045\.mbox$|sound-engine-66ca730-f863b42b\.mbox$|xmas-hub-v3-901f905-c566048e\.mbox$'; then
+            echo 'A helper or staging mbox remained in the applied tree' >&2
+            exit 1
+          fi
+          final_whitespace="$(git diff --cached --check "$base" 2>&1 || true)"
+          if [[ -n "$final_whitespace" ]]; then
+            final_warning_lines="$(printf '%s\n' "$final_whitespace" | wc -l | tr -d ' ')"
+            if [[ "$final_warning_lines" == '2' ]] && grep -q '^quiz-core.js:1951: trailing whitespace\.$' <<<"$final_whitespace" && grep -q 'playSound(sndTickUrgent)' <<<"$final_whitespace"; then
+              echo 'Final tree has only the previously verified carried quiz-core timer whitespace.'
+            else
+              printf '%s\n' "$final_whitespace" >&2
+              echo 'Unexpected final whitespace diagnostic' >&2
+              exit 1
+            fi
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish Christmas season, site sounds and hub update'
+          final_sha="$(git rev-parse HEAD)"
+          committed_tree="$(git rev-parse 'HEAD^{tree}')"
+          if [[ "$committed_tree" != "$expected_tree" ]]; then
+            echo "Committed tree mismatch: expected $expected_tree, got $committed_tree" >&2
+            exit 1
+          fi
+          echo "Final main commit: $final_sha"
+          echo "Final tree: $committed_tree"
+          if [[ "${DRY_RUN:-0}" == '1' ]]; then
+            echo 'Dry run: push skipped'
+          else
+            git push origin HEAD:main
+          fi
