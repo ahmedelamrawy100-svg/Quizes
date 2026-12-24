@@ -47,6 +47,7 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
       'bundle.title': 'عرض الحزمة الأسطورية اليومية', 'bundle.disc': 'خصم 25%',
       'prog.label': 'البطاقات المكتملة:',
       'online': 'متصل', 'empty': 'مفيش بطاقة بالاسم ده', 'level': 'المستوى',
+      'nav.sections': 'أقسام المتجر', 'nav.cats': 'التصنيفات', 'search.label': 'بحث', 'sort.label': 'ترتيب',
       'toast.bought': 'تم شراء البطاقة، بقت في مجموعتك',
       'toast.need': 'مش معاك عملات كفاية للبطاقة دي',
       'toast.login': 'سجّل دخولك الأول عشان تشتري',
@@ -76,6 +77,7 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
       'bundle.title': 'Daily legendary bundle', 'bundle.disc': '25% off',
       'prog.label': 'Cards completed:',
       'online': 'Online', 'empty': 'No card with that name', 'level': 'Level',
+      'nav.sections': 'Store sections', 'nav.cats': 'Categories', 'search.label': 'Search', 'sort.label': 'Sort',
       'toast.bought': 'Card bought, it is in your collection now',
       'toast.need': 'Not enough coins for this card',
       'toast.login': 'Sign in first to buy a card',
@@ -208,6 +210,9 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
   function translate() {
     $$('[data-i18n]').forEach(function (n) { n.textContent = t(n.getAttribute('data-i18n')); });
     $$('[data-i18n-ph]').forEach(function (n) { n.setAttribute('placeholder', t(n.getAttribute('data-i18n-ph'))); });
+    /* the landmarks and the sort/search controls carry an accessible name in the
+       page's language; these four used to keep the Arabic they were written in */
+    $$('[data-i18n-aria]').forEach(function (n) { n.setAttribute('aria-label', t(n.getAttribute('data-i18n-aria'))); });
     var s = $('#sortLabel');
     if (s) {
       s.innerHTML = '<b data-sort="new" class="' + (sort === 'new' ? 'is-on' : '') + '">' + t('sort.new') + '</b>' +
