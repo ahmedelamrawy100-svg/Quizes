@@ -23,10 +23,15 @@ jobs:
         run: |
           set -euo pipefail
           base='6b9f25373d82d479b45bf57b1264042f5347a535'
+          upload_commit='d7c14738dbb7ab4648dc93dc06008073f76a13fb'
           expected_tree='bdff1ef9ec4b2c8b1d6513d34ff4080222944cdb'
-          actual_head="$(git rev-parse HEAD)"
-          if [[ "$actual_head" != "$base" ]]; then
-            echo "Expected main at $base, got $actual_head" >&2
+          upload_parent="$(git rev-parse "$upload_commit^")"
+          if [[ "$upload_parent" != "$base" ]]; then
+            echo "Expected upload commit parent $base, got $upload_parent" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$upload_commit" HEAD; then
+            echo "Upload commit $upload_commit is not an ancestor of the checked-out main" >&2
             exit 1
           fi
           expected_upload_paths="$(printf '%s\n' '.github/workflows/apply-home-carousel-fix.yml' '.github/workflows/home-carousel-fix.patch' | sort)"
