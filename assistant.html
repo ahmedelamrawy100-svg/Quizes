@@ -508,6 +508,14 @@
     }, 800);
   }
 
+  /* تبسيط السؤال قبل المطابقة: التشكيل والتطويل، أ/إ/آ ← ا، ى ← ي، ة ← ه، حروف صغيرة */
+  function normQ(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ').trim();
+  }
+
   function sendMessage() {
     const input = document.getElementById('chatInput');
     const text = input.value.trim();
@@ -523,22 +531,30 @@
       let reply = ui[currentLang].replyDefault;
 
       // Keyword Matching
-      if (lowerText.includes('سينمائي') || lowerText.includes('cinematic') || lowerText.includes('شريط')) reply = ui[currentLang].replyCinematic;
-      else if (lowerText.includes('صوت') || lowerText.includes('تحدث') || lowerText.includes('voice') || lowerText.includes('مايك')) reply = ui[currentLang].replyVoice;
-      else if (lowerText.includes('شبح') || lowerText.includes('ghost')) reply = ui[currentLang].replyGhost;
-      else if (lowerText.includes('حفظ') || lowerText.includes('progress') || lowerText.includes('كمل')) reply = ui[currentLang].replyProgress;
-      else if (lowerText.includes('زعيم') || lowerText.includes('boss') || lowerText.includes('فالاك')) reply = ui[currentLang].replyBoss;
-      
-      else if (lowerText.includes('متجر') || lowerText.includes('shop') || lowerText.includes('مساعد') || lowerText.includes('coins') || lowerText.includes('كوينز')) reply = ui[currentLang].replyShop;
-      else if (lowerText.includes('وضع') || lowerText.includes('mode') || lowerText.includes('سبيد') || lowerText.includes('speedrun')) reply = ui[currentLang].replyModes;
-      else if (lowerText.includes('بروفايل') || lowerText.includes('profile') || lowerText.includes('مخزون') || lowerText.includes('inventory') || lowerText.includes('صورة')) reply = ui[currentLang].replyProfile;
-      else if (lowerText.includes('تيم') || lowerText.includes('team') || lowerText.includes('حرب') || lowerText.includes('clan')) reply = ui[currentLang].replyTeams;
-      else if (lowerText.includes('شات') || lowerText.includes('chat') || lowerText.includes('مجتمع') || lowerText.includes('community')) reply = ui[currentLang].replySocial;
-      
-      else if (lowerText.includes('فيل') || lowerText.includes('blue elephant')) reply = ui[currentLang].replyMysteryEg;
-      else if (lowerText.includes('رعب') || lowerText.includes('horror')) reply = ui[currentLang].replyHorror;
-      else if (lowerText.includes('اكشن') || lowerText.includes('action')) reply = ui[currentLang].replyAction;
-      else if (lowerText.includes('مصري') || lowerText.includes('egyptian')) reply = ui[currentLang].replyComedyEg;
+      /* المطابقة بعد تبسيط الحروف، ومع «ال» التعريف: «اللعب» و«ألعب» و«ازاي ألعب»
+         و«quiz» كلهم يوصلوا لنفس الرد الموجود بدل ما يقعوا على replyDefault */
+      const q = normQ(text);
+      const hit = (words) => words.some((w) => q.includes(w) || q.includes('ال' + w));
+      const R = ui[currentLang];
+      if (hit(['سينمائي','سينما','cinematic','شريط'])) reply = R.replyCinematic;
+      else if (hit(['رعب','horror'])) reply = R.replyHorror;
+      else if (hit(['اكشن','action'])) reply = R.replyAction;
+      else if (hit(['فيل','blue elephant'])) reply = R.replyMysteryEg;
+      else if (hit(['مصري','egyptian'])) reply = R.replyComedyEg;
+      else if (hit(['صوت','تحدث','voice','مايك','ميكروفون','mic'])) reply = R.replyVoice;
+      else if (hit(['شبح','ghost'])) reply = R.replyGhost;
+      else if (hit(['حفظ','progress','كمل'])) reply = R.replyProgress;
+      else if (hit(['زعيم','boss','فالاك'])) reply = R.replyBoss;
+      else if (hit(['متجر','shop','مساعد','شراء','buy','store','كوينز','coins'])) reply = R.replyShop;
+      else if (hit(['جواهر','gem'])) reply = R.replyShop;
+      else if (hit(['سيزون','season','vip','باس','pass'])) reply = R.replyModes;
+      else if (hit(['وضع','mode','سبيد','speedrun'])) reply = R.replyModes;
+      else if (hit(['بروفايل','profile','مخزون','inventory','شنطه','ادوات','items'])) reply = R.replyProfile;
+      else if (hit(['مستوي','نقاط','level','points','xp','خبره'])) reply = R.replyProfile;
+      else if (hit(['تيم','team','حرب','clan'])) reply = R.replyTeams;
+      else if (hit(['شات','chat','مجتمع','community'])) reply = R.replySocial;
+      else if (hit(['ليدر','leaderboard','ترتيب','رتبه','ranking'])) reply = R.replyHelp;
+      else if (hit(['كويز','quiz','لعب','play','game','العاب','اسئله','سؤال'])) reply = R.replyHelp;
 
       addMessage(reply, 'bot');
     }, 800);
