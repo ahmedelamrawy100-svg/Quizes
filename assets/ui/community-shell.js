@@ -19,12 +19,18 @@
   var DEFAULT_AV = 'assets/ui/pt-avatar-default.png';
   var state = { user: null, friends: 0 };
 
+  /* the site's one formatter is assets/ui/pt-compact.js (window.ptCompactNumber),
+     the same one the home page prints. Without it this header said 1001K for a
+     balance the home page showed as 1M. The copy below only serves a page that
+     has not loaded that script, and keeps the same rules. */
   function compact(n) {
+    if (typeof window.ptCompactNumber === 'function') { return window.ptCompactNumber(n); }
     var v = Number(n) || 0, a = Math.abs(v), trim = function (s) { return String(s).replace(/\.0$/, ''); };
     if (a >= 1e15) return trim((v / 1e15).toFixed(1)) + 'Q';
-    if (a >= 1e12) return trim((v / 1e12).toFixed(1)) + 'T';
-    if (a >= 1e9) return trim((v / 1e9).toFixed(1)) + 'B';
-    if (a >= 1e4) return trim((v / 1e3).toFixed(1)) + 'K';
+    if (a >= 1e12) return trim((v / 1e12).toFixed(a >= 1e13 ? 0 : 1)) + 'T';
+    if (a >= 1e9) return trim((v / 1e9).toFixed(a >= 1e10 ? 0 : 1)) + 'B';
+    if (a >= 1e6) return trim((v / 1e6).toFixed(a >= 1e7 ? 0 : 1)) + 'M';
+    if (a >= 1e4) return trim((v / 1e3).toFixed(0)) + 'K';
     return v.toLocaleString('en-US');
   }
 

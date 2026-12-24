@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/Quizes/icons/favicon-48x48.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/Quizes/icons/apple-touch-icon.png">
 <script src="assets/ui/pt-guest.js"></script>
+<script src="assets/ui/pt-compact.js"></script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -558,14 +559,9 @@
   const me = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
   const el = document.getElementById('navCoinValue');
   const pill = el ? el.closest('.pt-coin') : null;
-  const compact = (n) => {
-    const v = Number(n) || 0, a = Math.abs(v), trim = (s) => String(s).replace(/\.0$/, '');
-    if (a >= 1e15) return trim((v / 1e15).toFixed(1)) + 'Q';
-    if (a >= 1e12) return trim((v / 1e12).toFixed(1)) + 'T';
-    if (a >= 1e9) return trim((v / 1e9).toFixed(1)) + 'B';
-    if (a >= 1e4) return trim((v / 1e3).toFixed(1)) + 'K';
-    return v.toLocaleString('en-US');
-  };
+  /* the site's one formatter (assets/ui/pt-compact.js), so the balance here reads
+     the same as the home page instead of 1001K for 1,001,000 */
+  const compact = (n) => (window.ptCompactNumber ? window.ptCompactNumber(n) : (Number(n) || 0).toLocaleString('en-US'));
   if (me && el) {
     onValue(ref(db, 'users_data/' + me + '/coins'), (snap) => {
       const n = Number(snap.val()) || 0;
