@@ -246,8 +246,8 @@
       return L('الموسم خلص. الصفحة بتفضل مرجع لكل اللي كان فيه.',
         'The season is over. This page stays as the record of it.');
     }
-    return L('الموسم بيتجهز دلوقتي. الألعاب والأنظمة كلها مكتوبة ومظبوطة، وبتشتغل لوحدها أول ما الموسم يتفتح.',
-      'The season is being prepared. Every game and system is built and wired; they switch on by themselves when the season opens.');
+    return L('الموسم بيتجهز دلوقتي. الألعاب التسعة وجدول الأحداث جاهزين، وبيتفتحوا لوحدهم أول ما الموسم يبدأ.',
+      'The season is being prepared. The nine games and the event schedule are ready; they open by themselves when the season starts.');
   }
 
   /* A countdown only where it means something: to the close while the season
@@ -318,8 +318,8 @@
       '<p class="xmh-eyebrow">' + esc(L('تحديث الموسم', 'Season update')) + '</p>' +
       '<h1 class="xmh-h1">' + esc(L('عالم الكريسماس', 'Christmas World')) + '</h1>' +
       '<p class="xmh-lead">' + esc(L(
-        'كل حاجة عن تحديث الكريسماس في صفحة واحدة: الألعاب التسعة، جدول الأحداث بمواعيده، المناطق السبع، وكل نظام في الموسم وحالته.',
-        'The whole Christmas update in one page: the nine games, the event schedule with its dates, the seven regions, and every system in the season with its state.')) + '</p>' +
+        'كل حاجة عن تحديث الكريسماس في صفحة واحدة: الألعاب التسعة اللي هتلعبها، جدول الأحداث بمواعيده، والمناطق السبع اللي بتفتح واحدة ورا التانية.',
+        'The whole Christmas update in one page: the nine games you will play, the event schedule with its dates, and the seven regions as they open one by one.')) + '</p>' +
       '<div class="xmh-meta">' +
       '<span class="xmh-chip ' + chip.cls + '"><i class="xmh-dot"></i>' + esc(L(chip.ar, chip.en)) + '</span>' +
       /* the dates already sit in the countdown card, so they are only repeated
