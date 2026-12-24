@@ -16,7 +16,6 @@ window.db = db; window.ref = ref; window.get = get; window.set = set;
 window.remove = remove; window.update = update; window.push = push;
 
 const CU = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
-const TITLE_ORIGINAL = document.title;
 let unreadCount = 0;
 
 /* ─── READ STATE: the record itself ───
@@ -144,9 +143,17 @@ window._enablePush = async () => {
   if (box) renderPushPermissionBox(box);
 };
 
-/* ─── 4. TAB TITLE UNREAD BADGE ─── */
+/* ─── 4. TAB TITLE UNREAD BADGE ───
+   The badge is a prefix on whatever the page's own title is right now, not on a
+   copy of it taken at load. index.html sets its real title from
+   site_settings/siteName a moment after this file runs, and a title cached at
+   load threw that away and put the <title> tag's English placeholder back:
+   the tab read "(2) Boss Rush" instead of the site's own name. Strip any prefix
+   we added before reading, so a re-count never stacks them. */
+const TITLE_PREFIX = /^\(\d+\)\s*/;
 function updateTabTitle() {
-  document.title = unreadCount > 0 ? `(${unreadCount})  ${TITLE_ORIGINAL}` : TITLE_ORIGINAL;
+  const base = String(document.title || '').replace(TITLE_PREFIX, '');
+  document.title = unreadCount > 0 ? `(${unreadCount}) ${base}` : base;
 }
 /* a focus is not a read: the count comes from the marker, never from the tab */
 
