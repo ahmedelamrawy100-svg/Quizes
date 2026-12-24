@@ -182,6 +182,12 @@ function savePins() {
   try { localStorage.setItem('pt_ud_pins', JSON.stringify([...S.pins])); } catch (e) {}
 }
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+/* A wallet cannot hold a negative balance, and one account's stored value does
+   (users_data/youssef/coins is -111111 in the database). The database is not
+   this page's to rewrite, so the display floors it at zero instead of printing
+   "-111.1K" beside a coin icon. The stored number is reported, not corrected
+   here. */
+const wallet = (v) => { const n = num(v); return n > 0 ? n : 0; };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function compact(n) {
   const v = num(n), a = Math.abs(v);
@@ -262,7 +268,7 @@ function buildPlayers() {
     const dataKey = keyOf(S.data, name);
     const u = (dataKey && S.data[dataKey]) || {};
     const xp = num(u.xp != null ? u.xp : u.totalXP);
-    const coins = num(u.coins);
+    const coins = wallet(u.coins);
     const level = levelInfo(xp).level;   /* the site's curve, never a stored or local level */
 
     let got = 0, tot = 0, matches = 0;
@@ -545,7 +551,7 @@ function paintTopbar(players) {
   const dataKey = keyOf(S.data, rawMe);
   const u = (dataKey && S.data[dataKey]) || {};
   const xp = num(u.xp != null ? u.xp : u.totalXP);
-  const coins = num(u.coins);
+  const coins = wallet(u.coins);
   const level = levelInfo(xp).level;   /* the site's curve, never a stored or local level */
   setTxt('udMeLvl', `${t('level')} ${level}`);
   const meNameEl = document.getElementById('udMeName');

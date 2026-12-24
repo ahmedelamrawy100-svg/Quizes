@@ -323,11 +323,24 @@
     }
   }
 
+  /* The calendar theme (assets/ui/pt-seasonal.js, loaded by theme-engine.js)
+     paints the page background and scrim from the season windows, and it has
+     its own read of this switch. Nothing it draws may outlive the switch, so
+     every change here asks it to resolve again: 'off' has to give the normal
+     site back, not just the snow. Guarded because not every page carries it. */
+  function syncCalendar() {
+    var cal = window.PTCalendar;
+    if (cal && typeof cal.refresh === 'function') {
+      try { cal.refresh(); } catch (e) {}
+    }
+  }
+
   function set(pref) {
     var v = VALID[pref] ? pref : 'auto';
     try { localStorage.setItem(KEY, v); } catch (e) {}
     withWindows(function () {
       paint(v === 'off' ? '' : (v === 'auto' ? calendarOccasion() : v));
+      syncCalendar();
     });
   }
 
@@ -359,7 +372,7 @@
 
   /* another tab changed the switch */
   window.addEventListener('storage', function (e) {
-    if (e.key === KEY) { withWindows(function () { paint(resolve()); }); }
+    if (e.key === KEY) { withWindows(function () { paint(resolve()); syncCalendar(); }); }
   });
 
   window.PTSeason = {

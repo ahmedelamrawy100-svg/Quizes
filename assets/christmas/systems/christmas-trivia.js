@@ -27,13 +27,15 @@
       easy: '10', normal: '15', long: '20', qcount: 'عدد الأسئلة', start: 'ابدأ', best: 'أفضل نتيجة:',
       question: 'سؤال', score: 'نقاط', next: 'التالي', result: 'النتيجة', again: 'العب تاني',
       correct: 'صح', questions: 'أسئلة', right: 'صح! +', timeUp: 'خلص الوقت. الصح: ',
-      notQuite: 'غلط. الصح: ', legendary: 'أسطورة!', nice: 'تمام!', goodTry: 'محاولة كويسة' },
+      notQuite: 'غلط. الصح: ', legendary: 'أسطورة!', nice: 'تمام!', goodTry: 'محاولة كويسة',
+      dailyCounted: 'اتحسبت في تحدي اليوم ✓' },
     en: { title: 'Christmas Trivia', ready: 'Ready?',
       blurb: '{n} questions, 4 choices, 20 seconds each. A right answer is 100 points; under 8 seconds adds a bonus up to 60.',
       easy: '10', normal: '15', long: '20', qcount: 'Questions', start: 'Start', best: 'Best:',
       question: 'Question', score: 'Score', next: 'Next', result: 'Result', again: 'Play again',
       correct: 'Correct', questions: 'Questions', right: 'Right! +', timeUp: 'Time up. Answer: ',
-      notQuite: 'Not quite. Answer: ', legendary: 'Legendary!', nice: 'Nice run!', goodTry: 'Good try' }
+      notQuite: 'Not quite. Answer: ', legendary: 'Legendary!', nice: 'Nice run!', goodTry: 'Good try',
+      dailyCounted: "Counted for today's challenge ✓" }
   };
 
   var BANK = [
@@ -142,6 +144,8 @@
           '<div class="q-stat"><b data-res-total>0</b><span data-i18n="questions"></span></div>' +
           '<div class="q-stat"><b data-res-best>0</b><span data-i18n="best"></span></div>' +
         '</div>' +
+        /* the daily challenge answers here when this round was the day's game */
+        '<p class="q-note" data-res-daily hidden></p>' +
         '<button class="q-btn" type="button" data-act="again" data-i18n="again"></button>' +
       '</div>' +
     '</div>';
@@ -256,6 +260,8 @@
     var max = maxScore();
     saveBest(S.score); setBest();
     screen('result');
+    var dailyLine = q('[data-res-daily]');
+    if (dailyLine) { dailyLine.hidden = true; dailyLine.textContent = ''; }
     q('[data-res-score]').textContent = String(S.score);
     q('[data-res-correct]').textContent = String(S.correct);
     q('[data-res-total]').textContent = String(S.count);
@@ -268,6 +274,19 @@
                      durationMs: Date.now() - S.runStart, snowflakes: S.correct });
     reward(S.score);
   }
+
+  /* The daily challenge (assets/christmas/systems/christmas-events.js) answers
+     here when this round was the day's game, so the result screen says the run
+     counted instead of leaving the player guessing. The listener is on the
+     document because that system is the one that knows the day's pick. */
+  document.addEventListener('xmas:daily', function (e) {
+    var det = (e && e.detail) || {};
+    if (String(det.game || '') !== GAME) { return; }
+    var line = q('[data-res-daily]');
+    if (!line || q('[data-screen="result"]').hidden) { return; }
+    line.textContent = L('dailyCounted');
+    line.hidden = false;
+  });
 
   function reset() {
     stopTimer();

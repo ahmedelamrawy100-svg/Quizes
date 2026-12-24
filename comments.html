@@ -106,7 +106,11 @@
   .pt-reply-name .i { width: 12px; height: 12px; color: #7DD3FC; }
   .pt-reply-text { font-size: 12.5px; line-height: 1.7; color: var(--pt-text); white-space: pre-wrap; word-break: break-word; }
   .pt-reply-form { display: none; gap: 8px; margin-top: 9px; }
-  .pt-reply-form.on { display: flex; }
+  /* community.css (loaded after this block) hides .cm-main .pt-reply-form with
+     two classes, so a two-class rule here lost the tie and the form stayed at
+     display:none however the script toggled it. Matching its depth and adding
+     the state class wins, and the reply box actually opens. */
+  .cm-main .pt-reply-form.on { display: flex; }
   .pt-input {
     flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px;
     border: 1px solid var(--pt-line-strong); background: rgba(11,13,20,0.8);
@@ -470,7 +474,7 @@
           '<div class="pt-post-foot">' +
             '<button class="pt-act ' + (liked ? 'liked' : '') + '" type="button" data-like="' + esc(key) + '">' +
               '<svg class="i" aria-hidden="true"><use href="#pt-ico-heart"></use></svg>' + likesCount + '</button>' +
-            '<button class="pt-act" type="button" data-reply-toggle="' + esc(key) + '">' +
+            '<button class="pt-act" type="button" data-reply-toggle="' + esc(key) + '" aria-expanded="false" aria-controls="replyForm-' + esc(key) + '">' +
               '<svg class="i" aria-hidden="true"><use href="#pt-ico-reply"></use></svg>' + esc(t().reply) + '</button>' +
           '</div>' +
           (repliesHtml ? '<div class="pt-replies">' + repliesHtml + '</div>' : '') +
@@ -498,8 +502,18 @@
     }
     var toggle = e.target.closest('[data-reply-toggle]');
     if (toggle) {
-      var form = $('replyForm-' + toggle.getAttribute('data-reply-toggle'));
-      if (form) form.classList.toggle('on');
+      var key = toggle.getAttribute('data-reply-toggle');
+      var form = $('replyForm-' + key);
+      if (!form) { return; }
+      var open = !form.classList.contains('on');
+      form.classList.toggle('on', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      /* the box opens under this comment and takes the cursor, so the reply can
+         be typed straight away instead of the click seeming to do nothing */
+      if (open) {
+        var box = $('replyInput-' + key);
+        if (box) { try { box.focus(); } catch (err) {} }
+      }
       return;
     }
     var send = e.target.closest('[data-reply-send]');

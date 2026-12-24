@@ -520,6 +520,13 @@
   #worldBossWidget .boss-title { flex: 1 1 220px; min-width: 0; white-space: normal; }
   #worldBossWidget .boss-title-text { white-space: normal; overflow: visible; text-overflow: clip; }
   #worldBossWidget .boss-reward { white-space: normal; overflow-wrap: anywhere; text-align: start; }
+  /* the countdown is drawn as a number and a unit per box (world_boss.js).
+     boss.html carries these two rules; without them here the home card let the
+     bidi algorithm reorder the boxes, so "21 يوم 20 ساعة 36:10" read as a
+     jumble of digits. Each number is its own left-to-right run and cannot be
+     reordered against the text around it. */
+  #worldBossWidget .boss-cd-n { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+  #worldBossWidget .boss-cd-u { font-size: 11.5px; color: var(--pt-muted, #9AA2B8); margin-inline: 2px 6px; }
 </style>
 <link rel="stylesheet" href="assets/ui/pt-season.css">
 <script src="assets/ui/pt-season.js" defer></script>
@@ -2107,35 +2114,13 @@
   syncPh();
   window.addEventListener('resize', syncPh);
 
-  var bt = document.getElementById('bossTimeLeft');
-  /* world_boss.js writes the countdown itself: days, then the unit with no space
-     ("21ي 21:46:17"). The old pattern needed a space there, so it never matched
-     and the raw string went to the screen, where bidi tore it apart. Parse the
-     forms the card can actually hold and render one clean countdown. */
-  function fmtBoss(t) {
-    var txt = (t || '').replace(/[\u200e\u200f]/g, '').trim(), days = 0, h = 0, mi = '00', se = '00', m;
-    if ((m = /^(\d{1,4}):(\d{2}):(\d{2})$/.exec(txt))) {
-      h = parseInt(m[1], 10); mi = m[2]; se = m[3];
-    } else if ((m = /^(\d+)\s*[^\d\s]{0,8}\s+(\d{1,2}):(\d{2}):(\d{2})$/.exec(txt))) {
-      /* 21 يوم 21:46:17 / 21ي 21:46:17 / 21d 21:46:17 */
-      days = parseInt(m[1], 10); h = parseInt(m[2], 10); mi = m[3]; se = m[4];
-    } else if ((m = /^(\d{1,2}):(\d{2}):(\d{2})\s*(\d+)\s*[^\d\s]{0,8}$/.exec(txt))) {
-      /* the clock written before the day count */
-      h = parseInt(m[1], 10); mi = m[2]; se = m[3]; days = parseInt(m[4], 10);
-    } else { return null; }
-    var hours = days * 24 + h;
-    var en = document.documentElement.dir === 'ltr';
-    if (hours < 48) return ('0' + hours).slice(-2) + ':' + mi + ':' + se;
-    return Math.floor(hours / 24) + (en ? 'd ' : ' \u064a\u0648\u0645 ') + ('0' + (hours % 24)).slice(-2) + ':' + mi;
-  }
-  if (bt && window.MutationObserver) {
-    new MutationObserver(function () {
-      var f = fmtBoss(bt.textContent);
-      if (f && f !== bt.textContent) bt.textContent = f;
-    }).observe(bt, { childList: true, characterData: true, subtree: true });
-    var f0 = fmtBoss(bt.textContent);
-    if (f0) bt.textContent = f0;
-  }
+  /* ---- the boss countdown ------------------------------------------------
+     world_boss.js draws the countdown itself, one number and one unit per
+     element (see its renderTime). It used to need help here, because it wrote
+     a single text run that bidi tore apart; the boxes it writes now cannot be
+     reordered, so this page must not rewrite its text back into a string. The
+     styles for those boxes are the .boss-cd-n/.boss-cd-u rules above, which
+     this page was missing while boss.html had them. */
 
   /* ---- the boss name ----------------------------------------------------
      The database stores the boss name in Arabic only (boss.json), so an English

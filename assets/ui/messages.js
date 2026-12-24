@@ -13,6 +13,10 @@
    ========================================================================== */
 
 import './pt-notify-core.js';
+/* the site's one level curve (assets/ui/pt-level.js). This panel used to work a
+   level out on its own - Math.floor(Math.sqrt(xp / 100)) + 1 - so it disagreed
+   with the profile and the players directory about the same player. */
+import { levelInfo } from './pt-level.mjs';
 
 const RTDB = 'https://quiz-hub-app-f4cd0-default-rtdb.firebaseio.com';
 const ME = (localStorage.getItem('loggedInUser') || '').trim().toLowerCase();
@@ -973,7 +977,7 @@ function openInfoSheet() {
   if (!u) return;
   const d = state.users[String(u).toLowerCase()] || {};
   const xp = Number(d.xp || 0);
-  const lvl = Math.floor(Math.sqrt(xp / 100)) + 1;
+  const lvl = levelInfo(xp).level;   /* the profile's own curve, never a local formula */
   const blocked = !!state.blocks[String(u).toLowerCase()];
   $('#sheetBody').innerHTML = `
     <button class="icon-btn sheet-close" id="sheetClose">${ICO('close')}</button>

@@ -218,9 +218,15 @@
       };
     }
     if (surfaceOf(id) === 'inline') {
-      var inlineEl = inlineHost(id);
+      var slotEl = document.querySelector('[data-xm-mount="' + id + '"]');
+      /* A system that listens everywhere (listensEverywhere) is loaded on pages
+         that give it no slot - a season game page, for one - and must not append
+         a block nobody asked for. It gets a detached node instead, and its own
+         mount() sees hasSlot:false and only wires its listeners. */
+      var listensAnywhere = shipped(id).listensEverywhere === true;
+      var inlineEl = slotEl || (listensAnywhere ? document.createElement('div') : inlineHost(id));
       return {
-        id: id, el: inlineEl, state: state, config: state.cfg, now: state.now,
+        id: id, el: inlineEl, hasSlot: !!slotEl, state: state, config: state.cfg, now: state.now,
         preview: state.preview, surface: 'inline',
         lang: function () { return (html.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar'; }
       };
@@ -352,8 +358,11 @@
 
     /* an inline system renders into the slot its page provides; with no slot on
        this page it is not loaded at all, rather than appended to the end of the
-       body where nobody asked for it */
+       body where nobody asked for it. A listensEverywhere system is the one
+       exception: it is loaded for its listeners, and draws nothing without a
+       slot (see ctx()). */
     if (surface === 'inline') {
+      if (own.listensEverywhere === true) { return true; }
       return !!document.querySelector('[data-xm-mount="' + id + '"]');
     }
     return true;

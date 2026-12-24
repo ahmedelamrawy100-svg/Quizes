@@ -246,7 +246,6 @@ export function readManual() {
     return raw ? JSON.parse(raw) : null;
   } catch (e) { return null; }
 }
-
 export function writeManual(id) {
   try {
     if (id) localStorage.setItem(MANUAL_KEY, JSON.stringify({ id, at: Date.now() }));
@@ -255,6 +254,23 @@ export function writeManual(id) {
 }
 
 /** what should be on right now: {theme, source, window} or null */
+/** Is the visitor's seasonal-atmosphere switch off?
+ *
+ *  assets/ui/pt-season.js owns that switch: localStorage 'pt_season' (auto |
+ *  off | christmas | newyear | winter) and ?season= in the URL. This engine
+ *  reads the same two places and never writes them. 'off' means the visitor
+ *  asked for the normal site, so no calendar theme may paint - not the
+ *  standing default look, not a season, not an occasion. An explicit pick
+ *  ('christmas', 'newyear', 'winter') is not 'off'. A manual activation from
+ *  the manager still wins, because that is a deliberate preview of one theme,
+ *  set on purpose from the manager itself. */
+export function atmosphereOff() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('season');
+    if (fromUrl === 'off') return true;
+  } catch (e) {}
+  try { return localStorage.getItem('pt_season') === 'off'; } catch (e) { return false; }
+}
 /** true while any window from season-windows.json covers today */
 export function seasonWindowOpen(now = new Date()) {
   const index = sharedIndex();
@@ -294,6 +310,9 @@ export function resolve(data, now = new Date()) {
       return { theme: t, source: 'manual', window: w || { start: startOfDay(now), end: endOfDay(now), covering: true, manual: true } };
     }
   }
+
+  /* the visitor switched the seasonal atmosphere off: hand the site back */
+  if (atmosphereOff()) return null;
 
   const occasion = pickActive(themes, data, now);
   if (occasion) return { theme: occasion.theme, source: 'occasion', window: occasion.window };

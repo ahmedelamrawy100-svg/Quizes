@@ -108,7 +108,11 @@ export function listenToWorldBoss() {
             if (timeEl._bossTimer) clearInterval(timeEl._bossTimer);
             /* Separate boxes, never one text run: "21\u064a 22:01:13" in a
                right-to-left line is what read as "2121:55:37" on the card. A
-               number in its own element cannot be reordered by bidi. */
+               number in its own element cannot be reordered by bidi, so every
+               field is a number box plus a unit box - days, hours, minutes -
+               and the seconds ride with the minutes only under an hour. The
+               .boss-cd-n / .boss-cd-u rules live on both pages that show this
+               card (index.html and boss.html). */
             const en = () => {
                 const lang = (document.documentElement.lang || '').toLowerCase();
                 return lang.indexOf('en') === 0 || document.documentElement.dir === 'ltr';
@@ -123,10 +127,17 @@ export function listenToWorldBoss() {
                 const seconds = total % 60;
                 const pad = (n) => String(n).padStart(2, '0');
                 const unit = (n, u) => '<span class="boss-cd-n">' + n + '</span><span class="boss-cd-u">' + u + '</span>';
-                timeEl.innerHTML = days > 0
-                    ? unit(days, en() ? 'd' : '\u064a\u0648\u0645') + unit(hours, en() ? 'h' : '\u0633\u0627\u0639\u0629') +
-                      '<span class="boss-cd-n">' + pad(minutes) + ':' + pad(seconds) + '</span>'
-                    : '<span class="boss-cd-n">' + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds) + '</span>';
+                const secs = unit(pad(seconds), en() ? 's' : '\u062b\u0627\u0646\u064a\u0629');
+                if (days > 0) {
+                    timeEl.innerHTML = unit(days, en() ? 'd' : '\u064a\u0648\u0645') +
+                        unit(hours, en() ? 'h' : '\u0633\u0627\u0639\u0629') +
+                        unit(minutes, en() ? 'm' : '\u062f\u0642\u064a\u0642\u0629');
+                } else if (hours > 0) {
+                    timeEl.innerHTML = unit(hours, en() ? 'h' : '\u0633\u0627\u0639\u0629') +
+                        unit(minutes, en() ? 'm' : '\u062f\u0642\u064a\u0642\u0629') + secs;
+                } else {
+                    timeEl.innerHTML = unit(minutes, en() ? 'm' : '\u062f\u0642\u064a\u0642\u0629') + secs;
+                }
             };
             renderTime();
             timeEl._bossTimer = setInterval(renderTime, 1000);

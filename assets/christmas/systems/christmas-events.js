@@ -236,11 +236,15 @@
   }
 
   /* ---------- deterministic pick, shared by every player ---------- */
+  /* FNV-1a, with an integer multiply. `h * 16777619` in doubles loses the low
+     bits once the product passes 2^53, and only the low bits are used when this
+     is taken modulo the pool: it produced 0 or 4 and nothing else, so six of
+     the eight games could never be the day's game. Math.imul keeps it exact. */
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) {
       h ^= str.charCodeAt(i);
-      h = (h * 16777619) >>> 0;
+      h = Math.imul(h, 16777619) >>> 0;
     }
     return h >>> 0;
   }
@@ -432,8 +436,16 @@
       at: new Date().toISOString(),
       finished: true
     });
-    requestDaily(today, det, row);
+    var res = requestDaily(today, det, row);
     if (E.root) { render(); }
+    /* tell the game that just finished that the day counted: its result screen
+       is the only place the player is still looking */
+    try {
+      document.dispatchEvent(new CustomEvent('xmas:daily', {
+        detail: { game: today.game.id, day: today.key, score: det.score == null ? null : det.score,
+                  max: det.max == null ? null : det.max, claim: res && res.ok ? 'paid' : 'pending' }
+      }));
+    } catch (e) {}
   }
 
   function requestDaily(today, det, row) {
@@ -850,8 +862,8 @@
   }
 
   function bind() {
-    if (E.bound || !E.root) { return; }
-    E.root.addEventListener('click', onClick);
+    if (E.bound) { return; }
+    if (E.root) { E.root.addEventListener('click', onClick); }
     document.addEventListener('xmas:finish', onFinish);
     E.bound = true;
   }
@@ -929,7 +941,13 @@
     mount: function (ctx) {
       E.ctx = ctx;
       ensureCss();
-      if (!ctx || !ctx.el) { return; }
+      if (!ctx) { return; }
+      /* A page with no slot for this system (a season game page) still gets the
+         daily-challenge listener: finishing the game is what registers the day,
+         and that listener lives here. Nothing is drawn, because there is
+         nowhere to draw it. */
+      if (!ctx.hasSlot) { bind(); return; }
+      if (!ctx.el) { return; }
       E.root = ctx.el;
       E.root.classList.add('xme-root');
       if (phase() === 'post') { renderDormant(); return; }

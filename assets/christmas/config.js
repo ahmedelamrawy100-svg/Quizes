@@ -294,6 +294,12 @@ window.CHRISTMAS_CONFIG = {
     },
     'christmas-events': {
       order: 50, group: 'liveops', enabled: true, status: 'live', surface: 'inline',
+      /* It draws into the home page's slot, but its daily-challenge listener is
+         the only thing that records a finished season game - so it is loaded on
+         every page that can finish one, and draws nothing where there is no
+         slot. Without this, finishing Christmas Trivia registered nothing and
+         the daily card still said "العب" after a reload. */
+      listensEverywhere: true,
       module: 'assets/christmas/systems/christmas-events.js',
       ar: 'أحداث الموسم', en: 'Season events',
       note: 'كروت أحداث الموسم ومواعيدها'

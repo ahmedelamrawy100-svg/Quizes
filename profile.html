@@ -54,6 +54,18 @@
   body.pt-wait #coinPill,
   body.pt-wait #topLevel { visibility: hidden; }
   body.pt-wait .pt-hero { min-height: 190px; }
+  /* the unfriend control exists only while you are looking at a friend; .pt-btn
+     sets its own display, so [hidden] has to win */
+  #unfriendBtn[hidden] { display: none !important; }
+  /* quiet and red, and it keeps its own width: three pills in this row squeezed
+     the gold state label onto two lines */
+  #unfriendBtn {
+    flex: 0 0 auto;
+    background: transparent;
+    border-color: rgba(255, 93, 93, 0.55);
+    color: #FF9AA2;
+  }
+  #unfriendBtn:hover { border-color: #FF5D5D; background: rgba(255, 93, 93, 0.12); }
 </style>
 </head>
 <body class="pt-wait">
@@ -114,6 +126,7 @@
         <div class="pt-hero-side">
           <div class="pt-hero-actions">
             <a class="pt-btn pt-btn--gold" href="account.html" id="mainAction" data-i18n="edit_profile">تعديل الملف الشخصي</a>
+            <button class="pt-btn pt-btn--violet" type="button" id="unfriendBtn" hidden>إزالة الصديق</button>
             <button class="pt-btn pt-btn--violet" type="button" id="shareBtn" data-i18n="copy_link">نسخ رابط الملف</button>
           </div>
 
@@ -203,7 +216,7 @@ const qUser = (new URLSearchParams(location.search).get('user') || '').trim().to
 const target = qUser && qUser !== me ? qUser : me;
 const isMe = target === me;
 
-const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: null, roles: {}, pics: {}, friend: false, pendingIn: false, pendingOut: false };
+const S = { user: {}, scores: {}, friends: {}, verified: false, boxes: 0, loaded: false, role: null, roles: {}, pics: {}, friend: false, pendingIn: false, pendingOut: false, viewer: {} };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -236,6 +249,25 @@ function historyRows(n) {
     .sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0)).slice(0, n);
 }
 
+/* ---------- the site header ----------
+   The bar at the top of the page is the VIEWER's: their name, their level,
+   their avatar, their coin pill (and the gems chip beside it, which
+   pt-gems.js already fills from the viewer). Opening profile.html?user=omar
+   used to rewrite all of it with Omar's record, so the site header said you
+   were Omar with his 10M coins while the gems beside it were still yours.
+   The page body is the player being viewed; the header never is. */
+function renderHeader() {
+  const v = S.viewer || {};
+  const name = String(v.displayName || me).replace(/^./, c => c.toUpperCase());
+  const L = levelInfo(v.xp);
+  $('topName').textContent = name;
+  $('topLevel').innerHTML = '<span>' + PT.t('level') + '</span> <span dir="ltr">' + L.level + '</span>';
+  const ava = v.profilePic && /^(https?:|assets\/)/.test(String(v.profilePic)) ? v.profilePic : 'assets/ui/pt-avatar-default.png';
+  $('topAva').src = ava;
+  /* a wallet cannot be negative: one account stores a negative balance */
+  $('coinPill').textContent = shortNum(Math.max(0, Number(v.coins) || 0));
+}
+
 /* ---------- render ---------- */
 function render() {
   const u = S.user || {};
@@ -244,8 +276,6 @@ function render() {
   const name = String(u.displayName || target).replace(/^./, c => c.toUpperCase());
 
   $('userName').textContent = name;
-  $('topName').textContent = name;
-  $('topLevel').innerHTML = '<span>' + PT.t('level') + '</span> <span dir="ltr">' + L.level + '</span>';
   $('verifiedBadge').hidden = !S.verified;
 
   /* the avatar frame comes from the rank; the profileFrame field stays untouched.
@@ -275,7 +305,6 @@ function render() {
      chip names it where there is room for words */
   const wrap = document.querySelector('.pt-ava-wrap');
   if (wrap && window.PTFounder) window.PTFounder.attach(wrap, target);
-  $('topAva').src = ava;
   $('lvlChip').textContent = L.level;
 
   const chips = [];
@@ -303,7 +332,6 @@ function render() {
   $('mCoins').textContent = shortNum(u.coins);
   $('mPoints').textContent = shortNum(st.points);
   $('mLevel').textContent = L.level;
-  $('coinPill').textContent = shortNum(u.coins);
 
   $('stPoints').textContent = fmt(st.points);
   $('stStreak').textContent = fmt(st.streak);
@@ -371,6 +399,8 @@ function renderViewerChrome() {
     action.href = 'account.html';
     action.textContent = PT.t('edit_profile');
     action.onclick = null;
+    const own = $('unfriendBtn');
+    if (own) { own.hidden = true; own.onclick = null; }
     return;
   }
   function notifyTarget(kind, title, body, link) {
@@ -378,8 +408,54 @@ function renderViewerChrome() {
     window.PTNotify.send({ to: target, kind: kind, title: title, body: body || '', actor: me, link: link || '' }).catch(() => { });
   }
 
-  /* someone else's profile: the only write this page offers is the friend request,
-     and it goes through the same planner the players directory uses */
+  /* Friends could be added and never removed: "أنتوا أصدقاء" was an anchor with
+     href="#" that planned an 'already' action and wrote nothing. Removal is the
+     same two nodes the request wrote, cleared in one update, behind a
+     confirmation in the page's own language. */
+  const unfriend = $('unfriendBtn');
+  if (unfriend) {
+    unfriend.hidden = !S.friend;
+    unfriend.disabled = false;
+    unfriend.textContent = PT.lang === 'en' ? 'Remove friend' : 'إزالة الصديق';
+    unfriend.onclick = async (ev) => {
+      ev.preventDefault();
+      if (!S.friend) { return; }
+      const en = PT.lang === 'en';
+      const ask = en
+        ? 'Remove ' + target + ' from your friends? You can add them again later.'
+        : 'هتشيل ' + target + ' من أصدقائك؟ تقدر تضيفه تاني بعدين.';
+      let ok = false;
+      if (window.ptConfirm) {
+        ok = await window.ptConfirm(ask, {
+          title: en ? 'Remove friend' : 'إزالة صديق',
+          ok: en ? 'Remove' : 'إزالة',
+          cancel: en ? 'Keep' : 'خلّيه',
+          danger: true,
+          lang: PT.lang
+        });
+      } else {
+        ok = window.confirm(ask);
+      }
+      if (!ok) { return; }
+      unfriend.disabled = true;
+      try {
+        const updates = {};
+        updates['friends/' + me + '/' + target] = null;
+        updates['friends/' + target + '/' + me] = null;
+        updates['friend_requests/' + me + '/' + target] = null;
+        updates['friend_requests/' + target + '/' + me] = null;
+        await update(ref(db), updates);
+        S.friend = false;
+        S.pendingIn = false;
+        S.pendingOut = false;
+        renderViewerChrome();
+      } catch (e) {
+        unfriend.disabled = false;
+        unfriend.textContent = en ? 'Try again' : 'حاول تاني';
+      }
+    };
+  }
+
   const state = { me, them: target, friend: S.friend, pendingIn: S.pendingIn, pendingOut: S.pendingOut };
   const plan = planFriendAction(state);
   const label = S.friend ? (PT.lang === 'en' ? 'You are friends' : 'أنتوا أصدقاء')
@@ -573,6 +649,12 @@ const safe = p => p.catch(() => null);
     document.body.classList.remove('pt-wait');
     render();
   });
+  /* the viewer's own record feeds the header and nothing else - the same read
+     as the target's when you are looking at yourself, a second one otherwise */
+  onValue(ref(db, 'users_data/' + me), snap => {
+    S.viewer = snap.val() || {};
+    renderHeader();
+  });
   /* a connection that never answers must not leave the page blank forever */
   setTimeout(() => { if (!S.loaded) document.body.classList.remove('pt-wait'); }, 10000);
 })();
@@ -582,6 +664,9 @@ setInterval(renderBoxButton, 30000);
         <section class="xm-slot" data-xm-mount="christmas-identity"></section>
 <script src="pwa-manager.js" defer></script>
   <script src="assets/ui/pt-gems.js" defer></script>
+  <!-- the site's own dialog: the unfriend confirmation is drawn in it rather
+       than in the browser's confirm box, so it follows the page language -->
+  <script src="assets/ui/pt-dialog.js" defer></script>
 
 <script>
   /* ---- two labels the shared helper gets wrong -------------------------

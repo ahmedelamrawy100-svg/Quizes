@@ -237,7 +237,13 @@
   function placeControl() {
     var el = control();
     if (!el) return;
-    el.style.bottom = (dockHeight() + INSTALL_GAP) + 'px';
+    var bottom = dockHeight() + INSTALL_GAP;
+    el.style.bottom = bottom + 'px';
+    /* The season chip is fixed in the same bottom corner and paints above this
+       bar, so it covered the bar's right end on a phone. Publish the bar's top
+       edge for it (pt-season.css reads --pwa-install-clear); nothing else in
+       the site reads this property. */
+    document.documentElement.style.setProperty('--pwa-install-clear', (bottom + el.offsetHeight + 8) + 'px');
   }
 
   /* the side menu slides over the whole phone screen, so the bar steps out of its way */
@@ -280,6 +286,7 @@
   function removeControl() {
     var el = control();
     if (el && el.parentNode) el.parentNode.removeChild(el);
+    document.documentElement.style.removeProperty('--pwa-install-clear');
     stopWatching();
   }
 
