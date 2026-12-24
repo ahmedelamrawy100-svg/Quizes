@@ -28,14 +28,6 @@
   var DAY = 86400000;
   var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var GROUPS = [
-    { id: 'foundation', ar: 'الأساس', en: 'Foundation' },
-    { id: 'gameplay', ar: 'اللعب', en: 'Gameplay' },
-    { id: 'progression', ar: 'التقدم', en: 'Progression' },
-    { id: 'social', ar: 'الاجتماعي', en: 'Social' },
-    { id: 'immersion', ar: 'الانغماس', en: 'Immersion' },
-    { id: 'liveops', ar: 'الأحداث الحية', en: 'Live operations' }
-  ];
 
   var offMs = 0;      /* the season's own offset, so a date lands on its day */
   var ticker = null;
@@ -339,24 +331,18 @@
       '</div></section>';
   }
 
-  function stats(cfg, games, events, regions, systems) {
-    var running = systems.filter(function (s) { return s.running; }).length;
+  /* Three numbers, and only the three a player can act on. The season's own
+     machinery is not a player's business, so it is not on this page. */
+  function stats(games, events, regions) {
     var cells = [
       { n: games.length, ar: 'ألعاب', en: 'Games' },
-      { n: events.length, ar: 'أحداث في الجدول', en: 'Events scheduled' },
-      { n: regions.length, ar: 'مناطق', en: 'Regions' },
-      { n: systems.length, ar: 'نظام في الموسم', en: 'Season systems' }
+      { n: events.length, ar: 'أحداث', en: 'Events' },
+      { n: regions.length, ar: 'مناطق', en: 'Regions' }
     ];
-    var html = '<div class="xmh-stats">' + cells.map(function (c) {
+    return '<div class="xmh-stats">' + cells.map(function (c) {
       return '<div class="xmh-stat"><span class="xmh-stat-n">' + c.n + '</span>' +
         '<span class="xmh-stat-l">' + esc(L(c.ar, c.en)) + '</span></div>';
     }).join('') + '</div>';
-    if (running) {
-      html += '<p class="xmh-foot">' + esc(L(
-        'شغّال دلوقتي: ' + running + ' من ' + systems.length + ' نظام.',
-        'Running right now: ' + running + ' of ' + systems.length + ' systems.')) + '</p>';
-    }
-    return html;
   }
 
   function gamesSection(games) {
@@ -435,37 +421,6 @@
       '<div class="xmh-regions">' + cells + '</div></section>';
   }
 
-  function sysState(s) {
-    if (s.running) { return { cls: 'is-running', ar: 'شغّال', en: 'Running' }; }
-    if (s.enabled) { return { cls: 'is-armed', ar: 'مفعّل — بيشتغل مع الموسم', en: 'On — runs with the season' }; }
-    if (s.status === 'live') { return { cls: 'is-ready', ar: 'جاهز للتفعيل', en: 'Ready to switch on' }; }
-    return { cls: 'is-building', ar: 'قيد البناء', en: 'In build' };
-  }
-
-  function systemsSection(systems) {
-    var groups = GROUPS.map(function (g) {
-      var list = systems.filter(function (s) { return s.group === g.id; });
-      if (!list.length) { return ''; }
-      var rows = list.map(function (s) {
-        var stt = sysState(s);
-        return '<div class="xmh-sysrow">' +
-          '<div><span class="xmh-sys-name">' + esc(L(s.ar, s.en)) + '</span>' +
-          (s.note ? '<p class="xmh-sys-note">' + esc(s.note) + '</p>' : '') + '</div>' +
-          '<span class="xmh-state ' + stt.cls + '"><i></i>' + esc(L(stt.ar, stt.en)) + '</span>' +
-          '</div>';
-      }).join('');
-      return '<div class="xmh-grp"><p class="xmh-grp-h">' + esc(L(g.ar, g.en)) + '</p>' + rows + '</div>';
-    }).join('');
-
-    return '<section class="xmh-sec">' +
-      '<div class="xmh-sec-head"><div><h2>' + esc(L('أنظمة الموسم', 'Season systems')) + '</h2>' +
-      '<p class="xmh-sec-sub">' + esc(L(
-        'كل نظام مستقل بمفتاحه، وبيشتغل لوحده. الحالة اللي جنبه هي حالته الحقيقية دلوقتي.',
-        'Every system is independent behind its own switch. The state beside it is its real state right now.')) + '</p></div>' +
-      '</div>' +
-      '<div class="xmh-sysgroups">' + groups + '</div></section>';
-  }
-
   function render() {
     var data = read();
     if (!data) {
@@ -499,11 +454,10 @@
     });
 
     root.innerHTML = hero(st, cfg) +
-      stats(cfg, games, events, regions, systems) +
+      stats(games, events, regions) +
       gamesSection(games) +
       eventsSection(events, st) +
       regionsSection(regions, st) +
-      systemsSection(systems) +
       '<p class="xmh-foot">' + esc(L(
         'الصفحة دي بتقرا إعدادات الموسم من الموقع نفسه، فحالة كل حاجة هنا بتتغير لوحدها لما تتفتح.',
         'This page reads the season config the site ships, so everything here changes by itself when the season opens.')) + '</p>';
