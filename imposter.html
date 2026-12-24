@@ -558,6 +558,23 @@
      the light theme leaves every heading dark-on-dark and unreadable. */
   [data-theme="light"] body { background-color: #F3F1FD !important; background-image: none !important; }
 </style>
+<style>
+  /* The bar carries the brand, the rail and the account pills (coins, gems,
+     level, EN). On a phone that row is wider than the screen, and an unwrapped
+     flex row pushed the page sideways: at 390 the page was 520 wide and the
+     account cluster hung 130px past the left edge. Wrapping only takes effect
+     when the row is actually too narrow, so wide screens keep one row. Same
+     rule rooms.html carries. */
+  .ptb-bar { flex-wrap: wrap; row-gap: 8px; }
+</style>
+<style>
+  @media (max-width: 620px) {
+    .ptb-bar { flex-wrap: wrap; row-gap: 8px; padding-inline: 12px; box-sizing: border-box; max-width: 100%; }
+    .ptb-nav { order: 0; width: auto; flex-wrap: wrap; gap: 6px; margin-inline-start: 0; }
+    .ptb-bar-end { margin-inline-start: auto; }
+    .room-wrap { padding-inline: 12px; box-sizing: border-box; max-width: 100%; }
+  }
+</style>
   <link rel="stylesheet" href="assets/ui/pt-gems.css">
 <link rel="stylesheet" href="assets/ui/pt-season.css">
 <script src="assets/ui/pt-season.js" defer></script>
@@ -581,7 +598,7 @@
   </nav>
   <!-- reference/spy-game-lobby.jpg: waiting status in the topbar -->
   <div class="lobby-wait-block" id="lobbyStatus" hidden>
-    <span class="lobby-wait"><i aria-hidden="true"></i><span data-ar="في انتظار اللاعبين..." data-en="Waiting for players...">في انتظار اللاعبين...</span> <b id="lobbyWaitCount">(0/6)</b></span>
+    <span class="lobby-wait"><i aria-hidden="true"></i><span data-ar="في انتظار اللاعبين..." data-en="Waiting for players...">في انتظار اللاعبين...</span> <b id="lobbyWaitCount">(0/8)</b></span>
     <span class="lobby-wait-sub" data-ar="الفيلم بيتحدد أول ما الغرفة تبدأ" data-en="The movie is picked when the room starts">الفيلم بيتحدد أول ما الغرفة تبدأ</span>
   </div>
   <div class="ptb-bar-end">
@@ -658,7 +675,7 @@
   <div class="status-text"><span data-ar="كود الغرفة:" data-en="Room code:">كود الغرفة:</span> <span id="roomCodeDisplay" style="color:var(--pt-gold);"></span></div>
   <div class="lobby-seats-head">
     <b data-ar="مقاعد اللاعبين" data-en="Player seats">مقاعد اللاعبين</b>
-    <span id="seatCount">0/6</span>
+    <span id="seatCount">0/8</span>
   </div>
   <div class="ptb-seats lobby-seats" id="playersList"></div>
   <button class="btn btn-secondary" onclick="window._refreshImposterRoom()"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-refresh"/></svg> <span data-ar="تحديث" data-en="Refresh">تحديث</span></button>
@@ -682,9 +699,6 @@
         <svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-smile"/></svg>
       </button>
       <input type="text" id="lobbyChatInput" maxlength="200" placeholder="اكتب رسالتك هنا..." data-ar-ph="اكتب رسالتك هنا..." data-en-ph="Type your message here...">
-      <button class="lobby-ico-btn" type="button" id="lobbyMicBtn" aria-label="الصوت">
-        <svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-mic"/></svg>
-      </button>
       <button class="lobby-ico-btn is-send" type="button" id="lobbySendBtn" aria-label="إرسال">
         <svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-send"/></svg>
       </button>
@@ -705,10 +719,6 @@
       </a>
     </div>
     <div class="lobby-bar-side lobby-bar-side--end">
-      <span class="lobby-ctl lobby-ctl--mute">
-        <img src="assets/ui/btn-mute.png" alt="">
-        <span data-ar="المحادثة الصوتية: مغلقة" data-en="Voice chat: off">المحادثة الصوتية: مغلقة</span>
-      </span>
       <button class="lobby-ctl" type="button" id="lobbyRulesBtn" aria-expanded="false" aria-controls="lobbyRules">
         <img src="assets/ui/sp-ic-book.png" alt="">
         <span data-ar="قواعد اللعبة: عشوائية" data-en="Rules: random">قواعد اللعبة: عشوائية</span>
@@ -784,6 +794,8 @@
     </div>
     <div style="color:var(--pt-muted);font-size:12.5px;margin-top:12px;"><span data-ar="الجاسوس كان" data-en="The impostor was">الجاسوس كان</span> <span id="finalImposterName" style="color:#FF3D5E;font-weight:900;">—</span></div>
     <div id="votingLogContainer"></div>
+    <button class="btn btn-primary" id="replayBtn" type="button" onclick="window._replayImposterGame()" style="display:none;margin-top:14px;"><svg class="pt-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#pi-refresh"/></svg> <span data-ar="جولة جديدة" data-en="Play again">جولة جديدة</span></button>
+    <p id="replayHint" style="display:none;color:var(--pt-muted);font-size:12.5px;margin:12px 0 0;text-align:center;" data-ar="المضيف يقدر يبدأ جولة جديدة من نفس الغرفة." data-en="The host can start a new round in this same room.">المضيف يقدر يبدأ جولة جديدة من نفس الغرفة.</p>
     <a class="btn btn-secondary" href="rooms.html" style="margin-top:14px;text-decoration:none;" data-ar="العودة لغرف اللعب" data-en="Back to the game rooms">العودة لغرف اللعب</a>
   </div>
 </div>
@@ -1074,9 +1086,6 @@
         (emojiBtn.closest('.lobby-chat-form') || emojiBtn.parentElement).appendChild(bar);
       });
     }
-    const micBtn = document.getElementById('lobbyMicBtn');
-    if (micBtn) micBtn.addEventListener('click', () => toast(L('المحادثة الصوتية مقفولة في الغرفة دي', 'Voice chat is off in this room')));
-
     /* leave the room */
     const leave = document.getElementById('lobbyLeaveBtn');
     if (leave) leave.addEventListener('click', () => {

@@ -162,6 +162,11 @@ function clearBotTimers() {
     if (timerInterval) clearInterval(timerInterval);
 }
 
+/* the movie list names this one 'rocky', the question bank files it as
+   'rockyelghalaba'. Without the alias that movie fell through to the generic
+   text questions, so it was the one movie whose round had no answer buttons. */
+const QUIZ_KEY_ALIAS = { rocky: 'rockyelghalaba' };
+
 function findQuizData(movieKey) {
     if (typeof allQuizzesData === 'undefined' || !allQuizzesData) return null;
     if (allQuizzesData[movieKey]) return allQuizzesData[movieKey];
@@ -169,6 +174,8 @@ function findQuizData(movieKey) {
     for (const key of Object.keys(allQuizzesData)) {
         if (key.toLowerCase() === lower) return allQuizzesData[key];
     }
+    const alias = QUIZ_KEY_ALIAS[lower];
+    if (alias && allQuizzesData[alias]) return allQuizzesData[alias];
     return null;
 }
 
@@ -248,10 +255,10 @@ function _listenRoom(code) {
 }
 
 /* ── lobby seats (reference/spy-game-lobby.jpg) ───────────────────────────
-   The room holds 4-8 players; the reference draws six seats, so six is the
-   floor and the grid grows to eight when more people join. */
-const SEAT_MIN = 6;
-const SEAT_MAX = 8;
+   One capacity, 8, matching the stated 4-to-8 range and the join and add-bot
+   caps. The seats, the counter and the topbar badge all read from it, so a
+   room that says 4/8 really does have four empty seats left. */
+const SEAT_CAPACITY = 8;
 const SEAT_AVATARS = [
     'assets/ui/av-01.jpg', 'assets/ui/av-02.jpg', 'assets/ui/av-04.jpg',
     'assets/ui/av-05.jpg', 'assets/ui/pt-av-hacker.jpg', 'assets/ui/pt-av-agent.jpg',
@@ -307,10 +314,9 @@ function renderSeats(data) {
     const listEl = document.getElementById('playersList');
     const players = data.players || {};
     const entries = Object.entries(players);
-    const total = Math.max(SEAT_MIN, Math.min(entries.length, SEAT_MAX));
     if (listEl) {
         let html = '';
-        for (let i = 0; i < total; i++) {
+        for (let i = 0; i < SEAT_CAPACITY; i++) {
             html += entries[i] ? seatCard(entries[i][0], entries[i][1] || {}, data) : emptySeatCard();
         }
         listEl.innerHTML = html;
@@ -319,7 +325,7 @@ function renderSeats(data) {
     }
 
     const count = entries.length;
-    const capacity = count > SEAT_MIN ? SEAT_MAX : SEAT_MIN;
+    const capacity = SEAT_CAPACITY;
     const seatCount = document.getElementById('seatCount');
     if (seatCount) seatCount.textContent = count + '/' + capacity;
     const waitCount = document.getElementById('lobbyWaitCount');
@@ -825,8 +831,21 @@ window._sendImposterChat = function() {
     const input = document.getElementById('chatInput');
     const text = input.value.trim();
     if (!text || !roomCode) return;
-    push(ref(db, `imposter_rooms/${roomCode}/chat`), { uid: me, text, time: Date.now() });
     input.value = '';
+    const inRound = !!roomData && roomData.status === 'qna';
+    const question = inRound ? roomData.currentQuestion : null;
+    /* A line typed during a round is stamped with that round, the same way an
+       option answer and a bot line are: the chat only draws the current round's
+       rows, so an unstamped line was written and never shown. */
+    if (inRound && question && question.type !== 'options' && !answeredCurrent) {
+        /* a text round has no answer buttons, so the typed line IS the answer:
+           it lands in answers as well as in the chat */
+        submitQNAAnswer(text, false);
+        return;
+    }
+    const row = { uid: me, text, time: Date.now() };
+    if (inRound) row.round = Number(roomData.round) || currentRound;
+    push(ref(db, `imposter_rooms/${roomCode}/chat`), row).catch(() => {});
 };
 
 /* the lobby chat box posts to the same room chat node */
@@ -1029,6 +1048,13 @@ async function showResultScreen(data) {
     showScreen('resultScreen');
     const result = data.finalResult;
 
+    /* the replay path: the host can put the room straight back in the lobby,
+       and a guest sees why the button is theirs only */
+    const replayBtn = document.getElementById('replayBtn');
+    if (replayBtn) replayBtn.style.display = (me === data.host) ? 'inline-flex' : 'none';
+    const replayHint = document.getElementById('replayHint');
+    if (replayHint) replayHint.style.display = (me === data.host) ? 'none' : '';
+
     let winnerText = '';
     let roundReward = 0;
 
@@ -1117,6 +1143,32 @@ async function showResultScreen(data) {
         console.warn('Reward error:', e);
     }
 }
+
+/* Replay from the result screen. The host puts the same room back in the
+   lobby, keeping everybody who is still there, so the whole table drops into
+   the lobby together and the next round can start from the same room code. */
+window._replayImposterGame = async function () {
+    if (!roomCode || !roomData || me !== roomData.host) return;
+    clearBotTimers();
+    resetBotMemory();
+    botsAnsweredRounds.clear();
+    lastRenderedRound = -1;
+    answeredCurrent = false;
+    voted = false;
+    selectedVoteTarget = null;
+    rewardsClaimedThisSession = false;
+    window._botsVoted = false;
+    const players = roomData.players || {};
+    const reset = {};
+    for (const uid of Object.keys(players)) {
+        reset[uid] = { ...players[uid], role: 'player', ready: uid === roomData.host };
+    }
+    await update(ref(db, `imposter_rooms/${roomCode}`), {
+        status: 'waiting', movie: null, imposterUid: null, round: 0,
+        currentQuestion: null, roundEndTime: 0, answers: {}, votes: {},
+        imposterGuess: null, finalResult: null, players: reset
+    });
+};
 
 async function addCoins(uid, amount) {
     if (!uid || amount <= 0) return;
