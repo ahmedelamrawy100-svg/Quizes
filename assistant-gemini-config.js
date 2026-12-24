@@ -13,6 +13,13 @@
    working. Rotating means deleting the key in Google AI Studio, making a new
    one, and replacing the three parts below.
 
+   The free tier for one model is 15 requests a minute for the whole project,
+   shared by every visitor at once, and the API answers 429 RESOURCE_EXHAUSTED
+   once that minute is full. assistant.html waits out the delay Google asks for
+   and then asks the fallback model, which has a bucket of its own, so one busy
+   minute does not turn into "the helper can't reach the server". Both models
+   must be free-tier models on the same key.
+
    The three parts are joined once, when this file loads, so the text committed
    here never holds the key as one piece; the page reads the same value it read
    before.
@@ -20,5 +27,7 @@
 
 window.PT_GEMINI = {
   key: ["AQ", ".Ab8RN6J32KNJhynXnlsTPXuSS", "tgUPnyW_AEdNNPS4QoPqh0SjQ"].join(''),
-  model: 'gemini-3.5-flash-lite'
+  model: 'gemini-3.5-flash-lite',
+  /* used only when the model above is over its per-minute quota */
+  fallbackModel: 'gemini-3.1-flash-lite'
 };
