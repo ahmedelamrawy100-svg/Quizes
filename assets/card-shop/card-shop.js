@@ -276,6 +276,9 @@ import { CARD_SHOP_CARDS } from '../../features/card-shop-cards.js';
 
       var art = el('div', 'cs-card__art');
       art.innerHTML = '<img src="' + c.art + '" alt="' + c['name_' + lang] + ' · ' + c['sub_' + lang] + '" loading="eager" decoding="sync">';
+      /* the rarity word goes in the frame's own nameplate, the same word the
+         collection prints on the same frame */
+      art.appendChild(el('span', 'cs-card__artrar', lang === 'ar' ? t('rar.' + c.rarity) : RARITY_EN[c.rarity]));
       panel.appendChild(art);
       if (owned > 1) {
         panel.appendChild(el('span', 'cs-card__dup', '×' + owned));
