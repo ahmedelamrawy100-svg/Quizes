@@ -44,11 +44,15 @@ const ITEMS = [
   { id:'double_xp', kind:'boost', cat:'boosts', price:200, art:'a-xp', ar:'مضاعف XP', en:'Double XP', arD:'يضاعف نقاط الخبرة.', enD:'Doubles your XP.' },
   { id:'double_coins', kind:'boost', cat:'boosts', price:200, art:'a-coinbag', ar:'مضاعف كوينز', en:'Double Coins', arD:'يضاعف الكوينز.', enD:'Doubles your coins.' },
   { id:'double_lb', kind:'boost', cat:'boosts', price:250, art:'a-trophy', ar:'مضاعف ليدربورد', en:'Double Leaderboard', arD:'يضاعف نقاط المتصدرين.', enD:'Doubles leaderboard points.' },
-  /* the one entry priced in gems: a beginner offer, and it carries 500 coins */
-  { id:'starter_bundle', kind:'bundle', cat:'bundles', price:10, cur:'gems', grant:{ coins:500 }, art:'a-starter', ar:'حزمة المبتدئين', en:'Starter Bundle', arD:'500 كوين + 50/50 + تجميد + تلميح.', enD:'500 coins + 50/50 + Freeze + Hint.' },
-  { id:'survival_kit', kind:'bundle', cat:'bundles', price:450, art:'a-kit', ar:'حقيبة النجاة', en:'Survival Kit', arD:'درع + 50/50 + فرصة تانية.', enD:'Shield + 50/50 + Second Chance.' },
-  { id:'speed_demon', kind:'bundle', cat:'bundles', price:160, art:'a-speed', ar:'شيطان السرعة', en:'Speed Demon', arD:'إضافة 30 ثانية + إيقاف.', enD:'+30 seconds + Stop.' },
-  { id:'ultimate_pack', kind:'bundle', cat:'bundles', price:500, art:'a-ultimate', ar:'الحزمة المطلقة', en:'Ultimate Pack', arD:'مضاعف XP + كوينز + درع.', enD:'Double XP + Coins + Shield.' }
+  /* the four bundles carry the contents their description names, in `grants`,
+     and purchase() hands each one over after the bundle is paid for. Before that
+     they charged full price and granted only their own placeholder row.
+     starter_bundle is the one entry priced in gems: a beginner offer that also
+     carries 500 coins. */
+  { id:'starter_bundle', kind:'bundle', cat:'bundles', price:10, cur:'gems', grant:{ coins:500 }, grants:[{ id:'fifty', qty:1 }, { id:'freeze10', qty:1 }, { id:'hint_half', qty:1 }], art:'a-starter', ar:'حزمة المبتدئين', en:'Starter Bundle', arD:'500 كوين + 50/50 + تجميد + تلميح.', enD:'500 coins + 50/50 + Freeze + Hint.' },
+  { id:'survival_kit', kind:'bundle', cat:'bundles', price:450, grants:[{ id:'shield', qty:1 }, { id:'fifty', qty:1 }, { id:'second_chance', qty:1 }], art:'a-kit', ar:'حقيبة النجاة', en:'Survival Kit', arD:'درع + 50/50 + فرصة تانية.', enD:'Shield + 50/50 + Second Chance.' },
+  { id:'speed_demon', kind:'bundle', cat:'bundles', price:160, grants:[{ id:'add30', qty:1 }, { id:'stop_timer', qty:1 }], art:'a-speed', ar:'شيطان السرعة', en:'Speed Demon', arD:'إضافة 30 ثانية + إيقاف.', enD:'+30 seconds + Stop.' },
+  { id:'ultimate_pack', kind:'bundle', cat:'bundles', price:500, grants:[{ id:'double_xp', qty:1 }, { id:'double_coins', qty:1 }, { id:'shield', qty:1 }], art:'a-ultimate', ar:'الحزمة المطلقة', en:'Ultimate Pack', arD:'مضاعف XP + كوينز + درع.', enD:'Double XP + Coins + Shield.' }
 ];
 
 /* ---------- themes (assets/ui/pt-themes-data.js is the only catalogue) ----------
@@ -550,6 +554,15 @@ async function purchase(it) {
      granted - the same inventory entry as before, plus its coins */
   if (it.grant && Number(it.grant.coins) > 0) {
     await runTransaction(ref(db, 'users_data/' + me + '/coins'), (c) => Number(c || 0) + Number(it.grant.coins));
+  }
+  /* a bundle's contents: one inventory row per item it promises, at the same
+     path the quiz helper panel reads, so the parts really are in the account */
+  if (Array.isArray(it.grants)) {
+    for (const g of it.grants) {
+      const qty = Math.max(1, Math.floor(Number(g && g.qty) || 1));
+      if (!g || !g.id) continue;
+      await runTransaction(ref(db, 'users_data/' + me + '/inventory/' + g.id), (c) => Number(c || 0) + qty);
+    }
   }
 }
 
