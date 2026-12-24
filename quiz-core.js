@@ -228,6 +228,20 @@ window.initQuiz = function(config) {
         /* the items useItem() can actually act on inside a quiz. Everything else
            an account owns (shields, boxes, bundles, team boosts) still belongs in
            the panel, but tapping it must never consume it. */
+        /* the Director and Detective perk buttons run the engine's own 50/50 and
+           reveal actions, so a perk behaves exactly like the paid item it mirrors
+           and there is only one implementation of each */
+        if (!window.__ptPerkBridge) {
+            window.__ptPerkBridge = true;
+            window.addEventListener('pt:perk', function (ev) {
+                const kind = ev && ev.detail && ev.detail.kind;
+                try {
+                    if (kind === 'director' && typeof useFifty === 'function') useFifty();
+                    else if (kind === 'detective' && typeof useReveal === 'function') useReveal();
+                } catch (e) { console.warn('perk action failed', e); }
+            });
+        }
+
         const usableInQuizItems = ['freeze10','freeze20','add10','add30','stop_timer','fifty','skip','hint_half','reveal','second_chance','double_xp','double_coins','double_lb','ghost_mode'];
         const boostItems = ['double_xp','double_coins','double_lb','ghost_mode'];
         
@@ -1809,7 +1823,7 @@ window.initQuiz = function(config) {
             if (!currentQuestions || currentQuestions.length === 0) return;
             try { document.body.classList.remove('ptv-active'); } catch (e) {}
             if (current === 0) { twistsUsed = 0; twistType = null; allInStake = 0; }
-            answered = false; timeLeft = isSpeedrun ? 5 : 20; 
+            answered = false; timeLeft = (isSpeedrun ? 5 : 20) + (window.PTPerks ? window.PTPerks.extraSeconds() : 0); 
             isFrozen = false;
             timerStoppedByItem = false;
             if (currentFreezeTick) { clearInterval(currentFreezeTick); currentFreezeTick = null; }
@@ -2088,6 +2102,14 @@ window.initQuiz = function(config) {
 
                 if (activeBoosts.double_xp) xpGain *= 2;
                 if (activeBoosts.double_coins) coinGain *= 2;
+
+                /* the equipped character's perk, in the same place the seasonal
+                   and boost multipliers land, so the number shown on the result
+                   card and the number written to the database cannot disagree */
+                if (window.PTPerks) {
+                    coinGain = window.PTPerks.applyCoins(coinGain);
+                    xpGain = window.PTPerks.applyXP(xpGain);
+                }
                 if (activeBoosts.double_lb) lbScore *= 2;
                 
                 let boostSummaryHtml = '';

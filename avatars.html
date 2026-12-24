@@ -995,6 +995,8 @@ html[data-theme="dark"] body.as-body::before {
   .as-art img, .as-card, .as-btn { transition: none; }
 }
 
+/* perk line on a character card */
+.as-card-perk{display:block;margin-top:2px;font-size:11px;line-height:1.35;color:#c4b5fd;font-weight:700}
 </style>
 <style>
   /* the fixed install pill lands on top of the studio footer buttons on this page */
@@ -1003,6 +1005,7 @@ html[data-theme="dark"] body.as-body::before {
   <link rel="stylesheet" href="assets/ui/pt-gems.css">
 <link rel="stylesheet" href="assets/ui/pt-season.css">
 <script src="assets/ui/pt-season.js" defer></script>
+  <script src="assets/character-perks.js"></script>
 </head>
 <body class="as-body pt-surface">
 
@@ -1420,9 +1423,13 @@ function cardHtml(it) {
   } else {
     art = '<img loading="lazy" decoding="async" src="' + it.art + '" alt="' + esc(nm(it)) + '">';
   }
+  /* the perk is printed on the card itself, so the price is justified before
+     the character is bought, not after */
+  const perk = (S.tab === 'chars' && window.PTPerks) ? window.PTPerks.line(it.id, S.lang) : '';
   return '<button class="' + cls + '" type="button" role="option" aria-selected="' + isSel + '" data-id="' + it.id + '">' +
     '<span class="as-card-art">' + art + '<span class="as-badge" style="color:' + r.c + '">' + (S.lang === 'en' ? r.en : r.ar) + '</span></span>' +
     name +
+    (perk ? '<div class="as-card-perk">' + esc(perk) + '</div>' : '') +
     '<div class="as-card-state">' + stateRow(it) + '</div>' +
   '</button>';
 }
@@ -1467,6 +1474,10 @@ function renderFoot() {
   $('footName').textContent = nm(it);
   let meta = '<span style="color:' + r.c + '">' + t('rarity') + ': ' + (S.lang === 'en' ? r.en : r.ar) + '</span>';
   if (S.tab === 'themes') meta += '<span>·</span><span>' + (it.owned ? t('owned') : t('price') + ' <b><bdi dir="ltr">' + fmt(it.price) + '</bdi></b>') + '</span>';
+  /* what the equipped character actually does, on the same panel as its rarity */
+  if (S.tab === 'chars' && window.PTPerks) {
+    meta += '<span>·</span><span class="pt-perk-line">' + window.PTPerks.line(it.id, S.lang) + '</span>';
+  }
   if (S.tab === 'titles') {
     const n = titleCount(it.id);
     meta += '<span>·</span><span>' + (n == null ? '—' : '<b><bdi dir="ltr">' + n + '</bdi></b> ' + t(n === 1 ? 'ownersShort1' : 'ownersShort')) + '</span>';
