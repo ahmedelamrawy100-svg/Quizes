@@ -24,16 +24,18 @@ for (const key of Object.keys(data)) {
   const quiz = data[key];
   if (!quiz || typeof quiz !== 'object') continue;
   const parts = partsOf(quiz);
-  let questions = 0;
-  if (parts.length) {
-    for (const part of parts) {
-      if (Array.isArray(quiz[part])) questions += quiz[part].length;
-    }
-  } else if (Array.isArray(quiz.comprehensive)) {
-    questions = quiz.comprehensive.length;
+  /* the headline is what a run actually plays: the comprehensive set when the
+     quiz has one, otherwise the parts summed. The parts total is kept beside it
+     so a card can show both without anyone retyping a number. */
+  let partsQuestions = 0;
+  for (const part of parts) {
+    if (Array.isArray(quiz[part])) partsQuestions += quiz[part].length;
   }
-  if (!questions) continue;
-  quizzes[key] = { questions, parts: parts.length };
+  const played = Array.isArray(quiz.comprehensive) && quiz.comprehensive.length
+    ? quiz.comprehensive.length
+    : partsQuestions;
+  if (!played) continue;
+  quizzes[key] = { questions: played, parts: parts.length, partsQuestions };
 }
 
 const out = {
