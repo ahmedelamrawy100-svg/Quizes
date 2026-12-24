@@ -1,0 +1,46 @@
+From 84cd56f9710f58f89e5ef8a716394a33ad5609fe Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.local>
+Date: Thu, 24 Dec 2026 03:44:50 +0200
+Subject: [PATCH] fix(home): stop the hero carousel pushing the phone viewport
+ sideways
+
+At 768px and below the hero band is a 100vw grid item inside #mainContent's
+single 362px column. A grid item with a definite width sits on the inline
+start edge, so the box hung 14px past the inline end and the whole document
+scrolled sideways: 404 vs 390 at a 390px viewport, 334 vs 320 at 320px.
+
+Width is now calc(100% + 28px) - the column plus the body's two 14px side
+paddings, which is the viewport width exactly and, unlike 100vw, still
+matches when a classic scrollbar is showing - and justify-self: center
+centres the box in its column so both edges land on the viewport edges.
+The band keeps its full-bleed look, its internal card scrolling and its
+one-card-per-view snap. Nothing above 768px changes.
+---
+ theme.css | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/theme.css b/theme.css
+index 53f93ba..a731abc 100644
+--- a/theme.css
++++ b/theme.css
+@@ -708,8 +708,16 @@ body.light-mode .menu-player-card {
+   }
+ 
+   .home-hero-carousel {
+-    width: 100vw;
++    /* The hero is a grid item in #mainContent's single column (362px inside a
++       390px viewport). width: 100vw made it wider than that column, and a grid
++       item with a definite width sits on the inline-start edge, so the box hung
++       14px past the inline end and the document scrolled sideways. 100% plus the
++       body's two 14px side paddings is the viewport width exactly (and unlike
++       100vw it still matches when a classic scrollbar is showing), and centring
++       it in the column lands both edges on the viewport edges. */
++    width: calc(100% + 28px);
+     max-width: none;
++    justify-self: center;
+     margin: 0 -14px 20px;
+     padding: 0 12px 5px;
+     overflow-x: auto;
+-- 
+2.34.1
+

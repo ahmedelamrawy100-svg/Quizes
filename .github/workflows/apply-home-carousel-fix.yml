@@ -1,0 +1,76 @@
+name: Apply home carousel viewport fix
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-home-carousel-fix.yml'
+      - '.github/workflows/home-carousel-fix.patch'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-home-carousel-viewport-fix
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply and verify the home carousel fix
+        run: |
+          set -euo pipefail
+          base='6b9f25373d82d479b45bf57b1264042f5347a535'
+          expected_tree='bdff1ef9ec4b2c8b1d6513d34ff4080222944cdb'
+          actual_head="$(git rev-parse HEAD)"
+          if [[ "$actual_head" != "$base" ]]; then
+            echo "Expected main at $base, got $actual_head" >&2
+            exit 1
+          fi
+          expected_upload_paths="$(printf '%s\n' '.github/workflows/apply-home-carousel-fix.yml' '.github/workflows/home-carousel-fix.patch' | sort)"
+          actual_upload_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_upload_paths" != "$expected_upload_paths" ]]; then
+            echo 'Unexpected files changed in the upload commit' >&2
+            printf '%s\n' "$actual_upload_paths" >&2
+            exit 1
+          fi
+          patch_count="$(grep -c '^From [0-9a-f]\{40\} ' .github/workflows/home-carousel-fix.patch || true)"
+          if [[ "$patch_count" != '1' ]]; then
+            echo "Expected one patch, found $patch_count" >&2
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git am .github/workflows/home-carousel-fix.patch
+          git diff HEAD~1 HEAD --check
+          patch_paths="$(git diff --name-only HEAD~1 HEAD | sort)"
+          if [[ "$patch_paths" != 'theme.css' ]]; then
+            echo 'Patch must change theme.css only' >&2
+            printf '%s\n' "$patch_paths" >&2
+            exit 1
+          fi
+          patch_numstat="$(git diff --numstat HEAD~1 HEAD)"
+          if [[ "$patch_numstat" != "$(printf '9\t1\ttheme.css')" ]]; then
+            echo 'Patch has unexpected line counts' >&2
+            printf '%s\n' "$patch_numstat" >&2
+            exit 1
+          fi
+          git rm -f -- .github/workflows/apply-home-carousel-fix.yml .github/workflows/home-carousel-fix.patch
+          actual_tree="$(git write-tree)"
+          if [[ "$actual_tree" != "$expected_tree" ]]; then
+            echo "Final tree mismatch: expected $expected_tree, got $actual_tree" >&2
+            exit 1
+          fi
+          git diff --cached --check "$base"
+          git commit -m 'Apply home carousel viewport fix'
+          final_sha="$(git rev-parse HEAD)"
+          final_tree="$(git rev-parse 'HEAD^{tree}')"
+          if [[ "$final_tree" != "$expected_tree" ]]; then
+            echo "Committed tree mismatch: expected $expected_tree, got $final_tree" >&2
+            exit 1
+          fi
+          echo "Final main commit: $final_sha"
+          echo "Final tree: $final_tree"
+          git push origin HEAD:main
