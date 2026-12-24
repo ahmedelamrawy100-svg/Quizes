@@ -556,9 +556,29 @@
   let busy = false;
   let history = [];   /* the last exchange or two, so "وإزاي أدخل؟" still lands */
 
+  /* A keyword has to be a word, not a run of letters inside one: «فيل» used to
+     fire on «فيلم» and answer about The Blue Elephant. An Arabic keyword may
+     carry «ال» in front and a plural or possessive ending, and nothing else may
+     touch it; a Latin keyword keeps its word boundaries. */
+  const AR_ENDINGS = '(?:ات|ين|ون|هما|ها|هم|نا|كم|ه|ك|ي|ة)?';
+  const SEP_BEFORE = '(^|[^\\p{L}\\p{N}])';
+  const SEP_AFTER = '(?![\\p{L}\\p{N}])';
+  const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const KEYWORD_RES = new Map();
+  function keywordRe(w) {
+    let re = KEYWORD_RES.get(w);
+    if (re) return re;
+    const latin = /^[a-z0-9 ]+$/i.test(w);
+    re = latin
+      ? new RegExp('\\b' + escapeRe(w) + '\\w*\\b', 'i')
+      : new RegExp(SEP_BEFORE + 'ال?' + escapeRe(w) + AR_ENDINGS + SEP_AFTER, 'u');
+    KEYWORD_RES.set(w, re);
+    return re;
+  }
+
   function localReply(text) {
     const q = normQ(text);
-    const hit = (words) => words.some((w) => q.includes(w) || q.includes('ال' + w));
+    const hit = (words) => words.some((w) => keywordRe(w).test(q));
     const R = ui[currentLang];
     let reply = R.replyDefault;
     if (hit(['سينمائي','سينما','cinematic','شريط'])) reply = R.replyCinematic;
