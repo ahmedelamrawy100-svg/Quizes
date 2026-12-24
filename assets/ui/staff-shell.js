@@ -2955,9 +2955,9 @@
   /* the tester field offers the site's own game and quiz pages */
   function addGameList() {
     var names = ['quiz.html', 'wheel.html', 'card-battle.html', 'turn-battle.html', 'mystery-quiz.html',
-      'spot-the-lie.html', 'imposter.html', 'bomb.html', 'rooms.html', 'teams.html', 'world-map.html',
+      'imposter.html', 'bomb.html', 'rooms.html', 'teams.html', 'world-map.html',
       'season-pass.html', 'shop.html', 'avatars.html', 'story.html', 'leaderboard.html', 'quiz-builder.html',
-      'boss.html', 'detective.html', 'market.html', 'auctions.html', 'achievements.html', 'profile.html'];
+      'boss.html', 'market.html', 'auctions.html', 'achievements.html', 'profile.html'];
     var dl = document.createElement('datalist');
     dl.id = 'nf-games';
     dl.innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');

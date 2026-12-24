@@ -25,8 +25,8 @@
     'shop.html', 'market.html', 'inventory.html', 'card-shop.html', 'season-pass.html',
     'avatars.html', 'achievements.html', 'daily-quests.html', 'profile.html', 'account.html',
     'inbox.html', 'messages.html', 'notifications.html', 'teams.html', 'rooms.html', 'chat.html',
-    'card-battle.html', 'bomb.html', 'imposter.html', 'co-op.html', 'detective.html',
-    'spot-the-lie.html', 'turn-battle.html', 'story.html', 'world-map.html',
+    'card-battle.html', 'bomb.html', 'imposter.html', 'co-op.html',
+    'turn-battle.html', 'story.html', 'world-map.html',
     'auctions.html', 'live-auction.html',
     'admin.html', 'owner.html', 'owner-season.html', 'manager.html', 'partner.html',
     'tester.html', 'dev-dashboard.html', 'restricted.html'
