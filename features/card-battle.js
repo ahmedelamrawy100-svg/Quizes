@@ -549,6 +549,9 @@ function showResultScreen(won, isPvp, forfeited = false, draw = false) {
 
 window._resetBattle = () => {
     cleanupPvp();
+    /* the last battle's banner must not survive onto the team-select screen */
+    const banner = document.getElementById('roundBanner');
+    if (banner) { banner.classList.remove('show', 'win', 'lose'); banner.textContent = ''; }
     showScreen('screen-select');
     renderSelect();
 };
