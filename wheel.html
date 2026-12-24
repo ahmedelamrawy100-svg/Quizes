@@ -160,6 +160,7 @@
   let userXP = 0;
   let canSpin = false;
   let currentRotation = 0;
+  let isSpinning = false;
   /* the rest of the site lowercases the account name (firebase-shared.js) and the
      database keys are lowercase, so a name saved with capitals sent the wheel to a
      different users_data node than every other page reads and writes */
@@ -178,7 +179,7 @@
     document.getElementById('spinBtn').innerText = t.spin;
     document.getElementById('userXPText').querySelector('span').innerText = `${t.balance} ${userXP} XP`;
 
-    drawWheel();
+    if (!isSpinning) drawWheel(currentRotation);
   }
 
   window.toggleLanguage = function() {
@@ -187,7 +188,10 @@
     applyLanguage();
   }
 
-  function drawWheel() {
+  /* rotDeg bakes the wheel's rotation into the drawing, so the canvas can be snapped
+     back to transform:rotate(0) once a spin ends and still show the slices where they
+     stopped, with the labels drawn upright instead of rotated with the wheel. */
+  function drawWheel(rotDeg) {
     const canvas = document.getElementById('wheelCanvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -195,9 +199,10 @@
     const centerX = canvas.width / 2;
     const centerY = canvas.height / 2;
     const radius = centerX - 6;
+    const rot = ((Number(rotDeg) || 0) % 360) * Math.PI / 180;
 
     prizes.forEach((prize, i) => {
-      const startAngle = i * sliceAngle;
+      const startAngle = i * sliceAngle + rot;
       const endAngle = startAngle + sliceAngle;
 
       ctx.beginPath();
@@ -208,16 +213,48 @@
       ctx.strokeStyle = "#0B0D14";
       ctx.lineWidth = 2;
       ctx.stroke();
+    });
+
+    /* The labels are drawn flat, not rotated with the wheel. Rotated labels came out
+       sideways, and on the left half upside down, so the prize you were spinning for
+       could not be read. Each label is centred in its slice at a fixed radius, and if
+       the text is wider than the slice there it drops to two lines (then shrinks), so
+       the long ones ("صورة أنابيل", "100 XP") stay inside their slice in both languages. */
+    const labelRadius = radius * 0.68;
+    const labelWidth = 2 * labelRadius * Math.sin(sliceAngle / 2) * 0.84;
+    const fitSize = (text) => {
+      let size = 14;
+      ctx.font = 'bold ' + size + 'px Cairo';
+      while (size > 9 && ctx.measureText(text).width > labelWidth) {
+        size -= 1;
+        ctx.font = 'bold ' + size + 'px Cairo';
+      }
+      return size;
+    };
+    prizes.forEach((prize, i) => {
+      const midAngle = i * sliceAngle + (sliceAngle / 2) + rot;
+      const text = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
+      const x = centerX + Math.cos(midAngle) * labelRadius;
+      const y = centerY + Math.sin(midAngle) * labelRadius;
+
+      let lines = [text];
+      let size = fitSize(text);
+      if (size === 9 && ctx.measureText(text).width > labelWidth && text.indexOf(' ') > 0) {
+        const words = text.split(' ');
+        const half = Math.ceil(words.length / 2);
+        lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')];
+        size = Math.max(fitSize(lines[0]), fitSize(lines[1]));
+      }
 
       ctx.save();
-      ctx.translate(centerX, centerY);
-      ctx.rotate(startAngle + (sliceAngle / 2));
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#fff";
-      ctx.font = "bold 14px Cairo";
-
-      let text = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
-      ctx.fillText(text, radius - 20, 5);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold ' + size + 'px Cairo';
+      const lineHeight = size + 2;
+      lines.forEach((line, li) => {
+        ctx.fillText(line, x, y + (li - (lines.length - 1) / 2) * lineHeight);
+      });
       ctx.restore();
     });
   }
@@ -243,7 +280,20 @@
 
     currentRotation += extraRounds + deltaDeg;
 
-    document.getElementById('wheelCanvas').style.transform = `rotate(${currentRotation}deg)`;
+    isSpinning = true;
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    wheelCanvas.style.transition = '';
+    wheelCanvas.style.transform = `rotate(${currentRotation}deg)`;
+
+    /* when the turn is over, bake the angle into the drawing and drop the CSS rotation:
+       same picture, but every label is drawn upright instead of tilted with the wheel */
+    setTimeout(() => {
+      wheelCanvas.style.transition = 'none';
+      wheelCanvas.style.transform = 'rotate(0deg)';
+      currentRotation = ((currentRotation % 360) + 360) % 360;
+      isSpinning = false;
+      drawWheel(currentRotation);
+    }, 5100);
 
     setTimeout(async () => {
       let prizeName = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
