@@ -117,6 +117,12 @@
     background: linear-gradient(180deg, #FFE0A0, #E39B12); display: grid; place-items: center;
   }
   .sp-plus img { width: 12px; height: 12px; }
+  /* season points live in the shop footer, and this is where the 'how to earn them'
+     sheet opens from now that the header slot shows gems */
+  .sp-earnlink {
+    border: 0; padding: 0; background: none; color: inherit; font: inherit;
+    cursor: pointer; border-bottom: 1px dotted currentColor;
+  }
 
   .sp-nav { display: flex; gap: 6px; }
   .sp-navbtn {
@@ -592,12 +598,9 @@
     <span><b id="coinsVal">0</b><small id="coinsLbl">عملة ذهبية</small></span>
   </div>
 
-  <div class="sp-cur">
+  <div class="sp-cur" title="جواهر">
     <img src="assets/ui/sp-ic-gem.png" alt="" width="22" height="22">
-    <span><b id="ptsVal">0</b><small id="ptsLbl">نقطة موسم</small></span>
-    <button class="sp-plus" type="button" id="earnBtn" aria-label="طرق كسب نقاط الموسم">
-      <img src="assets/ui/sp-ic-plus.png" alt="" width="12" height="12">
-    </button>
+    <span><b id="ptsVal">0</b><small id="ptsLbl">جواهر</small></span>
   </div>
 
   <nav class="sp-nav" aria-label="روابط سريعة">
@@ -667,7 +670,9 @@
       <div>
         <span data-i18n="balance">رصيدك</span>: <b id="footCoins">0</b>
         <span class="sp-sep-inline">·</span>
-        <span data-i18n="seasonPoints">نقاط الموسم</span>: <b id="footPts">0</b>
+        <button class="sp-earnlink" type="button" id="earnLink" title="طرق كسب نقاط الموسم">
+          <span data-i18n="seasonPoints">نقاط الموسم</span>: <b id="footPts">0</b>
+        </button>
       </div>
       <div class="sp-clock">
         <span data-i18n="nextRefresh">تحديث المتجر القادم خلال</span>
@@ -936,8 +941,10 @@ function renderTop() {
   $('brandSub').textContent = t('brandSub');
   $('coinsVal').textContent = window.ptCompactNumber(state.wallet.coins);
   $('coinsLbl').textContent = t('coinsLbl');
-  $('ptsVal').textContent = fmt(state.prog.xp || 0);
-  $('ptsLbl').textContent = t('ptsLbl');
+  /* the header shows the currency the VIP track is priced in; season points stay in
+     the pass panel and in the shop footer, where the earn sheet opens from */
+  $('ptsVal').textContent = window.ptCompactNumber(state.wallet.gems || 0);
+  $('ptsLbl').textContent = t('gemsLbl');
   $('footCoins').textContent = window.ptCompactNumber(state.wallet.coins);
   $('footPts').textContent = fmt(state.prog.xp || 0);
   const lvl = Number(state.wallet.level || 0);
@@ -1456,7 +1463,7 @@ $('langBtn').addEventListener('click', () => {
   if (sheetOpen) closeSheet();
 });
 $('gearBtn').addEventListener('click', openSettings);
-$('earnBtn').addEventListener('click', openEarn);
+$('earnLink').addEventListener('click', openEarn);
 $('historyBtn').addEventListener('click', openHistory);
 $('vipChip').addEventListener('click', openVip);
 
