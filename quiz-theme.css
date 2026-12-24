@@ -190,6 +190,20 @@ p.subtitle,
   text-align: center;
 }
 
+/* The picker sits on its own surface. The page background can be a player's
+   theme image (theme-engine.js paints the body), and text laid straight on it
+   was unreadable; every other page keeps its content on a panel. */
+#selectionScreen {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 26px 22px 30px;
+  border: 1px solid var(--pt-line);
+  border-radius: 22px;
+  background: rgba(11, 13, 20, 0.9);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
+}
+
 /* ─── 3. selection cards ────────────────────────────────────────── */
 
 .grid-container {
@@ -201,8 +215,14 @@ p.subtitle,
   margin: 0 auto;
 }
 
-/* A quiz with a single part fills the row instead of sitting in one column. */
-.grid-container > .quiz-card:only-child { grid-column: 1 / -1; }
+/* A quiz with a single part sits centred at poster width. It used to stretch
+   across the whole row, which turned a portrait poster into a 900px letterbox
+   strip with the top and bottom of the art cut off. */
+.grid-container > .quiz-card:only-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 320px);
+}
 
 .quiz-card {
   position: relative;
@@ -210,9 +230,19 @@ p.subtitle,
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  height: 258px;
-  padding: 12px;
+  /* the poster art is a portrait movie poster: a fixed landscape height cropped
+     its top and bottom, so the card is poster-shaped and the art is contained */
+  aspect-ratio: 3 / 5;
+  height: auto;
+  /* the poster is painted in the content box only, so the label band below it
+     never covers the artwork */
+  padding: 12px 12px 62px;
   overflow: hidden;
+  background-origin: content-box;
+  background-clip: content-box;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
   border: 1px solid var(--pt-line);
   border-radius: 16px;
   background-color: #131724;
@@ -226,9 +256,11 @@ p.subtitle,
 .quiz-card::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: auto 0 0 0;
+  height: 62px;
   z-index: 1;
-  background: linear-gradient(to top, rgba(5, 6, 10, 0.94) 6%, rgba(5, 6, 10, 0.25) 52%, transparent 78%);
+  border-radius: 0 0 15px 15px;
+  background: #131724;
 }
 
 .quiz-card:hover {
@@ -239,11 +271,12 @@ p.subtitle,
 
 .quiz-card h2,
 .quiz-card .card-title {
-  position: relative;
+  position: absolute;
+  inset: auto 0 16px 0;
   z-index: 2;
   width: 100%;
-  margin: 0 0 3px;
-  padding: 0;
+  margin: 0;
+  padding: 0 10px;
   background: none;
   color: #fff;
   font-size: 15px;
@@ -703,7 +736,7 @@ body.light-mode .share-title { color: #606779; }
   .top-buttons-container #themeBtn,
   .top-buttons-container #langBtn { width: 34px; height: 32px; }
 
-  .quiz-card { height: 210px; padding: 10px; }
+  .quiz-card { aspect-ratio: 3 / 5; height: auto; padding: 10px 10px 54px; }
   .quiz-card h2,
   .quiz-card .card-title { font-size: 13px; }
 
@@ -861,7 +894,7 @@ body {
 
 /* Part titles can run to two lines ("الجزء الثالث (2021)" at 390px). Clamp
    them to two lines and reserve the room so nothing is cut by the card edge. */
-.quiz-card { padding-bottom: 14px; }
+.quiz-card { padding-bottom: 62px; }
 
 .quiz-card h2,
 .quiz-card .card-title {
@@ -877,25 +910,22 @@ body {
 }
 
 /* The poster art must stop at the card's rounded edge and never show under
-   the label. Clip the card, keep its height fixed, and lay a solid band
-   behind the title so the poster's own artwork does not read as bleed. */
+   the label: the art is painted in the content box only and a solid band of
+   the card's own surface colour sits under it. */
 .quiz-card {
   overflow: hidden !important;
   border-radius: 16px !important;
-  background-clip: border-box;
-  height: 258px;
+  /* keep the poster inside the content box: the label band is not artwork */
+  background-origin: content-box;
+  background-clip: content-box;
+  aspect-ratio: 3 / 5;
+  height: auto;
 }
 
 .quiz-card::after {
-  background: linear-gradient(
-    to top,
-    rgba(5, 6, 10, 1) 0%,
-    rgba(5, 6, 10, 1) 26%,
-    rgba(5, 6, 10, 0.6) 54%,
-    rgba(5, 6, 10, 0) 80%
-  ) !important;
+  background: #131724 !important;
 }
 
 @media (max-width: 768px) {
-  .quiz-card { height: 210px; }
+  .quiz-card { aspect-ratio: 3 / 5; height: auto; }
 }
