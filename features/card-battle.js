@@ -30,11 +30,14 @@ const T = {
         modeBot: "العب ضد البوت", modePvp: "تحدَّ لاعب حقيقي",
         thinking: "البوت بيفكر...", oppPicking: "الخصم بيختار بطاقته...",
         youWinRound: "كسبت الجولة!", botWinRound: "الخصم كسب الجولة!", drawRound: "طاقة متساوية — حسم العشوائية!",
-        winMatch: "كسبت المعركة!", loseMatch: "خسرت المعركة!",
+        winMatch: "كسبت المعركة!", loseMatch: "خسرت المعركة!", drawMatch: "تعادل!",
+        roundDraw: "تعادل",
+        drawDesc: "الجولات خلصت بالتعادل — خدت 25 XP. جرّب تاني!",
         winDesc: "خدت 300 عملة + 100 XP!", loseDesc: "خدت 25 XP خبرة تعويضية... جرّب تاني!",
         winPvpDesc: "خدت 300 عملة + 100 XP + بطاقات الخصم الـ 3!",
         losePvpDesc: "بطاقاتك الـ 3 اللي لعبت بيها رحت للخصم! خدت 25 XP تعويض.",
         stealLine: "بطاقات الخصم اتضافات لمخزونك", loseCardsLine: "بطاقاتك الـ 3 رحت للخصم",
+        finalScore: "النتيجة النهائية",
         playAgain: "معركة جديدة", loginFirst: "سجل دخول الأول عشان تقاتل",
         needCards: "محتاج 3 بطاقات على الأقل عشان تقاتل!", emptyInv: "مخزونك فاضي!",
         goBuy: "روح اشتري بطاقات من المزاد",
@@ -60,11 +63,14 @@ const T = {
         modeBot: "Play vs Bot", modePvp: "Challenge a Real Player",
         thinking: "Bot is thinking...", oppPicking: "Opponent is picking...",
         youWinRound: "You won the round!", botWinRound: "Opponent won the round!", drawRound: "Equal power — luck decides!",
-        winMatch: "You won the battle!", loseMatch: "You lost the battle!",
+        winMatch: "You won the battle!", loseMatch: "You lost the battle!", drawMatch: "It's a draw!",
+        roundDraw: "Draw",
+        drawDesc: "All three rounds drawn — you got 25 XP. Try again!",
         winDesc: "You got 300 coins + 100 XP!", loseDesc: "You got 25 XP as consolation... Try again!",
         winPvpDesc: "You got 300 coins + 100 XP + your opponent's 3 cards!",
         losePvpDesc: "Your 3 battle cards went to your opponent! You got 25 XP consolation.",
         stealLine: "Opponent's cards added to your inventory", loseCardsLine: "Your 3 cards went to your opponent",
+        finalScore: "Final score",
         playAgain: "New Battle", loginFirst: "Please log in to battle",
         needCards: "You need at least 3 cards to battle!", emptyInv: "Your inventory is empty!",
         goBuy: "Go buy cards from the Auction",
@@ -105,6 +111,7 @@ let mode = 'bot';               // 'bot' | 'pvp'
 let playerHand = [];            // [{id, lvl}]
 let botHand = [];               // [{id, lvl}]
 let round = 0, playerScore = 0, botScore = 0;
+let roundLog = [];            // نتيجة كل جولة: {round, p, b, tie, winner}
 let busy = false;
 
 // PvP
@@ -328,7 +335,7 @@ window._startBotBattle = () => {
     hideForfeit();
 
     playerHand = teamIds.map(id => ({ id, lvl: Number(cardLevels[id]) || 1 }));
-    playerScore = 0; botScore = 0; round = 0; busy = false;
+    playerScore = 0; botScore = 0; round = 0; busy = false; roundLog = [];
 
     // فريق البوت بيتظبط على مقاس يد اللاعب
     botHand = buildBotHand(playerHand);
@@ -414,13 +421,14 @@ window._playCard = (cardId) => {
             let roundWinner;
             if (pPow > bPow) roundWinner = 'player';
             else if (bPow > pPow) roundWinner = 'bot';
-            else roundWinner = Math.random() < 0.5 ? 'player' : 'bot';
+            else roundWinner = 'draw';   // تعادل: مفيش نقطة لحد، الجولة بتتسجل تعادل
 
             if (roundWinner === 'player') playerScore++;
-            else botScore++;
+            else if (roundWinner === 'bot') botScore++;
 
+            roundLog.push({ round: round, p: pPow, b: bPow, tie: pPow === bPow, winner: roundWinner });
             banner.textContent =
-                pPow === bPow ? t().drawRound :
+                roundWinner === 'draw' ? `${t().drawRound} (${pPow} ${t().vs} ${bPow})` :
                 roundWinner === 'player' ? `${t().youWinRound} (${pPow} ${t().vs}${bPow})` :
                 `${t().botWinRound} (${bPow} ${t().vs}${pPow})`;
             banner.className = 'round-banner show ' + (roundWinner === 'player' ? 'win' : 'lose');
@@ -466,8 +474,12 @@ function slotCardHtml(card, lvl = 1) {
 }
 
 function updateScoreboard() {
-    document.getElementById('pScore').innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(playerScore) || '—';
-    document.getElementById('bScore').innerHTML = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="m12 3.2 2.7 5.7 6.2.8-4.6 4.4 1.2 6.2L12 17.4l-5.5 2.9 1.2-6.2L3.1 9.7l6.2-.8z"/></svg>'.repeat(botScore) || '—';
+    /* النتيجة بتتكتب من الستيت نفسه (playerScore / botScore) — مفيش أي حاجة
+       بتقرأ الجليفات من الـ DOM تاني، عشان الشاشة متفضلش 0-0 */
+    const pEl = document.getElementById('pScore');
+    const bEl = document.getElementById('bScore');
+    if (pEl) pEl.textContent = String(playerScore);
+    if (bEl) bEl.textContent = String(botScore);
 }
 
 function setBattleNames(myName, oppName) {
@@ -483,8 +495,10 @@ function showForfeit() {
 }
 
 async function endBotMatch() {
+    /* تعادل في النتيجة النهائية = تعادل في الماتش، مش خسارة */
+    const draw = playerScore === botScore;
     const won = playerScore > botScore;
-    showResultScreen(won, false);
+    showResultScreen(won, false, false, draw);
     // ماتش البوت: مفيش أي رهان على البطاقات — مفيش بطاقة بتتخصم ومفيش بطاقة بتتكسب.
     // الرهان (سرقة بطاقات الخصم) موجود في finishPvp بس، وللبشر ضد البشر.
     if (won) {
@@ -499,25 +513,35 @@ async function endBotMatch() {
 // ═══════════════════════════════════════════════════════════════════
 // 10. شاشة النتيجة (مشتركة)
 // ═══════════════════════════════════════════════════════════════════
-function showResultScreen(won, isPvp, forfeited = false) {
+function showResultScreen(won, isPvp, forfeited = false, draw = false) {
     const box = document.getElementById('resultBox');
     showScreen('screen-result');
     if (won && window.confetti) confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
 
-    const title = won ? t().winMatch : t().loseMatch;
-    const cls = won ? 'win' : 'lose';
+    const title = draw ? t().drawMatch : (won ? t().winMatch : t().loseMatch);
+    const cls = draw ? 'draw' : (won ? 'win' : 'lose');
     const icon = won ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M8 4h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 5.4H5.4v1.4A3.2 3.2 0 0 0 8 10"/><path d="M16 5.4h2.6v1.4A3.2 3.2 0 0 1 16 10"/><path d="M12 12.6V17"/><path d="M8.4 20.4h7.2l-.8-3.4H9.2z"/></svg>' : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M12 3.2a7 7 0 0 0-4 12.7V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3.2z"/><circle cx="9.4" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11" r="1.3" fill="currentColor" stroke="none"/><path d="M10.6 15.6h2.8"/></svg>';
-    let desc = won ? (isPvp ? t().winPvpDesc : t().winDesc) : (isPvp ? t().losePvpDesc : t().loseDesc);
+    let desc = draw ? t().drawDesc : (won ? (isPvp ? t().winPvpDesc : t().winDesc) : (isPvp ? t().losePvpDesc : t().loseDesc));
     if (forfeited && !won) desc = t().oppForfeit;
     const extra = isPvp ? (won ? `<div class="steal-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().stealLine}</div>` : `<div class="steal-line lose-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><rect x="3" y="7.4" width="11" height="13.6" rx="2"/><path d="M6.4 4.4h11.4a2 2 0 0 1 2 2v11.4"/><path d="m8.5 12 2 1.4-2 1.4z" fill="currentColor" stroke="none"/></svg> ${t().loseCardsLine}</div>`) : '';
     const reward = won
         ? `<div class="reward-line"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><circle cx="12" cy="12" r="8.6"/><path d="M12 5.6v12.8"/><path d="M15 9.4c0-1.3-1.34-2.1-3-2.1s-3 .8-3 2.1 1.34 1.9 3 2.2 3 .9 3 2.2-1.34 2.1-3 2.1-3-.8-3-2.1"/></svg> +${WIN_COINS} &nbsp;&nbsp; <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg> +${WIN_XP} XP</div>`
         : `<div class="reward-line dim"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.15em;flex:none"><path d="M11 3.2a.9.9 0 0 1 1.7 0l1 4.4a2 2 0 0 0 1.5 1.5l4.4 1a.9.9 0 0 1 0 1.7l-4.4 1a2 2 0 0 0-1.5 1.5l-1 4.4a.9.9 0 0 1-1.7 0l-1-4.4a2 2 0 0 0-1.5-1.5l-4.4-1a.9.9 0 0 1 0-1.7l4.4-1a2 2 0 0 0 1.5-1.5z"/><path d="M18.6 3v3.2"/><path d="M20.2 4.6h-3.2"/></svg> +${LOSE_XP} XP</div>`;
 
+    const scoreBlock = roundLog.length
+        ? `<div style="font-family:var(--pt-font-head);font-size:15px;font-weight:900;margin:10px 0 6px;">${t().finalScore}: <b>${playerScore}</b> - <b>${botScore}</b></div>
+           <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">${roundLog.map(r => `
+             <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.05);border-inline-start:3px solid ${r.winner === 'player' ? '#37d67a' : r.winner === 'bot' ? '#ff6b6b' : '#c9a227'};">
+               <span>${t().round} ${r.round}</span>
+               <span>${r.p} ${t().vs} ${r.b}</span>
+               <span>${r.winner === 'player' ? t().youWinRound : r.winner === 'bot' ? t().botWinRound : t().roundDraw}</span>
+             </div>`).join('')}</div>`
+        : '';
     box.innerHTML = `
         <div class="result-icon">${icon}</div>
         <div class="result-title ${cls}">${title}</div>
         <div class="result-desc">${desc}</div>
+        ${scoreBlock}
         ${extra}
         ${reward}
         <button class="btn-start" onclick="window._resetBattle()">${t().playAgain}</button>`;
