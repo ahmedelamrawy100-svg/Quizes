@@ -2,7 +2,7 @@
    BOSS RUSH — SERVICE WORKER (PWA)
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v4.4.2'; // update-bar fix: a new SW drops the old shell caches so every
+const CACHE_VERSION = 'v4.4.3'; // update-bar fix: a new SW drops the old shell caches so every
                                   // device picks up the reworked version check (pwa-manager.js)
                                   // on its next load instead of running yesterday's copy.
 const STATIC_CACHE = `quizhub-static-${CACHE_VERSION}`;
