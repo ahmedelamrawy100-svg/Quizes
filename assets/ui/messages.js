@@ -1120,7 +1120,7 @@ function toast(msg) {
    ('theme' + 'pt-theme') عشان اختيار المستخدم يفضل معاه في كل صفحة. */
 function savedTheme() {
   let v = null;
-  try { v = localStorage.getItem('pt-theme') || localStorage.getItem('theme'); } catch (e) { }
+  try { v = localStorage.getItem('theme') || localStorage.getItem('pt-theme'); } catch (e) { }
   return v === 'light' ? 'light' : 'dark';
 }
 function saveTheme(th) {
