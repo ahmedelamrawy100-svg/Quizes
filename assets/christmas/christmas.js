@@ -339,10 +339,24 @@
      switched on, or this document is the system's own page. */
   function wanted(id) {
     if (!state) { return false; }
-    if (state.systems[id]) { return true; }
     var own = shipped(id);
+    var surface = own.surface || 'overlay';
+
+    /* a page-bound system belongs on its own page and nowhere else: it is
+       loaded when that page loads, whether or not the season is running, and
+       never dragged into every other page */
+    if (surface === 'page') { return onItsPage(own); }
+
     if (own.always === true && own.enabled === true) { return true; }
-    return onItsPage(own);
+    if (!state.systems[id]) { return false; }
+
+    /* an inline system renders into the slot its page provides; with no slot on
+       this page it is not loaded at all, rather than appended to the end of the
+       body where nobody asked for it */
+    if (surface === 'inline') {
+      return !!document.querySelector('[data-xm-mount="' + id + '"]');
+    }
+    return true;
   }
 
   /* is this module's own page the one we are on? */

@@ -44,14 +44,13 @@ window.CHRISTMAS_CONFIG = {
   version: 1,
   label: { ar: 'عالم الكريسماس', en: 'Christmas World' },
 
-  /* The shipped state is off: enabled:false and force:'off' leave every page
-     exactly as it was, which is how this ships. Turning the season on is a
+  /* The season is open: it follows the window below. Turning it off again is a
      deliberate act — edit this file, or use the Control Center, and deploy.
-     `status` is about readiness and is untouched by this switch; `enabled` is
-     about whether a system runs. */
-  enabled: false,
+     `status` is about readiness (a module exists); `enabled` is about whether a
+     system runs. Only the systems whose modules are on main are enabled. */
+  enabled: true,
   /* 'auto' follows the dates · 'on' forces the season · 'off' kills it */
-  force: 'off',
+  force: 'auto',
 
   season: {
     start: '2026-12-01T00:00:00+02:00',
@@ -69,7 +68,7 @@ window.CHRISTMAS_CONFIG = {
   systems: {
     /* ---- Foundation ---- */
     atmosphere: {
-      order: 1, group: 'foundation', enabled: false, status: 'live', always: true,
+      order: 1, group: 'foundation', enabled: true, status: 'live', always: true,
       module: 'assets/christmas/systems/atmosphere.js',
       ar: 'الأجواء الشتوية', en: 'Winter atmosphere',
       note: 'الثلج والزينة والهوية الموسمية اللي على كل صفحة'
@@ -100,7 +99,7 @@ window.CHRISTMAS_CONFIG = {
 
     /* ---- Gameplay ---- */
     'christmas-quests': {
-      order: 5, group: 'gameplay', enabled: false, status: 'live', surface: 'inline',
+      order: 5, group: 'gameplay', enabled: false, status: 'planned', surface: 'inline',
       module: 'assets/christmas/systems/christmas-quests.js',
       ar: 'القصة والمهام', en: 'Story and quests',
       note: 'قصة الموسم والمهام اليومية والأسبوعية — التقدم بيتحفظ مع موديول المهام'
@@ -132,7 +131,7 @@ window.CHRISTMAS_CONFIG = {
     /* the three games with pages of their own: page-bound, so they mount on
        their page even out of season and can say the season is closed */
     'christmas-trivia': {
-      order: 10, group: 'gameplay', enabled: false, status: 'planned',
+      order: 10, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/trivia.html',
       module: 'assets/christmas/systems/christmas-trivia.js',
@@ -140,7 +139,7 @@ window.CHRISTMAS_CONFIG = {
       note: 'أسئلة كريسماس بنقاط ووقت'
     },
     'christmas-memory': {
-      order: 11, group: 'gameplay', enabled: false, status: 'planned',
+      order: 11, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/memory.html',
       module: 'assets/christmas/systems/christmas-memory.js',
@@ -148,7 +147,7 @@ window.CHRISTMAS_CONFIG = {
       note: 'لعبة ذاكرة بكروت موسمية'
     },
     'christmas-gifthunt': {
-      order: 12, group: 'gameplay', enabled: false, status: 'planned',
+      order: 12, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/gift-hunt.html',
       module: 'assets/christmas/systems/christmas-gifthunt.js',
@@ -157,7 +156,7 @@ window.CHRISTMAS_CONFIG = {
     },
 
     'christmas-snowball': {
-      order: 13, group: 'gameplay', enabled: false, status: 'planned',
+      order: 13, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/snowball.html',
       module: 'assets/christmas/systems/christmas-snowball.js',
@@ -165,7 +164,7 @@ window.CHRISTMAS_CONFIG = {
       note: 'معركة كرات تلج'
     },
     'christmas-reindeer': {
-      order: 14, group: 'gameplay', enabled: false, status: 'planned',
+      order: 14, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/reindeer.html',
       module: 'assets/christmas/systems/christmas-reindeer.js',
@@ -173,7 +172,7 @@ window.CHRISTMAS_CONFIG = {
       note: 'سباق رنة'
     },
     'christmas-icepuzzle': {
-      order: 15, group: 'gameplay', enabled: false, status: 'planned',
+      order: 15, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/ice-puzzle.html',
       module: 'assets/christmas/systems/christmas-icepuzzle.js',
@@ -181,7 +180,7 @@ window.CHRISTMAS_CONFIG = {
       note: 'لغز جليد'
     },
     'christmas-riddles': {
-      order: 16, group: 'gameplay', enabled: false, status: 'planned',
+      order: 16, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/riddles.html',
       module: 'assets/christmas/systems/christmas-riddles.js',
@@ -189,7 +188,7 @@ window.CHRISTMAS_CONFIG = {
       note: 'ألغاز موسمية'
     },
     'christmas-song': {
-      order: 17, group: 'gameplay', enabled: false, status: 'planned',
+      order: 17, group: 'gameplay', enabled: true, status: 'live',
       listed: true,
       surface: 'page', page: 'xmas/games/guess-the-song.html',
       module: 'assets/christmas/systems/christmas-song.js',
@@ -198,7 +197,7 @@ window.CHRISTMAS_CONFIG = {
     },
 
     'christmas-spotdiff': {
-      order: 18, group: 'gameplay', enabled: false, status: 'planned',
+      order: 18, group: 'gameplay', enabled: true, status: 'live',
       listed: false,     /* deliberately out of the rotating games list */
       surface: 'page', page: 'xmas/games/find-the-difference.html',
       module: 'assets/christmas/systems/christmas-spotdiff.js',
@@ -235,25 +234,25 @@ window.CHRISTMAS_CONFIG = {
        assets/christmas/systems/, mounted inline into the slot the page gives
        them ([data-xm-mount="<id>"]), and off until their pages carry the slot */
     'christmas-factions': {
-      order: 14, group: 'social', enabled: false, status: 'live', surface: 'inline',
+      order: 14, group: 'social', enabled: false, status: 'planned', surface: 'inline',
       module: 'assets/christmas/systems/christmas-factions.js',
       ar: 'الفرق الموسمية', en: 'Christmas factions',
       note: 'فرق الموسم والتنافس بينها'
     },
     'christmas-mail': {
-      order: 15, group: 'social', enabled: false, status: 'live', surface: 'inline',
+      order: 15, group: 'social', enabled: false, status: 'planned', surface: 'inline',
       module: 'assets/christmas/systems/christmas-mail.js',
       ar: 'البريد الموسمي', en: 'Christmas mail',
       note: 'رسائل من الشخصيات وبطاقات تهنئة'
     },
     'christmas-gifts': {
-      order: 16, group: 'social', enabled: false, status: 'live', surface: 'inline',
+      order: 16, group: 'social', enabled: false, status: 'planned', surface: 'inline',
       module: 'assets/christmas/systems/christmas-gifts.js',
       ar: 'الهدايا', en: 'Gifting',
       note: 'إهداء بين اللاعبين وحدود واضحة للاستغلال'
     },
     'christmas-leaderboard': {
-      order: 17, group: 'social', enabled: false, status: 'live', surface: 'inline',
+      order: 17, group: 'social', enabled: false, status: 'planned', surface: 'inline',
       module: 'assets/christmas/systems/christmas-leaderboard.js',
       ar: 'المتصدرين', en: 'Season leaderboard',
       note: 'ترتيب الموسم على مستوى الموقع'
@@ -266,7 +265,7 @@ window.CHRISTMAS_CONFIG = {
       note: 'موسيقى موسمية وإذاعة بأخبار العالم'
     },
     'christmas-identity': {
-      order: 34, group: 'social', enabled: false, status: 'live', surface: 'decorate',
+      order: 34, group: 'social', enabled: false, status: 'planned', surface: 'decorate',
       module: 'assets/christmas/systems/christmas-identity.js',
       ar: 'الهوية الشتوية للاعب', en: 'Winter identity',
       note: 'إطار وخلفية وتاج موسمي على البروفايل والتعليقات'
@@ -274,13 +273,13 @@ window.CHRISTMAS_CONFIG = {
 
     /* ---- Immersion, from the immersion module ---- */
     'christmas-objects': {
-      order: 40, group: 'immersion', enabled: false, status: 'planned', surface: 'inline',
+      order: 40, group: 'immersion', enabled: true, status: 'live', surface: 'inline',
       module: 'assets/christmas/systems/christmas-objects.js',
       ar: 'قرية الشتاء', en: 'Winter Village',
       note: 'قرية الشتاء ومقتنياتها في البيت'
     },
     'christmas-radio': {
-      order: 41, group: 'immersion', enabled: false, status: 'planned', surface: 'inline',
+      order: 41, group: 'immersion', enabled: true, status: 'live', surface: 'inline',
       module: 'assets/christmas/systems/christmas-radio.js',
       ar: 'إذاعة القطب الشمالي', en: 'North Pole Radio',
       note: 'إذاعة موسمية وأخبار العالم'
@@ -288,19 +287,19 @@ window.CHRISTMAS_CONFIG = {
 
     /* ---- Live operations ---- */
     events: {
-      order: 21, group: 'liveops', enabled: false, status: 'live',
+      order: 21, group: 'liveops', enabled: true, status: 'live',
       module: 'assets/christmas/systems/events.js',
       ar: 'الأحداث الحية', en: 'Live events',
       note: 'شريط الحدث الشغال دلوقتي وعداد للحدث اللي جاي'
     },
     'christmas-events': {
-      order: 50, group: 'liveops', enabled: false, status: 'planned', surface: 'inline',
+      order: 50, group: 'liveops', enabled: true, status: 'live', surface: 'inline',
       module: 'assets/christmas/systems/christmas-events.js',
       ar: 'أحداث الموسم', en: 'Season events',
       note: 'كروت أحداث الموسم ومواعيدها'
     },
     'christmas-archive': {
-      order: 51, group: 'liveops', enabled: false, status: 'planned', surface: 'inline',
+      order: 51, group: 'liveops', enabled: true, status: 'live', surface: 'inline',
       module: 'assets/christmas/systems/christmas-archive.js',
       ar: 'أرشيف الموسم', en: 'Season archive',
       note: 'أرشيف المواسم اللي فاتت'
@@ -327,27 +326,27 @@ window.CHRISTMAS_CONFIG = {
        by this file's own rules, so a date exists in exactly one place and the
        season can move without a second list to keep in step. An admin override
        that carries a start and an end still wins — see the Control Center. */
-    { id: 'winter-arrival',     enabled: false, anchor: { rel: [0, 5] },      page: '', ar: 'وصول الشتاء', en: 'Winter Arrival' },
-    { id: 'santas-arrival',     enabled: false, anchor: { rel: [6, 11] },     page: '', ar: 'وصول سانتا', en: "Santa's Arrival" },
-    { id: 'gift-hunt',          enabled: false, anchor: { rel: [12, 17] },    page: '', ar: 'أسبوع البحث عن الهدايا', en: 'Gift Hunt Week' },
-    { id: 'krampus-night',      enabled: false, anchor: { rel: [18, 19] },    page: '', ar: 'حدث مواجهة كرامبوس', en: 'Krampus Night' },
-    { id: 'christmas-eve',      enabled: false, anchor: { md: '12-24' },      page: '', ar: 'ليلة الكريسماس', en: 'Christmas Eve' },
-    { id: 'christmas-day',      enabled: false, anchor: { md: '12-25' },      page: '', ar: 'احتفال يوم الكريسماس', en: 'Christmas Day' },
-    { id: 'new-year',           enabled: false, anchor: { md: '12-31', span: 3 },            page: '', ar: 'أيام السنة الجديدة', en: 'New Year' },
-    { id: 'new-year-countdown', enabled: false, anchor: { md: '12-31', hour: 18, span: 8, exact: true }, page: '', ar: 'العد التنازلي للسنة الجديدة', en: 'New Year Countdown' },
-    { id: 'winter-finale',      enabled: false, anchor: { relEnd: [3, 1] },   page: '', ar: 'ختام الموسم', en: 'Winter Finale' }
+    { id: 'winter-arrival',     enabled: true, anchor: { rel: [0, 5] },      page: '', ar: 'وصول الشتاء', en: 'Winter Arrival' },
+    { id: 'santas-arrival',     enabled: true, anchor: { rel: [6, 11] },     page: '', ar: 'وصول سانتا', en: "Santa's Arrival" },
+    { id: 'gift-hunt',          enabled: true, anchor: { rel: [12, 17] },    page: '', ar: 'أسبوع البحث عن الهدايا', en: 'Gift Hunt Week' },
+    { id: 'krampus-night',      enabled: true, anchor: { rel: [18, 19] },    page: '', ar: 'حدث مواجهة كرامبوس', en: 'Krampus Night' },
+    { id: 'christmas-eve',      enabled: true, anchor: { md: '12-24' },      page: '', ar: 'ليلة الكريسماس', en: 'Christmas Eve' },
+    { id: 'christmas-day',      enabled: true, anchor: { md: '12-25' },      page: '', ar: 'احتفال يوم الكريسماس', en: 'Christmas Day' },
+    { id: 'new-year',           enabled: true, anchor: { md: '12-31', span: 3 },            page: '', ar: 'أيام السنة الجديدة', en: 'New Year' },
+    { id: 'new-year-countdown', enabled: true, anchor: { md: '12-31', hour: 18, span: 8, exact: true }, page: '', ar: 'العد التنازلي للسنة الجديدة', en: 'New Year Countdown' },
+    { id: 'winter-finale',      enabled: true, anchor: { relEnd: [3, 1] },   page: '', ar: 'ختام الموسم', en: 'Winter Finale' }
   ],
 
   /* The seven regions. `id` and `unlockAt` are what the engine and the region
      pages will use; `ar`/`en` are editable labels until the region names from
      the spec land. */
   regions: [
-    { id: 'christmas-village', enabled: false, unlockAt: '2026-12-01T00:00:00+02:00', ar: 'قرية الكريسماس', en: 'Christmas Village' },
-    { id: 'santas-workshop',   enabled: false, unlockAt: '2026-12-04T00:00:00+02:00', ar: 'ورشة سانتا', en: "Santa's Workshop" },
-    { id: 'frozen-forest',     enabled: false, unlockAt: '2026-12-08T00:00:00+02:00', ar: 'الغابة المتجمدة', en: 'Frozen Forest' },
-    { id: 'ice-castle',        enabled: false, unlockAt: '2026-12-12T00:00:00+02:00', ar: 'قلعة الجليد', en: 'Ice Castle' },
-    { id: 'reindeer-stable',   enabled: false, unlockAt: '2026-12-16T00:00:00+02:00', ar: 'إسطبل الرنة', en: 'Reindeer Stable' },
-    { id: 'christmas-market',  enabled: false, unlockAt: '2026-12-20T00:00:00+02:00', ar: 'سوق الكريسماس', en: 'Christmas Market' },
-    { id: 'north-pole',        enabled: false, unlockAt: '2026-12-26T00:00:00+02:00', ar: 'القطب الشمالي', en: 'The North Pole' }
+    { id: 'christmas-village', enabled: true, unlockAt: '2026-12-01T00:00:00+02:00', ar: 'قرية الكريسماس', en: 'Christmas Village' },
+    { id: 'santas-workshop',   enabled: true, unlockAt: '2026-12-04T00:00:00+02:00', ar: 'ورشة سانتا', en: "Santa's Workshop" },
+    { id: 'frozen-forest',     enabled: true, unlockAt: '2026-12-08T00:00:00+02:00', ar: 'الغابة المتجمدة', en: 'Frozen Forest' },
+    { id: 'ice-castle',        enabled: true, unlockAt: '2026-12-12T00:00:00+02:00', ar: 'قلعة الجليد', en: 'Ice Castle' },
+    { id: 'reindeer-stable',   enabled: true, unlockAt: '2026-12-16T00:00:00+02:00', ar: 'إسطبل الرنة', en: 'Reindeer Stable' },
+    { id: 'christmas-market',  enabled: true, unlockAt: '2026-12-20T00:00:00+02:00', ar: 'سوق الكريسماس', en: 'Christmas Market' },
+    { id: 'north-pole',        enabled: true, unlockAt: '2026-12-26T00:00:00+02:00', ar: 'القطب الشمالي', en: 'The North Pole' }
   ]
 };
