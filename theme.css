@@ -578,9 +578,13 @@ body.light-mode .menu-player-card {
   inset-inline: 10px;
   bottom: 10px;
   z-index: 3;
-  display: grid;
+  /* flex, not grid: the play glyph (::after in index.html) is a second grid item
+     in a grid, so it dropped onto its own line under the label as a dot */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 38px;
-  place-items: center;
   border: 1px solid rgba(167, 139, 250, 0.42);
   border-radius: 11px;
   background: linear-gradient(135deg, #E11D48, #9F1239);
@@ -1294,8 +1298,9 @@ body.light-mode .menu-player-card {
   flex-direction: column;
   justify-content: flex-end;
   height: auto;
-  min-height: 182px;
-  aspect-ratio: 4 / 3;
+  min-height: 0;
+  /* the poster box inside the card sets the height now */
+  aspect-ratio: auto;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--pt-line);
@@ -1307,11 +1312,17 @@ body.light-mode .menu-player-card {
 .quiz-card::after { display: none; }
 
 .quiz-card-media {
-  position: absolute;
-  inset: 0;
+  /* the poster gets its own poster-shaped box and the label sits below it, so
+     the title, the meta line and the Play button never sit on the artwork */
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  flex: 0 0 auto;
   z-index: 0;
   display: grid;
   place-items: center;
+  overflow: hidden;
   background: linear-gradient(135deg, #1E1B4B 0%, #09090B 100%);
 }
 
@@ -1322,14 +1333,16 @@ body.light-mode .menu-player-card {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* the whole poster, never a cropped middle band */
+  object-fit: contain;
 }
 
 .quiz-card-media::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(7, 9, 16, 0.96) 0%, rgba(7, 9, 16, 0.12) 58%, rgba(7, 9, 16, 0.3) 100%);
+  /* a light vignette only: the label no longer sits on the poster */
+  background: linear-gradient(to top, rgba(7, 9, 16, 0.35) 0%, rgba(7, 9, 16, 0) 40%);
 }
 
 .quiz-card h2 {
@@ -1377,7 +1390,7 @@ body.light-mode .menu-player-card {
 
 @media (max-width: 768px) {
   .grid-container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
-  .quiz-card { aspect-ratio: auto; height: 232px; border-radius: 14px; }
+  .quiz-card { aspect-ratio: auto; height: auto; border-radius: 14px; }
   .quiz-card h2 { font-size: 13.5px; }
   .quiz-card-meta { margin-bottom: 40px; font-size: 10px; }
   .quiz-card-play { inset-inline: 7px; bottom: 7px; min-height: 30px; font-size: 12px; }
