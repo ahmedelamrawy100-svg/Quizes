@@ -1,0 +1,339 @@
+From 5048bca47954dd9a8bf73674d8606b56f98551d7 Mon Sep 17 00:00:00 2001
+From: Instinct QA <qa@instinct.local>
+Date: Thu, 24 Dec 2026 02:21:56 +0200
+Subject: [PATCH 1/4] Season pass: repaint the pass panel when the wallet
+ arrives
+
+setWallet() repainted the header and the shop but not the pass panel, and the
+VIP line under the track is priced from the wallet. On a cold load the panel
+was drawn before users_data answered, so it said 'you have 0 gems' and 'not
+enough gems' with no buy button to a player who holds 508, and only corrected
+itself if something else re-rendered it, such as switching language. setWallet
+now repaints the pass panel as well. No timer, no polling: it repaints on the
+same wallet snapshot that already drives the header.
+---
+ season-pass.html | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/season-pass.html b/season-pass.html
+index 6c23024..a5d12d8 100644
+--- a/season-pass.html
++++ b/season-pass.html
+@@ -1538,6 +1538,11 @@ function setWallet(d) {
+   };
+   renderTop();
+   renderShop();
++  /* the pass panel prices the VIP track from the wallet, so it repaints when the wallet
++     arrives too. Without this it kept the empty-wallet snapshot it was drawn with and
++     told a player who holds gems that they have none, with no buy button, until
++     something else happened to re-render it. */
++  renderPass();
+ }
+ 
+ function initData() {
+-- 
+2.34.1
+
+From 305db75adc99e0489ec283408daef64a1feacf02 Mon Sep 17 00:00:00 2001
+From: Instinct QA <qa@instinct.local>
+Date: Thu, 24 Dec 2026 02:23:41 +0200
+Subject: [PATCH 2/4] Wheel: draw the prize labels upright instead of rotated
+ with the wheel
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The labels were drawn rotated with their slice, so most sat sideways and the
+whole left half read upside down; the prize you were spinning for was hard to
+read, worse in Arabic.
+
+Labels are now drawn flat at each slice's centre line, 0.68 of the radius out.
+If a label is wider than the slice at that radius it drops to two lines and
+then shrinks, so 'صورة أنابيل' and '100 XP' stay inside their slice. When a
+spin finishes, the final angle is baked into the drawing and the CSS rotation
+is dropped, so the wheel still shows where it stopped but every label is
+upright. Language changes redraw with the same baked angle, and not at all
+mid-spin.
+---
+ wheel.html | 74 +++++++++++++++++++++++++++++++++++++++++++++---------
+ 1 file changed, 62 insertions(+), 12 deletions(-)
+
+diff --git a/wheel.html b/wheel.html
+index ec9d677..9ac1c8c 100644
+--- a/wheel.html
++++ b/wheel.html
+@@ -160,6 +160,7 @@
+   let userXP = 0;
+   let canSpin = false;
+   let currentRotation = 0;
++  let isSpinning = false;
+   /* the rest of the site lowercases the account name (firebase-shared.js) and the
+      database keys are lowercase, so a name saved with capitals sent the wheel to a
+      different users_data node than every other page reads and writes */
+@@ -178,7 +179,7 @@
+     document.getElementById('spinBtn').innerText = t.spin;
+     document.getElementById('userXPText').querySelector('span').innerText = `${t.balance} ${userXP} XP`;
+ 
+-    drawWheel();
++    if (!isSpinning) drawWheel(currentRotation);
+   }
+ 
+   window.toggleLanguage = function() {
+@@ -187,7 +188,10 @@
+     applyLanguage();
+   }
+ 
+-  function drawWheel() {
++  /* rotDeg bakes the wheel's rotation into the drawing, so the canvas can be snapped
++     back to transform:rotate(0) once a spin ends and still show the slices where they
++     stopped, with the labels drawn upright instead of rotated with the wheel. */
++  function drawWheel(rotDeg) {
+     const canvas = document.getElementById('wheelCanvas');
+     if (!canvas) return;
+     const ctx = canvas.getContext('2d');
+@@ -195,9 +199,10 @@
+     const centerX = canvas.width / 2;
+     const centerY = canvas.height / 2;
+     const radius = centerX - 6;
++    const rot = ((Number(rotDeg) || 0) % 360) * Math.PI / 180;
+ 
+     prizes.forEach((prize, i) => {
+-      const startAngle = i * sliceAngle;
++      const startAngle = i * sliceAngle + rot;
+       const endAngle = startAngle + sliceAngle;
+ 
+       ctx.beginPath();
+@@ -208,16 +213,48 @@
+       ctx.strokeStyle = "#0B0D14";
+       ctx.lineWidth = 2;
+       ctx.stroke();
++    });
++
++    /* The labels are drawn flat, not rotated with the wheel. Rotated labels came out
++       sideways, and on the left half upside down, so the prize you were spinning for
++       could not be read. Each label is centred in its slice at a fixed radius, and if
++       the text is wider than the slice there it drops to two lines (then shrinks), so
++       the long ones ("صورة أنابيل", "100 XP") stay inside their slice in both languages. */
++    const labelRadius = radius * 0.68;
++    const labelWidth = 2 * labelRadius * Math.sin(sliceAngle / 2) * 0.84;
++    const fitSize = (text) => {
++      let size = 14;
++      ctx.font = 'bold ' + size + 'px Cairo';
++      while (size > 9 && ctx.measureText(text).width > labelWidth) {
++        size -= 1;
++        ctx.font = 'bold ' + size + 'px Cairo';
++      }
++      return size;
++    };
++    prizes.forEach((prize, i) => {
++      const midAngle = i * sliceAngle + (sliceAngle / 2) + rot;
++      const text = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
++      const x = centerX + Math.cos(midAngle) * labelRadius;
++      const y = centerY + Math.sin(midAngle) * labelRadius;
++
++      let lines = [text];
++      let size = fitSize(text);
++      if (size === 9 && ctx.measureText(text).width > labelWidth && text.indexOf(' ') > 0) {
++        const words = text.split(' ');
++        const half = Math.ceil(words.length / 2);
++        lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')];
++        size = Math.max(fitSize(lines[0]), fitSize(lines[1]));
++      }
+ 
+       ctx.save();
+-      ctx.translate(centerX, centerY);
+-      ctx.rotate(startAngle + (sliceAngle / 2));
+-      ctx.textAlign = "right";
+-      ctx.fillStyle = "#fff";
+-      ctx.font = "bold 14px Cairo";
+-
+-      let text = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
+-      ctx.fillText(text, radius - 20, 5);
++      ctx.textAlign = 'center';
++      ctx.textBaseline = 'middle';
++      ctx.fillStyle = '#fff';
++      ctx.font = 'bold ' + size + 'px Cairo';
++      const lineHeight = size + 2;
++      lines.forEach((line, li) => {
++        ctx.fillText(line, x, y + (li - (lines.length - 1) / 2) * lineHeight);
++      });
+       ctx.restore();
+     });
+   }
+@@ -243,7 +280,20 @@
+ 
+     currentRotation += extraRounds + deltaDeg;
+ 
+-    document.getElementById('wheelCanvas').style.transform = `rotate(${currentRotation}deg)`;
++    isSpinning = true;
++    const wheelCanvas = document.getElementById('wheelCanvas');
++    wheelCanvas.style.transition = '';
++    wheelCanvas.style.transform = `rotate(${currentRotation}deg)`;
++
++    /* when the turn is over, bake the angle into the drawing and drop the CSS rotation:
++       same picture, but every label is drawn upright instead of tilted with the wheel */
++    setTimeout(() => {
++      wheelCanvas.style.transition = 'none';
++      wheelCanvas.style.transform = 'rotate(0deg)';
++      currentRotation = ((currentRotation % 360) + 360) % 360;
++      isSpinning = false;
++      drawWheel(currentRotation);
++    }, 5100);
+ 
+     setTimeout(async () => {
+       let prizeName = currentLang === 'en' && prize.en_label ? prize.en_label : prize.label;
+-- 
+2.34.1
+
+From 4759b967388bca62cc73232b2996115405dbfd8d Mon Sep 17 00:00:00 2001
+From: Instinct QA <qa@instinct.local>
+Date: Thu, 24 Dec 2026 02:23:59 +0200
+Subject: [PATCH 3/4] Wheel: the cooldown line follows the language switch
+
+The 'come back after N hours' line was written once, in whatever language the
+page loaded in, and applyLanguage never touched it, so switching to Arabic left
+one English sentence under the spin button. The remaining hours are kept in a
+variable and the line is redrawn by applyLanguage, so it switches with
+everything else.
+---
+ wheel.html | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/wheel.html b/wheel.html
+index 9ac1c8c..f8886d0 100644
+--- a/wheel.html
++++ b/wheel.html
+@@ -161,6 +161,10 @@
+   let canSpin = false;
+   let currentRotation = 0;
+   let isSpinning = false;
++  /* hours left on the 24-hour cooldown, or null when a spin is available. Kept so the
++     cooldown line can be redrawn in the other language instead of staying in whichever
++     one the page happened to load with. */
++  let cooldownHours = null;
+   /* the rest of the site lowercases the account name (firebase-shared.js) and the
+      database keys are lowercase, so a name saved with capitals sent the wheel to a
+      different users_data node than every other page reads and writes */
+@@ -178,10 +182,17 @@
+     document.getElementById('whNote').innerText = t.note;
+     document.getElementById('spinBtn').innerText = t.spin;
+     document.getElementById('userXPText').querySelector('span').innerText = `${t.balance} ${userXP} XP`;
++    renderCooldown();
+ 
+     if (!isSpinning) drawWheel(currentRotation);
+   }
+ 
++  function renderCooldown() {
++    if (cooldownHours === null) return;
++    document.getElementById('resultMsg').innerText =
++      `${translations[currentLang].wait} ${cooldownHours} ${translations[currentLang].hours}`;
++  }
++
+   window.toggleLanguage = function() {
+     currentLang = currentLang === 'ar' ? 'en' : 'ar';
+     localStorage.setItem('lang', currentLang);
+@@ -348,8 +359,8 @@
+       } else {
+         canSpin = false;
+         document.getElementById('spinBtn').disabled = true;
+-        const remaining = Math.ceil((oneDay - (now - lastSpin)) / (1000 * 60 * 60));
+-        document.getElementById('resultMsg').innerText = `${translations[currentLang].wait} ${remaining} ${translations[currentLang].hours}`;
++        cooldownHours = Math.ceil((oneDay - (now - lastSpin)) / (1000 * 60 * 60));
++        renderCooldown();
+       }
+     }).catch((e) => {
+       canSpin = true;
+-- 
+2.34.1
+
+From bad9ac7510d29531f32573f133eeda00173a1799 Mon Sep 17 00:00:00 2001
+From: Instinct QA <qa@instinct.local>
+Date: Thu, 24 Dec 2026 02:24:27 +0200
+Subject: [PATCH 4/4] Season pass: the header shows gems, the currency the VIP
+ track costs
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The second header slot drew a season-points number behind a gem icon, and the
+gems balance, the only thing the VIP track is priced in, was nowhere in the
+header. That slot now shows the gems balance with the gem icon and a 'جواهر' /
+'gems' label, so the icon matches the number it labels.
+
+This replaces the season-points counter in the header rather than adding a
+third currency slot: season points are already on the pass panel ('0 / 100 XP',
+level) and in the shop footer, which is unchanged. The '+ / how to earn season
+points' button that sat in that slot now lives on the footer's season-points
+text, so the earn sheet keeps its entry point next to the number it explains.
+---
+ season-pass.html | 25 ++++++++++++++++---------
+ 1 file changed, 16 insertions(+), 9 deletions(-)
+
+diff --git a/season-pass.html b/season-pass.html
+index a5d12d8..33198c9 100644
+--- a/season-pass.html
++++ b/season-pass.html
+@@ -117,6 +117,12 @@
+     background: linear-gradient(180deg, #FFE0A0, #E39B12); display: grid; place-items: center;
+   }
+   .sp-plus img { width: 12px; height: 12px; }
++  /* season points live in the shop footer, and this is where the 'how to earn them'
++     sheet opens from now that the header slot shows gems */
++  .sp-earnlink {
++    border: 0; padding: 0; background: none; color: inherit; font: inherit;
++    cursor: pointer; border-bottom: 1px dotted currentColor;
++  }
+ 
+   .sp-nav { display: flex; gap: 6px; }
+   .sp-navbtn {
+@@ -592,12 +598,9 @@
+     <span><b id="coinsVal">0</b><small id="coinsLbl">عملة ذهبية</small></span>
+   </div>
+ 
+-  <div class="sp-cur">
++  <div class="sp-cur" title="جواهر">
+     <img src="assets/ui/sp-ic-gem.png" alt="" width="22" height="22">
+-    <span><b id="ptsVal">0</b><small id="ptsLbl">نقطة موسم</small></span>
+-    <button class="sp-plus" type="button" id="earnBtn" aria-label="طرق كسب نقاط الموسم">
+-      <img src="assets/ui/sp-ic-plus.png" alt="" width="12" height="12">
+-    </button>
++    <span><b id="ptsVal">0</b><small id="ptsLbl">جواهر</small></span>
+   </div>
+ 
+   <nav class="sp-nav" aria-label="روابط سريعة">
+@@ -667,7 +670,9 @@
+       <div>
+         <span data-i18n="balance">رصيدك</span>: <b id="footCoins">0</b>
+         <span class="sp-sep-inline">·</span>
+-        <span data-i18n="seasonPoints">نقاط الموسم</span>: <b id="footPts">0</b>
++        <button class="sp-earnlink" type="button" id="earnLink" title="طرق كسب نقاط الموسم">
++          <span data-i18n="seasonPoints">نقاط الموسم</span>: <b id="footPts">0</b>
++        </button>
+       </div>
+       <div class="sp-clock">
+         <span data-i18n="nextRefresh">تحديث المتجر القادم خلال</span>
+@@ -936,8 +941,10 @@ function renderTop() {
+   $('brandSub').textContent = t('brandSub');
+   $('coinsVal').textContent = window.ptCompactNumber(state.wallet.coins);
+   $('coinsLbl').textContent = t('coinsLbl');
+-  $('ptsVal').textContent = fmt(state.prog.xp || 0);
+-  $('ptsLbl').textContent = t('ptsLbl');
++  /* the header shows the currency the VIP track is priced in; season points stay in
++     the pass panel and in the shop footer, where the earn sheet opens from */
++  $('ptsVal').textContent = window.ptCompactNumber(state.wallet.gems || 0);
++  $('ptsLbl').textContent = t('gemsLbl');
+   $('footCoins').textContent = window.ptCompactNumber(state.wallet.coins);
+   $('footPts').textContent = fmt(state.prog.xp || 0);
+   const lvl = Number(state.wallet.level || 0);
+@@ -1456,7 +1463,7 @@ $('langBtn').addEventListener('click', () => {
+   if (sheetOpen) closeSheet();
+ });
+ $('gearBtn').addEventListener('click', openSettings);
+-$('earnBtn').addEventListener('click', openEarn);
++$('earnLink').addEventListener('click', openEarn);
+ $('historyBtn').addEventListener('click', openHistory);
+ $('vipChip').addEventListener('click', openVip);
+ 
+-- 
+2.34.1
+
