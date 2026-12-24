@@ -997,15 +997,35 @@ async function showResultScreen(data) {
     const result = data.finalResult;
 
     let winnerText = '';
-    let reward = 0;
+    let roundReward = 0;
 
-    if (result.winner === 'imposter') { winnerText = T(`الجاسوس ربح! ${result.imposterName}`, `The impostor won! ${result.imposterName}`); reward = 100; }
-    else if (result.winner === 'players_exposed') { winnerText = T('تم كشف الجاسوس! اللاعبون ربحوا', 'The impostor was exposed. The players won!'); reward = 30; }
-    else { winnerText = T('الجاسوس فشل في التخمين، اللاعبون ربحوا', 'The impostor guessed wrong. The players won!'); reward = 30; }
+    if (result.winner === 'imposter') { winnerText = T(`الجاسوس ربح! ${result.imposterName}`, `The impostor won! ${result.imposterName}`); roundReward = 100; }
+    else if (result.winner === 'players_exposed') { winnerText = T('تم كشف الجاسوس! اللاعبون ربحوا', 'The impostor was exposed. The players won!'); roundReward = 30; }
+    else { winnerText = T('الجاسوس فشل في التخمين، اللاعبون ربحوا', 'The impostor guessed wrong. The players won!'); roundReward = 30; }
+
+    /* الاستحقاق بيتحسب الأول، قبل أي عرض على الشاشة وقبل أي ختم: الجاسوس اللي كسب،
+       أو لاعب في الفريق الكسبان. وفي جولة "الجاسوس انكشف" اللاعب لازم يكون صوّته على الجاسوس. */
+    const iAmImpostor = result.imposterUid === me;
+    let reward = 0;
+    if (result.winner === 'imposter' && iAmImpostor) reward = roundReward;
+    else if (result.winner === 'players_exposed' && !iAmImpostor) {
+        const myVote = Object.values(data.votes || {}).find(v => v.voter === me);
+        if (myVote && myVote.target === result.imposterUid) reward = roundReward;
+    } else if (result.winner === 'players_failed_guess' && !iAmImpostor) reward = roundReward;
 
     document.getElementById('resultTitle').textContent = T('انتهت اللعبة!', 'Game over!');
     document.getElementById('winnerBadge').textContent = winnerText;
-    document.getElementById('coinsReward').textContent = T(`جائزة: ${reward}`, `Reward: ${reward}`);
+    /* الشاشة بتعرض اللي اللاعب كسبه فعلاً؛ لو مفيش استحقاق مبنقولش جائزة */
+    const rewardEl = document.getElementById('coinsReward');
+    if (rewardEl) {
+        if (reward > 0) {
+            rewardEl.style.display = '';
+            rewardEl.textContent = T(`جائزة: ${reward}`, `Reward: ${reward}`);
+        } else {
+            rewardEl.textContent = '';
+            rewardEl.style.display = 'none';
+        }
+    }
     document.getElementById('finalMovieTitle').textContent = result.movieTitle;
     document.getElementById('finalImposterName').textContent = result.imposterName;
 
@@ -1028,33 +1048,28 @@ async function showResultScreen(data) {
         votingLogEl.innerHTML = '';
     }
 
+    /* مفيش استحقاق: مفيش ختم ومفيش دفع، والختم مبيتحرقش عشان فرصة تانية مش مطلوبة */
+    if (reward <= 0) return;
     if (rewardsClaimedThisSession) return;
     rewardsClaimedThisSession = true;
 
+    /* الختم بيتكتب الأول (حماية من الدفع المزدوج)، وبعدين الدفع.
+       لو الدفع فشل بنشيل الختم عشان المحاولة الجاية تقدر تدفع. */
+    const claimRef = ref(db, `imposter_rewards/${me}/${roomCode}`);
     try {
-        const claimRef = ref(db, `imposter_rewards/${me}/${roomCode}`);
         const claimResult = await runTransaction(claimRef, (current) => {
             if (current !== null) return;
-            return { reward, time: Date.now() };
+            return { reward, time: Date.now(), paid: false };
         });
         if (!claimResult.committed) return;
 
-        let shouldReward = false;
-        if (result.winner === 'imposter' && result.imposterUid === me) shouldReward = true;
-        else if (result.winner === 'players_exposed' && result.imposterUid !== me) {
-            const myVote = Object.values(data.votes || {}).find(v => v.voter === me);
-            if (myVote && myVote.target === result.imposterUid) shouldReward = true;
-        } else if (result.winner === 'players_failed_guess' && result.imposterUid !== me) {
-            shouldReward = true;
-        }
-
-        if (shouldReward && reward > 0) {
-            await addCoins(me, reward);
-            showToast(`مبروك! ربحت ${reward} عملة`, 'success');
-        }
+        await addCoins(me, reward);
+        await update(claimRef, { paid: true, paidAt: Date.now() });
+        showToast(`مبروك! ربحت ${reward} عملة`, 'success');
     } catch (e) {
-        console.warn('Reward error:', e);
+        try { await remove(claimRef); } catch (_) {}
         rewardsClaimedThisSession = false;
+        console.warn('Reward error:', e);
     }
 }
 
