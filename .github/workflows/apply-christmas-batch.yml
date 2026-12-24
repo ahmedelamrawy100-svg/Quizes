@@ -1,0 +1,206 @@
+name: Apply approved Christmas batch
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/apply-christmas-batch.yml'
+      - '.github/workflows/christmas-mount-rule-c84c07bf.mbox'
+      - '.github/workflows/xmas-games-93fea8c3.mbox'
+      - '.github/workflows/xmas-immersion-301cba30.mbox'
+permissions:
+  contents: write
+concurrency:
+  group: quizes-approved-christmas-batch
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Apply and verify each package
+        env:
+          UPLOAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base='953a3255c857ab44ee29186aac77bb3ed331e0bf'
+          expected_p1_tree='a9b1e888bfdeaf8bd62495436b4547c7166ef643'
+          expected_p2_tree='972e965ae6ff1c59cc362f88b3ce6818ff508342'
+          expected_final_tree='77dea0be3df3df3af9d6823dad88c9c01c2062de'
+          stage_paths=(
+            '.github/workflows/apply-christmas-batch.yml'
+            '.github/workflows/christmas-mount-rule-c84c07bf.mbox'
+            '.github/workflows/xmas-games-93fea8c3.mbox'
+            '.github/workflows/xmas-immersion-301cba30.mbox'
+          )
+
+          actual_head="$(git rev-parse HEAD)"
+          if [[ "$actual_head" != "$UPLOAD_SHA" ]]; then
+            echo "Checkout $actual_head is not upload commit $UPLOAD_SHA" >&2
+            exit 1
+          fi
+          upload_parent="$(git rev-parse "$actual_head^")"
+          if [[ "$upload_parent" != "$base" ]]; then
+            echo "Upload commit parent must be $base, got $upload_parent" >&2
+            exit 1
+          fi
+          expected_upload_paths="$(printf '%s\n' "${stage_paths[@]}" | sort)"
+          actual_upload_paths="$(git diff --name-only "$base..HEAD" | sort)"
+          if [[ "$actual_upload_paths" != "$expected_upload_paths" ]]; then
+            echo 'Unexpected paths in the staging upload' >&2
+            printf '%s\n' "$actual_upload_paths" >&2
+            exit 1
+          fi
+          if [[ "${DRY_RUN:-0}" != '1' ]]; then
+            remote_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+            if [[ "$remote_main" != "$UPLOAD_SHA" ]]; then
+              echo "main moved after the upload; expected $UPLOAD_SHA, found $remote_main" >&2
+              exit 1
+            fi
+          fi
+
+          check_one_commit() {
+            local before="$1"
+            local label="$2"
+            local actual_count
+            actual_count="$(git rev-list --count "$before..HEAD")"
+            if [[ "$actual_count" != '1' ]]; then
+              echo "$label must contain exactly one commit, got $actual_count" >&2
+              exit 1
+            fi
+          }
+          apply_failure_before_any_package() {
+            local label="$1"
+            git am --abort >/dev/null 2>&1 || true
+            echo "Plain git am failed on $label; no package from this batch was pushed." >&2
+            exit 1
+          }
+          apply_failure_after_previous_packages() {
+            local label="$1"
+            local expected_tree="$2"
+            git am --abort >/dev/null 2>&1 || true
+            git rm -f -- "${stage_paths[@]}"
+            local partial_tree
+            partial_tree="$(git write-tree)"
+            if [[ "$partial_tree" != "$expected_tree" ]]; then
+              echo "Partial tree mismatch after $label failed: expected $expected_tree, got $partial_tree" >&2
+              exit 1
+            fi
+            git diff --cached --check "$base"
+            git commit -m "Apply Christmas batch before failed package $label"
+            local partial_sha
+            partial_sha="$(git rev-parse HEAD)"
+            git push origin HEAD:main
+            echo "Previous packages pushed as $partial_sha; plain git am failed on $label." >&2
+            exit 1
+          }
+          verify_mount_rule_paths() {
+            local actual="$1"
+            local expected
+            expected="$(printf '%s\n' \
+              'assets/christmas/README.md' \
+              'assets/christmas/christmas.js' \
+              'assets/christmas/config.js' | sort)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo 'Mount-rule package changed paths outside its approved three-file scope' >&2
+              printf '%s\n' "$actual" >&2
+              exit 1
+            fi
+          }
+          verify_games_paths() {
+            local actual="$1"
+            local js_count css_count html_count other_count
+            js_count="$(printf '%s\n' "$actual" | grep -c '^assets/christmas/systems/.*\.js$' || true)"
+            css_count="$(printf '%s\n' "$actual" | grep -c '^assets/christmas/systems/.*\.css$' || true)"
+            html_count="$(printf '%s\n' "$actual" | grep -c '^xmas/games/.*\.html$' || true)"
+            other_count="$(printf '%s\n' "$actual" | grep -Ev '^(assets/christmas/systems/.*\.js|assets/christmas/systems/.*\.css|xmas/games/.*\.html)$' | grep -c . || true)"
+            if [[ "$js_count" != '9' || "$css_count" != '9' || "$html_count" != '9' || "$other_count" != '0' ]]; then
+              echo "Games package scope mismatch: $js_count JS, $css_count CSS, $html_count HTML, $other_count other" >&2
+              printf '%s\n' "$actual" >&2
+              exit 1
+            fi
+          }
+          verify_immersion_paths() {
+            local actual="$1"
+            local count other_count
+            count="$(printf '%s\n' "$actual" | grep -c '^assets/christmas/systems/' || true)"
+            other_count="$(printf '%s\n' "$actual" | grep -Ev '^assets/christmas/systems/' | grep -c . || true)"
+            if [[ "$count" != '9' || "$other_count" != '0' ]]; then
+              echo "Immersion package scope mismatch: $count files in systems, $other_count outside" >&2
+              printf '%s\n' "$actual" >&2
+              exit 1
+            fi
+          }
+          apply_package() {
+            local file="$1"
+            local label="$2"
+            local before="$3"
+            if ! git am "$file"; then
+              if [[ "$label" == 'mount-rule' ]]; then
+                apply_failure_before_any_package "$label"
+              elif [[ "$label" == 'games' ]]; then
+                apply_failure_after_previous_packages "$label" "$expected_p1_tree"
+              else
+                apply_failure_after_previous_packages "$label" "$expected_p2_tree"
+              fi
+            fi
+            check_one_commit "$before" "$label"
+            git diff HEAD^ HEAD --check
+            local paths
+            paths="$(git diff --name-only "$before..HEAD" | sort)"
+            case "$label" in
+              mount-rule) verify_mount_rule_paths "$paths" ;;
+              games) verify_games_paths "$paths" ;;
+              immersion) verify_immersion_paths "$paths" ;;
+            esac
+          }
+
+          echo 'Checking uploaded package hashes'
+          printf '%s  %s\n' '3156ed9b3dd4b6ce4c75a5efc140c18f5df93444cbafb0b99de3522198ea8a29' '.github/workflows/christmas-mount-rule-c84c07bf.mbox' | sha256sum -c -
+          printf '%s  %s\n' 'a1316459c1e152881a0d3a2506b87e14b9b04f25f41e6d53bae6af4b01700b68' '.github/workflows/xmas-games-93fea8c3.mbox' | sha256sum -c -
+          printf '%s  %s\n' 'a0b59fdecb748f51a62f0ec5b17dd3c1448f6867c40ec06f48ae73888a41e431' '.github/workflows/xmas-immersion-301cba30.mbox' | sha256sum -c -
+          for patch in "${stage_paths[@]:1}"; do
+            commits="$(grep -c '^From [0-9a-f]\{40\} ' "$patch" || true)"
+            if [[ "$commits" != '1' ]]; then
+              echo "Expected one commit in $patch, got $commits" >&2
+              exit 1
+            fi
+          done
+
+          before="$(git rev-parse HEAD)"
+          apply_package '.github/workflows/christmas-mount-rule-c84c07bf.mbox' 'mount-rule' "$before"
+          before="$(git rev-parse HEAD)"
+          apply_package '.github/workflows/xmas-games-93fea8c3.mbox' 'games' "$before"
+          before="$(git rev-parse HEAD)"
+          apply_package '.github/workflows/xmas-immersion-301cba30.mbox' 'immersion' "$before"
+
+          git rm -f -- "${stage_paths[@]}"
+          final_tree="$(git write-tree)"
+          if [[ "$final_tree" != "$expected_final_tree" ]]; then
+            echo "Combined tree mismatch: expected $expected_final_tree, got $final_tree" >&2
+            exit 1
+          fi
+          git diff --cached --check "$base"
+          changed_count="$(git diff --cached --name-only "$base" | wc -l | tr -d ' ')"
+          if [[ "$changed_count" != '39' ]]; then
+            echo "Expected exactly 39 combined package paths, got $changed_count" >&2
+            git diff --cached --name-only "$base" >&2
+            exit 1
+          fi
+          git commit -m 'Apply approved Christmas systems batch'
+          final_sha="$(git rev-parse HEAD)"
+          committed_tree="$(git rev-parse 'HEAD^{tree}')"
+          if [[ "$committed_tree" != "$expected_final_tree" ]]; then
+            echo "Committed tree mismatch: expected $expected_final_tree, got $committed_tree" >&2
+            exit 1
+          fi
+          echo "Final main commit: $final_sha"
+          echo "Final tree: $committed_tree"
+          if [[ "${DRY_RUN:-0}" == '1' ]]; then
+            echo 'Dry run: push skipped'
+          else
+            git push origin HEAD:main
+          fi

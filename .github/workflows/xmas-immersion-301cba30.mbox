@@ -1,0 +1,3941 @@
+From 9ce0829edc3c4773ba25d8c7270e3a9df0e48440 Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@local>
+Date: Thu, 24 Dec 2026 03:50:54 +0200
+Subject: [PATCH] feat(christmas): immersion and live operations systems
+
+Four seasonal systems under assets/christmas/systems, each one file plus its
+own stylesheet, registering through PTChristmas and writing only inside the
+element the engine hands them:
+
+- christmas-objects: ten interactive world objects, each with a real response
+  (decorate the tree and it stays decorated, light the fire, shake the globe,
+  ring the bell, play the box, world clock, map of the seven regions, snow
+  cannon, portal, notice board reading the radio feed). The tree is the hero of
+  the strip, the fire and the globe sit one size up, the rest are small doors.
+- christmas-radio: the season's sound synthesised with WebAudio, so no audio
+  file is downloaded, plus the broadcast feed the notice board reads and the
+  announce() hook for seasonal mail
+- christmas-events: the eight season events, the surprise engine (one window an
+  hour, deterministic and shared by every player, conditions and rules on the
+  card, rares never awarded by luck), and the Daily Challenge, which rotates
+  only over the games their own system publishes and pays through a claim
+- christmas-archive: the countdown to the close and the archive after it, with
+  the closing badge offered only once the season has ended
+
+Verified against the real engine on index.html: the modules mount into the
+page's slots, the stylesheet scopes on a root class the module adds rather than
+an id the engine does not create, event dates come from the resolved
+config.events array, and the daily challenge maps the games list's system ids
+to the short ids the games emit.
+
+No dates live in this code and none are computed here, and no rewards are
+minted: every award is a claim through PTChristmas.reward() with a stable
+awardId, and nothing writes to Firebase.
+---
+ assets/christmas/systems/README-immersion.md  | 108 ++
+ .../christmas/systems/christmas-archive.css   | 103 ++
+ assets/christmas/systems/christmas-archive.js | 443 ++++++++
+ assets/christmas/systems/christmas-events.css | 150 +++
+ assets/christmas/systems/christmas-events.js  | 971 ++++++++++++++++++
+ .../christmas/systems/christmas-objects.css   | 366 +++++++
+ assets/christmas/systems/christmas-objects.js | 804 +++++++++++++++
+ assets/christmas/systems/christmas-radio.css  | 206 ++++
+ assets/christmas/systems/christmas-radio.js   | 679 ++++++++++++
+ 9 files changed, 3830 insertions(+)
+ create mode 100644 assets/christmas/systems/README-immersion.md
+ create mode 100644 assets/christmas/systems/christmas-archive.css
+ create mode 100644 assets/christmas/systems/christmas-archive.js
+ create mode 100644 assets/christmas/systems/christmas-events.css
+ create mode 100644 assets/christmas/systems/christmas-events.js
+ create mode 100644 assets/christmas/systems/christmas-objects.css
+ create mode 100644 assets/christmas/systems/christmas-objects.js
+ create mode 100644 assets/christmas/systems/christmas-radio.css
+ create mode 100644 assets/christmas/systems/christmas-radio.js
+
+diff --git a/assets/christmas/systems/README-immersion.md b/assets/christmas/systems/README-immersion.md
+new file mode 100644
+index 0000000..8763eb9
+--- /dev/null
++++ b/assets/christmas/systems/README-immersion.md
+@@ -0,0 +1,108 @@
++# Christmas World: immersion and live operations
++
++Four systems, one file each, plus a stylesheet next to it. They register through
++`window.PTChristmas.register(id, api)` and write only inside the element the
++engine hands them. Nothing here edits a shared page, a nav, the config, or
++another system's element.
++
++| id | file | what it does |
++| --- | --- | --- |
++| `christmas-objects` | `christmas-objects.js` / `.css` | ten interactive world objects: tree you decorate, fireplace, snow globe, bell, music box, old clock, map, snow cannon, portal, notice board |
++| `christmas-radio` | `christmas-radio.js` / `.css` | the season's sound (synthesised, no audio files) and the broadcast feed: news, events, Santa, boss alerts, character lines, music list |
++| `christmas-events` | `christmas-events.js` / `.css` | the eight dated season events and the surprise-event engine, with the fairness rules on the card |
++| `christmas-archive` | `christmas-archive.js` / `.css` | the countdown to the close, and after the close the season archive: record, standings, winners, past seasons |
++
++## Config entries
++
++The four entries already exist in `assets/christmas/config.js` (order 40, 41, 50, 51) with `surface: 'inline'`. They ship `status: 'planned'` and `enabled: false`, so the engine never asks for a file until the flag is flipped and the status set to `live`. No `page` field: these four render into the slot the page gives them (`[data-xm-mount="<id>"]`), so they work on the home page, a hub page, or in a preview without a page file of their own.
++
++## What the engine hands over, and what these files assume
++
++Verified against the real engine on `index.html`:
++
++- `ctx.el` is the page's slot section, not an element with an id. Each module tags the element it is given with its own root class (`xmo-root`, `xmr-root`, `xme-root`, `xma-root`) and the stylesheet scopes on that class, so it never depends on an id the engine does not create.
++- `<html>` carries `data-xm-christmas-objects="on"` and so on, the full system id, not a short one.
++- `ctx.config.events` is an array of `{id, start, end}`, already resolved to ISO strings by the engine; the events system indexes it by id.
++- `window.PTChristmasGames.list()` returns `{id, page, ar, en}` with system ids like `christmas-trivia`; the games emit the short id (`trivia`) on `xmas:finish`. The daily challenge maps between them by stripping the `christmas-` prefix and links to `page`.
++- The site's `body` is a centred flex row whose other children can be wider than a phone, so a mounted panel inherits that width. Each panel clamps itself to `100vw` so it stays readable on a phone.
++
++## Hooks these systems publish
++
++Read-only, safe to call from another system, each one guarded:
++
++- `window.PTChristmasRadio.feed()` returns the broadcast items `{kind, ar, en, at}`.
++- `window.PTChristmasRadio.sfx(name)` plays one effect: `bell`, `pop`, `snow`,
++  `fire-on`, `fire-off`, `portal`, `gift`, `tick`.
++- `window.PTChristmasRadio.play(trackId)` / `.stop()` / `.isOn()` / `.track()`.
++  Tracks: `winter-village`, `sleigh-bells`, `snowfall`, `north-pole`.
++- `window.PTChristmasRadio.announce({kind, ar, en})` puts a line on air for this
++  session. This is the presentation hook for seasonal mail and challenge
++  results: the mail system owns the letter, the radio only reads it out.
++- `window.PTChristmasEvents.list()` / `.next()` / `.active()` / `.schedule()`.
++- `window.PTChristmasArchive.record(kind, payload)` and
++  `.snapshot({teams, top, winners})` for standings handed over by another
++  system, plus `.season()`, `.isArchive()`, `.stats()`.
++
++The objects system reads, when present, `window.PTChristmasRadio` (sound and
++the notice board), `window.PTChristmasEvents.next()` (the clock) and
++`window.PTChristmasWorld.regions()` (the map). Absent hooks degrade to sensible
++copy instead of an error.
++
++## The daily challenge
++
++`christmas-events` also owns Daily Challenge, as one card inside its panel rather than a sixth game page.
++
++- Which game is today's comes from `hash(season + UTC day)`, so every player gets the same game and the choice needs no server.
++- The games emit `xmas:finish` with `{game, score, max, proof}`. The events system listens, checks the id against today's game, writes a local marker and raises a claim with `awardId` `xdc:<season>:<day>`, so the trusted writer can refuse a second payment for the same day. A game never decides its own award.
++- Game ids in the rotation: `trivia`, `memory`, `gifthunt`, `snowball`, `reindeer`, `icepuzzle`, `riddles`, `song`. All eight exist and publish a url. Find the Difference is left out on purpose: it may not ship.
++- The card only ever offers a game that exists. `window.PTChristmasGames.list()` returning `{id, url}` is the only source of the pool, so a game that is off or missing can never be advertised and a game that is on can always be started. Entries carry `{id, url}`; the bilingual label falls back to the table above only for ids the list already handed over, so a card never shows a raw id. With an empty list the card says the challenge opens when the games do.
++- With no trusted writer the challenge still runs, the marker still shows, and the card says the reward is waiting. It is never presented as paid.
++
++## Sound
++
++No audio file is shipped. The radio synthesises everything with WebAudio:
++four short loops and eight effects. That keeps the cost at zero bytes on a
++metered connection. The `AudioContext` is created on the first tap, never at
++import, and a remembered "on" never autoplays. Music and effects have separate
++levels, both kept in `localStorage`, and off means off.
++
++## Rewards
++
++Nothing here writes a balance. Every award is a claim handed to
++`window.PTChristmas.reward({source, awardId, seasonId, score, proof})`, which
++re-derives the result on the trusted side. `awardId` is stable per player, per
++event, per window, so a replayed claim cannot pay twice. While the trusted
++writer does not exist the call returns `ok:false`, the claim is kept in a local
++queue, and the player is told the reward is being verified, never that it was
++paid.
++
++## The config owns when an event happens
++
++This file holds no dates and does no date arithmetic. The engine resolves the season's anchors and hands over concrete values on `PTChristmas.config().events[id].start` and `.end`; the events system only renders and runs what it is given.
++
++Ids it expects, matching the config: `winter-arrival`, `santas-arrival`, `gift-hunt`, `krampus-night`, `christmas-eve`, `christmas-day`, `new-year-countdown`, `winter-finale`. The config's separate `new-year` is the three-day overlay that mirrors the atmosphere, not this countdown.
++
++If a resolved start or end is missing for an id, the event is not shown, one warning naming the id goes to the console, and the panel says the schedule has not arrived from the config. It never falls back to its own arithmetic: two resolvers on the same anchors is one resolver too many.
++
++## Fairness of the surprise events
++
++One surprise window an hour. Which surprise, and where its three hidden things
++sit, comes from a hash of the season id and the window number, so every player
++inside the same window sees the same event in the same places. Rares are not a
++draw: each event states its condition, everyone who meets it inside the window
++is paid the same, and the rules sit on the card one tap away in both languages.
++
++## Local keys
++
++`xm_objects_v1` (tree, fire, globe, bell, box), `xm_radio_v1` (levels, track,
++open state), `xm_events_v1` (claims done and pending), `xm_daily_v1` (the daily
++challenge marker per day), `xm_archive_v1` (season record, memories, standings
++snapshot). All per browser, none authoritative.
++
++## Not built yet
++
++- No Firebase writes anywhere in these four systems. Nothing to stop.
++- Photo Mode is deferred by the plan, so the archive keeps data memories, not
++  screenshots.
++- Standalone pages (Christmas Radio, Event Archive, Season Statistics) need the
++  engine's page shell; until it exists these render inside their element.
+diff --git a/assets/christmas/systems/christmas-archive.css b/assets/christmas/systems/christmas-archive.css
+new file mode 100644
+index 0000000..ce280f0
+--- /dev/null
++++ b/assets/christmas/systems/christmas-archive.css
+@@ -0,0 +1,103 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: finale and legacy (the archive)
++   Scoped to html[data-xm-christmas-archive="on"] .xma-root.
++   ========================================================================== */
++
++html[data-xm-christmas-archive="on"] /* The site's body is a centred flex row whose other children can be wider than
++   a phone, so a mounted panel inherits that width and is clipped on the first
++   screen. Clamping to the viewport keeps the panel readable at any width while
++   still filling the page on a desktop. */
++.xma-root {
++  max-width: 100vw;
++  box-sizing: border-box;
++  color: var(--xm-snow, #eaf6ff);
++  font-family: var(--xm-font, inherit);
++  display: block;
++}
++
++.xma-root .xma {
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  border-radius: var(--xm-radius-lg, 20px);
++  background:
++    radial-gradient(120% 90% at 50% -10%, rgba(163, 18, 43, .18), transparent 62%),
++    linear-gradient(180deg, rgba(11, 18, 32, .82), rgba(11, 18, 32, .95));
++  padding: var(--xm-gap-3, 16px);
++  display: grid;
++  gap: var(--xm-gap-2, 10px);
++}
++
++.xma-root .xma-title { font-size: 1rem; font-weight: 800; margin: 0; }
++.xma-root .xma-sub { font-size: .74rem; opacity: .72; margin: 0; }
++.xma-root .xma-line { font-size: .84rem; line-height: 1.6; margin: 0; opacity: .92; }
++
++.xma-root .xma-count {
++  display: flex;
++  gap: 6px;
++  align-items: baseline;
++  flex-wrap: wrap;
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  border-radius: var(--xm-radius, 14px);
++  padding: 10px 12px;
++  background: rgba(0, 0, 0, .25);
++}
++
++.xma-root .xma-num {
++  font-size: 1.5rem;
++  font-weight: 800;
++  font-variant-numeric: tabular-nums;
++  color: var(--xm-gold, #f3c777);
++  line-height: 1;
++}
++
++.xma-root .xma-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
++.xma-root .xma-steps li {
++  font-size: .8rem;
++  line-height: 1.5;
++  padding-inline-start: 10px;
++  border-inline-start: 2px solid rgba(243, 199, 119, .4);
++}
++
++.xma-root .xma-cards {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 8px;
++}
++
++.xma-root .xma-card {
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  border-radius: var(--xm-radius, 14px);
++  padding: 10px;
++  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .2));
++  display: grid;
++  gap: 3px;
++}
++
++.xma-root .xma-card b { font-size: 1.1rem; color: var(--xm-gold, #f3c777); }
++.xma-root .xma-card span { font-size: .72rem; opacity: .82; line-height: 1.4; }
++
++.xma-root .xma-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
++.xma-root .xma-table th,
++.xma-root .xma-table td {
++  text-align: start;
++  padding: 6px 4px;
++  border-bottom: 1px solid rgba(243, 199, 119, .16);
++}
++.xma-root .xma-table th { font-weight: 700; opacity: .8; font-size: .72rem; }
++
++.xma-root .xma-btn {
++  appearance: none;
++  border: 1px solid var(--xm-gold, #f3c777);
++  background: linear-gradient(180deg, rgba(243, 199, 119, .2), rgba(243, 199, 119, .05));
++  color: inherit;
++  font: inherit;
++  font-size: .8rem;
++  font-weight: 700;
++  border-radius: 999px;
++  padding: 7px 14px;
++  cursor: pointer;
++  justify-self: start;
++}
++
++.xma-root .xma-btn[disabled] { opacity: .45; cursor: not-allowed; }
++.xma-root .xma-note { font-size: .7rem; opacity: .6; margin: 0; line-height: 1.5; }
++.xma-root .xma-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+diff --git a/assets/christmas/systems/christmas-archive.js b/assets/christmas/systems/christmas-archive.js
+new file mode 100644
+index 0000000..e977e62
+--- /dev/null
++++ b/assets/christmas/systems/christmas-archive.js
+@@ -0,0 +1,443 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: the finale and the legacy
++   --------------------------------------------------------------------------
++   System id: christmas-archive
++
++   The part people forget: a season has to end cleanly. This system owns the
++   two ends of that.
++
++   BEFORE THE END (phase live) it shows the countdown to the close and the six
++   things that happen when it closes, so nobody is surprised by the world
++   going quiet.
++
++   AFTER THE END (phase post) it becomes the season archive: the player's own
++   record, the season's standings when another system has handed them over,
++   the winners when the control center has published them, the past seasons,
++   and one line telling the player the site is back to its base theme with
++   nothing lost.
++
++   It writes nothing to Firebase and pays nothing itself: the closing badge is
++   a claim through window.PTChristmas.reward(), exactly like every other
++   reward. Standings are read, never invented; if no snapshot has arrived the
++   panel says so instead of showing a table of zeroes.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var ID = 'christmas-archive';
++  var KEY = 'xm_archive_v1';
++  var BASE = '';
++  try {
++    var me = document.currentScript;
++    if (me && me.src) { BASE = me.src.replace(/[^/]*$/, ''); }
++  } catch (e) {}
++  var CSS = BASE + 'christmas-archive.css';
++
++  var SEASON = {
++    id: 'xmas-2026',
++    ar: 'كريسماس ٢٠٢٦',
++    en: 'Christmas 2026',
++    start: '2026-12-01T00:00:00+02:00',
++    end: '2027-01-06T23:59:00+02:00'
++  };
++
++  var T = {
++    liveTitle: ['الموسم بيمشي، وبعدين بيقفل', 'The season runs, then it closes'],
++    archiveTitle: ['أرشيف الموسم', 'Season archive'],
++    sub: ['كل حاجة اتعملت في الموسم محفوظة هنا.', 'Everything done in the season is kept here.'],
++    close: ['على ختام الموسم', 'Until the season closes'],
++    steps: [
++      ['حدث ختامي على بوابة القطب الشمالي.', 'A closing event at the North Pole gate.'],
++      ['إعلان الفائزين وترتيب الفرق.', 'The winners and the team standings are announced.'],
++      ['توزيع مكافآت الموسم على اللي استحقها.', 'Season rewards are paid to whoever earned them.'],
++      ['إحصائيات كل لاعب بتتسجل في الأرشيف.', 'Every player\'s stats are written into the archive.'],
++      ['المقتنيات والإنجازات بتفضل معاك.', 'Collectibles and achievements stay with you.'],
++      ['المؤثرات الموسمية بتتشال، والموقع بيرجع لثيمه الأساسي من غير ما يضيع أي بيانات.',
++       'The seasonal effects come off and the site returns to its base theme with no data lost.']
++    ],
++    yourRecord: ['سجلك في الموسم', 'Your season record'],
++    visits: ['زيارات', 'Visits'],
++    surprises: ['مفاجآت خلصتها', 'Surprises finished'],
++    eventsSeen: ['أحداث حضرتها', 'Events attended'],
++    objects: ['حاجات لمستها', 'Objects touched'],
++    memories: ['ذكريات', 'Memories'],
++    standings: ['ترتيب الفرق', 'Team standings'],
++    noStandings: ['الترتيب بيتنشر مع إعلان الفائزين من لوحة التحكم. لسه مجاش.',
++                  'Standings are published with the winners from the control center. They have not arrived yet.'],
++    winners: ['الفائزون', 'Winners'],
++    team: ['الفريق', 'Team'],
++    points: ['نقاط', 'Points'],
++    player: ['اللاعب', 'Player'],
++    score: ['نتيجة', 'Score'],
++    past: ['مواسم فاتت', 'Past seasons'],
++    noPast: ['ده أول موسم متسجل.', 'This is the first recorded season.'],
++    badge: ['استلم شارة الختام', 'Claim the closing badge'],
++    badgeDone: ['الشارة اتسلمت', 'Badge claimed'],
++    badgePending: ['الشارة بتتحقق على السيرفر.', 'The badge is being verified on the trusted side.'],
++    baseTheme: ['الموقع رجع لثيمه الأساسي. الموسم موجود هنا بس، وكل اللي جمعته معاك.',
++                'The site is back to its base theme. The season lives here now, and everything you collected is still yours.'],
++    dormant: ['الأرشيف بيتفتح بعد ختام الموسم.', 'The archive opens after the season closes.'],
++    note: ['الأرقام دي من سجلك على الجهاز. الإحصائيات الرسمية بتتكتب من السيرفر وقت الختام.',
++           'These numbers come from this browser. Official stats are written on the trusted side at closing.'],
++    mem: {
++      visit: ['أول زيارة للموسم', 'First visit of the season'],
++      object: ['لمست حاجة في القرية', 'Touched something in the village'],
++      surprise: ['خلصت مفاجأة', 'Finished a surprise'],
++      event: ['حضرت حدث', 'Attended an event'],
++      claim: ['استلمت مكافأة', 'Claimed a reward']
++    }
++  };
++
++  function t(key, lang) {
++    var v = T[key];
++    if (!v) { return key; }
++    if (typeof v === 'string') { return v; }
++    return (lang === 'ar' ? v[0] : v[1]) || v[0];
++  }
++
++  /* ---------- the record ---------- */
++  function blank() {
++    return { visits: 0, objects: 0, surprises: 0, events: 0, claims: 0, memories: [], first: null, last: null };
++  }
++
++  function load() {
++    try {
++      var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
++      var seasons = o.seasons && typeof o.seasons === 'object' ? o.seasons : {};
++      var cur = seasons[SEASON.id];
++      if (!cur || typeof cur !== 'object') { cur = blank(); }
++      ['visits', 'objects', 'surprises', 'events', 'claims'].forEach(function (k) {
++        if (typeof cur[k] !== 'number') { cur[k] = 0; }
++      });
++      if (!Array.isArray(cur.memories)) { cur.memories = []; }
++      seasons[SEASON.id] = cur;
++      return { seasons: seasons, snapshots: o.snapshots && typeof o.snapshots === 'object' ? o.snapshots : {} };
++    } catch (e) {
++      var s = {}; s[SEASON.id] = blank();
++      return { seasons: s, snapshots: {} };
++    }
++  }
++
++  var DB = load();
++
++  function save() {
++    try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
++  }
++
++  function record(kind, payload) {
++    var cur = DB.seasons[SEASON.id] || blank();
++    var nowIso = new Date().toISOString();
++    if (kind === 'visit') {
++      cur.visits += 1;
++      if (!cur.first) { cur.first = nowIso; }
++    } else if (kind === 'object') { cur.objects += 1; }
++    else if (kind === 'surprise') { cur.surprises += 1; }
++    else if (kind === 'event') { cur.events += 1; }
++    else if (kind === 'claim') { cur.claims += 1; }
++    cur.last = nowIso;
++    if (T.mem[kind] && cur.memories.length < 24) {
++      var label = T.mem[kind];
++      cur.memories.push({ kind: kind, ar: label[0], en: label[1], at: nowIso, detail: payload && payload.detail ? payload.detail : '' });
++    }
++    DB.seasons[SEASON.id] = cur;
++    save();
++  }
++
++  function snapshot(data) {
++    if (!data || typeof data !== 'object') { return false; }
++    DB.snapshots[SEASON.id] = {
++      teams: Array.isArray(data.teams) ? data.teams.slice(0, 8) : [],
++      top: Array.isArray(data.top) ? data.top.slice(0, 10) : [],
++      winners: data.winners && typeof data.winners === 'object' ? data.winners : null,
++      at: new Date().toISOString()
++    };
++    save();
++    return true;
++  }
++
++  /* ---------- panel ---------- */
++  var R = { ctx: null, root: null, tick: 0, bound: false, msg: '' };
++
++  /* the season window is the engine's, not this file's: the config decides when
++     the season ends, and the archive follows it. The constants above are only
++     the fallback for a page with no engine state. */
++  function window_() {
++    var st = {};
++    try { st = (R.ctx && R.ctx.state) || {}; } catch (e) { st = {}; }
++    var start = st.start ? new Date(st.start) : new Date(SEASON.start);
++    var end = st.end ? new Date(st.end) : new Date(SEASON.end);
++    if (isNaN(start.getTime())) { start = new Date(SEASON.start); }
++    if (isNaN(end.getTime())) { end = new Date(SEASON.end); }
++    return { start: start, end: end };
++  }
++
++  function seasonEnded() {
++    var w = window_();
++    return phase() === 'post' || nowMs() >= w.end.getTime();
++  }
++
++  function lang() {
++    try { return R.ctx && R.ctx.lang ? R.ctx.lang() : 'ar'; } catch (e) { return 'ar'; }
++  }
++
++  function phase() {
++    try { return (R.ctx.state && R.ctx.state.phase) || 'live'; } catch (e) { return 'live'; }
++  }
++
++  function nowMs() {
++    try { return R.ctx && R.ctx.now ? new Date(R.ctx.now).getTime() : Date.now(); } catch (e) { return Date.now(); }
++  }
++
++  function h(tag, cls, text) {
++    var n = document.createElement(tag);
++    if (cls) { n.className = cls; }
++    if (text != null) { n.textContent = text; }
++    return n;
++  }
++
++  function ensureCss() {
++    if (document.querySelector('link[href*="christmas-archive.css"]')) { return; }
++    var l = document.createElement('link');
++    l.rel = 'stylesheet';
++    l.href = CSS;
++    document.head.appendChild(l);
++  }
++
++  function fmtSpan(ms) {
++    if (ms <= 0) { return '0'; }
++    var d = Math.floor(ms / 86400000);
++    var hh = Math.floor((ms % 86400000) / 3600000);
++    var mm = Math.floor((ms % 3600000) / 60000);
++    if (d > 0) { return d + (lang() === 'ar' ? ' يوم ' : 'd ') + hh + (lang() === 'ar' ? ' ساعة' : 'h'); }
++    if (hh > 0) { return hh + (lang() === 'ar' ? ' ساعة ' : 'h ') + mm + (lang() === 'ar' ? ' دقيقة' : 'm'); }
++    return mm + (lang() === 'ar' ? ' دقيقة' : 'm');
++  }
++
++  function render() {
++    if (!R.root) { return; }
++    var L = lang();
++    R.root.textContent = '';
++    var box = h('div', 'xma');
++    var post = phase() === 'post';
++
++    box.appendChild(h('h3', 'xma-title', post ? t('archiveTitle', L) : t('liveTitle', L)));
++    var win = window_();
++    box.appendChild(h('p', 'xma-sub', (L === 'ar' ? SEASON.ar : SEASON.en) + ' · ' + fmtDate(win.start, L) + ' → ' + fmtDate(new Date(win.end.getTime() - 1), L)));
++
++    if (post) { box.appendChild(archiveBody(L)); }
++    else { box.appendChild(liveBody(L)); }
++
++    var live = h('div', 'xma-sr');
++    live.setAttribute('aria-live', 'polite');
++    box.appendChild(live);
++    R.root.appendChild(box);
++  }
++
++  function fmtDate(iso, L) {
++    try { return new Date(iso).toLocaleDateString(L === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' }); }
++    catch (e) { return ''; }
++  }
++
++  function liveBody(L) {
++    var frag = document.createDocumentFragment();
++    var left = h('div', 'xma-count');
++    var num = h('span', 'xma-num');
++    num.setAttribute('data-xma', 'left');
++    num.textContent = fmtSpan(window_().end.getTime() - nowMs());
++    left.appendChild(num);
++    left.appendChild(h('span', 'xma-line', t('close', L)));
++    frag.appendChild(left);
++
++    var ul = h('ul', 'xma-steps');
++    T.steps.forEach(function (s) { ul.appendChild(h('li', null, L === 'ar' ? s[0] : s[1])); });
++    frag.appendChild(ul);
++    frag.appendChild(h('p', 'xma-note', t('note', L)));
++    return frag;
++  }
++
++  function archiveBody(L) {
++    var frag = document.createDocumentFragment();
++    var cur = DB.seasons[SEASON.id] || blank();
++
++    frag.appendChild(h('p', 'xma-line', t('baseTheme', L)));
++    frag.appendChild(h('p', 'xma-line', t('yourRecord', L)));
++
++    var cards = h('div', 'xma-cards');
++    [['visits', cur.visits], ['surprises', cur.surprises], ['eventsSeen', cur.events], ['objects', cur.objects]].forEach(function (pair) {
++      var c = h('div', 'xma-card');
++      c.appendChild(h('b', null, String(pair[1])));
++      c.appendChild(h('span', null, t(pair[0], L)));
++      cards.appendChild(c);
++    });
++    frag.appendChild(cards);
++
++    if (cur.memories.length) {
++      frag.appendChild(h('p', 'xma-line', t('memories', L)));
++      var ul = h('ul', 'xma-steps');
++      cur.memories.slice(-6).reverse().forEach(function (m) {
++        ul.appendChild(h('li', null, (L === 'ar' ? m.ar : m.en) + (m.detail ? ' · ' + m.detail : '')));
++      });
++      frag.appendChild(ul);
++    }
++
++    var snap = DB.snapshots[SEASON.id];
++    frag.appendChild(h('p', 'xma-line', t('standings', L)));
++    if (snap && snap.teams && snap.teams.length) {
++      frag.appendChild(table(snap.teams, [t('team', L), t('points', L)], L));
++    } else {
++      frag.appendChild(h('p', 'xma-note', t('noStandings', L)));
++    }
++
++    if (snap && snap.top && snap.top.length) {
++      frag.appendChild(h('p', 'xma-line', t('winners', L)));
++      frag.appendChild(table(snap.top, [t('player', L), t('score', L)], L));
++    }
++
++    var ended = seasonEnded();
++    var participated = cur.visits > 0 || cur.surprises > 0 || cur.events > 0;
++    /* the closing badge belongs to a closed season, so it is only offered
++       once the season has actually ended */
++    if (ended) {
++      var btn = h('button', 'xma-btn', t('badge', L));
++      btn.type = 'button';
++      btn.setAttribute('data-xma', 'badge');
++      if (!participated) { btn.setAttribute('disabled', 'disabled'); }
++      frag.appendChild(btn);
++      if (R.msg) { frag.appendChild(h('p', 'xma-line', R.msg)); }
++    }
++
++    var past = Object.keys(DB.seasons).filter(function (k) { return k !== SEASON.id; });
++    frag.appendChild(h('p', 'xma-line', t('past', L)));
++    if (past.length) {
++      var pul = h('ul', 'xma-steps');
++      past.forEach(function (k) {
++        var s = DB.seasons[k];
++        pul.appendChild(h('li', null, k + ' · ' + (s && s.visits ? s.visits : 0) + ' ' + t('visits', L)));
++      });
++      frag.appendChild(pul);
++    } else {
++      frag.appendChild(h('p', 'xma-note', t('noPast', L)));
++    }
++
++    frag.appendChild(h('p', 'xma-note', t('note', L)));
++    return frag;
++  }
++
++  function table(rows, heads, L) {
++    var tbl = h('table', 'xma-table');
++    var thead = document.createElement('thead');
++    var tr = document.createElement('tr');
++    heads.forEach(function (hd) { tr.appendChild(h('th', null, hd)); });
++    thead.appendChild(tr);
++    tbl.appendChild(thead);
++    var tb = document.createElement('tbody');
++    rows.forEach(function (r) {
++      var row = document.createElement('tr');
++      var name = r.name || r.ar || r.en || r.id || '';
++      var val = (r.points != null ? r.points : (r.score != null ? r.score : ''));
++      row.appendChild(h('td', null, String(name)));
++      row.appendChild(h('td', null, String(val)));
++      tb.appendChild(row);
++    });
++    tbl.appendChild(tb);
++    return tbl;
++  }
++
++  function onClick(e) {
++    var b = e.target.closest ? e.target.closest('[data-xma="badge"]') : null;
++    if (!b) { return; }
++    var cur = DB.seasons[SEASON.id] || blank();
++    var claim = {
++      source: 'christmas-archive',
++      awardId: 'xma:' + SEASON.id + ':closing',
++      seasonId: SEASON.id,
++      score: cur.surprises + cur.events,
++      proof: {
++        visits: cur.visits,
++        surprises: cur.surprises,
++        events: cur.events,
++        first: cur.first,
++        last: cur.last
++      }
++    };
++    var api = window.PTChristmas;
++    var res = null;
++    if (api && typeof api.reward === 'function') { try { res = api.reward(claim); } catch (err) { res = null; } }
++    R.msg = (res && res.ok) ? t('badgeDone', lang()) : t('badgePending', lang());
++    if (res && res.ok) { record('claim'); }
++    render();
++  }
++
++  function bind() {
++    if (R.bound || !R.root) { return; }
++    R.root.addEventListener('click', onClick);
++    R.bound = true;
++  }
++
++  function unbind() {
++    if (!R.bound) { return; }
++    if (R.root) { R.root.removeEventListener('click', onClick); }
++    R.bound = false;
++  }
++
++  function tick() {
++    if (!R.root) { return; }
++    var el = R.root.querySelector('[data-xma="left"]');
++    if (el) {
++      var ms = window_().end.getTime() - nowMs();
++      el.textContent = fmtSpan(ms);
++      if (ms <= 0) { render(); }
++    }
++  }
++
++  window.PTChristmasArchive = {
++    record: function (kind, payload) { record(kind, payload); if (R.root) { render(); } },
++    snapshot: snapshot,
++    season: function () { var w = window_(); return { id: SEASON.id, start: w.start.toISOString(), end: w.end.toISOString() }; },
++    isArchive: function () { return phase() === 'post'; },
++    stats: function () { return DB.seasons[SEASON.id]; }
++  };
++
++  var api = {
++    mount: function (ctx) {
++      R.ctx = ctx;
++      ensureCss();
++      if (!ctx || !ctx.el) { return; }
++      R.root = ctx.el;
++      R.root.classList.add('xma-root');
++      record('visit');
++      render();
++      bind();
++      if (R.tick) { window.clearInterval(R.tick); }
++      R.tick = window.setInterval(function () { if (!document.hidden) { tick(); } }, 60000);
++    },
++    update: function (ctx) {
++      if (ctx) { R.ctx = ctx; }
++      if (!R.root) { return; }
++      render();
++      bind();
++    },
++    unmount: function () {
++      if (R.tick) { window.clearInterval(R.tick); R.tick = 0; }
++      unbind();
++      if (R.root) { R.root.textContent = ''; }
++      R.root = null;
++    }
++  };
++
++  function register() {
++    if (window.PTChristmas && typeof window.PTChristmas.register === 'function') {
++      window.PTChristmas.register(ID, api);
++      return true;
++    }
++    return false;
++  }
++
++  if (!register()) {
++    var tries = 0;
++    var iv = window.setInterval(function () {
++      tries += 1;
++      if (register() || tries > 60) { window.clearInterval(iv); }
++    }, 100);
++  }
++})();
+diff --git a/assets/christmas/systems/christmas-events.css b/assets/christmas/systems/christmas-events.css
+new file mode 100644
+index 0000000..d0088fa
+--- /dev/null
++++ b/assets/christmas/systems/christmas-events.css
+@@ -0,0 +1,150 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: live events and surprise events
++   Scoped to html[data-xm-christmas-events="on"] .xme-root.
++   ========================================================================== */
++
++html[data-xm-christmas-events="on"] /* The site's body is a centred flex row whose other children can be wider than
++   a phone, so a mounted panel inherits that width and is clipped on the first
++   screen. Clamping to the viewport keeps the panel readable at any width while
++   still filling the page on a desktop. */
++.xme-root {
++  max-width: 100vw;
++  box-sizing: border-box;
++  color: var(--xm-snow, #eaf6ff);
++  font-family: var(--xm-font, inherit);
++  display: block;
++}
++
++.xme-root .xme {
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  border-radius: var(--xm-radius-lg, 20px);
++  background:
++    radial-gradient(120% 80% at 80% 0%, rgba(47, 111, 179, .18), transparent 60%),
++    linear-gradient(180deg, rgba(11, 18, 32, .8), rgba(11, 18, 32, .94));
++  padding: var(--xm-gap-3, 16px);
++  display: grid;
++  gap: var(--xm-gap-2, 10px);
++}
++
++.xme-root .xme-head {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: 8px;
++}
++.xme-root .xme-title { font-size: 1rem; font-weight: 800; margin: 0; }
++.xme-root .xme-sub { font-size: .72rem; opacity: .7; }
++
++/* live surprise */
++.xme-root .xme-live {
++  border: 1px solid var(--xm-gold, #f3c777);
++  border-radius: var(--xm-radius, 14px);
++  padding: 12px;
++  background: linear-gradient(180deg, rgba(243, 199, 119, .14), rgba(163, 18, 43, .1));
++  display: grid;
++  gap: 8px;
++}
++
++.xme-root .xme-live-top { display: flex; align-items: center; gap: 8px; }
++
++.xme-root .xme-pill {
++  font-size: .64rem;
++  text-transform: uppercase;
++  letter-spacing: .08em;
++  border: 1px solid var(--xm-gold, #f3c777);
++  color: var(--xm-gold, #f3c777);
++  border-radius: 999px;
++  padding: 2px 8px;
++}
++
++.xme-root .xme-left {
++  margin-inline-start: auto;
++  font-size: .72rem;
++  opacity: .85;
++  font-variant-numeric: tabular-nums;
++}
++
++.xme-root .xme-name { font-weight: 800; font-size: .95rem; margin: 0; }
++.xme-root .xme-line { font-size: .84rem; line-height: 1.6; margin: 0; opacity: .93; }
++
++/* the hunt grid */
++.xme-root .xme-grid {
++  display: grid;
++  grid-template-columns: repeat(3, 1fr);
++  gap: 6px;
++  margin-block-start: 4px;
++}
++
++.xme-root .xme-tile {
++  appearance: none;
++  aspect-ratio: 1;
++  border-radius: var(--xm-radius-sm, 10px);
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(0, 0, 0, .3));
++  color: inherit;
++  font-size: 1.1rem;
++  cursor: pointer;
++  display: grid;
++  place-items: center;
++  transition: transform var(--xm-dur-fast, 140ms) var(--xm-ease, ease);
++}
++
++.xme-root .xme-tile:active { transform: scale(.96); }
++.xme-root .xme-tile[data-hit="1"] { border-color: var(--xm-gold, #f3c777); background: rgba(243, 199, 119, .22); }
++.xme-root .xme-tile[data-miss="1"] { opacity: .45; }
++.xme-root .xme-tile[disabled] { cursor: default; }
++
++/* buttons */
++.xme-root .xme-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
++
++.xme-root .xme-btn {
++  appearance: none;
++  border: 1px solid var(--xm-gold, #f3c777);
++  background: linear-gradient(180deg, rgba(243, 199, 119, .22), rgba(243, 199, 119, .06));
++  color: inherit;
++  font: inherit;
++  font-size: .82rem;
++  font-weight: 700;
++  border-radius: 999px;
++  padding: 8px 14px;
++  cursor: pointer;
++}
++
++.xme-root .xme-btn[disabled] { opacity: .45; cursor: not-allowed; }
++.xme-root a.xme-btn { text-decoration: none; display: inline-block; }
++.xme-root .xme-btn--ghost { border-color: var(--xm-line, rgba(243, 199, 119, .28)); background: transparent; font-weight: 600; }
++
++/* rules disclosure */
++.xme-root .xme-rules {
++  font-size: .78rem;
++  line-height: 1.6;
++  border-top: 1px dashed var(--xm-line, rgba(243, 199, 119, .28));
++  padding-block-start: 8px;
++  margin: 0;
++}
++.xme-root .xme-rules[hidden] { display: none; }
++.xme-root .xme-rules b { color: var(--xm-gold, #f3c777); }
++
++/* upcoming list */
++.xme-root .xme-up { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
++
++.xme-root .xme-up li {
++  display: flex;
++  gap: 8px;
++  align-items: baseline;
++  font-size: .8rem;
++  border-inline-start: 2px solid rgba(243, 199, 119, .4);
++  padding-inline-start: 9px;
++}
++
++.xme-root .xme-up li.is-live { border-inline-start-color: var(--xm-gold, #f3c777); font-weight: 700; }
++.xme-root .xme-up time { margin-inline-start: auto; opacity: .7; font-size: .72rem; white-space: nowrap; }
++
++.xme-root .xme-note { font-size: .7rem; opacity: .6; margin: 0; line-height: 1.5; }
++.xme-root .xme-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
++
++@keyframes xme-pop {
++  from { transform: translateY(6px); opacity: 0; }
++  to { transform: translateY(0); opacity: 1; }
++}
++html[data-xm-christmas-events="on"][data-xm-motion="full"] .xme-root .xme-live { animation: xme-pop var(--xm-dur, 220ms) var(--xm-ease, ease); }
+diff --git a/assets/christmas/systems/christmas-events.js b/assets/christmas/systems/christmas-events.js
+new file mode 100644
+index 0000000..cca3558
+--- /dev/null
++++ b/assets/christmas/systems/christmas-events.js
+@@ -0,0 +1,971 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: live events and surprise events
++   --------------------------------------------------------------------------
++   System id: christmas-events
++
++   Two layers, one file:
++
++   1. THE SCHEDULE. Eight dated events across the season (opening, Santa,
++      Gift Hunt Week, Krampus Night, Christmas Eve, Christmas Day, New Year
++      Countdown, Winter Finale). Each has a window, a rule line and a reward
++      line.
++
++   2. THE SURPRISES. A surprise is not a dice roll per player. Every window
++      of three hours has exactly one surprise, picked by a hash of the season
++      id and the window number, so every player who opens the page inside the
++      same window sees the same surprise in the same place. Rare rewards are
++      never handed out by luck: each surprise states a condition, and everyone
++      who meets it inside the window is paid the same. The rules are on the
++      card, one tap away, in both languages.
++
++   REWARDS. This file never touches a balance. A completed condition produces
++   a claim and hands it to window.PTChristmas.reward(), which re-derives the
++   result on the trusted side. awardId is stable per player, per surprise, per
++   window, so a replayed claim cannot pay twice. A claim that comes back
++   ok:false stays in the queue and is retried on the next mount; the player is
++   told the reward is being verified, never that it was paid.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var ID = 'christmas-events';
++  var KEY = 'xm_events_v1';
++  var DAILY_KEY = 'xm_daily_v1';
++  var BASE = '';
++  try {
++    var me = document.currentScript;
++    if (me && me.src) { BASE = me.src.replace(/[^/]*$/, ''); }
++  } catch (e) {}
++  var CSS = BASE + 'christmas-events.css';
++
++  var SEASON = 'xmas-2026';
++  /* one surprise window an hour, so the station always has something to say */
++  var SLOT_MIN = 60;
++
++  /* ---------- the schedule ----------
++     No event carries a literal date. Each one is an anchor that is resolved
++     against the season window the engine hands us: a day offset from the start,
++     a calendar day (Christmas Eve, Christmas Day, the countdown), or a count
++     back from the end. That is what makes the same file work for the next
++     Christmas, and for a Ramadan or Halloween season, without editing dates
++     here. A config that lists event dates wins over every anchor. */
++  var EVENTS = [
++    {
++      id: 'winter-arrival', ar: 'افتتاح عالم الكريسماس', en: 'The Christmas World Opens',
++      arLine: 'البوابات بتفتح واحدة ورا التانية، والخريطة بتظهر.',
++      enLine: 'The gates open one after another, and the map appears.',
++      arRule: 'مفتوح للكل. مفيش شرط.', enRule: 'Open to everyone. No condition.',
++      arReward: 'شارة الافتتاح', enReward: 'The Opening badge'
++    },
++    {
++      id: 'santas-arrival', ar: 'وصول سانتا', en: "Santa's Arrival",
++      arLine: 'سانتا وصل الورشة، والبريد بقى شغال.',
++      enLine: 'Santa reached the workshop and the mail room is open.',
++      arRule: 'ابعت رسالة واحدة على الأقل في البريد الموسمي.',
++      enRule: 'Send at least one letter in the seasonal mail.',
++      arReward: 'رد من سانتا + مظروف نادر', enReward: 'A reply from Santa and a rare envelope'
++    },
++    {
++      id: 'gift-hunt', ar: 'أسبوع البحث عن الهدايا', en: 'Gift Hunt Week',
++      arLine: 'هدايا متوزعة في المناطق، وكل يوم مكان جديد.',
++      enLine: 'Gifts are spread across the regions, a new place each day.',
++      arRule: 'كل هدية ليها مكان ثابت ومكتوب. مفيش عشوائية.',
++      enRule: 'Every gift has a fixed, stated place. Nothing random.',
++      arReward: 'صندوق هدايا + تلج', enReward: 'A gift box and snowflakes'
++    },
++    {
++      id: 'krampus-night', ar: 'ليلة كرامبوس', en: 'Krampus Night',
++      arLine: 'حاجة بتمشي في الغابة المتجمدة بعد نص الليل.',
++      enLine: 'Something walks the Frozen Forest after midnight.',
++      arRule: 'اللي بيدخل المواجهة ويخلصها بياخد المكافأة، مش اللي بيفوز بالحظ.',
++      enRule: 'Whoever enters the encounter and finishes it is paid. Nobody is paid by luck.',
++      arReward: 'ذكرى كرامبوس', enReward: 'The Krampus memory'
++    },
++    {
++      id: 'christmas-eve', ar: 'ليلة الكريسماس', en: 'Christmas Eve',
++      arLine: 'القرية كلها سهرة، والهدايا بتتحرك لوحدها.',
++      enLine: 'The whole village stays up, and the gifts move on their own.',
++      arRule: 'ادخل القرية مرة واحدة في اليوم ده.', enRule: 'Visit the village once during this day.',
++      arReward: 'زينة ليلة العيد', enReward: 'Christmas Eve ornament'
++    },
++    {
++      id: 'christmas-day', ar: 'يوم الكريسماس', en: 'Christmas Day',
++      arLine: 'يوم واحد في السنة، والقرية كلها نور.',
++      enLine: 'One day a year, and the whole village is lit.',
++      arRule: 'افتح باب النهاردة من تقويم الكريسماس.',
++      enRule: "Open today's door in the Advent calendar.",
++      arReward: 'جائزة اليوم الكبيرة', enReward: "The day's big prize"
++    },
++    {
++      id: 'new-year-countdown', ar: 'العد التنازلي للسنة الجديدة', en: 'New Year Countdown',
++      arLine: 'العد التنازلي على بوابة القطب الشمالي.',
++      enLine: 'The countdown runs at the North Pole gate.',
++      arRule: 'افتح الصفحة في آخر ساعة قبل نص الليل.',
++      enRule: 'Open the page in the last hour before midnight.',
++      arReward: 'شارة السنة الجديدة', enReward: 'The New Year badge'
++    },
++    {
++      id: 'winter-finale', ar: 'ختام الموسم', en: 'Winter Finale',
++      arLine: 'إعلان الفائزين، وتسليم مكافآت الموسم، وقفل العالم.',
++      enLine: 'Winners are announced, season rewards are handed out, the world closes.',
++      arRule: 'كل اللي شارك في حدث واحد على الأقل بياخد شارة الختام.',
++      enRule: 'Anyone who took part in at least one event gets the closing badge.',
++      arReward: 'شارة الختام + الأرشيف', enReward: 'The closing badge and the archive'
++    }
++  ];
++
++  /* ---------- the surprise pool ---------- */
++  var SURPRISES = [
++    {
++      id: 'gift-drop', kind: 'hunt', minutes: 45,
++      ar: 'هدية نادرة سقطت في القرية', en: 'A rare gift landed in the village',
++      arLine: 'تلات صناديق مختفية بين التسعة. كلهم في نفس المكان لكل اللاعبين.',
++      enLine: 'Three boxes are hidden in the nine. They sit in the same spots for every player.',
++      arRule: 'افتح التلاتة قبل ما الوقت يخلص. اللي يخلص بياخد نفس المكافأة، مفيش قرعة.',
++      enRule: 'Open all three before the time runs out. Everyone who finishes gets the same reward. No draw.',
++      arReward: 'صندوق هدايا نادر', enReward: 'A rare gift box'
++    },
++    {
++      id: 'stranger', kind: 'hunt', minutes: 30,
++      ar: 'شخصية غامضة وقفت في القرية', en: 'A stranger is standing in the village',
++      arLine: 'واقفة في نفس المكان للكل، وبتديك تلات فرص.',
++      enLine: 'In the same place for everyone, and it gives you three tries.',
++      arRule: 'لاقي التلاتة قبل ما المحاولات تخلص. القواعد مكتوبة، مفيش حظ في المكافأة.',
++      enRule: 'Find the three before the tries run out. The rules are written; the reward is not luck.',
++      arReward: 'بطاقة الشخصية الغامضة', enReward: 'The stranger card'
++    },
++    {
++      id: 'secret-message', kind: 'hunt', minutes: 20,
++      ar: 'رسالة سرية ظهرت على الشاشة', en: 'A secret message appeared on screen',
++      arLine: 'الرسالة اتقسمت تلات حتت. لمّها كلها.',
++      enLine: 'The message came in three pieces. Collect all of them.',
++      arRule: 'افتح التلاتة قبل ما تختفي.', enRule: 'Open all three before it disappears.',
++      arReward: 'خطاب مشفّر', enReward: 'A coded letter'
++    },
++    {
++      id: 'portal', kind: 'hunt', minutes: 25,
++      ar: 'بوابة فتحت لمدة محدودة', en: 'A gate opened for a limited time',
++      arLine: 'البوابة بتقفل بعد شوية. اللي جوه بيفتح تلات حاجات.',
++      enLine: 'The gate closes soon. Inside there are three things to open.',
++      arRule: 'التلاتة قبل القفل. مفيش حد بياخد أكتر من غيره.',
++      enRule: 'All three before it shuts. Nobody gets more than anybody else.',
++      arReward: 'مفتاح المنطقة', enReward: 'The region key'
++    },
++    {
++      id: 'double', kind: 'notice', minutes: 60,
++      ar: 'نقاط مضاعفة في ألعاب الموسم', en: 'Double points in the season games',
++      arLine: 'الساعة الجاية، أي نتيجة في ألعاب الموسم بتتحسب مرتين.',
++      enLine: 'For the next hour, any score in the season games counts twice.',
++      arRule: 'المضاعفة بتتطبق على النتيجة نفسها، والتحقق منها على السيرفر.',
++      enRule: 'The double applies to the score itself, and the score is checked on the trusted side.',
++      arReward: 'نقاط الموسم', enReward: 'Season points'
++    },
++    {
++      id: 'boss', kind: 'notice', minutes: 40,
++      ar: 'زعيم ظهر لفترة قصيرة', en: 'A boss is up for a short time',
++      arLine: 'ظهر في الغابة المتجمدة، وهيقعد أربعين دقيقة بس.',
++      enLine: 'It showed up in the Frozen Forest and stays for forty minutes only.',
++      arRule: 'اللي بيوصل له ويلعب الدور كامل بياخد المكافأة، سواء كسب أو خسر.',
++      enRule: 'Whoever reaches it and plays the full round is paid, win or lose.',
++      arReward: 'ذكرى الزعيم', enReward: 'The boss memory'
++    },
++    {
++      id: 'treasure', kind: 'hunt', minutes: 50,
++      ar: 'كنز جماعي ظهر', en: 'A community treasure appeared',
++      arLine: 'تلات حاجات مفتوحة، والكنز بيتقسم على اللي فتحوا.',
++      enLine: 'Three things to open, and the treasure is shared by everyone who opened them.',
++      arRule: 'مفيش حد بياخد نصيب حد. كل واحد بياخد نصيبه لنفسه.',
++      enRule: "Nobody takes anybody else's share. Each player is paid their own.",
++      arReward: 'حصة الكنز', enReward: 'A share of the treasure'
++    },
++    {
++      id: 'challenge', kind: 'hunt', minutes: 15,
++      ar: 'تحدي مفاجئ لكل اللي فاتح الصفحة', en: 'A surprise challenge for everyone online',
++      arLine: 'خمسة عشر دقيقة، وتلات محاولات.',
++      enLine: 'Fifteen minutes, three attempts.',
++      arRule: 'اللي بيخلص في الوقت بياخد المكافأة. الوقت هو الشرط الوحيد.',
++      enRule: 'Whoever finishes in time is paid. Time is the only condition.',
++      arReward: 'شارة التحدي المفاجئ', enReward: 'The surprise badge'
++    }
++  ];
++
++  var T = {
++    title: ['أحداث الموسم', 'Season events'],
++    live: ['شغال دلوقتي', 'Live now'],
++    left: ['فاضل', 'left'],
++    rules: ['القواعد', 'Rules'],
++    hideRules: ['اقفل القواعد', 'Hide the rules'],
++    claim: ['استلم المكافأة', 'Claim the reward'],
++    claimed: ['المكافأة في الطريق', 'Reward on its way'],
++    verify: ['المكافأة بتتحقق على السيرفر. هتوصل لما تتأكد.', 'The reward is being verified on the trusted side. It lands when it clears.'],
++    done: ['خلصت الشرط. اضغط استلام.', 'Condition met. Tap claim.'],
++    progress: ['اتفتح', 'found'],
++    upcoming: ['اللي جاي', 'Coming up'],
++    noSurprise: ['مفيش مفاجأة دلوقتي. البث بيراقب.', 'No surprise right now. The station is watching.'],
++    note: ['المفاجآت مش قرعة. كل نافذة ليها حدث واحد، وكل اللاعبين بيشوفوا نفس الحدث ونفس المكان.',
++           'Surprises are not a draw. Each window has one event, and every player sees the same event in the same place.'],
++    nextIn: ['المفاجأة الجاية بعد', 'Next surprise in'],
++    ended: ['نافذة المفاجأة قفلت. الحدث الجاي في الطريق.', 'This window has closed. The next one is on its way.'],
++    dormant: ['الأحداث خلصت مع نهاية الموسم. النتائج محفوظة في الأرشيف.',
++              'The events ended with the season. The results are kept in the archive.'],
++    find: ['دور', 'Search'],
++    miss: ['مش هنا', 'Not here'],
++    hit: ['لقيتها', 'Found one'],
++    tries: ['محاولات', 'tries'],
++    daily: ['تحدي اليوم', "Today's challenge"],
++    dailyRule: ['خلّص لعبة النهاردة وهتتحسب. نفس اللعبة لكل اللاعبين، وبتتغير كل يوم نص الليل UTC.',
++                "Finish today's game and it counts. The same game for every player, and it changes at midnight UTC."],
++    dailyOpen: ['العب', 'Play'],
++    dailyDone: ['خلصت النهاردة', 'Done today'],
++    dailyPending: ['المكافأة بتتحقق على السيرفر', 'Reward being verified'],
++    dailyPaid: ['المكافأة اتقبلت', 'Reward cleared'],
++    dailyScore: ['نتيجتك', 'Your score'],
++    dailyNoAward: ['التحدي شغال من غير كتابة على السيرفر لحد ما الكاتب الموثوق يشتغل، والمكافأة بتستنى.',
++                   'The challenge runs without a server write until the trusted writer is live, and the reward waits.'],
++    dailyGames: ['الألعاب الموسمية', 'Season games'],
++    noSchedule: ['جدول الموسم لسه مجاش من الكونفيج، فمفيش أحداث تتعرض. ده مش خطأ في الصفحة.',
++                 'The season schedule has not arrived from the config, so no events are shown. This is not a page error.'],
++    dailyWaiting: ['تحدي اليوم بيفتح لما الألعاب تفتح. لسه مفيش لعبة جاهزة النهاردة.',
++                   "Today's challenge opens when the games do. No game is ready to start yet."]
++  };
++
++  function t(key, lang) {
++    var v = T[key];
++    if (!v) { return key; }
++    return (lang === 'ar' ? v[0] : v[1]) || v[0];
++  }
++
++  /* ---------- deterministic pick, shared by every player ---------- */
++  function hash(str) {
++    var h = 2166136261;
++    for (var i = 0; i < str.length; i++) {
++      h ^= str.charCodeAt(i);
++      h = (h * 16777619) >>> 0;
++    }
++    return h >>> 0;
++  }
++
++  function slotOf(d) { return Math.floor(d.getTime() / (SLOT_MIN * 60000)); }
++
++  function spotsFor(seed) {
++    var pool = [0, 1, 2, 3, 4, 5, 6, 7, 8];
++    var out = [];
++    var s = seed || 1;
++    for (var i = 0; i < 3; i++) {
++      s = (s * 1103515245 + 12345) & 0x7fffffff;
++      var idx = s % pool.length;
++      out.push(pool[idx]);
++      pool.splice(idx, 1);
++    }
++    return out;
++  }
++
++  function surpriseFor(d) {
++    var slot = slotOf(d);
++    var seed = hash(SEASON + ':' + slot);
++    var s = SURPRISES[seed % SURPRISES.length];
++    var startMs = slot * SLOT_MIN * 60000;
++    return {
++      surprise: s,
++      slot: slot,
++      start: new Date(startMs),
++      end: new Date(startMs + s.minutes * 60000),
++      live: d.getTime() >= startMs && d.getTime() < startMs + Math.min(s.minutes, SLOT_MIN) * 60000,
++      slotEnd: new Date(startMs + SLOT_MIN * 60000),
++      seed: seed,
++      spots: spotsFor(seed)
++    };
++  }
++
++  /* ---------- local claim book, so a claim cannot be repeated ---------- */
++  function loadClaims() {
++    try {
++      var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
++      return {
++        done: Array.isArray(o.done) ? o.done : [],
++        pending: Array.isArray(o.pending) ? o.pending : []
++      };
++    } catch (e) { return { done: [], pending: [] }; }
++  }
++
++  function saveClaims(c) {
++    try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
++  }
++
++  var CLAIMS = loadClaims();
++
++  function awardId(slot) { return 'xme:' + SEASON + ':' + slot; }
++
++  /* the only door a reward can leave through */
++  function requestReward(info, checkpoints) {
++    var claim = {
++      source: 'christmas-events',
++      awardId: awardId(info.slot),
++      seasonId: SEASON,
++      score: checkpoints.length,
++      proof: {
++        eventId: info.surprise.id,
++        slot: info.slot,
++        windowStart: info.start.toISOString(),
++        windowEnd: info.end.toISOString(),
++        checkpoints: checkpoints.slice(),
++        condition: 'find-3-of-9'
++      }
++    };
++    var api = window.PTChristmas;
++    var res = null;
++    if (api && typeof api.reward === 'function') {
++      try { res = api.reward(claim); } catch (e) { res = null; }
++    }
++    var ok = !!(res && res.ok);
++    if (ok) {
++      if (CLAIMS.done.indexOf(claim.awardId) < 0) { CLAIMS.done.push(claim.awardId); }
++    } else if (CLAIMS.pending.indexOf(claim.awardId) < 0) {
++      CLAIMS.pending.push(claim.awardId);
++    }
++    saveClaims(CLAIMS);
++    return { ok: ok, reason: res && res.reason ? res.reason : 'no-writer', claim: claim };
++  }
++
++  /* ---------- the daily challenge ----------
++     One game a day, the same game for everyone, derived from the date so no
++     server has to hold the choice: hash(season + UTC day) picks it. Finishing
++     it is what counts, and the award is a claim like every other one, keyed by
++     the day, so the trusted writer can refuse a second payment for the same
++     day. The local marker is a display state, never an authority: with no
++     writer the challenge still runs and says the reward is pending. */
++  var DAILY = [
++    { id: 'trivia', ar: 'أسئلة الكريسماس', en: 'Christmas Trivia' },
++    { id: 'memory', ar: 'ذاكرة سانتا', en: "Santa's Memory" },
++    { id: 'gifthunt', ar: 'البحث عن الهدايا', en: 'Gift Hunt' },
++    { id: 'snowball', ar: 'معركة كرات الثلج', en: 'Snowball Fight' },
++    { id: 'reindeer', ar: 'سباق الرنة', en: 'Reindeer Race' },
++    { id: 'icepuzzle', ar: 'ألغاز الجليد', en: 'Ice Puzzle' },
++    { id: 'riddles', ar: 'ألغاز الموسم', en: 'Christmas Riddles' },
++    { id: 'song', ar: 'خمن الأغنية', en: 'Guess the Song' }
++  ];
++
++  function dayKey(d) {
++    var x = d || new Date();
++    return x.getUTCFullYear() + '-' + String(x.getUTCMonth() + 1).padStart(2, '0') + '-' + String(x.getUTCDate()).padStart(2, '0');
++  }
++
++  function nameFor(id) {
++    var row = null;
++    DAILY.forEach(function (g) { if (g.id === id) { row = g; } });
++    return row || { id: id, ar: id, en: id };
++  }
++
++  /* The games that actually exist right now, as their own system publishes
++     them. This list is the only source of the pool: a game that is off or
++     missing can never be advertised, and a game that is on can always be
++     started. The list entries carry {id, url}; when they carry no names the
++     bilingual label falls back to the table above, so a card never shows a raw
++     id and never shows a name the list did not hand us. Until the list arrives
++     the card says the challenge opens when the games do. */
++  function shortId(systemId) {
++    return String(systemId || '').replace(/^christmas-/, '');
++  }
++
++  function availableGames() {
++    var g = window.PTChristmasGames;
++    if (!g || typeof g.list !== 'function') { return []; }
++    var list = [];
++    try { list = g.list() || []; } catch (e) { return []; }
++    var out = [];
++    list.forEach(function (item) {
++      if (!item || !item.id) { return; }
++      var short = shortId(item.id);
++      var known = null;
++      DAILY.forEach(function (d) { if (d.id === short) { known = d; } });
++      if (!known) { return; }
++      out.push({
++        id: short,
++        ar: item.ar || known.ar,
++        en: item.en || known.en,
++        url: item.page || item.url || ''
++      });
++    });
++    return out;
++  }
++
++  function dailyFor(d) {
++    var key = dayKey(d);
++    var pool = availableGames();
++    if (!pool.length) { return { key: key, game: null, pool: pool, seed: hash(SEASON + ':day:' + key) }; }
++    var seed = hash(SEASON + ':day:' + key);
++    var pick = pool[seed % pool.length];
++    return { key: key, game: pick, pool: pool, seed: seed };
++  }
++
++  function loadDaily() {
++    try {
++      var o = JSON.parse(localStorage.getItem(DAILY_KEY) || '{}') || {};
++      return (o && typeof o === 'object') ? o : {};
++    } catch (e) { return {}; }
++  }
++
++  function saveDaily(o) {
++    try { localStorage.setItem(DAILY_KEY, JSON.stringify(o)); } catch (e) {}
++  }
++
++  function dailyMark(key, patch) {
++    var o = loadDaily();
++    var row = o[key] && typeof o[key] === 'object' ? o[key] : {};
++    Object.keys(patch || {}).forEach(function (k) { row[k] = patch[k]; });
++    o[key] = row;
++    saveDaily(o);
++    return row;
++  }
++
++  /* what a game reports when a round ends */
++  function onFinish(e) {
++    var det = e && e.detail ? e.detail : {};
++    var id = det.game || det.gameId || det.id || det.game_id;
++    if (!id) { return; }
++    var today = dailyFor(now());
++    if (!today.game || String(id) !== today.game.id) { return; }
++    var row = dailyMark(today.key, {
++      game: today.game.id,
++      score: typeof det.score === 'number' ? det.score : null,
++      max: typeof det.max === 'number' ? det.max : null,
++      at: new Date().toISOString(),
++      finished: true
++    });
++    requestDaily(today, det, row);
++    if (E.root) { render(); }
++  }
++
++  function requestDaily(today, det, row) {
++    var already = CLAIMS.done.indexOf('xdc:' + today.key) >= 0 || CLAIMS.pending.indexOf('xdc:' + today.key) >= 0;
++    if (already) { return { ok: false, reason: 'already-requested' }; }
++    var claim = {
++      source: 'christmas-events:daily',
++      awardId: 'xdc:' + SEASON + ':' + today.key,
++      seasonId: SEASON,
++      score: typeof det.score === 'number' ? det.score : 0,
++      proof: {
++        day: today.key,
++        game: today.game.id,
++        score: typeof det.score === 'number' ? det.score : null,
++        max: typeof det.max === 'number' ? det.max : null,
++        gameProof: det.proof && typeof det.proof === 'object' ? det.proof : null,
++        condition: 'finish-todays-game'
++      }
++    };
++    var api = window.PTChristmas;
++    var res = null;
++    if (api && typeof api.reward === 'function') { try { res = api.reward(claim); } catch (e) { res = null; } }
++    var ok = !!(res && res.ok);
++    var id = claim.awardId;
++    if (ok) { if (CLAIMS.done.indexOf(id) < 0) { CLAIMS.done.push(id); } }
++    else if (CLAIMS.pending.indexOf(id) < 0) { CLAIMS.pending.push(id); }
++    saveClaims(CLAIMS);
++    dailyMark(today.key, { claim: ok ? 'paid' : 'pending' });
++    return { ok: ok, reason: res && res.reason ? res.reason : 'no-writer' };
++  }
++
++  /* ---------- the panel ---------- */
++  var E = { ctx: null, root: null, info: null, hits: [], missed: [], tries: 3, rulesOpen: false,
++            msg: '', bound: false, tick: 0, poll: 0 };
++
++  function lang() {
++    try { return E.ctx && E.ctx.lang ? E.ctx.lang() : 'ar'; } catch (e) { return 'ar'; }
++  }
++
++  function now() {
++    try { return (E.ctx && E.ctx.now) ? new Date(E.ctx.now) : new Date(); } catch (e) { return new Date(); }
++  }
++
++  function phase() {
++    try { return (E.ctx.state && E.ctx.state.phase) || 'live'; } catch (e) { return 'live'; }
++  }
++
++  function h(tag, cls, text) {
++    var n = document.createElement(tag);
++    if (cls) { n.className = cls; }
++    if (text != null) { n.textContent = text; }
++    return n;
++  }
++
++  function ensureCss() {
++    if (document.querySelector('link[href*="christmas-events.css"]')) { return; }
++    var l = document.createElement('link');
++    l.rel = 'stylesheet';
++    l.href = CSS;
++    document.head.appendChild(l);
++  }
++
++  function fmtLeft(ms) {
++    if (ms <= 0) { return '0:00'; }
++    var m = Math.floor(ms / 60000);
++    var s = Math.floor((ms % 60000) / 1000);
++    return m + ':' + (s < 10 ? '0' : '') + s;
++  }
++
++  /* The config owns when an event happens. The engine resolves the anchors and
++     hands over concrete start and end values on PTChristmas.config().events, so
++     this file never does date arithmetic of its own: two resolvers on the same
++     anchors is one resolver too many. A missing start or end is a config bug,
++     and it is reported as one instead of being papered over with a fallback. */
++  var REPORTED = {};
++
++  function configEvents() {
++    var out = {};
++    try {
++      var c = (E.ctx && E.ctx.config) || {};
++      var list = (c && c.events) || [];
++      if (Object.prototype.toString.call(list) === '[object Array]') {
++        list.forEach(function (ev) { if (ev && ev.id) { out[ev.id] = ev; } });
++      } else if (list && typeof list === 'object') {
++        out = list;
++      }
++    } catch (e) { out = {}; }
++    return out;
++  }
++
++  function resolved() {
++    var cfg = configEvents();
++    var out = [];
++    var missing = [];
++    EVENTS.forEach(function (ev) {
++      var row = cfg[ev.id];
++      var start = row && row.start ? new Date(row.start) : null;
++      var end = row && row.end ? new Date(row.end) : null;
++      var ok = start && end && !isNaN(start.getTime()) && !isNaN(end.getTime());
++      if (!ok) {
++        missing.push(ev.id);
++        if (!REPORTED[ev.id]) {
++          REPORTED[ev.id] = true;
++          try {
++            console.warn('[christmas-events] config has no resolved start/end for event "' + ev.id + '"; it will not be shown until the config provides one');
++          } catch (e) {}
++        }
++      }
++      var copy = {};
++      Object.keys(ev).forEach(function (k) { copy[k] = ev[k]; });
++      copy.start = ok ? start.toISOString() : null;
++      copy.end = ok ? end.toISOString() : null;
++      copy.startDate = ok ? start : null;
++      copy.endDate = ok ? end : null;
++      copy.missing = !ok;
++      out.push(copy);
++    });
++    if (missing.length) { out.missing = missing; }
++    return out;
++  }
++
++  /* The season window comes from the engine, never from this file: the config
++     owns when the season starts and ends, and this table only owns which dated
++     events happen inside it. If the engine gives no window the table's own
++     first start and last end are used, which is what shipped before. */
++  function seasonWindow() {
++    var st = {};
++    try { st = (E.ctx && E.ctx.state) || {}; } catch (e) { st = {}; }
++    var y = new Date().getFullYear();
++    var start = st.start ? new Date(st.start) : new Date(y, 11, 1, 0, 0, 0, 0);
++    var end = st.end ? new Date(st.end) : new Date(y + 1, 0, 8, 0, 0, 0, 0);
++    if (isNaN(start.getTime())) { start = new Date(y, 11, 1, 0, 0, 0, 0); }
++    if (isNaN(end.getTime())) { end = new Date(y + 1, 0, 8, 0, 0, 0, 0); }
++    return { start: start, end: end };
++  }
++
++  function fmtDate(d) {
++    try {
++      return new Date(d).toLocaleDateString(lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
++    } catch (e) { return ''; }
++  }
++
++  function resetFor(info) {
++    E.info = info;
++    E.hits = [];
++    E.missed = [];
++    E.tries = 3;
++    E.msg = '';
++    E.rulesOpen = false;
++  }
++
++  function renderDormant() {
++    if (!E.root) { return; }
++    E.root.textContent = '';
++    var box = h('div', 'xme');
++    box.appendChild(h('h3', 'xme-title', t('title', lang())));
++    box.appendChild(h('p', 'xme-line', t('dormant', lang())));
++    box.appendChild(upcomingList(lang()));
++    E.root.appendChild(box);
++  }
++
++  function render() {
++    if (!E.root) { return; }
++    var L = lang();
++    var d = now();
++    var info = surpriseFor(d);
++    if (!E.info || E.info.slot !== info.slot) { resetFor(info); }
++    else { E.info = info; }
++
++    E.root.textContent = '';
++    var box = h('div', 'xme');
++
++    var head = h('div', 'xme-head');
++    head.appendChild(h('h3', 'xme-title', t('title', L)));
++    /* the header names the last day the season is still on, so it shows the
++       day the end instant falls in rather than the instant itself */
++    var win = seasonWindow();
++    var lastDay = new Date(win.end.getTime() - 1);
++    var sub = h('div', 'xme-sub', fmtDate(win.start) + ' · ' + fmtDate(lastDay));
++    head.appendChild(sub);
++    box.appendChild(head);
++
++    box.appendChild(dailyCard(L));
++
++    if (info.live) { box.appendChild(liveCard(info, L)); }
++    else {
++      var quiet = h('div', 'xme-live');
++      var qtop = h('div', 'xme-live-top');
++      qtop.appendChild(h('span', 'xme-pill', L === 'ar' ? 'الفاصل' : 'Between events'));
++      var qleft = h('span', 'xme-left');
++      qleft.setAttribute('data-xme', 'next');
++      qleft.textContent = t('nextIn', L) + ' ' + fmtLeft(info.slotEnd.getTime() - d.getTime());
++      qtop.appendChild(qleft);
++      quiet.appendChild(qtop);
++      quiet.appendChild(h('p', 'xme-line', t('noSurprise', L)));
++      box.appendChild(quiet);
++    }
++
++    box.appendChild(upcomingList(L));
++    box.appendChild(h('p', 'xme-note', t('note', L)));
++
++    var live = h('div', 'xme-sr');
++    live.setAttribute('aria-live', 'polite');
++    live.setAttribute('data-xme', 'live-msg');
++    box.appendChild(live);
++
++    E.root.appendChild(box);
++    if (E.msg) { var lm = E.root.querySelector('[data-xme="live-msg"]'); if (lm) { lm.textContent = E.msg; } }
++  }
++
++  function gameUrl(id) {
++    var pool = availableGames();
++    for (var i = 0; i < pool.length; i++) {
++      if (pool[i].id === id && pool[i].url) { return pool[i].url; }
++    }
++    return '';
++  }
++
++  function dailyCard(L) {
++    var today = dailyFor(now());
++    var marks = loadDaily();
++    var row = marks[today.key] || {};
++    var card = h('div', 'xme-live');
++    var top = h('div', 'xme-live-top');
++    top.appendChild(h('span', 'xme-pill', t('daily', L)));
++    var stamp = h('span', 'xme-left');
++    stamp.textContent = today.key;
++    top.appendChild(stamp);
++    card.appendChild(top);
++
++    if (!today.game) {
++      card.appendChild(h('p', 'xme-line', t('dailyWaiting', L)));
++      return card;
++    }
++
++    card.appendChild(h('p', 'xme-name', L === 'ar' ? today.game.ar : today.game.en));
++    card.appendChild(h('p', 'xme-line', t('dailyRule', L)));
++
++    if (row.finished) {
++      var state = row.claim === 'paid' ? t('dailyPaid', L) : t('dailyPending', L);
++      var scoreLine = t('dailyScore', L) + ': ' + (row.score == null ? '-' : row.score) + (row.max ? ' / ' + row.max : '');
++      card.appendChild(h('p', 'xme-line', scoreLine + ' · ' + state));
++      if (row.claim !== 'paid') { card.appendChild(h('p', 'xme-note', t('dailyNoAward', L))); }
++    }
++
++    var url = gameUrl(today.game.id);
++    var rowEl = h('div', 'xme-row');
++    if (url) {
++      var a = document.createElement('a');
++      a.className = 'xme-btn';
++      a.href = url;
++      a.textContent = row.finished ? t('dailyDone', L) : t('dailyOpen', L);
++      rowEl.appendChild(a);
++      card.appendChild(rowEl);
++    }
++    return card;
++  }
++
++  function liveCard(info, L) {
++    var s = info.surprise;
++    var card = h('div', 'xme-live');
++    var top = h('div', 'xme-live-top');
++    top.appendChild(h('span', 'xme-pill', t('live', L)));
++    var left = h('span', 'xme-left');
++    left.setAttribute('data-xme', 'left');
++    left.textContent = t('left', L) + ' ' + fmtLeft(info.end.getTime() - now().getTime());
++    top.appendChild(left);
++    card.appendChild(top);
++
++    card.appendChild(h('p', 'xme-name', lang() === 'ar' ? s.ar : s.en));
++    card.appendChild(h('p', 'xme-line', lang() === 'ar' ? s.arLine : s.enLine));
++
++    if (s.kind === 'hunt') { card.appendChild(huntGrid(info, L)); }
++    else {
++      card.appendChild(h('p', 'xme-line', lang() === 'ar' ? s.arRule : s.enRule));
++    }
++
++    var row = h('div', 'xme-row');
++    var rulesBtn = h('button', 'xme-btn xme-btn--ghost', E.rulesOpen ? t('hideRules', L) : t('rules', L));
++    rulesBtn.type = 'button';
++    rulesBtn.setAttribute('data-xme', 'rules');
++    rulesBtn.setAttribute('aria-expanded', E.rulesOpen ? 'true' : 'false');
++    row.appendChild(rulesBtn);
++
++    if (s.kind === 'hunt') {
++      var done = E.hits.length >= 3;
++      var claimed = CLAIMS.done.indexOf(awardId(info.slot)) >= 0;
++      var pending = CLAIMS.pending.indexOf(awardId(info.slot)) >= 0;
++      var claim = h('button', 'xme-btn', claimed ? t('claimed', L) : t('claim', L));
++      claim.type = 'button';
++      claim.setAttribute('data-xme', 'claim');
++      if (!done || claimed || pending) { claim.setAttribute('disabled', 'disabled'); }
++      row.appendChild(claim);
++    }
++    card.appendChild(row);
++
++    if (E.msg) { card.appendChild(h('p', 'xme-line', E.msg)); }
++
++    var rules = h('p', 'xme-rules');
++    rules.hidden = !E.rulesOpen;
++    rules.appendChild(document.createTextNode((lang() === 'ar' ? s.arRule : s.enRule) + ' '));
++    var rew = h('b', null, (lang() === 'ar' ? s.arReward : s.enReward));
++    rules.appendChild(document.createTextNode(lang() === 'ar' ? 'المكافأة: ' : 'Reward: '));
++    rules.appendChild(rew);
++    card.appendChild(rules);
++
++    return card;
++  }
++
++  function huntGrid(info, L) {
++    var wrap = h('div', 'xme-grid');
++    for (var i = 0; i < 9; i++) {
++      var b = h('button', 'xme-tile', '');
++      b.type = 'button';
++      b.setAttribute('data-tile', String(i));
++      b.setAttribute('aria-label', (lang() === 'ar' ? 'خانة ' : 'Tile ') + (i + 1));
++      if (E.hits.indexOf(i) >= 0) { b.setAttribute('data-hit', '1'); b.textContent = '★'; b.disabled = true; }
++      else if (E.missed.indexOf(i) >= 0) { b.setAttribute('data-miss', '1'); b.textContent = '·'; }
++      wrap.appendChild(b);
++    }
++    var prog = h('p', 'xme-line', t('progress', L) + ' ' + E.hits.length + '/3');
++    var out = document.createElement('div');
++    out.appendChild(prog);
++    out.appendChild(wrap);
++    return out;
++  }
++
++  function upcomingList(L) {
++    var d = now().getTime();
++    var ul = h('ul', 'xme-up');
++    var shown = 0;
++    resolved().forEach(function (ev) {
++      if (shown >= 3 || ev.missing) { return; }
++      var end = new Date(ev.end).getTime();
++      if (end < d) { return; }
++      var start = new Date(ev.start).getTime();
++      var li = h('li');
++      var live = d >= start && d <= end;
++      if (live) { li.className = 'is-live'; }
++      li.appendChild(document.createTextNode((lang() === 'ar' ? ev.ar : ev.en) + (live ? ' · ' + t('live', L) : '')));
++      var tm = h('time', null, fmtDate(ev.start));
++      li.appendChild(tm);
++      ul.appendChild(li);
++      shown += 1;
++    });
++    if (!shown) {
++      ul.appendChild(h('li', null, t('noSchedule', L)));
++    }
++    return ul;
++  }
++
++  function tick() {
++    if (!E.root || !E.info) { return; }
++    var nxt = E.root.querySelector('[data-xme="next"]');
++    if (nxt) {
++      var msn = E.info.slotEnd.getTime() - now().getTime();
++      nxt.textContent = t('nextIn', lang()) + ' ' + fmtLeft(msn);
++      if (msn <= 0) { render(); }
++      return;
++    }
++    var left = E.root.querySelector('[data-xme="left"]');
++    if (left) {
++      var ms = E.info.end.getTime() - now().getTime();
++      left.textContent = t('left', lang()) + ' ' + fmtLeft(ms);
++      if (ms <= 0) { render(); }
++    }
++  }
++
++  function onTile(i) {
++    var info = E.info;
++    if (!info || !info.live || !info.surprise || info.surprise.kind !== 'hunt') { return; }
++    if (E.hits.indexOf(i) >= 0) { return; }
++    if (E.hits.length >= 3) { return; }
++    if (info.spots.indexOf(i) >= 0) {
++      E.hits.push(i);
++      E.msg = t('hit', lang());
++      sfx('gift');
++      if (E.hits.length >= 3) { E.msg = t('done', lang()); }
++    } else {
++      if (E.missed.indexOf(i) < 0) { E.missed.push(i); }
++      E.msg = t('miss', lang());
++      sfx('pop');
++    }
++    render();
++  }
++
++  function sfx(name) {
++    var r = window.PTChristmasRadio;
++    if (r && typeof r.sfx === 'function') { try { r.sfx(name); } catch (e) {} }
++  }
++
++  function onClick(e) {
++    var b = e.target.closest ? e.target.closest('[data-xme],[data-tile]') : null;
++    if (!b) { return; }
++    var tile = b.getAttribute('data-tile');
++    if (tile != null) { onTile(parseInt(tile, 10)); return; }
++    var act = b.getAttribute('data-xme');
++    if (act === 'rules') {
++      E.rulesOpen = !E.rulesOpen;
++      render();
++      return;
++    }
++    if (act === 'claim') {
++      if (!E.info || E.hits.length < 3) { return; }
++      var res = requestReward(E.info, E.hits);
++      E.msg = res.ok ? t('claimed', lang()) : t('verify', lang());
++      sfx(res.ok ? 'bell' : 'tick');
++      render();
++    }
++  }
++
++  function bind() {
++    if (E.bound || !E.root) { return; }
++    E.root.addEventListener('click', onClick);
++    document.addEventListener('xmas:finish', onFinish);
++    E.bound = true;
++  }
++
++  function unbind() {
++    if (!E.bound) { return; }
++    if (E.root) { E.root.removeEventListener('click', onClick); }
++    document.removeEventListener('xmas:finish', onFinish);
++    E.bound = false;
++  }
++
++  function startTimers() {
++    stopTimers();
++    E.tick = window.setInterval(function () {
++      if (document.hidden) { return; }
++      tick();
++    }, 1000);
++    E.poll = window.setInterval(function () {
++      if (document.hidden) { return; }
++      var info = surpriseFor(now());
++      if (!E.info || info.slot !== E.info.slot || info.live !== E.info.live) { render(); }
++    }, 30000);
++  }
++
++  function stopTimers() {
++    if (E.tick) { window.clearInterval(E.tick); E.tick = 0; }
++    if (E.poll) { window.clearInterval(E.poll); E.poll = 0; }
++  }
++
++  /* ---------- what other systems may read ---------- */
++  function list() {
++    var d = now().getTime();
++    return resolved().filter(function (ev) {
++      return !ev.missing && new Date(ev.end).getTime() >= d - 86400000;
++    })
++      .map(function (ev) {
++        return {
++          id: ev.id, ar: ev.ar, en: ev.en, start: ev.start, end: ev.end,
++          live: d >= new Date(ev.start).getTime() && d <= new Date(ev.end).getTime()
++        };
++      });
++  }
++
++  function nextEvent() {
++    var d = now().getTime();
++    var out = null;
++    resolved().forEach(function (ev) {
++      if (ev.missing) { return; }
++      var s = new Date(ev.start).getTime();
++      if (s > d && (!out || s < new Date(out.start).getTime())) { out = ev; }
++    });
++    return out ? { id: out.id, ar: out.ar, en: out.en, start: out.start, end: out.end } : null;
++  }
++
++  window.PTChristmasEvents = {
++    list: list,
++    next: nextEvent,
++    active: function () { var i = surpriseFor(now()); return i.live ? { id: i.surprise.id, ends: i.end.toISOString(), kind: i.surprise.kind } : null; },
++    schedule: function () { return resolved(); },
++    daily: function () {
++      var today = dailyFor(now());
++      var row = loadDaily()[today.key] || {};
++      return {
++        day: today.key,
++        game: today.game,
++        open: !!today.game,
++        finished: !!row.finished,
++        claim: row.claim || null,
++        score: row.score == null ? null : row.score
++      };
++    }
++  };
++
++  var api = {
++    mount: function (ctx) {
++      E.ctx = ctx;
++      ensureCss();
++      if (!ctx || !ctx.el) { return; }
++      E.root = ctx.el;
++      E.root.classList.add('xme-root');
++      if (phase() === 'post') { renderDormant(); return; }
++      render();
++      bind();
++      startTimers();
++    },
++    update: function (ctx) {
++      if (ctx) { E.ctx = ctx; }
++      if (!E.root) { return; }
++      if (phase() === 'post') {
++        stopTimers();
++        renderDormant();
++        return;
++      }
++      render();
++      bind();
++      startTimers();
++    },
++    unmount: function () {
++      stopTimers();
++      unbind();
++      if (E.root) { E.root.textContent = ''; }
++      E.root = null;
++    }
++  };
++
++  function register() {
++    if (window.PTChristmas && typeof window.PTChristmas.register === 'function') {
++      window.PTChristmas.register(ID, api);
++      return true;
++    }
++    return false;
++  }
++
++  if (!register()) {
++    var tries = 0;
++    var iv = window.setInterval(function () {
++      tries += 1;
++      if (register() || tries > 60) { window.clearInterval(iv); }
++    }, 100);
++  }
++})();
+diff --git a/assets/christmas/systems/christmas-objects.css b/assets/christmas/systems/christmas-objects.css
+new file mode 100644
+index 0000000..2ebcbbd
+--- /dev/null
++++ b/assets/christmas/systems/christmas-objects.css
+@@ -0,0 +1,366 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: interactive objects
++   --------------------------------------------------------------------------
++   Scoped to html[data-xm-christmas-objects="on"] and to .xmo-root, so with
++   the system off, or the season off, nothing here matches and the page is
++   exactly as it was. Colour and motion come from the season tokens only.
++   No images: every object is drawn with gradients and a few inline SVG paths,
++   because the site is metered and this block sits on the home page.
++   ========================================================================== */
++
++html[data-xm-christmas-objects="on"] /* The site's body is a centred flex row whose other children can be wider than
++   a phone, so a mounted panel inherits that width and is clipped on the first
++   screen. Clamping to the viewport keeps the panel readable at any width while
++   still filling the page on a desktop. */
++.xmo-root {
++  max-width: 100vw;
++  box-sizing: border-box;
++  --xmo-line: var(--xm-line, rgba(243, 199, 119, .28));
++  --xmo-panel: color-mix(in srgb, var(--xm-ink, #0b1220) 82%, #000);
++  color: var(--xm-snow, #eaf6ff);
++  font-family: var(--xm-font, inherit);
++  display: block;
++}
++
++.xmo-root .xmo-wrap {
++  border: 1px solid var(--xmo-line);
++  border-radius: var(--xm-radius-lg, 20px);
++  background:
++    radial-gradient(120% 90% at 50% -20%, rgba(243, 199, 119, .10), transparent 60%),
++    linear-gradient(180deg, rgba(15, 74, 53, .22), rgba(11, 18, 32, .55));
++  padding: var(--xm-gap-3, 16px);
++  position: relative;
++  overflow: hidden;
++}
++
++.xmo-root .xmo-head {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: var(--xm-gap-2, 10px);
++  margin-block-end: var(--xm-gap-3, 16px);
++}
++
++.xmo-root .xmo-title {
++  font-size: 1.05rem;
++  font-weight: 800;
++  letter-spacing: .2px;
++  margin: 0;
++}
++
++.xmo-root .xmo-clock {
++  font-size: .78rem;
++  opacity: .82;
++  font-variant-numeric: tabular-nums;
++}
++
++/* the village strip: ten objects, two columns on a phone */
++.xmo-root .xmo-grid {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: var(--xm-gap-2, 10px);
++}
++
++@media (min-width: 620px) {
++  .xmo-root .xmo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  .xmo-root .xmo-cell[data-obj="tree"] { grid-column: span 2; grid-row: span 2; min-height: 0; }
++  .xmo-root .xmo-cell[data-obj="tree"] .xmo-art { width: 120px; height: 120px; }
++}
++
++.xmo-root .xmo-cell {
++  appearance: none;
++  border: 1px solid var(--xmo-line);
++  border-radius: var(--xm-radius, 14px);
++  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .18));
++  color: inherit;
++  font: inherit;
++  text-align: center;
++  padding: var(--xm-gap-2, 10px) var(--xm-gap-1, 6px);
++  cursor: pointer;
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  gap: 6px;
++  min-height: 96px;
++  transition: transform var(--xm-dur-fast, 140ms) var(--xm-ease, ease),
++              border-color var(--xm-dur-fast, 140ms) var(--xm-ease, ease);
++}
++
++.xmo-root .xmo-cell:hover,
++.xmo-root .xmo-cell:focus-visible {
++  border-color: var(--xm-gold, #f3c777);
++  transform: translateY(-2px);
++}
++
++.xmo-root .xmo-cell[aria-expanded="true"] {
++  border-color: var(--xm-gold, #f3c777);
++  box-shadow: 0 0 0 1px var(--xm-gold, #f3c777) inset;
++}
++
++.xmo-root .xmo-cell.is-on { border-color: rgba(243, 199, 119, .6); }
++
++.xmo-root .xmo-art { width: 44px; height: 44px; display: block; }
++
++/* the strip needs a subject: the tree is the hero, the fire and the globe are
++   the two things people touch first, everything else is a small door */
++.xmo-root .xmo-cell[data-feature="1"] { min-height: 128px; }
++.xmo-root .xmo-cell[data-feature="1"] .xmo-art { width: 64px; height: 64px; }
++.xmo-root .xmo-cell[data-feature="1"] .xmo-label { font-size: .82rem; font-weight: 700; }
++
++.xmo-root .xmo-cell[data-obj="tree"] {
++  grid-column: span 2;
++  min-height: 168px;
++  justify-content: center;
++  background:
++    radial-gradient(90% 70% at 50% 0%, rgba(243, 199, 119, .16), transparent 62%),
++    linear-gradient(180deg, rgba(31, 122, 84, .22), rgba(0, 0, 0, .28));
++}
++
++.xmo-root .xmo-cell[data-obj="tree"] .xmo-art { width: 92px; height: 92px; }
++.xmo-root .xmo-label { font-size: .74rem; line-height: 1.25; opacity: .92; }
++
++/* the panel an object opens */
++.xmo-root .xmo-panel {
++  margin-block-start: var(--xm-gap-3, 16px);
++  border: 1px solid var(--xmo-line);
++  border-radius: var(--xm-radius, 14px);
++  background: var(--xmo-panel);
++  padding: var(--xm-gap-3, 16px);
++  position: relative;
++}
++
++.xmo-root .xmo-panel[hidden] { display: none; }
++
++.xmo-root .xmo-panel-head {
++  display: flex;
++  align-items: center;
++  gap: var(--xm-gap-2, 10px);
++  margin-block-end: var(--xm-gap-2, 10px);
++}
++
++.xmo-root .xmo-panel-title { font-weight: 700; margin: 0; font-size: .95rem; }
++
++.xmo-root .xmo-close {
++  margin-inline-start: auto;
++  appearance: none;
++  background: transparent;
++  border: 1px solid var(--xmo-line);
++  color: inherit;
++  border-radius: 999px;
++  width: 28px;
++  height: 28px;
++  line-height: 1;
++  cursor: pointer;
++}
++
++.xmo-root .xmo-line { font-size: .86rem; line-height: 1.6; margin: 0 0 8px; opacity: .92; }
++
++.xmo-root .xmo-btn {
++  appearance: none;
++  border: 1px solid var(--xm-gold, #f3c777);
++  background: linear-gradient(180deg, rgba(243, 199, 119, .22), rgba(243, 199, 119, .06));
++  color: inherit;
++  font: inherit;
++  font-size: .82rem;
++  font-weight: 700;
++  border-radius: 999px;
++  padding: 8px 14px;
++  cursor: pointer;
++}
++
++.xmo-root .xmo-btn[disabled] { opacity: .45; cursor: not-allowed; }
++.xmo-root .xmo-btn--ghost { border-color: var(--xmo-line); background: transparent; font-weight: 600; }
++
++.xmo-root .xmo-row { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 10px; }
++
++/* the tree */
++.xmo-root .xmo-tree {
++  position: relative;
++  width: 100%;
++  max-width: 320px;
++  margin: 0 auto;
++  aspect-ratio: 1 / 1.1;
++}
++
++.xmo-root .xmo-tree svg { width: 100%; height: 100%; display: block; }
++
++.xmo-root .xmo-orn {
++  position: absolute;
++  width: 22px;
++  height: 22px;
++  border-radius: 50%;
++  transform: translate(-50%, -50%);
++  box-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 0 8px rgba(243, 199, 119, .25);
++  border: 1px solid rgba(255, 255, 255, .35);
++}
++
++.xmo-root .xmo-orn[data-empty="1"] {
++  background: rgba(255, 255, 255, .07);
++  border-style: dashed;
++  border-color: rgba(255, 255, 255, .25);
++  box-shadow: none;
++}
++
++.xmo-root .xmo-tray { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
++
++.xmo-root .xmo-pick {
++  appearance: none;
++  width: 34px;
++  height: 34px;
++  border-radius: 50%;
++  border: 2px solid transparent;
++  cursor: pointer;
++  box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
++}
++
++.xmo-root .xmo-pick[aria-pressed="true"] { border-color: var(--xm-snow, #eaf6ff); }
++
++/* the fireplace glow */
++.xmo-root .xmo-fire {
++  height: 120px;
++  border-radius: var(--xm-radius, 14px);
++  background: linear-gradient(180deg, #1a1410, #0d0a08);
++  border: 1px solid var(--xmo-line);
++  display: grid;
++  place-items: center;
++  overflow: hidden;
++  position: relative;
++}
++
++.xmo-root .xmo-flame {
++  width: 54px;
++  height: 54px;
++  border-radius: 50% 50% 46% 46%;
++  background: radial-gradient(circle at 50% 70%, #ffd98a, #ff8a2b 45%, #b93b12 70%, transparent 72%);
++  filter: blur(.4px);
++  opacity: 0;
++  transition: opacity var(--xm-dur-slow, 380ms) var(--xm-ease, ease);
++  animation: xmo-flicker 2.6s ease-in-out infinite;
++}
++
++.xmo-root .xmo-fire.is-lit .xmo-flame { opacity: 1; }
++
++@keyframes xmo-flicker {
++  0%, 100% { transform: scale(1) translateY(0); }
++  40% { transform: scale(1.06, .95) translateY(-1px); }
++  70% { transform: scale(.97, 1.04); }
++}
++
++html[data-xm-motion="reduced"] .xmo-root .xmo-flame { animation: none; }
++
++/* snow globe */
++.xmo-root .xmo-globe {
++  width: 150px;
++  height: 150px;
++  margin: 0 auto;
++  border-radius: 50%;
++  border: 1px solid rgba(255, 255, 255, .35);
++  background:
++    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .5), transparent 42%),
++    linear-gradient(180deg, #16324a, #0a1a2a);
++  position: relative;
++  overflow: hidden;
++  display: grid;
++  place-items: end center;
++}
++
++.xmo-root .xmo-globe .xmo-snowy {
++  position: absolute;
++  inset: 0;
++  opacity: 0;
++  background-image:
++    radial-gradient(1.6px 1.6px at 20% 30%, #fff, transparent),
++    radial-gradient(1.4px 1.4px at 62% 18%, #fff, transparent),
++    radial-gradient(1.8px 1.8px at 44% 60%, #fff, transparent),
++    radial-gradient(1.2px 1.2px at 76% 48%, #fff, transparent),
++    radial-gradient(1.5px 1.5px at 30% 76%, #fff, transparent);
++  background-size: 100% 100%;
++}
++
++.xmo-root .xmo-globe.is-shaken .xmo-snowy {
++  opacity: .9;
++  animation: xmo-drift 2.4s linear infinite;
++}
++
++@keyframes xmo-drift {
++  from { transform: translateY(-8%); }
++  to { transform: translateY(8%); }
++}
++
++html[data-xm-motion="reduced"] .xmo-root .xmo-globe.is-shaken .xmo-snowy { animation: none; }
++
++/* map */
++.xmo-root .xmo-regions {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 8px;
++}
++
++@media (min-width: 620px) {
++  .xmo-root .xmo-regions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++}
++
++.xmo-root .xmo-region {
++  border: 1px solid var(--xmo-line);
++  border-radius: var(--xm-radius-sm, 10px);
++  padding: 8px 10px;
++  font-size: .76rem;
++  display: flex;
++  justify-content: space-between;
++  gap: 6px;
++  align-items: center;
++}
++
++.xmo-root .xmo-region[data-state="locked"] { opacity: .55; }
++.xmo-root .xmo-region b { font-weight: 700; }
++
++/* notice board + feed */
++.xmo-root .xmo-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
++.xmo-root .xmo-feed li {
++  border-inline-start: 2px solid var(--xm-gold, #f3c777);
++  padding-inline-start: 10px;
++  font-size: .82rem;
++  line-height: 1.5;
++}
++.xmo-root .xmo-feed time { display: block; font-size: .7rem; opacity: .6; }
++
++/* snow cannon burst */
++.xmo-root .xmo-burst {
++  position: absolute;
++  inset: 0;
++  pointer-events: none;
++  overflow: hidden;
++}
++
++.xmo-root .xmo-puff {
++  position: absolute;
++  width: 6px;
++  height: 6px;
++  border-radius: 50%;
++  background: #fff;
++  opacity: .9;
++  animation: xmo-fall 1.4s linear forwards;
++}
++
++@keyframes xmo-fall {
++  to { transform: translate(var(--dx, 0), 140px); opacity: 0; }
++}
++
++html[data-xm-motion="reduced"] .xmo-root .xmo-puff { animation-duration: .01s; }
++
++/* post-season: objects go quiet, archive note takes over */
++.xmo-root .xmo-dormant {
++  border: 1px dashed var(--xmo-line);
++  border-radius: var(--xm-radius, 14px);
++  padding: var(--xm-gap-3, 16px);
++  font-size: .86rem;
++  line-height: 1.6;
++}
++
++.xmo-root .xmo-sr {
++  position: absolute;
++  width: 1px; height: 1px;
++  overflow: hidden;
++  clip: rect(0 0 0 0);
++  white-space: nowrap;
++}
+diff --git a/assets/christmas/systems/christmas-objects.js b/assets/christmas/systems/christmas-objects.js
+new file mode 100644
+index 0000000..9f8b4f9
+--- /dev/null
++++ b/assets/christmas/systems/christmas-objects.js
+@@ -0,0 +1,804 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: interactive world objects
++   --------------------------------------------------------------------------
++   System id: christmas-objects
++   Contract: window.PTChristmas.register(id, { mount, update, unmount }).
++   Everything this file draws lives inside ctx.el (#xm-christmas-objects) and
++   every style it needs is in christmas-objects.css next to it. It reads the
++   site, never writes to it, and it never touches a balance.
++
++   Ten objects, each one does something when touched:
++     tree        decorate it, six ornament colours, kept between visits
++     fireplace   light it, put it out
++     snow globe  shake it, read the line it settles on
++     bell        ring it, a chime and a carol line
++     music box   play the season's tune through the radio system
++     clock       the world's own clock, not the player's, plus the next event
++     map         open the seven regions and their state
++     snow cannon fire a burst of snow
++     portal      step through to a region that is open
++     notice      the latest from North Pole Radio
++
++   Sound is never loaded or started here. When a chime or a tune is wanted it
++   is asked of the radio system, which owns audio and starts muted.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var ID = 'christmas-objects';
++  var KEY = 'xm_objects_v1';
++  /* the stylesheet sits next to this file, and this file may be served from a
++     page in any folder, so the path is derived from our own script src */
++  var BASE = '';
++  try {
++    var me = document.currentScript;
++    if (me && me.src) { BASE = me.src.replace(/[^/]*$/, ''); }
++  } catch (e) {}
++  var CSS = BASE + 'christmas-objects.css';
++
++  /* ---------- text ---------- */
++  var T = {
++    title: ['قرية الشتاء', 'Winter Village'],
++    hint: ['المس أي حاجة، كلها بتعمل حاجة فعلًا.', 'Touch anything. Every object actually does something.'],
++    close: ['إغلاق', 'Close'],
++    tree: ['شجرة الكريسماس', 'The Christmas Tree'],
++    treeLine: ['اختار زينة والمس مكان فاضي على الشجرة. المس زينة متركبة تشيلها.',
++               'Pick an ornament, then tap an empty spot on the tree. Tap a placed one to take it off.'],
++    treeDone: ['الشجرة اتزينت بالكامل.', 'The tree is fully decorated.'],
++    treeClear: ['فضّي الشجرة', 'Clear the tree'],
++    fire: ['المدفأة', 'The Fireplace'],
++    fireOff: ['المدفأة مطفية. البرد داخل.', 'The fire is out. It is cold in here.'],
++    fireOn: ['المدفأة ولعت. المكان دفا.', 'The fire is lit. The room is warm.'],
++    fireLight: ['ولّع النار', 'Light the fire'],
++    fireOut: ['اطفي النار', 'Put it out'],
++    globe: ['الكرة الثلجية', 'The Snow Globe'],
++    globeLine: ['رجّها وشوف المشهد.', 'Shake it and see the scene.'],
++    globeShake: ['رجّ الكرة', 'Shake the globe'],
++    globeScenes: [
++      ['قرية صغيرة تحت الثلج، وضوء دافي في شباك واحد.', 'A small village under snow, one warm window still lit.'],
++      ['رنة واقفة لوحدها على تلة، بتبص على النور.', 'A reindeer alone on a hill, watching the lights.'],
++      ['ورشة مفتوحة، وشغل لسه مخلصش على الطربيزة.', 'The workshop is open, work still unfinished on the bench.'],
++      ['بابا نويل ماشي في التلج، وشايل شنطة مليانة.', 'Santa walking through the snow, a full sack on his back.'],
++      ['برج ساعة بيعلن نص الليل، والدنيا ساكتة.', 'A clock tower striking midnight, everything else quiet.']
++    ],
++    bell: ['الجرس', 'The Bell'],
++    bellRing: ['اقرع الجرس', 'Ring the bell'],
++    bellLines: [
++      ['دقة واحدة، والقرية كلها تسمع.', 'One ring, and the whole village hears it.'],
++      ['دقتين. حد بعيد بيرد.', 'Two rings. Something far away answers.'],
++      ['تلات دقات. البوابة الشمالية بتفتح شوية.', 'Three rings. The north gate opens a little.'],
++      ['أربع دقات. سيبها كده أحسن.', 'Four rings. Better leave it there.']
++    ],
++    box: ['صندوق الموسيقى', 'The Music Box'],
++    boxLine: ['افتح الصندوق تسمع لحن الموسم.', 'Open the box for the season tune.'],
++    boxOpen: ['افتح الصندوق', 'Open the box'],
++    boxClose: ['اقفل الصندوق', 'Close the box'],
++    boxNoAudio: ['الصوت محتاج تفاعل منك، والراديو هو اللي بيشغله.', 'Sound needs a tap, and the radio owns it.'],
++    clock: ['الساعة القديمة', 'The Old Clock'],
++    clockLine: ['الساعة دي بتوقيت العالم، مش توقيتك.', 'This clock keeps the world time, not yours.'],
++    clockNext: ['الحدث الجاي', 'Next event'],
++    clockNone: ['مفيش حدث قريب', 'No event close by'],
++    map: ['الخريطة', 'The Map'],
++    mapOpen: ['افتح الخريطة', 'Open the map'],
++    mapSoon: ['لسه', 'Soon'],
++    mapOpenState: ['مفتوح', 'Open'],
++    mapLocked: ['مقفول', 'Locked'],
++    cannon: ['مدفع الثلج', 'The Snow Cannon'],
++    cannonLine: ['كل ضغطة تطلع تلج. مش أكتر.', 'Each press throws snow. Nothing more.'],
++    cannonFire: ['ضرب تلج', 'Fire snow'],
++    portal: ['البوابة', 'The Portal'],
++    portalLine: ['بتوديك لمنطقة مفتوحة.', 'It takes you to a region that is open.'],
++    portalGo: ['ادخل', 'Step through'],
++    portalNowhere: ['مفيش منطقة مفتوحة لسه. الموسم لسه بيفتح.', 'No region is open yet. The season is still opening.'],
++    notice: ['لوحة الإعلانات', 'The Notice Board'],
++    noticeLine: ['آخر أخبار القرية.', 'The latest from the village.'],
++    noticeEmpty: ['مفيش إعلانات جديدة.', 'No new notices.'],
++    dormant: ['العالم قفل بعد نهاية الموسم. كل اللي جمعته محفوظ في الأرشيف.',
++              'The world is closed after the season ended. Everything you collected is kept in the archive.'],
++    regions: [
++      ['village', 'قرية الكريسماس', 'Christmas Village'],
++      ['workshop', 'ورشة سانتا', "Santa's Workshop"],
++      ['forest', 'الغابة المتجمدة', 'Frozen Forest'],
++      ['castle', 'قلعة الجليد', 'Ice Castle'],
++      ['stable', 'إسطبل الرنة', 'Reindeer Stable'],
++      ['market', 'سوق الكريسماس', 'Christmas Market'],
++      ['northpole', 'القطب الشمالي', 'The North Pole']
++    ],
++    ornNames: ['أحمر', 'ذهبي', 'أخضر', 'أزرق', 'فضي', 'وردي']
++  };
++
++  var ORN = ['#c0392b', '#f3c777', '#1f7a54', '#2f6fb3', '#dfe8f2', '#d98bb0'];
++
++  /* slots on the tree, in percent of the tree box */
++  var SLOTS = [
++    [50, 34], [40, 44], [60, 44], [32, 54], [46, 52], [54, 52], [68, 54],
++    [38, 64], [50, 62], [62, 64], [44, 74], [56, 74], [50, 84]
++  ];
++
++  function t(key, lang) {
++    var v = T[key];
++    if (!v) { return key; }
++    return (lang === 'ar' ? v[0] : v[1]) || v[0];
++  }
++
++  /* ---------- storage ---------- */
++  function load() {
++    try {
++      var raw = localStorage.getItem(KEY);
++      var o = raw ? JSON.parse(raw) : null;
++      if (!o || typeof o !== 'object') { throw 0; }
++      return {
++        orn: Array.isArray(o.orn) ? o.orn.slice(0, SLOTS.length).map(function (x) { return typeof x === 'string' ? x : null; }) : [],
++        fire: !!o.fire,
++        shake: typeof o.shake === 'number' ? o.shake : 0,
++        bell: typeof o.bell === 'number' ? o.bell : 0,
++        box: !!o.box
++      };
++    } catch (e) {
++      return { orn: [], fire: false, shake: 0, bell: 0, box: false };
++    }
++  }
++
++  function save(s) {
++    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
++  }
++
++  /* ---------- tiny dom helpers ---------- */
++  function h(tag, cls, text) {
++    var n = document.createElement(tag);
++    if (cls) { n.className = cls; }
++    if (text != null) { n.textContent = text; }
++    return n;
++  }
++
++  function ensureCss() {
++    if (document.querySelector('link[href*="christmas-objects.css"]')) { return; }
++    var l = document.createElement('link');
++    l.rel = 'stylesheet';
++    l.href = CSS;
++    document.head.appendChild(l);
++  }
++
++  function art(id) {
++    var s = '<svg class="xmo-art" viewBox="0 0 48 48" aria-hidden="true" focusable="false">';
++    if (id === 'tree') {
++      s += '<path d="M24 4 12 22h7L10 34h28L29 22h7z" fill="#1f7a54"/><rect x="21" y="34" width="6" height="8" fill="#6b4a2f"/>' +
++           '<circle cx="24" cy="14" r="2" fill="#f3c777"/><circle cx="18" cy="24" r="1.8" fill="#c0392b"/>' +
++           '<circle cx="30" cy="24" r="1.8" fill="#dfe8f2"/><circle cx="24" cy="30" r="1.8" fill="#f3c777"/>';
++    } else if (id === 'fire') {
++      s += '<rect x="6" y="26" width="36" height="14" rx="3" fill="#3b2a20"/>' +
++           '<path d="M24 8c6 8 10 10 10 16a10 10 0 0 1-20 0c0-6 4-8 10-16z" fill="#ff8a2b"/>' +
++           '<path d="M24 18c3 4 5 5 5 8a5 5 0 0 1-10 0c0-3 2-4 5-8z" fill="#ffd98a"/>';
++    } else if (id === 'globe') {
++      s += '<circle cx="24" cy="22" r="14" fill="#16324a" stroke="#dfe8f2" stroke-width="1.5"/>' +
++           '<path d="M12 30c6-6 18-6 24 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/>' +
++           '<rect x="16" y="36" width="16" height="6" rx="2" fill="#f3c777"/>';
++    } else if (id === 'bell') {
++      s += '<path d="M24 8c7 0 11 6 11 13v8l4 4H9l4-4v-8c0-7 4-13 11-13z" fill="#f3c777"/>' +
++           '<circle cx="24" cy="36" r="3.5" fill="#c9a35a"/><rect x="22" y="4" width="4" height="5" rx="2" fill="#c9a35a"/>';
++    } else if (id === 'box') {
++      s += '<rect x="7" y="18" width="34" height="22" rx="3" fill="#8a5a3b"/>' +
++           '<rect x="7" y="26" width="34" height="3" fill="#f3c777" opacity=".7"/>' +
++           '<path d="M24 18c-6-8-14-2-8 2zM24 18c6-8 14-2 8 2z" fill="#c0392b"/>';
++    } else if (id === 'clock') {
++      s += '<circle cx="24" cy="26" r="15" fill="#22303f" stroke="#f3c777" stroke-width="2"/>' +
++           '<path d="M24 26V16M24 26l7 5" stroke="#eaf6ff" stroke-width="2" stroke-linecap="round"/>' +
++           '<path d="M24 26l-6 4" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/>' +
++           '<rect x="19" y="4" width="10" height="6" rx="2" fill="#f3c777"/>';
++    } else if (id === 'map') {
++      s += '<path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#1b2b3a" stroke="#f3c777" stroke-width="1.5"/>' +
++           '<path d="M18 7v29M30 12v29" stroke="#f3c777" stroke-width="1" opacity=".6"/>' +
++           '<circle cx="24" cy="22" r="3" fill="#c0392b"/>';
++    } else if (id === 'cannon') {
++      s += '<path d="M10 30l22-12 5 9-22 12z" fill="#4a6b7c"/><circle cx="34" cy="20" r="6" fill="#dfe8f2"/>' +
++           '<circle cx="40" cy="14" r="2" fill="#fff"/><circle cx="42" cy="22" r="1.6" fill="#fff"/>';
++    } else if (id === 'portal') {
++      s += '<ellipse cx="24" cy="24" rx="10" ry="18" fill="none" stroke="#f3c777" stroke-width="2.5"/>' +
++           '<ellipse cx="24" cy="24" rx="5" ry="12" fill="#2f6fb3" opacity=".65"/>' +
++           '<circle cx="24" cy="6" r="2" fill="#fff"/><circle cx="33" cy="34" r="1.6" fill="#fff"/>';
++    } else {
++      s += '<rect x="6" y="9" width="36" height="26" rx="3" fill="#6b4a2f"/>' +
++           '<rect x="10" y="14" width="28" height="3" fill="#eaf6ff" opacity=".55"/>' +
++           '<rect x="10" y="20" width="20" height="3" fill="#eaf6ff" opacity=".4"/>' +
++           '<rect x="10" y="26" width="24" height="3" fill="#eaf6ff" opacity=".3"/>' +
++           '<rect x="20" y="35" width="8" height="6" fill="#4a3520"/>';
++    }
++    return s + '</svg>';
++  }
++
++  var ORDER = ['tree', 'fire', 'globe', 'bell', 'box', 'clock', 'map', 'cannon', 'portal', 'notice'];
++
++  /* three objects carry the strip; the rest are the small doors around them */
++  var FEATURED = { tree: 1, fire: 1, globe: 1 };
++
++  /* ---------- the module ---------- */
++  var api = {
++    mount: function (ctx) { start(ctx); },
++    update: function (ctx) { refresh(ctx); },
++    unmount: function () { stop(); }
++  };
++
++  var S = { ctx: null, root: null, open: null, store: null, timer: 0, picked: 0, bound: false };
++
++  function lang() {
++    try { return S.ctx && S.ctx.lang ? S.ctx.lang() : 'ar'; } catch (e) { return 'ar'; }
++  }
++
++  function phase() {
++    try { return (S.ctx.state && S.ctx.state.phase) || 'live'; } catch (e) { return 'live'; }
++  }
++
++  function start(ctx) {
++    S.ctx = ctx;
++    S.store = load();
++    ensureCss();
++    if (!ctx || !ctx.el) { return; }
++    S.root = ctx.el;
++    S.root.classList.add('xmo-root');
++    S.root.textContent = '';
++    if (phase() === 'post') { renderDormant(); return; }
++    renderShell();
++    bind();
++    tickClock();
++    S.timer = window.setInterval(tickClock, 30000);
++  }
++
++  function stop() {
++    if (S.timer) { window.clearInterval(S.timer); S.timer = 0; }
++    unbind();
++    if (S.root) { S.root.textContent = ''; }
++    S.root = null; S.open = null;
++  }
++
++  function refresh(ctx) {
++    if (ctx) { S.ctx = ctx; }
++    if (!S.root) { return; }
++    if (phase() === 'post') { unbind(); renderDormant(); return; }
++    if (!S.root.querySelector('.xmo-wrap')) { renderShell(); bind(); }
++    else { relabel(); }
++    tickClock();
++  }
++
++  function renderDormant() {
++    if (!S.root) { return; }
++    S.root.textContent = '';
++    var w = h('div', 'xmo-wrap');
++    var d = h('div', 'xmo-dormant', t('dormant', lang()));
++    w.appendChild(d);
++    S.root.appendChild(w);
++  }
++
++  function renderShell() {
++    var L = lang();
++    S.root.textContent = '';
++    var wrap = h('div', 'xmo-wrap');
++    wrap.setAttribute('data-xmo', 'shell');
++
++    var head = h('div', 'xmo-head');
++    var title = h('h3', 'xmo-title', t('title', L));
++    title.setAttribute('data-xmo', 'title');
++    var clock = h('div', 'xmo-clock');
++    clock.setAttribute('data-xmo', 'clock');
++    head.appendChild(title);
++    head.appendChild(clock);
++    wrap.appendChild(head);
++
++    var grid = h('div', 'xmo-grid');
++    grid.setAttribute('role', 'group');
++    grid.setAttribute('aria-label', t('title', L));
++    ORDER.forEach(function (id) {
++      var b = h('button', 'xmo-cell');
++      b.type = 'button';
++      b.setAttribute('data-obj', id);
++      b.setAttribute('aria-expanded', 'false');
++      if (FEATURED[id]) { b.setAttribute('data-feature', '1'); }
++      b.innerHTML = art(id);
++      var lb = h('span', 'xmo-label', t(id, L));
++      lb.setAttribute('data-xmo-label', id);
++      b.appendChild(lb);
++      grid.appendChild(b);
++    });
++    wrap.appendChild(grid);
++
++    var panel = h('div', 'xmo-panel');
++    panel.setAttribute('data-xmo', 'panel');
++    panel.hidden = true;
++    wrap.appendChild(panel);
++
++    var live = h('div', 'xmo-sr');
++    live.setAttribute('aria-live', 'polite');
++    live.setAttribute('data-xmo', 'live');
++    wrap.appendChild(live);
++
++    var burst = h('div', 'xmo-burst');
++    burst.setAttribute('data-xmo', 'burst');
++    wrap.appendChild(burst);
++
++    S.root.appendChild(wrap);
++    relabel();
++  }
++
++  function relabel() {
++    if (!S.root) { return; }
++    var L = lang();
++    var title = S.root.querySelector('[data-xmo="title"]');
++    if (title) { title.textContent = t('title', L); }
++    ORDER.forEach(function (id) {
++      var lb = S.root.querySelector('[data-xmo-label="' + id + '"]');
++      if (lb) { lb.textContent = t(id, L); }
++    });
++    if (S.open) { openPanel(S.open, true); }
++    tickClock();
++  }
++
++  function say(msg) {
++    var live = S.root && S.root.querySelector('[data-xmo="live"]');
++    if (live) { live.textContent = msg; }
++  }
++
++  /* ---------- clock ---------- */
++  function worldTime() {
++    var st = {};
++    try { st = S.ctx.state || {}; } catch (e) { st = {}; }
++    var now = (S.ctx && S.ctx.now) || new Date();
++    var start = st.start ? new Date(st.start) : null;
++    var base = start && !isNaN(start) ? start.getTime() : new Date(now.getFullYear(), 11, 1).getTime();
++    var mins = Math.floor(((new Date(now).getTime() - base) / 60000) % 1440);
++    if (mins < 0) { mins += 1440; }
++    return mins;
++  }
++
++  function clockText() {
++    var m = worldTime();
++    var hh = String(Math.floor(m / 60)).padStart(2, '0');
++    var mm = String(m % 60).padStart(2, '0');
++    var part;
++    if (m < 300) { part = lang() === 'ar' ? 'ليل' : 'night'; }
++    else if (m < 480) { part = lang() === 'ar' ? 'فجر' : 'dawn'; }
++    else if (m < 1020) { part = lang() === 'ar' ? 'نهار' : 'day'; }
++    else if (m < 1140) { part = lang() === 'ar' ? 'غروب' : 'dusk'; }
++    else { part = lang() === 'ar' ? 'ليل' : 'night'; }
++    return hh + ':' + mm + ' · ' + part;
++  }
++
++  function tickClock() {
++    if (!S.root) { return; }
++    var c = S.root.querySelector('[data-xmo="clock"]');
++    if (c) { c.textContent = clockText(); }
++  }
++
++  /* ---------- hooks into sibling systems, all optional ---------- */
++  function radio() {
++    return (window.PTChristmasRadio && typeof window.PTChristmasRadio === 'object') ? window.PTChristmasRadio : null;
++  }
++
++  function sfx(name) {
++    var r = radio();
++    if (r && typeof r.sfx === 'function') { try { r.sfx(name); } catch (e) {} }
++  }
++
++  function feed() {
++    var r = radio();
++    if (r && typeof r.feed === 'function') {
++      try { return r.feed() || []; } catch (e) { return []; }
++    }
++    return [];
++  }
++
++  function nextEvent() {
++    var e = window.PTChristmasEvents;
++    if (e && typeof e.next === 'function') {
++      try { return e.next() || null; } catch (err) { return null; }
++    }
++    return null;
++  }
++
++  function regions() {
++    var w = window.PTChristmasWorld;
++    var list = [];
++    if (w && typeof w.regions === 'function') {
++      try {
++        var got = w.regions();
++        if (Array.isArray(got) && got.length) { return got; }
++      } catch (e) {}
++    }
++    T.regions.forEach(function (r, i) {
++      list.push({ id: r[0], ar: r[1], en: r[2], state: i === 0 ? 'open' : 'soon' });
++    });
++    return list;
++  }
++
++  /* ---------- panels ---------- */
++  function openPanel(id, keep) {
++    var panel = S.root.querySelector('[data-xmo="panel"]');
++    if (!panel) { return; }
++    var L = lang();
++    if (!keep) { S.picked = 0; }
++    S.open = id;
++    panel.textContent = '';
++    panel.hidden = false;
++
++    var head = h('div', 'xmo-panel-head');
++    head.appendChild(h('h4', 'xmo-panel-title', t(id, L)));
++    var close = h('button', 'xmo-close', '×');
++    close.type = 'button';
++    close.setAttribute('aria-label', t('close', L));
++    close.setAttribute('data-xmo', 'close');
++    head.appendChild(close);
++    panel.appendChild(head);
++
++    var body = h('div', 'xmo-body');
++    panel.appendChild(body);
++
++    if (id === 'tree') { panelTree(body); }
++    else if (id === 'fire') { panelFire(body); }
++    else if (id === 'globe') { panelGlobe(body); }
++    else if (id === 'bell') { panelBell(body); }
++    else if (id === 'box') { panelBox(body); }
++    else if (id === 'clock') { panelClock(body); }
++    else if (id === 'map') { panelMap(body); }
++    else if (id === 'cannon') { panelCannon(body); }
++    else if (id === 'portal') { panelPortal(body); }
++    else { panelNotice(body); }
++
++    Array.prototype.forEach.call(S.root.querySelectorAll('.xmo-cell'), function (c) {
++      c.setAttribute('aria-expanded', c.getAttribute('data-obj') === id ? 'true' : 'false');
++    });
++    var btn = S.root.querySelector('[data-obj="' + id + '"]');
++    if (btn) { btn.classList.toggle('is-on', true); }
++  }
++
++  function closePanel() {
++    var panel = S.root.querySelector('[data-xmo="panel"]');
++    if (panel) { panel.hidden = true; panel.textContent = ''; }
++    S.open = null;
++    Array.prototype.forEach.call(S.root.querySelectorAll('.xmo-cell'), function (c) {
++      c.setAttribute('aria-expanded', 'false');
++      c.classList.remove('is-on');
++    });
++    var grid = S.root.querySelector('.xmo-grid');
++    if (grid) { grid.focus && grid.focus(); }
++  }
++
++  function panelTree(body) {
++    var L = lang();
++    body.appendChild(h('p', 'xmo-line', t('treeLine', L)));
++    var tree = h('div', 'xmo-tree');
++    var svg = '<svg viewBox="0 0 100 110" aria-hidden="true" focusable="false">' +
++      '<path d="M50 4 22 46h12L18 74h20L28 100h44L62 74h20L66 46h12z" fill="#17553c"/>' +
++      '<path d="M50 4 22 46h12L18 74h20L28 100h44L62 74h20L66 46h12z" fill="none" stroke="#0f3f2c" stroke-width="1.2"/>' +
++      '<rect x="45" y="100" width="10" height="8" rx="2" fill="#6b4a2f"/>' +
++      '<path d="M50 4l2.6 6.4L59 11l-4.6 4.6L56 22l-6-3.6L44 22l1.6-6.4L41 11l6.4-.6z" fill="#f3c777"/>' +
++      '</svg>';
++    tree.innerHTML = svg;
++    SLOTS.forEach(function (pos, i) {
++      var b = h('button', 'xmo-orn');
++      b.type = 'button';
++      b.style.left = pos[0] + '%';
++      b.style.top = pos[1] + '%';
++      b.setAttribute('data-slot', String(i));
++      var colour = S.store.orn[i];
++      if (colour) {
++        b.style.background = colour;
++        b.setAttribute('aria-label', (L === 'ar' ? 'زينة ' : 'Ornament ') + (i + 1));
++      } else {
++        b.setAttribute('data-empty', '1');
++        b.setAttribute('aria-label', (L === 'ar' ? 'مكان فاضي ' : 'Empty spot ') + (i + 1));
++      }
++      tree.appendChild(b);
++    });
++    body.appendChild(tree);
++
++    var tray = h('div', 'xmo-tray');
++    ORN.forEach(function (c, i) {
++      var p = h('button', 'xmo-pick');
++      p.type = 'button';
++      p.style.background = c;
++      p.setAttribute('data-pick', String(i));
++      p.setAttribute('aria-pressed', i === S.picked ? 'true' : 'false');
++      p.setAttribute('aria-label', T.ornNames[i] || String(i));
++      tray.appendChild(p);
++    });
++    body.appendChild(tray);
++
++    var row = h('div', 'xmo-row');
++    var clear = h('button', 'xmo-btn xmo-btn--ghost', t('treeClear', L));
++    clear.type = 'button';
++    clear.setAttribute('data-xmo', 'tree-clear');
++    row.appendChild(clear);
++    body.appendChild(row);
++
++    if (S.store.orn.length >= SLOTS.length) {
++      body.appendChild(h('p', 'xmo-line', t('treeDone', L)));
++    }
++  }
++
++  function panelFire(body) {
++    var L = lang();
++    var box = h('div', 'xmo-fire' + (S.store.fire ? ' is-lit' : ''));
++    box.setAttribute('data-xmo', 'firebox');
++    box.appendChild(h('div', 'xmo-flame'));
++    body.appendChild(box);
++    body.appendChild(h('p', 'xmo-line', S.store.fire ? t('fireOn', L) : t('fireOff', L)));
++    var row = h('div', 'xmo-row');
++    var b = h('button', 'xmo-btn', S.store.fire ? t('fireOut', L) : t('fireLight', L));
++    b.type = 'button';
++    b.setAttribute('data-xmo', 'fire-toggle');
++    row.appendChild(b);
++    body.appendChild(row);
++  }
++
++  function panelGlobe(body) {
++    var L = lang();
++    var g = h('div', 'xmo-globe' + (S.store.shake ? ' is-shaken' : ''));
++    g.setAttribute('data-xmo', 'globe');
++    g.appendChild(h('div', 'xmo-snowy'));
++    body.appendChild(g);
++    body.appendChild(h('p', 'xmo-line', t('globeLine', L)));
++    var scene = T.globeScenes[S.store.shake % T.globeScenes.length];
++    body.appendChild(h('p', 'xmo-line', scene[lang() === 'ar' ? 0 : 1]));
++    var row = h('div', 'xmo-row');
++    var b = h('button', 'xmo-btn', t('globeShake', L));
++    b.type = 'button';
++    b.setAttribute('data-xmo', 'globe-shake');
++    row.appendChild(b);
++    body.appendChild(row);
++  }
++
++  function panelBell(body) {
++    var L = lang();
++    var idx = S.store.bell % T.bellLines.length;
++    body.appendChild(h('p', 'xmo-line', T.bellLines[idx][lang() === 'ar' ? 0 : 1]));
++    var row = h('div', 'xmo-row');
++    var b = h('button', 'xmo-btn', t('bellRing', L));
++    b.type = 'button';
++    b.setAttribute('data-xmo', 'bell-ring');
++    row.appendChild(b);
++    body.appendChild(row);
++  }
++
++  function panelBox(body) {
++    var L = lang();
++    body.appendChild(h('p', 'xmo-line', t('boxLine', L)));
++    var row = h('div', 'xmo-row');
++    var b = h('button', 'xmo-btn', S.store.box ? t('boxClose', L) : t('boxOpen', L));
++    b.type = 'button';
++    b.setAttribute('data-xmo', 'box-toggle');
++    row.appendChild(b);
++    body.appendChild(row);
++    var r = radio();
++    if (!r) { body.appendChild(h('p', 'xmo-line', t('boxNoAudio', L))); }
++  }
++
++  function panelClock(body) {
++    var L = lang();
++    body.appendChild(h('p', 'xmo-line', clockText()));
++    body.appendChild(h('p', 'xmo-line', t('clockLine', L)));
++    var ev = nextEvent();
++    var line = t('clockNone', L);
++    if (ev) {
++      var when = ev.start ? new Date(ev.start) : null;
++      var name = lang() === 'ar' ? (ev.ar || ev.en) : (ev.en || ev.ar);
++      if (when && !isNaN(when)) {
++        line = t('clockNext', L) + ': ' + name + ' · ' + when.toLocaleDateString(lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
++      } else if (name) { line = t('clockNext', L) + ': ' + name; }
++    }
++    body.appendChild(h('p', 'xmo-line', line));
++  }
++
++  function panelMap(body) {
++    var L = lang();
++    body.appendChild(h('p', 'xmo-line', t('mapOpen', L)));
++    var grid = h('div', 'xmo-regions');
++    regions().forEach(function (r) {
++      var cell = h('div', 'xmo-region');
++      cell.setAttribute('data-state', r.state || 'soon');
++      var name = lang() === 'ar' ? (r.ar || r.name) : (r.en || r.name);
++      cell.appendChild(h('b', null, name || r.id));
++      var tag = r.state === 'open' ? t('mapOpenState', L) : (r.state === 'locked' ? t('mapLocked', L) : t('mapSoon', L));
++      cell.appendChild(h('span', null, tag));
++      grid.appendChild(cell);
++    });
++    body.appendChild(grid);
++  }
++
++  function panelCannon(body) {
++    var L = lang();
++    body.appendChild(h('p', 'xmo-line', t('cannonLine', L)));
++    var row = h('div', 'xmo-row');
++    var b = h('button', 'xmo-btn', t('cannonFire', L));
++    b.type = 'button';
++    b.setAttribute('data-xmo', 'cannon-fire');
++    row.appendChild(b);
++    body.appendChild(row);
++  }
++
++  function panelPortal(body) {
++    var L = lang();
++    body.appendChild(h('p', 'xmo-line', t('portalLine', L)));
++    var row = h('div', 'xmo-row');
++    var b = h('button', 'xmo-btn', t('portalGo', L));
++    b.type = 'button';
++    b.setAttribute('data-xmo', 'portal-go');
++    row.appendChild(b);
++    body.appendChild(row);
++  }
++
++  function panelNotice(body) {
++    var L = lang();
++    body.appendChild(h('p', 'xmo-line', t('noticeLine', L)));
++    var items = feed();
++    if (!items.length) {
++      body.appendChild(h('p', 'xmo-line', t('noticeEmpty', L)));
++      return;
++    }
++    var ul = h('ul', 'xmo-feed');
++    items.slice(0, 6).forEach(function (item) {
++      var li = h('li');
++      li.appendChild(document.createTextNode(lang() === 'ar' ? (item.ar || item.en || '') : (item.en || item.ar || '')));
++      if (item.at) {
++        var tm = h('time', null, new Date(item.at).toLocaleTimeString(lang() === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' }));
++        li.appendChild(tm);
++      }
++      ul.appendChild(li);
++    });
++    body.appendChild(ul);
++  }
++
++  /* ---------- actions ---------- */
++  function burst(n) {
++    var host = S.root && S.root.querySelector('[data-xmo="burst"]');
++    if (!host) { return; }
++    var count = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0 : (n || 22);
++    for (var i = 0; i < count; i++) {
++      var p = h('i', 'xmo-puff');
++      p.style.left = (10 + Math.random() * 80) + '%';
++      p.style.top = '4px';
++      p.style.setProperty('--dx', ((Math.random() * 2 - 1) * 60).toFixed(0) + 'px');
++      p.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
++      host.appendChild(p);
++      (function (node) { window.setTimeout(function () { node.remove(); }, 2000); })(p);
++    }
++  }
++
++  function onPanelClick(e) {
++    var tgt = e.target.closest ? e.target.closest('[data-xmo]') : null;
++    if (!tgt || !S.root || !S.root.contains(tgt)) { return; }
++    var act = tgt.getAttribute('data-xmo');
++    var L = lang();
++
++    if (act === 'close') { closePanel(); return; }
++
++    if (act === 'fire-toggle') {
++      S.store.fire = !S.store.fire;
++      save(S.store);
++      sfx(S.store.fire ? 'fire-on' : 'fire-off');
++      say(S.store.fire ? t('fireOn', L) : t('fireOff', L));
++      openPanel('fire', true);
++      return;
++    }
++
++    if (act === 'globe-shake') {
++      S.store.shake = (S.store.shake + 1) % 9973;
++      save(S.store);
++      sfx('snow');
++      openPanel('globe', true);
++      return;
++    }
++
++    if (act === 'bell-ring') {
++      S.store.bell = (S.store.bell + 1) % 9973;
++      save(S.store);
++      sfx('bell');
++      openPanel('bell', true);
++      return;
++    }
++
++    if (act === 'box-toggle') {
++      S.store.box = !S.store.box;
++      save(S.store);
++      var r = radio();
++      if (r) {
++        if (S.store.box && typeof r.play === 'function') { r.play('winter-village'); }
++        if (!S.store.box && typeof r.stop === 'function') { r.stop(); }
++      }
++      openPanel('box', true);
++      return;
++    }
++
++    if (act === 'tree-clear') {
++      S.store.orn = [];
++      save(S.store);
++      openPanel('tree', true);
++      return;
++    }
++
++    if (act === 'cannon-fire') {
++      burst(24);
++      sfx('snow');
++      say(t('cannonLine', L));
++      return;
++    }
++
++    if (act === 'portal-go') {
++      var open = regions().filter(function (r) { return r.state === 'open'; });
++      if (!open.length) { say(t('portalNowhere', L)); return; }
++      var pick = open[Math.floor(Math.random() * open.length)];
++      var name = lang() === 'ar' ? (pick.ar || pick.name) : (pick.en || pick.name);
++      say((lang() === 'ar' ? 'البوابة فتحت على ' : 'The portal opened onto ') + name);
++      sfx('portal');
++      burst(12);
++      return;
++    }
++  }
++
++  function onGridClick(e) {
++    var cell = e.target.closest ? e.target.closest('.xmo-cell') : null;
++    if (cell) {
++      var id = cell.getAttribute('data-obj');
++      if (S.open === id) { closePanel(); } else { openPanel(id); }
++      return;
++    }
++    var slot = e.target.closest ? e.target.closest('[data-slot]') : null;
++    if (slot) {
++      var i = parseInt(slot.getAttribute('data-slot'), 10);
++      if (S.store.orn[i]) {
++        S.store.orn[i] = null;
++        save(S.store);
++        sfx('pop');
++        openPanel('tree', true);
++      } else {
++        S.store.orn[i] = ORN[S.picked] || ORN[0];
++        save(S.store);
++        sfx('pop');
++        openPanel('tree', true);
++      }
++      return;
++    }
++    var pick = e.target.closest ? e.target.closest('[data-pick]') : null;
++    if (pick) {
++      S.picked = parseInt(pick.getAttribute('data-pick'), 10) || 0;
++      Array.prototype.forEach.call(S.root.querySelectorAll('[data-pick]'), function (p) {
++        p.setAttribute('aria-pressed', p === pick ? 'true' : 'false');
++      });
++    }
++  }
++
++  function onKey(e) {
++    if (e.key === 'Escape' && S.open) { closePanel(); }
++  }
++
++  function bind() {
++    if (S.bound || !S.root) { return; }
++    S.root.addEventListener('click', onGridClick);
++    S.root.addEventListener('click', onPanelClick);
++    document.addEventListener('keydown', onKey);
++    S.bound = true;
++  }
++
++  function unbind() {
++    if (!S.bound) { return; }
++    if (S.root) {
++      S.root.removeEventListener('click', onGridClick);
++      S.root.removeEventListener('click', onPanelClick);
++    }
++    document.removeEventListener('keydown', onKey);
++    S.bound = false;
++  }
++
++  function register() {
++    if (window.PTChristmas && typeof window.PTChristmas.register === 'function') {
++      window.PTChristmas.register(ID, api);
++      return true;
++    }
++    return false;
++  }
++
++  if (!register()) {
++    var tries = 0;
++    var iv = window.setInterval(function () {
++      tries += 1;
++      if (register() || tries > 60) { window.clearInterval(iv); }
++    }, 100);
++  }
++})();
+diff --git a/assets/christmas/systems/christmas-radio.css b/assets/christmas/systems/christmas-radio.css
+new file mode 100644
+index 0000000..c4abe22
+--- /dev/null
++++ b/assets/christmas/systems/christmas-radio.css
+@@ -0,0 +1,206 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: North Pole Radio
++   --------------------------------------------------------------------------
++   Scoped to html[data-xm-christmas-radio="on"] .xmr-root. Tokens only, no
++   images, no audio files: the sound is synthesised in christmas-radio.js, so
++   this panel costs a few kilobytes instead of a few megabytes on a metered
++   connection. Nothing here animates on the CPU.
++   ========================================================================== */
++
++html[data-xm-christmas-radio="on"] /* The site's body is a centred flex row whose other children can be wider than
++   a phone, so a mounted panel inherits that width and is clipped on the first
++   screen. Clamping to the viewport keeps the panel readable at any width while
++   still filling the page on a desktop. */
++.xmr-root {
++  max-width: 100vw;
++  box-sizing: border-box;
++  color: var(--xm-snow, #eaf6ff);
++  font-family: var(--xm-font, inherit);
++  display: block;
++}
++
++.xmr-root .xmr {
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  border-radius: var(--xm-radius-lg, 20px);
++  background:
++    radial-gradient(120% 80% at 15% 0%, rgba(163, 18, 43, .22), transparent 58%),
++    linear-gradient(180deg, rgba(11, 18, 32, .78), rgba(11, 18, 32, .92));
++  padding: var(--xm-gap-3, 16px);
++  display: grid;
++  gap: var(--xm-gap-2, 10px);
++}
++
++.xmr-root .xmr-top {
++  display: flex;
++  align-items: center;
++  gap: var(--xm-gap-2, 10px);
++}
++
++.xmr-root .xmr-dial {
++  width: 38px;
++  height: 38px;
++  border-radius: 50%;
++  border: 1px solid var(--xm-gold, #f3c777);
++  background: radial-gradient(circle at 50% 35%, rgba(243, 199, 119, .35), rgba(11, 18, 32, .9));
++  display: grid;
++  place-items: center;
++  flex: 0 0 auto;
++  position: relative;
++}
++
++.xmr-root .xmr-dial::after {
++  content: "";
++  width: 2px;
++  height: 12px;
++  background: var(--xm-gold, #f3c777);
++  border-radius: 2px;
++  transform-origin: 50% 100%;
++  transform: rotate(-40deg);
++  transition: transform var(--xm-dur-slow, 380ms) var(--xm-ease, ease);
++}
++
++.xmr-root.is-on .xmr-dial::after { transform: rotate(38deg); }
++
++.xmr-root .xmr-id { display: grid; gap: 2px; min-width: 0; }
++.xmr-root .xmr-name { font-weight: 800; font-size: .95rem; letter-spacing: .2px; }
++.xmr-root .xmr-sub { font-size: .72rem; opacity: .72; }
++
++.xmr-root .xmr-power {
++  margin-inline-start: auto;
++  appearance: none;
++  border: 1px solid var(--xm-gold, #f3c777);
++  background: linear-gradient(180deg, rgba(243, 199, 119, .2), rgba(243, 199, 119, .05));
++  color: inherit;
++  font: inherit;
++  font-size: .8rem;
++  font-weight: 700;
++  border-radius: 999px;
++  padding: 7px 14px;
++  cursor: pointer;
++  white-space: nowrap;
++}
++
++.xmr-root .xmr-power[aria-pressed="true"] {
++  background: var(--xm-gold, #f3c777);
++  color: #1a1206;
++}
++
++/* now playing strip */
++.xmr-root .xmr-now {
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  border-radius: var(--xm-radius, 14px);
++  padding: 10px 12px;
++  font-size: .84rem;
++  line-height: 1.55;
++  background: rgba(0, 0, 0, .25);
++  min-height: 46px;
++  display: flex;
++  gap: 8px;
++  align-items: flex-start;
++}
++
++.xmr-root .xmr-tag {
++  font-size: .64rem;
++  text-transform: uppercase;
++  letter-spacing: .08em;
++  border: 1px solid var(--xm-line, rgba(243, 199, 119, .28));
++  border-radius: 999px;
++  padding: 2px 7px;
++  opacity: .85;
++  flex: 0 0 auto;
++  margin-block-start: 2px;
++}
++
++.xmr-root .xmr-now p { margin: 0; }
++
++/* controls */
++.xmr-root .xmr-controls {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  gap: var(--xm-gap-2, 10px);
++}
++
++.xmr-root .xmr-ctl { display: grid; gap: 4px; }
++.xmr-root .xmr-ctl label { font-size: .7rem; opacity: .8; }
++
++.xmr-root input[type="range"] {
++  -webkit-appearance: none;
++  appearance: none;
++  width: 100%;
++  height: 20px;
++  background: transparent;
++  cursor: pointer;
++}
++
++.xmr-root input[type="range"]::-webkit-slider-runnable-track {
++  height: 4px;
++  border-radius: 4px;
++  background: linear-gradient(90deg, var(--xm-gold, #f3c777), rgba(243, 199, 119, .25));
++}
++
++.xmr-root input[type="range"]::-webkit-slider-thumb {
++  -webkit-appearance: none;
++  width: 16px;
++  height: 16px;
++  border-radius: 50%;
++  background: var(--xm-snow, #eaf6ff);
++  margin-top: -6px;
++  border: 1px solid rgba(0, 0, 0, .3);
++}
++
++.xmr-root input[type="range"]::-moz-range-track {
++  height: 4px;
++  border-radius: 4px;
++  background: rgba(243, 199, 119, .3);
++}
++
++.xmr-root input[type="range"]::-moz-range-thumb {
++  width: 14px; height: 14px; border: 0; border-radius: 50%;
++  background: var(--xm-snow, #eaf6ff);
++}
++
++/* the ticker list */
++.xmr-root .xmr-list {
++  list-style: none;
++  margin: 0;
++  padding: 0;
++  display: grid;
++  gap: 6px;
++  max-height: 190px;
++  overflow: auto;
++}
++
++.xmr-root .xmr-list li {
++  font-size: .8rem;
++  line-height: 1.5;
++  padding-inline-start: 9px;
++  border-inline-start: 2px solid rgba(243, 199, 119, .45);
++  opacity: .9;
++}
++
++.xmr-root .xmr-list li[data-kind="santa"] { border-inline-start-color: var(--xm-crimson, #a3122b); }
++.xmr-root .xmr-list li[data-kind="boss"] { border-inline-start-color: #ff8a2b; }
++.xmr-root .xmr-list li[data-kind="event"] { border-inline-start-color: var(--xm-gold, #f3c777); }
++
++.xmr-root .xmr-more {
++  appearance: none;
++  background: transparent;
++  border: 0;
++  color: inherit;
++  font: inherit;
++  font-size: .78rem;
++  text-decoration: underline;
++  text-underline-offset: 3px;
++  opacity: .8;
++  cursor: pointer;
++  padding: 2px 0;
++  justify-self: start;
++}
++
++.xmr-root .xmr-note { font-size: .7rem; opacity: .6; margin: 0; line-height: 1.5; }
++.xmr-root .xmr-sr {
++  position: absolute; width: 1px; height: 1px; overflow: hidden;
++  clip: rect(0 0 0 0); white-space: nowrap;
++}
++
++html[data-xm-christmas-radio="on"][data-xm-motion="reduced"] .xmr-root .xmr-dial::after { transition: none; }
+diff --git a/assets/christmas/systems/christmas-radio.js b/assets/christmas/systems/christmas-radio.js
+new file mode 100644
+index 0000000..e479d51
+--- /dev/null
++++ b/assets/christmas/systems/christmas-radio.js
+@@ -0,0 +1,679 @@
++/* ==========================================================================
++   Boss Rush — Christmas World: North Pole Radio
++   --------------------------------------------------------------------------
++   System id: christmas-radio
++
++   Two jobs:
++     1. the season's sound, synthesised in the browser, so nothing is
++        downloaded and nothing plays until the player taps play;
++     2. the broadcast: village news, upcoming events, Santa's messages, boss
++        sightings, character lines and the music list, in one feed that the
++        notice board and the rest of the world can read.
++
++   It is also the only audio owner in the Christmas layer. Other systems call
++   window.PTChristmasRadio.sfx(name) instead of shipping their own sounds.
++
++   Sound never starts on its own. The AudioContext is created on the first
++   tap, and the level is remembered per browser. Music and effects have
++   separate controls, and off means off.
++   ========================================================================== */
++(function () {
++  'use strict';
++
++  var ID = 'christmas-radio';
++  var KEY = 'xm_radio_v1';
++  var BASE = '';
++  try {
++    var me = document.currentScript;
++    if (me && me.src) { BASE = me.src.replace(/[^/]*$/, ''); }
++  } catch (e) {}
++  var CSS = BASE + 'christmas-radio.css';
++
++  var T = {
++    name: ['إذاعة القطب الشمالي', 'North Pole Radio'],
++    sub: ['بث الموسم', 'The season, on air'],
++    on: ['شغّل', 'Play'],
++    off: ['اقفل', 'Stop'],
++    music: ['الموسيقى', 'Music'],
++    effects: ['المؤثرات', 'Effects'],
++    more: ['كل الأخبار', 'All broadcasts'],
++    less: ['أقل', 'Less'],
++    note: ['الصوت مش بيشتغل لوحده. شغّله لما تحب، والمستوى محفوظ.', 'Sound never starts by itself. Play it when you like, and the level is kept.'],
++    silent: ['الراديو مقفول. المرة الجاية هيفتح زي ما سيبته.', 'The radio is off. It will open the way you left it.'],
++    tags: {
++      news: ['أخبار', 'News'],
++      event: ['حدث', 'Event'],
++      santa: ['سانتا', 'Santa'],
++      boss: ['زعيم', 'Boss'],
++      char: ['شخصية', 'Character'],
++      music: ['موسيقى', 'Music']
++    },
++    tracks: [
++      ['winter-village', 'لحن القرية', 'Winter Village Theme'],
++      ['sleigh-bells', 'أجراس الزحلقة', 'Sleigh Ride Bells'],
++      ['snowfall', 'فالس التلج', 'Snowfall Waltz'],
++      ['north-pole', 'بث القطب', 'North Pole Broadcast']
++    ]
++  };
++
++  function t(key, lang) {
++    var v = T[key];
++    if (!v) { return key; }
++    if (typeof v === 'string') { return v; }
++    return (lang === 'ar' ? v[0] : v[1]) || v[0];
++  }
++
++  /* ---------- broadcast copy ----------
++     Every line is a whole thought, short enough to read on a phone. The mix
++     rotates by the hour so the station sounds alive without a server. */
++  var BANK = [
++    ['news', 'قرية الكريسماس فتحت أبوابها. النور شغال في كل الشوارع.',
++             'Christmas Village has opened its gates. Every street is lit.'],
++    ['news', 'عمال الورشة بيقولوا الشغل متأخر ساعتين بس. مش أكتر.',
++             'The workshop crew says they are only two hours behind. Nothing more.'],
++    ['news', 'الغابة المتجمدة بقت أهدى من العادي. في حاجة بتمشي هناك.',
++             'The Frozen Forest is quieter than usual. Something is walking there.'],
++    ['news', 'الثلج الليلة خفيف. بكرة الصبح ممكن يكون تقيل.',
++             'Light snow tonight. It may be heavy by morning.'],
++    ['event', 'افتتاح الموسم شغال. أول بوابة اتفتحت.',
++              'The season opening is on. The first gate is open.'],
++    ['event', 'أسبوع البحث عن الهدايا جاي. جهزوا نفسكم.',
++              'Gift Hunt Week is coming. Get ready.'],
++    ['event', 'ليلة كرامبوس قربت. اللي معاه شجاعة يروح.',
++              'Krampus Night is close. Whoever has the nerve should go.'],
++    ['event', 'العد التنازلي للسنة الجديدة بيبدأ آخر يوم في السنة.',
++              'The New Year countdown starts on the last day of the year.'],
++    ['santa', 'سانتا: شفت الشجرة اللي زينتوها. مش وحشة. ممكن أحسن.',
++              'Santa: I saw the tree you decorated. Not bad. It could be better.'],
++    ['santa', 'سانتا: اللي بيجمع كل المقتنيات بياخد حاجة مش موجودة في السوق.',
++              'Santa: whoever completes a collection gets something the market does not sell.'],
++    ['santa', 'سانتا: الرسائل اللي بتيجي للبريد بتتقري كلها. كلها.',
++              'Santa: every letter that reaches the mail room is read. Every one.'],
++    ['boss', 'تنبيه: مخلوق غريب اتشاف قريب من الغابة المتجمدة.',
++             'Attention: a strange creature has been spotted near the Frozen Forest.'],
++    ['boss', 'الزعيم ظهر لفترة محدودة. مش هيستنى حد.',
++             'A boss is up for a limited time. It will not wait.'],
++    ['boss', 'أثر كبير في التلج، ومحدش شافه. خدوا بالكم.',
++             'Big tracks in the snow, and nobody saw it. Watch yourselves.'],
++    ['char', 'العفريت بيقول إن الوصفة السرية فيها قرفة زيادة. متقولوش لحد.',
++             'An elf says the secret recipe has extra cinnamon. Do not tell anyone.'],
++    ['char', 'الرنة بترفض تشتغل النهاردة. مزاجها مش تمام.',
++             'The reindeer refuses to work today. Bad mood.'],
++    ['char', 'رجل التلج واقف في نفس المكان من الصبح. بيعد اللي بيعدوا.',
++             'The snowman has stood in the same spot since morning, counting passers-by.'],
++    ['music', 'بعد الفاصل: لحن القرية، وبعده أجراس الزحلقة.',
++              'After the break: Winter Village Theme, then Sleigh Ride Bells.'],
++    ['music', 'اللي بيحب الهدوء يفتح بث القطب. بطيء ومريح.',
++              'If you want quiet, open North Pole Broadcast. Slow and easy.']
++  ];
++
++  /* ---------- storage ---------- */
++  function load() {
++    try {
++      var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
++      return {
++        music: typeof o.music === 'number' ? Math.min(1, Math.max(0, o.music)) : 0.5,
++        sfx: typeof o.sfx === 'number' ? Math.min(1, Math.max(0, o.sfx)) : 0.7,
++        on: !!o.on,
++        track: typeof o.track === 'string' ? o.track : 'winter-village',
++        open: !!o.open
++      };
++    } catch (e) {
++      return { music: 0.5, sfx: 0.7, on: false, track: 'winter-village', open: false };
++    }
++  }
++
++  function save() {
++    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
++  }
++
++  var S = load();
++
++  /* ---------- audio ---------- */
++  var A = { ctx: null, music: null, sfx: null, timer: 0, step: 0, next: 0, track: null, playing: false };
++
++  function audio() {
++    if (A.ctx) { return A.ctx; }
++    var C = window.AudioContext || window.webkitAudioContext;
++    if (!C) { return null; }
++    try {
++      A.ctx = new C();
++      A.music = A.ctx.createGain();
++      A.music.gain.value = S.music * 0.5;
++      A.music.connect(A.ctx.destination);
++      A.sfx = A.ctx.createGain();
++      A.sfx.gain.value = S.sfx * 0.5;
++      A.sfx.connect(A.ctx.destination);
++    } catch (e) { A.ctx = null; }
++    return A.ctx;
++  }
++
++  function resume() {
++    var c = audio();
++    if (c && c.state === 'suspended') { c.resume(); }
++    return c;
++  }
++
++  /* one note: a soft bell for the top voice, a rounded body under it */
++  function note(midi, when, dur, gain, dest) {
++    var c = A.ctx;
++    if (!c) { return; }
++    var f = 440 * Math.pow(2, (midi - 69) / 12);
++    var g = c.createGain();
++    var o1 = c.createOscillator();
++    var o2 = c.createOscillator();
++    o1.type = 'triangle';
++    o2.type = 'sine';
++    o1.frequency.value = f;
++    o2.frequency.value = f * 2.002;
++    var mix = c.createGain();
++    mix.gain.value = 0.22;
++    o2.connect(mix);
++    mix.connect(g);
++    o1.connect(g);
++    g.connect(dest || A.music);
++    var peak = gain == null ? 0.22 : gain;
++    g.gain.setValueAtTime(0.0001, when);
++    g.gain.exponentialRampToValueAtTime(peak, when + 0.02);
++    g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.18, dur));
++    o1.start(when); o2.start(when);
++    o1.stop(when + dur + 0.05); o2.stop(when + dur + 0.05);
++  }
++
++  function noise(when, dur, gain, freq) {
++    var c = A.ctx;
++    if (!c) { return; }
++    var len = Math.max(1, Math.floor(c.sampleRate * dur));
++    var buf = c.createBuffer(1, len, c.sampleRate);
++    var d = buf.getChannelData(0);
++    for (var i = 0; i < len; i++) { d[i] = (Math.random() * 2 - 1) * (1 - i / len); }
++    var src = c.createBufferSource();
++    src.buffer = buf;
++    var bp = c.createBiquadFilter();
++    bp.type = 'bandpass';
++    bp.frequency.value = freq || 1600;
++    bp.Q.value = 0.7;
++    var g = c.createGain();
++    g.gain.value = gain == null ? 0.18 : gain;
++    src.connect(bp); bp.connect(g); g.connect(A.sfx);
++    src.start(when);
++    src.stop(when + dur);
++  }
++
++  /* ---------- the tunes ----------
++     [midi, beat, length] with 8 beats to the bar at 96 bpm. Short, loopable,
++     and written here rather than shipped as files. */
++  var TRACKS = {
++    'winter-village': {
++      bpm: 96,
++      notes: [
++        [76, 0, 1], [79, 1, 1], [81, 2, 1.5], [79, 3.5, 0.5], [76, 4, 1], [74, 5, 1], [72, 6, 2],
++        [74, 8, 1], [76, 9, 1], [79, 10, 1.5], [76, 11.5, 0.5], [74, 12, 2], [71, 14, 2],
++        [72, 16, 1], [74, 17, 1], [76, 18, 1], [79, 19, 1], [81, 20, 2], [79, 22, 2],
++        [76, 24, 1], [74, 25, 1], [72, 26, 3], [67, 29, 3]
++      ],
++      bass: [[48, 0, 4], [45, 4, 4], [41, 8, 4], [43, 12, 4], [48, 16, 4], [45, 20, 4], [43, 24, 4], [48, 28, 4]]
++    },
++    'sleigh-bells': {
++      bpm: 112,
++      notes: [
++        [79, 0, 0.5], [79, 0.5, 0.5], [79, 1, 1], [79, 2, 0.5], [79, 2.5, 0.5], [79, 3, 1],
++        [79, 4, 0.5], [81, 4.5, 0.5], [83, 5, 1], [81, 6, 0.5], [79, 6.5, 0.5], [76, 7, 1],
++        [77, 8, 0.5], [77, 8.5, 0.5], [77, 9, 1], [77, 10, 0.5], [77, 10.5, 0.5], [77, 11, 1],
++        [76, 12, 0.5], [74, 12.5, 0.5], [72, 13, 1], [74, 14, 2]
++      ],
++      bass: [[52, 0, 4], [52, 4, 4], [53, 8, 4], [48, 12, 4]]
++    },
++    'snowfall': {
++      bpm: 72,
++      notes: [
++        [72, 0, 2], [76, 2, 2], [79, 4, 2], [76, 6, 2],
++        [74, 8, 2], [77, 10, 2], [81, 12, 4],
++        [72, 16, 2], [79, 18, 2], [76, 20, 2], [72, 22, 2]
++      ],
++      bass: [[48, 0, 8], [50, 8, 8], [48, 16, 8]]
++    },
++    'north-pole': {
++      bpm: 64,
++      notes: [
++        [69, 0, 3], [72, 3, 3], [71, 6, 2],
++        [67, 8, 3], [69, 11, 3], [64, 14, 2],
++        [65, 16, 3], [69, 19, 3], [67, 22, 2]
++      ],
++      bass: [[45, 0, 8], [43, 8, 8], [41, 16, 8]]
++    }
++  };
++
++  function beat() { return 60 / (TRACKS[S.track] ? TRACKS[S.track].bpm : 96); }
++
++  function schedule() {
++    var c = A.ctx;
++    if (!c || !A.playing) { return; }
++    var tr = TRACKS[S.track] || TRACKS['winter-village'];
++    var b = beat();
++    var horizon = c.currentTime + 0.9;
++    if (A.next < c.currentTime) { A.next = c.currentTime + 0.05; }
++    while (A.next < horizon) {
++      var cycle = A.next;
++      var loopBeats = 32;
++      var beatPos = (A.step % (loopBeats * 4)) / 4;
++      tr.notes.forEach(function (n) {
++        if (n[1] === beatPos) { note(n[0], cycle, n[2] * b, 0.18, A.music); }
++      });
++      if (tr.bass) {
++        tr.bass.forEach(function (n) {
++          if (n[1] === beatPos) { note(n[0] - 12, cycle, n[2] * b, 0.12, A.music); }
++        });
++      }
++      A.step += 1;
++      A.next += b / 4;
++    }
++  }
++
++  function startMusic() {
++    var c = resume();
++    if (!c) { return; }
++    A.playing = true;
++    A.step = 0;
++    A.next = c.currentTime + 0.08;
++    if (A.timer) { window.clearInterval(A.timer); }
++    A.timer = window.setInterval(schedule, 250);
++    schedule();
++  }
++
++  function stopMusic() {
++    A.playing = false;
++    if (A.timer) { window.clearInterval(A.timer); A.timer = 0; }
++  }
++
++  function setLevels() {
++    if (A.music) { A.music.gain.value = S.music * 0.5; }
++    if (A.sfx) { A.sfx.gain.value = S.sfx * 0.5; }
++  }
++
++  /* ---------- effects, shared with the other Christmas systems ---------- */
++  var SFX = {
++    bell: function (c) { note(84, c.currentTime, 1.1, 0.3, A.sfx); note(88, c.currentTime + 0.04, 0.9, 0.16, A.sfx); },
++    pop: function (c) { note(79, c.currentTime, 0.16, 0.22, A.sfx); },
++    snow: function (c) { noise(c.currentTime, 0.5, 0.14, 2200); },
++    'fire-on': function (c) { noise(c.currentTime, 0.9, 0.2, 700); },
++    'fire-off': function (c) { noise(c.currentTime, 0.4, 0.1, 320); },
++    portal: function (c) { note(60, c.currentTime, 0.5, 0.16, A.sfx); note(72, c.currentTime + 0.12, 0.6, 0.16, A.sfx); note(84, c.currentTime + 0.24, 0.7, 0.14, A.sfx); },
++    gift: function (c) { note(76, c.currentTime, 0.2, 0.2, A.sfx); note(83, c.currentTime + 0.1, 0.3, 0.18, A.sfx); },
++    tick: function (c) { note(96, c.currentTime, 0.05, 0.08, A.sfx); }
++  };
++
++  function sfx(name) {
++    if (!S.sfx) { return; }
++    var c = audio();
++    if (!c) { return; }
++    if (c.state === 'suspended') { c.resume(); }
++    var fn = SFX[name];
++    if (fn) { try { fn(c); } catch (e) {} }
++  }
++
++  /* ---------- the feed ---------- */
++  function hourBucket(d) { return Math.floor(d.getTime() / 3600000); }
++
++  function pick(n, seed) {
++    var out = [];
++    var idx = seed;
++    for (var i = 0; i < n; i++) {
++      idx = (idx * 1103515245 + 12345) & 0x7fffffff;
++      out.push(BANK[idx % BANK.length]);
++    }
++    return out;
++  }
++
++  function upcoming() {
++    var e = window.PTChristmasEvents;
++    if (e && typeof e.list === 'function') {
++      try { return e.list() || []; } catch (err) { return []; }
++    }
++    return [];
++  }
++
++  function buildFeed(now) {
++    var d = now || new Date();
++    var seed = hourBucket(d);
++    var items = [];
++    pick(3, seed).forEach(function (row) {
++      items.push({ kind: row[0], ar: row[1], en: row[2], at: new Date(d).toISOString() });
++    });
++    upcoming().slice(0, 3).forEach(function (ev) {
++      var name = { ar: ev.ar, en: ev.en };
++      var when = ev.start ? new Date(ev.start) : null;
++      if (when && when.getTime() > d.getTime()) {
++        items.unshift({
++          kind: 'event',
++          ar: 'على الطريق: ' + name.ar,
++          en: 'Coming up: ' + name.en,
++          at: when.toISOString(),
++          start: when.toISOString()
++        });
++      }
++    });
++    T.tracks.forEach(function (tr) {
++      items.push({ kind: 'music', ar: tr[1] + ' · ' + tr[2], en: tr[2], at: null, track: tr[0] });
++    });
++    return EXTRA.concat(items);
++  }
++
++  /* things other systems push on air this session: a letter landing, a boss
++     appearing, a challenge result. Presentation only, nothing is stored. */
++  var EXTRA = [];
++
++  function announce(item) {
++    if (!item || (!item.ar && !item.en)) { return false; }
++    EXTRA.unshift({
++      kind: item.kind || 'news',
++      ar: item.ar || item.en,
++      en: item.en || item.ar,
++      at: new Date().toISOString()
++    });
++    if (EXTRA.length > 12) { EXTRA.length = 12; }
++    CACHE.at = 0;
++    if (R.root) { render(); }
++    return true;
++  }
++
++  var CACHE = { at: 0, items: [] };
++  function feed() {
++    var now = Date.now();
++    if (!CACHE.items.length || now - CACHE.at > 60000) {
++      CACHE.items = buildFeed(new Date(now));
++      CACHE.at = now;
++    }
++    return CACHE.items;
++  }
++
++  /* ---------- the panel ---------- */
++  var R = { ctx: null, root: null, timer: 0, bound: false, idx: 0 };
++
++  function lang() {
++    try { return R.ctx && R.ctx.lang ? R.ctx.lang() : 'ar'; } catch (e) { return 'ar'; }
++  }
++
++  function phase() {
++    try { return (R.ctx.state && R.ctx.state.phase) || 'live'; } catch (e) { return 'live'; }
++  }
++
++  function h(tag, cls, text) {
++    var n = document.createElement(tag);
++    if (cls) { n.className = cls; }
++    if (text != null) { n.textContent = text; }
++    return n;
++  }
++
++  function ensureCss() {
++    if (document.querySelector('link[href*="christmas-radio.css"]')) { return; }
++    var l = document.createElement('link');
++    l.rel = 'stylesheet';
++    l.href = CSS;
++    document.head.appendChild(l);
++  }
++
++  function trackName(id) {
++    var row = null;
++    T.tracks.forEach(function (tr) { if (tr[0] === id) { row = tr; } });
++    if (!row) { return ''; }
++    return lang() === 'ar' ? row[1] : row[2];
++  }
++
++  function renderDormant() {
++    if (!R.root) { return; }
++    R.root.textContent = '';
++    var box = h('div', 'xmr');
++    box.appendChild(h('p', 'xmr-note', lang() === 'ar'
++      ? 'الراديو قفل مع نهاية الموسم. أرشيف البث محفوظ في صفحة الأرشيف.'
++      : 'The station closed with the season. The broadcast archive is kept in the archive page.'));
++    R.root.appendChild(box);
++  }
++
++  function render() {
++    if (!R.root) { return; }
++    var L = lang();
++    R.root.textContent = '';
++    var box = h('div', 'xmr');
++    box.setAttribute('data-xmr', 'box');
++
++    var top = h('div', 'xmr-top');
++    var dial = h('div', 'xmr-dial');
++    dial.setAttribute('aria-hidden', 'true');
++    top.appendChild(dial);
++
++    var id = h('div', 'xmr-id');
++    id.appendChild(h('div', 'xmr-name', t('name', L)));
++    id.appendChild(h('div', 'xmr-sub', S.on ? trackName(S.track) : t('sub', L)));
++    top.appendChild(id);
++
++    var power = h('button', 'xmr-power', S.on ? t('off', L) : t('on', L));
++    power.type = 'button';
++    power.setAttribute('aria-pressed', S.on ? 'true' : 'false');
++    power.setAttribute('data-xmr', 'power');
++    top.appendChild(power);
++    box.appendChild(top);
++
++    var now = h('div', 'xmr-now');
++    now.setAttribute('data-xmr', 'now');
++    box.appendChild(now);
++
++    var controls = h('div', 'xmr-controls');
++    controls.appendChild(slider('music', t('music', L), S.music));
++    controls.appendChild(slider('sfx', t('effects', L), S.sfx));
++    box.appendChild(controls);
++
++    var list = h('ul', 'xmr-list');
++    list.setAttribute('data-xmr', 'list');
++    list.hidden = !S.open;
++    box.appendChild(list);
++
++    var more = h('button', 'xmr-more', S.open ? t('less', L) : t('more', L));
++    more.type = 'button';
++    more.setAttribute('data-xmr', 'more');
++    box.appendChild(more);
++
++    box.appendChild(h('p', 'xmr-note', t('note', L)));
++
++    R.root.appendChild(box);
++    R.root.classList.toggle('is-on', !!S.on);
++    paintNow();
++    paintList();
++  }
++
++  function slider(kind, label, value) {
++    var wrap = h('div', 'xmr-ctl');
++    var l = h('label', null, label);
++    var inp = document.createElement('input');
++    inp.type = 'range';
++    inp.min = '0';
++    inp.max = '100';
++    inp.step = '5';
++    inp.value = String(Math.round(value * 100));
++    inp.setAttribute('data-xmr', kind);
++    var idv = 'xmr-' + kind + '-' + Math.floor(Math.random() * 1e6);
++    inp.id = idv;
++    l.setAttribute('for', idv);
++    wrap.appendChild(l);
++    wrap.appendChild(inp);
++    return wrap;
++  }
++
++  function paintNow() {
++    var now = R.root && R.root.querySelector('[data-xmr="now"]');
++    if (!now) { return; }
++    var L = lang();
++    var items = feed();
++    now.textContent = '';
++    if (!S.on) {
++      now.appendChild(h('p', null, t('silent', L)));
++      return;
++    }
++    if (!items.length) { now.appendChild(h('p', null, t('note', L))); return; }
++    var item = items[R.idx % items.length];
++    var tag = h('span', 'xmr-tag', (T.tags[item.kind] ? T.tags[item.kind][lang() === 'ar' ? 0 : 1] : item.kind));
++    now.appendChild(tag);
++    now.appendChild(h('p', null, lang() === 'ar' ? (item.ar || item.en) : (item.en || item.ar)));
++  }
++
++  function paintList() {
++    var list = R.root && R.root.querySelector('[data-xmr="list"]');
++    if (!list) { return; }
++    list.textContent = '';
++    feed().forEach(function (item) {
++      var li = h('li', null, lang() === 'ar' ? (item.ar || item.en) : (item.en || item.ar));
++      li.setAttribute('data-kind', item.kind);
++      if (item.start) {
++        var when = new Date(item.start);
++        if (!isNaN(when)) {
++          var span = document.createElement('span');
++          span.style.display = 'block';
++          span.style.fontSize = '.7em';
++          span.style.opacity = '.65';
++          span.textContent = when.toLocaleDateString(lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
++          li.appendChild(span);
++        }
++      }
++      list.appendChild(li);
++    });
++  }
++
++  function rotate() {
++    R.idx += 1;
++    paintNow();
++  }
++
++  function startRotate() {
++    var reduced = false;
++    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
++    if (R.timer) { window.clearInterval(R.timer); R.timer = 0; }
++    if (reduced) { return; }
++    R.timer = window.setInterval(function () {
++      if (document.hidden) { return; }
++      rotate();
++    }, 14000);
++  }
++
++  function onClick(e) {
++    var b = e.target.closest ? e.target.closest('[data-xmr]') : null;
++    if (!b) { return; }
++    var act = b.getAttribute('data-xmr');
++    if (act === 'power') {
++      S.on = !S.on;
++      save();
++      if (S.on) { startMusic(); } else { stopMusic(); }
++      render();
++      return;
++    }
++    if (act === 'more') {
++      S.open = !S.open;
++      save();
++      var list = R.root.querySelector('[data-xmr="list"]');
++      if (list) { list.hidden = !S.open; }
++      b.textContent = S.open ? t('less', lang()) : t('more', lang());
++      return;
++    }
++  }
++
++  function onInput(e) {
++    var inp = e.target;
++    if (!inp || !inp.getAttribute) { return; }
++    var kind = inp.getAttribute('data-xmr');
++    if (kind !== 'music' && kind !== 'sfx') { return; }
++    S[kind] = Math.min(1, Math.max(0, Number(inp.value) / 100));
++    save();
++    setLevels();
++    if (kind === 'sfx') { sfx('tick'); }
++  }
++
++  function bind() {
++    if (R.bound || !R.root) { return; }
++    R.root.addEventListener('click', onClick);
++    R.root.addEventListener('input', onInput);
++    R.bound = true;
++  }
++
++  function unbind() {
++    if (!R.bound) { return; }
++    if (R.root) {
++      R.root.removeEventListener('click', onClick);
++      R.root.removeEventListener('input', onInput);
++    }
++    R.bound = false;
++  }
++
++  /* ---------- module ---------- */
++  var api = {
++    mount: function (ctx) {
++      R.ctx = ctx;
++      ensureCss();
++      if (!ctx || !ctx.el) { return; }
++      R.root = ctx.el;
++      R.root.classList.add('xmr-root');
++      if (phase() === 'post') { renderDormant(); return; }
++      render();
++      bind();
++      startRotate();
++      if (S.on) { /* never autoplay: the engine mounts on navigation, so a
++                     remembered "on" only resumes after a real gesture */
++        S.on = false;
++      }
++    },
++    update: function (ctx) {
++      if (ctx) { R.ctx = ctx; }
++      if (!R.root) { return; }
++      if (phase() === 'post') {
++        stopMusic();
++        renderDormant();
++        return;
++      }
++      if (!R.root.querySelector('.xmr')) { render(); bind(); startRotate(); }
++      else { render(); }
++    },
++    unmount: function () {
++      stopMusic();
++      if (R.timer) { window.clearInterval(R.timer); R.timer = 0; }
++      unbind();
++      if (R.root) { R.root.textContent = ''; }
++      R.root = null;
++    }
++  };
++
++  /* what the rest of the Christmas layer is allowed to call */
++  window.PTChristmasRadio = {
++    feed: feed,
++    sfx: sfx,
++    announce: announce,
++    play: function (trackId) {
++      if (trackId && TRACKS[trackId]) { S.track = trackId; }
++      S.on = true;
++      save();
++      startMusic();
++      if (R.root) { render(); }
++    },
++    stop: function () {
++      S.on = false;
++      save();
++      stopMusic();
++      if (R.root) { render(); }
++    },
++    isOn: function () { return !!S.on; },
++    track: function () { return S.track; }
++  };
++
++  function register() {
++    if (window.PTChristmas && typeof window.PTChristmas.register === 'function') {
++      window.PTChristmas.register(ID, api);
++      return true;
++    }
++    return false;
++  }
++
++  if (!register()) {
++    var tries = 0;
++    var iv = window.setInterval(function () {
++      tries += 1;
++      if (register() || tries > 60) { window.clearInterval(iv); }
++    }, 100);
++  }
++})();
+-- 
+2.34.1
+
