@@ -107,14 +107,18 @@ function injectHelperStyles() {
         .helper-close { width: 100%; padding: 8px; margin-top: 5px; background: #333; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-family: Cairo, sans-serif; font-weight: bold; }
         .boost-indicator { position: fixed; top: 15px; left: 15px; z-index: 1000; background: rgba(0,0,0,0.85); border: 2px solid #ffd700; color: #ffd700; padding: 8px 15px; border-radius: 20px; font-family: Cairo, sans-serif; font-weight: bold; font-size: 13px; display: none; }
         
-        #voice-controls { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        #voice-controls { position: relative; display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
         .vc-btn { padding: 12px 25px; border: none; border-radius: 25px; font-family: 'Cairo'; font-weight: bold; cursor: pointer; font-size: 16px; transition: 0.3s; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
         .vc-btn.voice { background: var(--accent); color: #fff; }
         .vc-btn.voice.listening { background: #ff0000; animation: pulseMic 1s infinite alternate; }
         @keyframes pulseMic { from { transform: scale(1); } to { transform: scale(1.05); box-shadow: 0 0 20px #ff0000; } }
         /* the mic message sits beside the button and stays until it is dismissed: a
            toast at the bottom of the page was read as "the button does nothing" */
-        .vc-msg { display: flex; align-items: flex-start; gap: 10px; max-width: 420px; padding: 10px 12px; border: 1.5px solid #ffd700; border-radius: 14px; background: rgba(12,14,22,0.96); color: #fff; font-family: 'Cairo', sans-serif; font-size: 13px; line-height: 1.7; text-align: start; box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+        /* the message opens upward over the answers instead of taking a row in the
+           strip: in the strip it pushed the card's own content down and sat below the
+           card's bottom edge, so the instructions were cut off exactly where they
+           mattered */
+        .vc-msg { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 48px)); z-index: 30; display: flex; align-items: flex-start; gap: 10px; max-width: 420px; padding: 10px 12px; border: 1.5px solid #ffd700; border-radius: 14px; background: rgba(12,14,22,0.96); color: #fff; font-family: 'Cairo', sans-serif; font-size: 13px; line-height: 1.7; text-align: start; box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
         .vc-msg-text { flex: 1; }
         .vc-msg-text b { color: #ffd700; }
         .vc-msg-close { flex: none; width: 26px; height: 26px; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; background: transparent; color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
@@ -526,6 +530,15 @@ window.initQuiz = function(config) {
             return '<b>المايك مقفول.</b> في كروم دوس على أيقونة القفل جنب عنوان الموقع، واختار الميكروفون ← السماح، وبعدين اعمل تحديث للصفحة. ولو لسه مقفول، يبقى ويندوز نفسه مقفله: الإعدادات ← الخصوصية والأمان ← الميكروفون، شغّل الوصول للمايك واسمح لكروم.';
         }
 
+        /* the recogniser also fails when Chrome cannot reach its speech service: that
+           is the connection, not the microphone, so it gets its own line instead of
+           sending the player to the mic settings for nothing */
+        function voiceNetworkMessage() {
+            return currentLang === 'en'
+                ? 'The connection dropped before the speech service answered. Check your internet and try again.'
+                : 'النت قطع قبل ما الصوت يوصل. اتأكد من النت وجرب تاني.';
+        }
+
         function voiceNotCaughtMessage() {
             return currentLang === 'en'
                 ? 'Didn\'t catch that. Say the answer, or just its letter (A, B, C, D), and try again.'
@@ -617,6 +630,13 @@ window.initQuiz = function(config) {
                     voiceMessage(micBlockedMessage());
                     return;
                 }
+                if (event.error === 'network') {
+                    voiceMessage(voiceNetworkMessage());
+                    return;
+                }
+                /* aborted is the player or the page stopping the recogniser, not a
+                   fault: it closes quietly instead of showing an error */
+                if (event.error === 'aborted') return;
                 if (event.error === 'no-speech' || event.error === 'audio-capture') {
                     voiceMessage(currentLang === 'en'
                         ? 'Didn\'t hear anything. Check the mic is not muted and try again.'

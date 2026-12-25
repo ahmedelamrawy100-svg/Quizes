@@ -1807,7 +1807,7 @@ const allQuizzesData = {
             { q_ar: "إيه اللي هاجر بتتفرج عليه وبياخد وقتها؟", q_en: "What keeps Hagar busy at home?", options_ar: ["الأخبار", "الماتشات", "الطبخ", "المسلسلات التركية"], options_en: ["The news", "Football matches", "Cooking", "Turkish TV series"], answer: 3 },
             { q_ar: "إيه اللي بتعمله هاجر على وشها؟", q_en: "What does Hagar put on her face?", options_ar: ["مسكات الطحالب", "مكياج", "كريم", "ماسك طين"], options_en: ["Algae face masks", "Makeup", "Cream", "Clay mask"], answer: 0 },
             { q_ar: "إيه النظام اللي فرضته هاجر على البيت؟", q_en: "What system does Hagar impose at home?", options_ar: ["حرية كاملة", "نظام قاسي على أدهم والولاد", "مفيش نظام خالص", "نظام اقتصادي صارم"], options_en: ["Total freedom", "A strict system on Adham and the kids", "No system at all", "A strict budget"], answer: 1 },
-            { q_ar: "مين اللي بيشتغل في صالون الحلاقة اللي فوق النادي؟", q_en: "What is above the club?", options_ar: ["مطعم", "مغسلة", "صالون حلاقة", "جيم"], options_en: ["A restaurant", "A laundry", "A barbershop", "A gym"], answer: 2 },
+            { q_ar: "إيه اللي فوق النادي؟", q_en: "What is above the club?", options_ar: ["مطعم", "مغسلة", "صالون حلاقة", "جيم"], options_en: ["A restaurant", "A laundry", "A barbershop", "A gym"], answer: 2 },
             { q_ar: "إيه المشكلة الأساسية اللي الفيلم بيدور حولها؟", q_en: "What is the film's core problem?", options_ar: ["خلاف على فلوس", "سفر", "مرض", "زواج بقى فيه رقابة وملل فبقى أدهم يدور على متعته بره"], options_en: ["A dispute over money", "Travel", "Illness", "A marriage that turned into surveillance and boredom, so Adham looks for his fun outside"], answer: 3 },
         ]
     },

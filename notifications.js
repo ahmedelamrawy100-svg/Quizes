@@ -180,10 +180,17 @@ function toastedSet() {
 function saveToasted(set) {
   try { localStorage.setItem(TOASTED_KEY, JSON.stringify(Array.from(set).slice(-TOASTED_MAX))); } catch (e) {}
 }
-function updateTabTitle() {
-  const base = String(document.title || '').replace(TITLE_PREFIX, '');
-  document.title = unreadCount > 0 ? `(${unreadCount}) ${base}` : base;
+function withBadge(t) {
+  const base = String(t == null ? '' : t).replace(TITLE_PREFIX, '');
+  return unreadCount > 0 ? `(${unreadCount}) ${base}` : base;
 }
+function updateTabTitle() { document.title = withBadge(document.title); }
+/* A page that sets its own title after this file runs used to wipe the count, and
+   the count used to land on whatever placeholder title happened to be there. Both
+   now go through one function: the page's own title is the base and the count is a
+   prefix on it, whichever of the two arrives last. index.html takes the site name
+   from site_settings through PTNotifTitle.set for exactly that reason. */
+window.PTNotifTitle = { set: function (t) { document.title = withBadge(t); } };
 /* a focus is not a read: the count comes from the marker, never from the tab */
 
 /* ─── 5. LISTEN TO USER NOTIFICATIONS ─── */

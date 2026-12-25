@@ -105,6 +105,7 @@
     [toggle, badge].forEach(chip => {
       if (chip.parentElement !== hud) hud.appendChild(chip);
       chip.classList.add('cinema-hud-chip');
+      chip.classList.remove('cinema-hud-hidden');
       chip.style.top = '';
       chip.style.left = '';
       chip.style.right = '';
@@ -112,11 +113,22 @@
     return true;
   }
 
+  /* a layout with no card header to dock into leaves the chips nowhere to go, so
+     they stay hidden instead of sitting fixed over the starfield attached to
+     nothing. The class comes off again as soon as there is a header to dock into. */
+  function hideHudChips() {
+    ['cinemaToggleBtn', 'cinemaDifficultyBadge'].forEach(id => {
+      const chip = document.getElementById(id);
+      if (chip) chip.classList.add('cinema-hud-hidden');
+    });
+  }
+
   function anchorHud() {
     if (dockHudChips()) { hudDockTries = 0; return; }
     /* the card header is built when a quiz starts, so try again shortly instead of
        leaving the chips where they were */
     if (hudDockTries++ < 12) setTimeout(anchorHud, 250);
+    else hideHudChips();
   }
   let hudDockTries = 0;
   window.addEventListener('resize', anchorHud);

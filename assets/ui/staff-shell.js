@@ -170,6 +170,33 @@
   }
 
   /* ── access ────────────────────────────────────────────────────────── */
+  /* The rank read is the one answer the whole panel depends on. It used to fall
+     through to rank 0 whenever it failed, and rank 0 is drawn as "player", so an
+     owner on a bad line was told they were a player and lost the panel. It now
+     has the same 7s ceiling the deck's own reads have, and a read that times out
+     or fails is reported as "no answer" instead of turning into a rank. */
+  var RANK_TIMEOUT_MS = 7000;
+  function rankRead(promise) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () {
+        if (done) return;
+        done = true;
+        resolve({ answered: false, snap: null });
+      }, RANK_TIMEOUT_MS);
+      promise.then(function (snap) {
+        if (done) return;
+        done = true; clearTimeout(t);
+        /* a snapshot-shaped read is the only thing that counts as an answer */
+        resolve({ answered: !!(snap && typeof snap.exists === 'function'), snap: snap });
+      }, function () {
+        if (done) return;
+        done = true; clearTimeout(t);
+        resolve({ answered: false, snap: null });
+      });
+    });
+  }
+
   async function readRoles(ctx, user) {
     var legacy = { admins: false, managers: false, partners: false };
     var legacyKeys = Object.keys(legacy);
@@ -177,12 +204,13 @@
        four at once is one round trip instead of four in a row, and on a slow
        line that is the difference between the panel appearing in 2s and in 8s */
     var reads = await Promise.all([
-      ctx.get(ctx.ref(ctx.db, 'roles/users/' + user)).catch(function () { return null; })
+      rankRead(ctx.get(ctx.ref(ctx.db, 'roles/users/' + user)))
     ].concat(legacyKeys.map(function (k) {
       return ctx.get(ctx.ref(ctx.db, 'roles/' + k + '/' + user)).catch(function () { return null; });
     })));
-    var snap = reads[0];
-    var raw = snap && snap.exists() ? (snap.val() || '') : '';
+    var rankAnswer = reads[0] || { answered: false, snap: null };
+    var snap = rankAnswer.snap;
+    var raw = rankAnswer.answered && snap.exists() ? (snap.val() || '') : '';
     var list = window.NFRoles ? window.NFRoles.normalize(window.NFRoles.parse(raw)) : String(raw).split(',').filter(Boolean);
     legacyKeys.forEach(function (k, i) {
       var s = reads[i + 1];
@@ -197,7 +225,9 @@
       var k = String(r).toLowerCase();
       if (ORDER[k] && ORDER[k] > best) best = ORDER[k];
     });
-    return { raw: raw, list: held, rank: best };
+    /* answered:false means the rank was never read. It is not rank 0, and no
+       caller may print a rank for it. */
+    return { raw: raw, list: held, rank: best, answered: !!rankAnswer.answered };
   }
 
   /* every rank name that appears on a real user record, plus the custom ranks
@@ -303,6 +333,27 @@
       '<a href="index.html">' + svg('home') + '<span>' + esc(T('العودة للرئيسية', 'Back home')) + '</span></a>';
     document.body.appendChild(box);
     document.documentElement.classList.add('nf-denied');
+  }
+
+  /* The check did not answer. That is a different state from "you are not
+     allowed": the panel could not read the rank at all, so it says so and offers
+     the retry, and never prints a rank it never read. */
+  function renderCheckFailed(panelKey) {
+    var panel = PANELS[panelKey] || {};
+    var box = document.createElement('div');
+    box.className = 'nf-refused nf-check-failed';
+    if (panel.tint) box.style.setProperty('--nf-role', panel.tint);
+    box.innerHTML =
+      '<span class="nf-refused-ico">' + svg('info') + '</span>' +
+      '<h2>' + esc(T('التحقق من رتبتك مردّش', 'Your rank check did not answer')) + '</h2>' +
+      '<p><span>' + esc(T('قراءة رتبتك مكتبتش رد — يا إما النت قطع، يا إما السيرفر اتأخر. اللوحة ما فتحتش عشان الرد مجاش، مش عشان رتبتك اتغيرت.',
+        'The read of your rank did not answer: the connection dropped or the server was slow. The panel stayed closed because the answer never arrived, not because your rank changed.')) + '</span></p>' +
+      '<button type="button" class="nf-check-retry">' + svg('refresh') + '<span>' + esc(T('جرب تاني', 'Try again')) + '</span></button>' +
+      '<a href="index.html">' + svg('home') + '<span>' + esc(T('العودة للرئيسية', 'Back home')) + '</span></a>';
+    document.body.appendChild(box);
+    document.documentElement.classList.add('nf-denied');
+    var retry = box.querySelector('.nf-check-retry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
   }
 
   /* ── reads, cached per load so cards do not fetch the same node twice ── */
@@ -1611,32 +1662,73 @@
      the core in the middle and two wings, exactly the shape of the reference.
      Every figure below is read live; every control writes a real node. */
   async function renderOwnerDeck(host, ctx, roles) {
-    var logs = logRows(await ctx.logs(400));
-    var members = await membersOf(ctx, 'Owner');
-    var since = grantTimes(logs, 'Owner');
+    /* Everything below was nine round trips in a row: the action log, then the
+       members, then the cards, then rooms, imposter rooms, turn rooms, settings,
+       the event and the staff pulse - each waiting for the one before it. On a
+       weak line that is the whole "18 seconds before any data". None of them
+       depends on another, so they all go out together and the deck is built
+       from whatever answered. */
     var cards = CARDS.owner(ctx);
-    var results = await Promise.all(cards.map(function (c) { return c.load().catch(function () { return null; }); }));
+    var reads = await Promise.all([
+      ctx.logs(400).catch(function () { return []; }),
+      membersOf(ctx, 'Owner').catch(function () { return []; }),
+      Promise.all(cards.map(function (c) { return c.load().catch(function () { return null; }); })),
+      ctx.node('rooms').catch(function () { return null; }),
+      /* imposter_rooms (94 KB) and turn_rooms (33 KB) are not read here: they
+         only feed the three live-room codes, so they are fetched after the deck
+         is on screen and dropped into their cell when they arrive */
+      Promise.resolve(null),
+      Promise.resolve(null),
+      ctx.node('site_settings').catch(function () { return null; }),
+      ctx.node('site_events/plot_twist').catch(function () { return null; }),
+      ctx.node('staff_pulse').catch(function () { return null; })
+    ]);
+    var logs = logRows(reads[0]);
+    var members = reads[1];
+    var since = grantTimes(logs, 'Owner');
+    var results = reads[2];
     var rows = logs;
-    var rooms = (await ctx.node('rooms')) || {};
-    var imposter = (await ctx.node('imposter_rooms')) || {};
-    var turn = (await ctx.node('turn_rooms')) || {};
-    var settings = (await ctx.node('site_settings')) || {};
-    var twist = (await ctx.node('site_events/plot_twist')) || {};
-    var pulse = (await ctx.node('staff_pulse')) || {};
+    var rooms = reads[3] || {};
+    /* null, not {}: roomsBlock reads null as "this read has not landed yet" and
+       shows the quiet placeholder line until it does */
+    var imposter = reads[4] || null;
+    var turn = reads[5] || null;
+    var settings = reads[6] || {};
+    var twist = reads[7] || {};
+    var pulse = reads[8] || {};
     var pulseTop = Object.keys(pulse).map(function (k) {
       return { page: k, n: Number((pulse[k] || {}).n || 0), last: Number((pulse[k] || {}).last || 0) };
     }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
     var pulseMax = pulseTop.length ? pulseTop[0].n : 1;
-    var liveRooms = Object.keys(rooms).slice(0, 4).map(function (k) {
-      var r = rooms[k] || {};
-      return { code: k, kind: T('كويز', 'quiz'), players: r.players ? Object.keys(r.players).length : 0, host: r.host || r.owner || '' };
-    }).concat(Object.keys(imposter).slice(0, 3).map(function (k) {
-      var r = imposter[k] || {};
-      return { code: k, kind: T('إمبوستور', 'imposter'), players: r.players ? Object.keys(r.players).length : 0, host: r.host || '' };
-    })).concat(Object.keys(turn).slice(0, 2).map(function (k) {
-      var r = turn[k] || {};
-      return { code: k, kind: T('تورن', 'turn'), players: r.players ? Object.keys(r.players).length : 0, host: r.host || '' };
-    }));
+    function liveRoomRows(rooms, imposter, turn) {
+      return Object.keys(rooms || {}).slice(0, 4).map(function (k) {
+        var r = rooms[k] || {};
+        return { code: k, kind: T('كويز', 'quiz'), players: r.players ? Object.keys(r.players).length : 0, host: r.host || r.owner || '' };
+      }).concat(Object.keys(imposter || {}).slice(0, 3).map(function (k) {
+        var r = imposter[k] || {};
+        return { code: k, kind: T('إمبوستور', 'imposter'), players: r.players ? Object.keys(r.players).length : 0, host: r.host || '' };
+      })).concat(Object.keys(turn || {}).slice(0, 2).map(function (k) {
+        var r = turn[k] || {};
+        return { code: k, kind: T('تورن', 'turn'), players: r.players ? Object.keys(r.players).length : 0, host: r.host || '' };
+      }));
+    }
+    /* imposter/turn are null until their read lands: the cell then shows the
+       rooms it already knows plus one quiet line, never the "no rooms" message */
+    function roomsBlock(rooms, imposter, turn) {
+      var list = liveRoomRows(rooms, imposter, turn);
+      var pending = (imposter == null || turn == null);
+      var rows = list.length
+        ? '<div class="nf-rooms">' + list.map(function (r) {
+            return '<div class="nf-room"><b>' + esc(r.code) + '</b><span>' + esc(r.kind) + ' · ' + esc(T(num(r.players) + ' لاعب', num(r.players) + ' players')) + '</span>' +
+              '<em>' + esc(r.host ? '@' + r.host : T('بدون مستضيف', 'no host')) + '</em></div>';
+          }).join('') + '</div>'
+        : (pending ? '' : '<div class="nf-empty-line">' + esc(T('مفيش غرف مفتوحة دلوقتي.', 'No room is open right now.')) + '</div>');
+      if (pending) {
+        rows += '<div class="nf-room nf-room-wait"><b>…</b><span>' + esc(T('باقي الغرف بتتحمل', 'loading the other rooms')) + '</span><em></em></div>';
+      }
+      return rows;
+    }
+    var liveRooms = liveRoomRows(rooms, imposter, turn);
 
     var online = results[0] ? results[0].value : '0';
     var action = function (id) { return '<div class="nf-slot" data-slot="' + id + '"></div>'; };
@@ -1700,10 +1792,7 @@
       '<p class="nf-hint">' + esc(T('لقب جديد باسم من عندك، بيتحط للاعب واحد بس، ومحدش يقدر ياخده تاني من اللوحة دي.', 'A new title with your own wording, given to one player only.')) + '</p>' +
       action('forge_title') + '</div>' +
       '<div class="nf-block nf-spectate"><h3>' + svg('search') + esc(T('مراقبة الغرف الحية', 'Ghost spectate monitor')) + '</h3>' +
-      (liveRooms.length ? '<div class="nf-rooms">' + liveRooms.map(function (r) {
-        return '<div class="nf-room"><b>' + esc(r.code) + '</b><span>' + esc(r.kind) + ' · ' + esc(T(num(r.players) + ' لاعب', num(r.players) + ' players')) + '</span>' +
-          '<em>' + esc(r.host ? '@' + r.host : T('بدون مستضيف', 'no host')) + '</em></div>';
-      }).join('') + '</div>' : '<div class="nf-empty-line">' + esc(T('مفيش غرف مفتوحة دلوقتي.', 'No room is open right now.')) + '</div>') +
+      '<div id="nfRooms">' + roomsBlock(rooms, imposter, turn) + '</div>' +
       '<p class="nf-hint">' + esc(T('قراءة بس: الدخول من غير ما اسمك يبان محتاج لسنر في صفحات اللعب، ولسه مش موصول.', 'Read only: entering unseen needs a listener on the play pages, not wired yet.')) + '</p></div>' +
 
       '<div class="nf-block"><h3>' + svg('info') + esc(T('نبض الصفحات', 'Page pulse')) + '</h3>' +
@@ -1793,6 +1882,16 @@
     if (twist && twist.active) setDial('multiplier', Number(twist.multiplier || 2));
 
     await wireActions(host, 'owner', ctx, function () { renderOwnerDeck(host, ctx, roles); });
+
+    /* the two room nodes that only feed the live-rooms cell, fetched after the
+       deck is on screen so their 127 KB never sits in front of first paint */
+    Promise.all([
+      ctx.node('imposter_rooms').catch(function () { return {}; }),
+      ctx.node('turn_rooms').catch(function () { return {}; })
+    ]).then(function (r) {
+      var el = document.getElementById('nfRooms');
+      if (el) el.innerHTML = roomsBlock(rooms, r[0] || {}, r[1] || {});
+    }).catch(function () {});
     fillPlayers(host, ctx);
     fillBoss(host, ctx);
     fillContent(host, ctx);
@@ -3026,6 +3125,10 @@
     var knownP = heldRanks(ctx);
     var ownP = ctx.node('users_data/' + user).catch(function () { return null; });
     var roles = await rolesP;
+    /* "no answer" is not "no rank". A rank read that timed out or failed never
+       reaches the player-rank refusal below: the panel says the check did not
+       answer and offers the retry, and never claims the owner is a player. */
+    if (!roles.answered) { renderCheckFailed(panelKey); return; }
     /* who is looking at this panel decides what is drawn, not only which panel
        opens: private player data is Owner-only everywhere in the shell */
     ctx.rank = roles.rank;

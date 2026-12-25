@@ -135,6 +135,11 @@ export async function loadSeasonWindows() {
     sharedWindows = window.PT_SEASON_WINDOWS;
     return sharedWindows;
   }
+  /* the atmosphere layer may already be fetching this exact file */
+  if (window.PT_SEASON_WINDOWS_PROMISE) {
+    const doc = await window.PT_SEASON_WINDOWS_PROMISE;
+    if (doc) { sharedWindows = doc; return sharedWindows; }
+  }
   const res = await fetch(SEASON_WINDOWS_URL, { cache: 'no-cache' });
   if (!res.ok) throw new Error('season windows ' + res.status);
   sharedWindows = await res.json();

@@ -195,10 +195,25 @@
   window.PTDeck = window.PTDeck || {};
 
   /* -------------------------------- data ---------------------------------- */
+  /* One stalled node used to hold the whole deck: load() is a Promise.all, so a
+     single read that never answers kept every KPI and table off screen for as
+     long as the connection stayed bad (the deck's own latency figure is the
+     whole batch, and it read 10,754 ms on a bad morning). Each read now gives up
+     after LOAD_TIMEOUT_MS and the deck draws with whatever answered; the 60s
+     refresh fills in the rest. */
+  var LOAD_TIMEOUT_MS = 7000;
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, ms);
+      promise.then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+                   function () { if (!done) { done = true; clearTimeout(t); resolve(null); } });
+    });
+  }
   function fbGet(path) {
     var c = S.cfg;
     if (!c || !c.fb) return Promise.resolve(null);
-    return c.fb.get(c.fb.ref(c.fb.db, path)).then(function (s) { return s.val(); }).catch(function () { return null; });
+    return withTimeout(c.fb.get(c.fb.ref(c.fb.db, path)).then(function (s) { return s.val(); }).catch(function () { return null; }), LOAD_TIMEOUT_MS);
   }
   function fbSet(path, val) {
     var c = S.cfg;

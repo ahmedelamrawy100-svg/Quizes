@@ -570,6 +570,72 @@
   </style>
 </head>
 <body class="is-guest pt-auth-view">
+
+<style>
+  /* The page used to be empty until Firebase Auth answered: #authScreen and
+     #mainContent are both display:none in the markup, so a cold visitor saw the
+     atmosphere and nothing else until the auth callback ran. On a slow or
+     struggling connection that was 11 seconds of nothing. This block is painted
+     by the HTML itself and removed the moment either screen appears, so it is a
+     loading state, not content - it never changes what a signed-in or
+     signed-out visitor ends up seeing. */
+  .pt-boot {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    min-height: 46vh; padding: 24px;
+    font: 800 14px/1.5 Cairo, system-ui, sans-serif; color: #9aa2b8;
+  }
+  .pt-boot-spin {
+    width: 22px; height: 22px; flex: none; border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.16); border-top-color: #ff5a76;
+    animation: pt-boot-spin 0.9s linear infinite;
+  }
+  @keyframes pt-boot-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .pt-boot-spin { animation: none; } }
+</style>
+
+<div id="pt-boot" class="pt-boot" role="status" aria-live="polite">
+  <span class="pt-boot-spin" aria-hidden="true"></span>
+  <span data-ar="بنجهز الصفحة…" data-en="Getting the page ready…">بنجهز الصفحة…</span>
+</div>
+<script>
+  /* removed as soon as either screen is on, and unconditionally after 12s so a
+     code path that forgets cannot leave it behind */
+  (function () {
+    var boot = document.getElementById('pt-boot');
+    if (!boot) return;
+    var done = false;
+    function hide() { if (done) return; done = true; if (boot.parentNode) boot.parentNode.removeChild(boot); }
+    function shown(el) {
+      if (!el) return false;
+      var cs = getComputedStyle(el);
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+    }
+    function check() {
+      if (shown(document.getElementById('authScreen')) || shown(document.getElementById('mainContent'))) hide();
+    }
+    try {
+      var mo = new MutationObserver(check);
+      ['authScreen', 'mainContent', 'pt-auth-view'].forEach(function (id) {
+        var el = id === 'pt-auth-view' ? document.body : document.getElementById(id);
+        if (el) mo.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+      });
+    } catch (e) {}
+    [600, 1500, 4000].forEach(function (ms) { setTimeout(check, ms); });
+    /* if neither screen has appeared after 12s the connection is the problem,
+       not the page: say so and keep the spinner rather than going blank again */
+    setTimeout(function () {
+      if (done) return;
+      var label = boot.querySelector('span:last-child');
+      if (label) {
+        var ar = label.getAttribute('data-ar'), en = label.getAttribute('data-en');
+        var isEn = document.documentElement.lang === 'en';
+        label.textContent = isEn ? 'The connection is slow. Still loading…' : 'النت بطيء. بنحاول نحمّل…';
+        if (ar) label.setAttribute('data-ar', 'النت بطيء. بنحاول نحمّل…');
+        if (en) label.setAttribute('data-en', 'The connection is slow. Still loading…');
+      }
+    }, 12000);
+  })();
+</script>
 <!-- First paint: the homepage shows a skeleton until the auth check resolves. -->
 <div id="ptBoot" aria-hidden="true">
   <div class="pt-boot-nav"></div>
@@ -1442,7 +1508,8 @@
           if (snap.exists() && snap.val()) {
               document.getElementById('brandName').innerText = snap.val();
               document.getElementById('menuTitle').innerText = snap.val();
-              document.title = snap.val() + " - منصة الكويزات";
+              var siteTitle = snap.val() + " - منصة الكويزات";
+              if (window.PTNotifTitle) { window.PTNotifTitle.set(siteTitle); } else { document.title = siteTitle; }
           }
       });
 

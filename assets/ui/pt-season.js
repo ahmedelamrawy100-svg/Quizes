@@ -94,10 +94,15 @@
       for (var i = 0; i < q.length; i++) { q[i](); }
     };
     try {
-      fetch(WINDOWS_URL, { credentials: 'same-origin' })
+      /* one request for the calendar. The theme manager (assets/ui/pt-seasonal.js)
+         reads the same file; it now waits on this promise instead of fetching it
+         again, so a page load asks for season-windows.json once. */
+      var req = fetch(WINDOWS_URL, { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (doc) { done(parseWindows(doc)); })
-        .catch(function () { done([]); });
+        .then(function (doc) { window.PT_SEASON_WINDOWS = doc; return doc; })
+        .catch(function () { return null; });
+      window.PT_SEASON_WINDOWS_PROMISE = req;
+      req.then(function (doc) { done(parseWindows(doc)); });
     } catch (e) { done([]); }
   }
 
